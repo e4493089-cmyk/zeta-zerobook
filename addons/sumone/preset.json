@@ -1,7 +1,7 @@
 {
   "specVersion": 1,
   "id": "official.sumone",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minEngine": 1,
   "name": "썸원",
   "icon": "🌱",
@@ -124,13 +124,13 @@
     }
   },
   "template": {
-    "main": "<div class=\"top-pill\"><img class=\"sprout\" src=\"{{resources.sprout}}\" alt=\"\"><span class=\"q-num\">{{output.dayLabel}}</span></div><section class=\"q-card\"><p class=\"q-text\">“{{output.question}}”</p></section>{{#if output.userAnswer}}<article class=\"ans me\"><div class=\"who\">{{output.userName}}의 답장</div><p class=\"ans-body\">{{output.userAnswer}}</p></article>{{/if}}<details class=\"reveal-ans\"><summary>💌 {{output.charName}}의 답장 열어보기</summary><div class=\"reveal-inner\"><p class=\"ans-body\">{{output.charAnswer}}</p></div></details>",
+    "main": "<div class=\"top-pill\"><span class=\"deco\" aria-hidden=\"true\">✿</span><img class=\"sprout\" src=\"{{resources.sprout}}\" alt=\"\"><span class=\"q-num\">{{output.dayLabel}}</span><span class=\"deco\" aria-hidden=\"true\">♡</span></div><section class=\"q-card\"><div class=\"q-kicker\">오늘의 질문 ♡</div><p class=\"q-text\">“{{output.question}}”</p></section>{{#if output.userAnswer}}<article class=\"ans me\"><div class=\"who\">✿ {{output.userName}}의 답장</div><p class=\"ans-body\">{{output.userAnswer}}</p></article>{{/if}}<details class=\"reveal-ans\"><summary>💌 {{output.charName}}의 답장 열어보기</summary><div class=\"reveal-inner\"><p class=\"ans-body\">{{output.charAnswer}}</p></div></details>",
     "empty": "<p class=\"empty\">하단의 '문답 작성하기'를 눌러 오늘의 질문과 답장을 나눠 보세요.</p>"
   },
   "styles": {
-    "accent": "#5B8266",
+    "accent": "#D46A8E",
     "theme": "light",
-    "css": "body{background:#FAF6F0;color:#3A312A;padding:16px 13px 24px}.top-pill{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:12px}.sprout{width:18px;height:18px}.q-num{font-size:12.5px;font-weight:700;color:#557359}.q-card{background:#FFFDF9;border:1px solid #EAE0D2;border-radius:18px;padding:18px 16px;text-align:center;margin-bottom:12px;box-shadow:0 4px 16px rgba(96,74,52,.05)}.q-text{margin:0;font-family:\"AppleMyungjo\",\"NanumMyeongjo\",\"Batang\",Georgia,serif;font-size:16.5px;font-weight:600;line-height:1.6;color:#2E2620}.ans{border-radius:15px;padding:13px 14px;margin-bottom:10px}.ans.me{background:#F5EBE3;border:1px solid #E9D9CC}.who{font-size:12px;font-weight:700;color:#B36559;margin-bottom:6px}.ans-body{margin:0;font-size:14px;line-height:1.72;color:#3B332C}.reveal-ans{background:#EDF3EB;border:1px solid #D8E5D6;border-radius:15px;overflow:hidden}.reveal-ans>summary{padding:13px 14px;font-size:13.5px;font-weight:700;color:#4B6E50}.reveal-ans[open]>summary{border-bottom:1px solid #DDE8DB}.reveal-inner{padding:12px 14px}.empty{text-align:center;padding:40px 16px;font-size:13px;color:#827568}"
+    "css": "body{background:linear-gradient(180deg,#FFF5F8 0%,#FFEFF4 100%);color:#3D2832;padding:16px 12px 26px;min-height:100vh;-webkit-font-smoothing:antialiased}.top-pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:0 auto 14px;padding:6px 14px;border-radius:99px;background:#FFE4EE;border:1px solid #F7C8D9;box-shadow:0 3px 10px rgba(212,106,142,.1);position:relative;left:50%;transform:translateX(-50%)}.deco{font-size:11px;color:#D46A8E}.sprout{width:17px;height:17px;flex:none}.q-num{font-size:12.5px;font-weight:700;color:#A94468;letter-spacing:.02em}.q-card{background:#FFFFFF;border:1.5px solid #F6CCD9;border-radius:22px;padding:18px 15px 20px;text-align:center;margin-bottom:13px;box-shadow:0 8px 22px rgba(212,106,142,.11)}.q-kicker{font-size:11.5px;font-weight:700;color:#C85D82;letter-spacing:.04em;margin-bottom:7px}.q-text{margin:0;font-family:\"AppleMyungjo\",\"NanumMyeongjo\",\"Batang\",Georgia,serif;font-size:16.5px;font-weight:600;line-height:1.62;color:#3A232E;word-break:keep-all}.ans{border-radius:18px;padding:14px 15px;margin-bottom:11px;box-shadow:0 4px 14px rgba(204,110,144,.08)}.ans.me{background:#FFF9FB;border:1px solid #F4CAD9}.who{font-size:12px;font-weight:700;color:#B84C72;margin-bottom:6px}.ans-body{margin:0;font-size:14px;line-height:1.74;color:#3F2A34;word-break:keep-all}.reveal-ans{background:#FFEBF2;border:1px solid #F3C3D5;border-radius:18px;overflow:hidden;box-shadow:0 4px 14px rgba(204,110,144,.08)}.reveal-ans>summary{padding:13px 15px;font-size:13.5px;font-weight:700;color:#A33E63;cursor:pointer;list-style:none}.reveal-ans>summary::-webkit-details-marker{display:none}.reveal-ans[open]>summary{border-bottom:1px solid #F3C8D8;background:#FFE4EE}.reveal-inner{padding:13px 15px;background:#FFFFFF}.empty{text-align:center;padding:42px 16px;font-size:13.5px;color:#9A6276;line-height:1.6}@media(max-width:340px){body{padding:14px 10px 24px}.q-card{padding:16px 12px}.q-text{font-size:15.5px}}"
   },
   "resources": {
     "sprout": {
