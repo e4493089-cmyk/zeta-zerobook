@@ -500,6 +500,25 @@ console.log("asset carrier passed");
   assert.ok(/응답 미완료 · MAX_TOKENS/.test(f("Gemini", "MAX_TOKENS").message), "other stops keep their message");
   const statusFn = src.slice(src.indexOf("  function status(message=\"\",error=false"), src.indexOf("  function status(message=\"\",error=false") + 500);
   assert.ok(/if\(error&&cause\?\.zlmReason==="content-blocked"\)\{?setLauncherAlert\(/.test(statusFn), "safety refusal marks the launcher");
-  assert.ok(/"reason":\["content-blocked",/.test(src), "content-blocked is a recorded diagnostic reason");
+  assert.ok(/"reason":\[[^\]]*"content-blocked"/.test(src), "content-blocked is a recorded diagnostic reason");
   console.log("content blocked passed");
+}
+
+// v1.9.25: three reports (fictional data only).
+{
+  // A. Lorebook kinds named in plain words are mapped; unknown kinds still fail.
+  const code = src.slice(src.indexOf("  const LORE_TYPE_ALIASES="), src.indexOf("  function repairApiCard("));
+  const aliases = Function(code + ";return LORE_TYPE_ALIASES")();
+  for (const [from, to] of [["place", "lore"], ["npc", "character"], ["object", "item"], ["relationship", "relation"], ["foreshadowing", "thread"]]) assert.equal(aliases[from], to, from);
+  assert.equal(aliases.banana, undefined);
+  assert.ok(extract("function repairApiCard(").includes('if(scope==="cards"&&typeof c.type==="string"){const t=c.type.trim().toLowerCase();c.type=LORE_TYPE_ALIASES[t]||t;}'), "repair maps lore type synonyms");
+  const resolve = extract("async function resolveSummaryReview(");
+  assert.ok(resolve.includes('zlmReason:"review-edit"') && !/같은 구간을 다시/.test(resolve), "a failed manual save asks for an edit, not a rerun");
+  assert.ok(src.includes('"review-edit":["검토 항목 수정 필요"'), "review-edit guidance");
+  // B. The format re-request also gets one transient retry (503/429/network).
+  assert.ok(!/retryTransient:attempt===/.test(src), "no request limits the transient retry to its first attempt");
+  // C. Viewing a revision with nothing selected is guidance, and the buttons start disabled.
+  assert.ok(!src.includes('throw Error("이전 기억을 선택하세요.")'), "no error for an empty selection");
+  assert.ok(src.includes('b.disabled=!hist.value'), "revision buttons follow the selection");
+  console.log("v1.9.25 report fixes passed");
 }
