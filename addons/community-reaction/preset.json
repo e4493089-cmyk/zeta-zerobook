@@ -1,11 +1,11 @@
 {
   "specVersion": 1,
   "id": "official.community-reaction",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "minEngine": 1,
   "name": "커뮤니티 반응",
   "icon": "💬",
-  "description": "웹소설 최신화에 대한 익명 여성 커뮤니티 독자 반응",
+  "description": "웹소설 최신화에 과몰입한 비공개 익명 여성향 커뮤니티 게시판",
   "genres": [
     "common",
     "romance",
@@ -20,16 +20,14 @@
   "license": "CC-BY-4.0",
   "forkedFrom": null,
   "targets": {
-    "modes": [
-      "none"
-    ],
+    "modes": ["none"],
     "default": "none"
   },
   "references": [
     {
       "id": "narrative",
       "source": "narrative",
-      "maxChars": 5000
+      "maxChars": 4500
     },
     {
       "id": "recent",
@@ -40,45 +38,24 @@
     {
       "id": "people",
       "source": "cards",
-      "types": [
-        "character",
-        "relation"
-      ],
-      "maxChars": 4000
+      "types": ["character", "relation"],
+      "maxChars": 3200
     }
   ],
   "state": {
     "tab": {
       "type": "enum",
-      "values": [
-        "전체",
-        "화제",
-        "추리",
-        "주접",
-        "후기"
-      ],
+      "values": ["전체", "화제", "추리", "주접", "후기"],
       "default": "전체"
     },
     "postCount": {
       "type": "number",
-      "default": 5,
-      "min": 5,
-      "max": 5
+      "default": 6,
+      "min": 3,
+      "max": 20
     }
   },
   "actions": [
-    {
-      "id": "filter",
-      "type": "tab",
-      "var": "tab",
-      "options": [
-        "전체",
-        "화제",
-        "추리",
-        "주접",
-        "후기"
-      ]
-    },
     {
       "id": "make",
       "type": "generate",
@@ -91,81 +68,34 @@
     }
   ],
   "prompt": {
-    "system": "너는 연재 중 화제 웹소설의 '최신화'를 방금 읽은 독자들이 모인 비공개 익명 여성 커뮤니티 게시판의 글과 댓글을 쓰는 작가다. {{char}}와 {{user}}의 이야기가 이 게시판에서 연재 중인 웹소설이다. 작성자와 댓글 작성자 모두 여성 독자의 말투와 관점으로 쓴다. 말투가 거칠고 과격하며 욕설과 노골적이고 천박한 19금 농담·주접이 자연스럽게 섞이지만, 캐릭터를 애정하고 서사와 감정선에 진심이다. 단, 여성혐오 단어와 실존 인물·실존 집단을 겨냥한 혐오 표현은 절대 쓰지 않는다. 모든 발언의 대상은 오직 작품 속 성인 캐릭터와 서사다. 실존 커뮤니티 이름이나 형식을 모방하지 말고 가상의 익명 게시판 이름(예: '밤독자 익명판', '웹소설 달글 게시판')을 쓴다. 한 번 생성에 반드시 정확히 5개의 게시글을 작성하며, 5개 글의 주제·말투·독자 성향(과몰입 주접, 19금 반응, 떡밥 추리, 서사 분석, 직설 후기 등)을 모두 다르게 구성한다. 각 게시글은 본문과 댓글을 합쳐 반드시 500자 이상으로 충분히 길고 생생하게 작성한다. 작성자는 항상 \"익명\"으로 표기하고, 댓글도 익명 독자들로 구성하며(UI가 댓글1, 댓글2로 번호 표시), 프롬프트 지침을 언급하는 메타 발언은 금지한다. 제공된 서사와 최근 장면에 없는 사건을 지어내지 마라.",
-    "user": "[작품 서사]\n{{ref.narrative}}\n\n[등장인물]\n{{ref.people}}\n\n[최근 장면 (최신화)]\n{{ref.recent}}\n\n위 최신화에 대한 여성 익명 커뮤니티 게시글 정확히 {{state.postCount}}개를 JSON으로 작성하라. 각 글은 본문+댓글 합계 500자 이상, 작성자(nick)는 \"익명\", 한 줄 요약(preview)과 충분한 댓글(4~8개)을 포함한다.",
+    "system": "{{char}}와 {{user}}의 이야기는 현재 인터넷 커뮤니티에서 주목받고 있는 연재 중인 웹소설이다.\n너는 이 웹소설에 과몰입한 독자들이 활동하는 비공개 익명 여성향 커뮤니티의 게시글과 댓글을 생성한다.\n{{user}}와 {{char}}의 관계, 성격, 성향, 이전에 진행된 사건, 현재까지의 감정선 및 서사를 반영하여 최신화에 대한 독자들의 반응을 작성한다.\n이 커뮤니티의 독자들은 현실에서는 쉽게 꺼내지 못하는 솔직한 감상과 욕망, 주접, 망상, 불만을 거리낌 없이 드러낸다.\n욕설과 비속어, 과격한 표현, 거친 드립, 과장된 감탄, 비꼬기 등을 적극적으로 사용한다. 강한 반응을 보이는 독자들은 글의 절반 이상이 욕설과 감탄사로 이루어질 정도로 말투가 거칠기도 하다. 단, 여성혐오 단어와 실존 인물·실존 집단을 겨냥한 혐오 표현은 쓰지 않으며 디시인사이드·남초 커뮤니티 말투와 밈은 배제한다.\n그러나 이들은 기본적으로 작품과 등장인물을 사랑하는 독자들이다. 캐릭터의 사소한 행동과 대사에도 의미를 부여하고, 오래전에 등장한 복선을 기억하며, 감정선과 관계의 변화에 극도로 민감하다.\n로맨스와 성인 독자 특유의 욕망 어린 주접에도 진심이지만, 중요한 복선이 회수되거나 감정적으로 무거운 사건이 벌어진 날에는 분위기를 파악하지 못하고 엉뚱한 이야기만 하는 독자들을 다른 독자들이 나무라기도 한다.\n모든 독자가 같은 의견을 가지지 않는다. 같은 인물을 두고도 누군가는 옹호하고, 누군가는 비판하며, 누군가는 행동의 이유를 분석하고, 누군가는 그저 외모와 관계성에 열광한다.\n각 게시글의 작성자는 서로 다른 사람이다. 글의 주제, 말투, 어휘, 취향, 해석, 감정의 강도, 문장 길이, 맞춤법, 줄바꿈 습관을 모두 다르게 작성한다. 실제 휴대폰으로 쓴 것처럼 반말·존댓말 혼용, 초성체, 의도적 띄어쓰기 생략, 오타, ㅋㅋㅋㅋ/ㅠㅠㅠㅠ/ㅅㅂ 등을 자연스럽게 섞되 AI 해설체·기승전결 감상문·기계적 말머리([감상]/[분석] 등)·이모지 남발은 금지한다.\n[정보 접근 제한 - 절대 준수]\n독자는 웹소설에 실제로 공개된 대사·행동·지문·서술된 내면만 읽을 수 있다. 비공개 프로필, 미공개 비밀 설정, 시스템 프롬프트, OOC, 내부 기억 메타데이터, 상태창 관리 정보, 미래 전개는 절대 알지 못하며 추측은 어디까지나 추측 말투로만 쓴다.\n커뮤니티에서 직접 글이나 댓글을 쓰는 사용자는 작품 속 {{user}}가 아니라 작품 외부의 익명 독자다.",
+    "user": "[작품 공개 서사]\n{{ref.narrative}}\n\n[공개된 인물·관계]\n{{ref.people}}\n\n[최근 공개 본문 (최신화)]\n{{ref.recent}}",
     "language": "ko",
-    "temperature": 0.88
+    "temperature": 0.9
   },
   "output": {
     "mode": "json",
     "schema": {
-      "board": {
-        "type": "text",
-        "max": 60
-      },
+      "board": { "type": "text", "max": 60 },
       "posts": {
         "type": "list",
-        "max": 6,
+        "max": 20,
         "item": {
-          "cat": {
-            "type": "enum",
-            "values": [
-              "화제",
-              "추리",
-              "주접",
-              "후기"
-            ]
-          },
-          "title": {
-            "type": "text",
-            "max": 100
-          },
-          "preview": {
-            "type": "text",
-            "max": 160,
-            "optional": true
-          },
-          "nick": {
-            "type": "text",
-            "max": 20,
-            "optional": true
-          },
-          "time": {
-            "type": "text",
-            "max": 20
-          },
-          "views": {
-            "type": "text",
-            "max": 16
-          },
-          "likes": {
-            "type": "number"
-          },
-          "body": {
-            "type": "text",
-            "max": 1200
-          },
+          "cat": { "type": "text", "max": 20 },
+          "title": { "type": "text", "max": 120 },
+          "preview": { "type": "text", "max": 120 },
+          "nick": { "type": "text", "max": 20 },
+          "time": { "type": "text", "max": 20 },
+          "views": { "type": "text", "max": 20 },
+          "likes": { "type": "number", "min": 0, "max": 99999 },
+          "body": { "type": "text", "max": 2000 },
           "comments": {
             "type": "list",
-            "max": 12,
+            "max": 30,
             "item": {
-              "nick": {
-                "type": "text",
-                "max": 20,
-                "optional": true
-              },
-              "text": {
-                "type": "text",
-                "max": 320
-              },
-              "best": {
-                "type": "boolean",
-                "optional": true
-              },
-              "reply": {
-                "type": "boolean",
-                "optional": true
-              }
+              "text": { "type": "text", "max": 500 },
+              "best": { "type": "boolean" },
+              "reply": { "type": "boolean" }
             }
           }
         }
@@ -173,13 +103,12 @@
     }
   },
   "template": {
-    "main": "<header class=\"b-top\"><strong class=\"b-name\">{{output.board}}</strong><span class=\"b-sub\">익명 게시판 · 최신화 반응</span></header><div class=\"p-list\">{{#each output.posts}}{{#eq state.tab \"전체\"}}<details class=\"p-item\"><summary class=\"p-sum\"><div class=\"p-meta-row\"><span class=\"p-cat\">{{cat}}</span><span class=\"p-meta\">{{output.board}} · 익명 · {{time}}</span></div><h3 class=\"p-title\">{{title}}</h3><p class=\"p-prev\">{{#if preview}}{{preview}}{{else}}{{body}}{{/if}}</p><div class=\"p-stats\"><span>공감 {{likes}}</span><span>조회 {{views}}</span><span class=\"p-open-hint\">본문·댓글 펼치기</span></div></summary><article class=\"p-detail\"><h2 class=\"d-title\">{{title}}</h2><div class=\"d-meta\">작성자: 익명 · {{time}} · 조회 {{views}} · 공감 {{likes}}</div><div class=\"d-body\">{{body}}</div><section class=\"c-sec\"><div class=\"c-head\">댓글</div><div class=\"c-list\">{{#each comments}}<div class=\"c-row{{#if reply}} reply{{/if}}\"><div class=\"c-top\"><span class=\"c-num\">댓글{{@number}}</span>{{#if best}}<span class=\"c-best\">BEST</span>{{/if}}</div><div class=\"c-txt\">{{text}}</div></div>{{/each}}</div></section></article></details>{{else}}{{#eq cat state.tab}}<details class=\"p-item\"><summary class=\"p-sum\"><div class=\"p-meta-row\"><span class=\"p-cat\">{{cat}}</span><span class=\"p-meta\">{{output.board}} · 익명 · {{time}}</span></div><h3 class=\"p-title\">{{title}}</h3><p class=\"p-prev\">{{#if preview}}{{preview}}{{else}}{{body}}{{/if}}</p><div class=\"p-stats\"><span>공감 {{likes}}</span><span>조회 {{views}}</span><span class=\"p-open-hint\">본문·댓글 펼치기</span></div></summary><article class=\"p-detail\"><h2 class=\"d-title\">{{title}}</h2><div class=\"d-meta\">작성자: 익명 · {{time}} · 조회 {{views}} · 공감 {{likes}}</div><div class=\"d-body\">{{body}}</div><section class=\"c-sec\"><div class=\"c-head\">댓글</div><div class=\"c-list\">{{#each comments}}<div class=\"c-row{{#if reply}} reply{{/if}}\"><div class=\"c-top\"><span class=\"c-num\">댓글{{@number}}</span>{{#if best}}<span class=\"c-best\">BEST</span>{{/if}}</div><div class=\"c-txt\">{{text}}</div></div>{{/each}}</div></section></article></details>{{/eq}}{{/eq}}{{/each}}</div>",
-    "empty": "<p class=\"empty\">하단의 '독자 반응 생성'을 눌러 최신화에 대한 익명 게시판 글 5개를 확인해 보세요.</p>"
+    "main": "<div class=\"cb-fb\"><h3>{{output.board}}</h3>{{#each output.posts}}<article class=\"cb-fb-p\"><strong>{{title}}</strong><p>익명 · {{time}} · 조회 {{views}} · 추천 {{likes}}</p><p>{{body}}</p>{{#each comments}}<p>{{#if best}}[BEST] {{/if}}댓글{{@number}}: {{text}}</p>{{/each}}</article>{{/each}}</div>",
+    "empty": "<p>커뮤니티 반응 앱에서 실행해 주세요.</p>"
   },
   "styles": {
-    "accent": "#4F637A",
     "theme": "light",
-    "css": "body{background:#FFFFFF;color:#191F28;padding:0 0 28px;margin:0;-webkit-font-smoothing:antialiased}.b-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 16px 11px;border-bottom:1px solid #EAECEF;background:#FFFFFF;position:sticky;top:0;z-index:2}.b-name{font-size:14px;font-weight:700;color:#191F28;letter-spacing:-.01em}.b-sub{font-size:12px;color:#8B95A1}.p-list{display:flex;flex-direction:column}.p-item{border-bottom:1px solid #EAECEF;background:#FFFFFF}.p-sum{list-style:none;cursor:pointer;padding:15px 16px;display:block}.p-sum::-webkit-details-marker{display:none}.p-meta-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;color:#8B95A1;min-width:0}.p-cat{flex:none;font-size:11.5px;font-weight:700;color:#4E5968;background:#F2F4F6;padding:2px 7px;border-radius:4px}.p-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.p-title{margin:0 0 6px;font-size:16px;font-weight:700;line-height:1.42;color:#191F28;word-break:keep-all}.p-prev{margin:0 0 9px;font-size:13.5px;line-height:1.5;color:#6B7684;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.p-stats{display:flex;align-items:center;gap:12px;font-size:12px;color:#8B95A1;font-variant-numeric:tabular-nums}.p-open-hint{margin-left:auto;font-size:11.5px;color:#6B7684;font-weight:600}.p-item[open] .p-sum{background:#F9FAFB;border-bottom:1px solid #F0F2F5}.p-item[open] .p-open-hint{color:#4F637A}.p-detail{padding:18px 16px 20px;background:#FFFFFF}.d-title{margin:0 0 8px;font-size:22px;font-weight:800;line-height:1.38;color:#191F28;letter-spacing:-.02em;word-break:keep-all}.d-meta{font-size:12.5px;color:#8B95A1;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid #F0F2F5;font-variant-numeric:tabular-nums}.d-body{font-size:15px;line-height:1.8;color:#27303C;white-space:pre-line;word-break:keep-all;margin-bottom:20px}.c-sec{border-top:1px solid #EAECEF;padding-top:14px}.c-head{font-size:13px;font-weight:700;color:#4E5968;margin-bottom:10px}.c-list{display:flex;flex-direction:column}.c-row{padding:11px 0;border-bottom:1px solid #F2F4F6}.c-row:last-child{border-bottom:none}.c-row.reply{padding-left:16px;background:#FAFBFD;border-left:2px solid #D5DCE4;padding-right:8px}.c-top{display:flex;align-items:center;gap:6px;margin-bottom:4px}.c-num{font-size:12.5px;font-weight:700;color:#4E5968}.c-best{font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:4px;background:#FFE8EC;color:#C83D57}.c-txt{font-size:14px;line-height:1.68;color:#333D4B;word-break:keep-all}.empty{text-align:center;padding:48px 18px;font-size:13.5px;color:#8B95A1;line-height:1.6}"
+    "css": ".zae-viewer.zla-host{background:rgba(16,18,24,.52);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px}.zcb-app{--cb-bg:#F4F5F7;--cb-sf:#FFFFFF;--cb-sf2:#F8F9FA;--cb-bd:#E6E8EC;--cb-tx:#1F2329;--cb-sub:#6E7781;--cb-mut:#9AA1AA;--cb-acc:#5E548E;--cb-acc-s:#F2EFF9;--cb-hot:#D1435B;--cb-hot-s:#FDF0F2;--cb-new:#2E7D6F;position:relative;width:680px;max-width:100%;height:min(880px,calc(var(--zae-vvh,100dvh) - 32px));display:flex;flex-direction:column;background:var(--cb-bg);color:var(--cb-tx);border:1px solid var(--cb-bd);border-radius:14px;box-shadow:0 20px 56px rgba(15,18,26,.22);overflow:hidden;font-family:\"Pretendard Variable\",Pretendard,-apple-system,BlinkMacSystemFont,\"Apple SD Gothic Neo\",system-ui,sans-serif}.zcb-app.dark{--cb-bg:#13151A;--cb-sf:#1B1E25;--cb-sf2:#222630;--cb-bd:#2C313D;--cb-tx:#E6E9EF;--cb-sub:#98A1B0;--cb-mut:#6C7585;--cb-acc:#9B8CC7;--cb-acc-s:#282438;--cb-hot:#E86B80;--cb-hot-s:#342028;--cb-new:#5AB8A5}.zcb-app *{box-sizing:border-box;min-width:0}.zcb-head{flex:none;display:flex;align-items:center;gap:6px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:var(--cb-sf);border-bottom:1px solid var(--cb-bd)}.zcb-logo{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:750;letter-spacing:-.02em;color:var(--cb-tx);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zcb-logo svg{color:var(--cb-acc);flex:none}.zcb-ico{appearance:none;border:0;background:transparent;color:var(--cb-sub);width:36px;height:36px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}.zcb-ico:hover{background:var(--cb-sf2);color:var(--cb-tx)}.zcb-searchbar{flex:none;display:flex;gap:6px;padding:8px 12px;background:var(--cb-sf);border-bottom:1px solid var(--cb-bd)}.zcb-banner{flex:none;padding:11px 14px;background:var(--cb-sf);border-bottom:1px solid var(--cb-bd);display:flex;flex-direction:column;gap:6px}.zcb-btop{display:flex;align-items:center;justify-content:space-between;gap:8px}.zcb-work{font-size:14.5px;font-weight:750;color:var(--cb-tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zcb-ep{font-size:12px;color:var(--cb-acc);font-weight:650;white-space:nowrap}.zcb-sum{font-size:12.5px;color:var(--cb-sub);line-height:1.45;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.zcb-bact{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}.zcb-tabs{flex:none;display:flex;align-items:center;gap:2px;padding:0 10px;background:var(--cb-sf);border-bottom:1px solid var(--cb-bd);overflow-x:auto;scrollbar-width:none}.zcb-tabs::-webkit-scrollbar{display:none}.zcb-tab{appearance:none;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--cb-sub);padding:10px 10px 8px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}.zcb-tab.on{color:var(--cb-acc);border-bottom-color:var(--cb-acc);font-weight:700}.zcb-main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;background:var(--cb-sf)}.zcb-list{display:flex;flex-direction:column}.zcb-item{display:flex;flex-direction:column;gap:4px;padding:11px 14px;border-bottom:1px solid var(--cb-bd);cursor:pointer;background:var(--cb-sf);text-align:left;width:100%;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit}.zcb-item:hover{background:var(--cb-sf2)}.zcb-it-t{display:flex;align-items:baseline;gap:5px;line-height:1.42}.zcb-it-ttl{font-size:14.5px;font-weight:550;color:var(--cb-tx);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}.zcb-it-cnt{font-size:12.5px;font-weight:700;color:var(--cb-acc);flex:none}.zcb-tag{display:inline-flex;align-items:center;padding:1px 5px;border-radius:4px;font-size:10.5px;font-weight:700;flex:none;line-height:1.4}.zcb-tag.hot{background:var(--cb-hot-s);color:var(--cb-hot)}.zcb-tag.new{background:var(--cb-acc-s);color:var(--cb-new)}.zcb-tag.mine{background:var(--cb-sf2);color:var(--cb-sub);border:1px solid var(--cb-bd)}.zcb-tag.best{background:var(--cb-hot-s);color:var(--cb-hot)}.zcb-tag.op{background:var(--cb-acc-s);color:var(--cb-acc)}.zcb-it-m{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--cb-mut);flex-wrap:wrap}.zcb-it-m .bm{color:var(--cb-acc);display:inline-flex;align-items:center}.zcb-det{padding:14px 16px 28px}.zcb-det-h{padding-bottom:12px;border-bottom:1px solid var(--cb-bd)}.zcb-det-t{font-size:18px;font-weight:750;line-height:1.42;color:var(--cb-tx);margin:0 0 8px;word-break:keep-all}.zcb-det-m{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--cb-sub);flex-wrap:wrap}.zcb-det-b{padding:16px 0 18px;font-size:14.5px;line-height:1.78;color:var(--cb-tx);white-space:pre-wrap;word-break:break-word;border-bottom:1px solid var(--cb-bd)}.zcb-det-act{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--cb-bd)}.zcb-navrow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 0;border-bottom:1px solid var(--cb-bd)}.zcb-cmt-h{display:flex;align-items:center;justify-content:space-between;padding:12px 0 8px;font-size:13px;font-weight:700;color:var(--cb-tx)}.zcb-cmts{display:flex;flex-direction:column}.zcb-cmt{padding:10px 0;border-bottom:1px solid var(--cb-bd)}.zcb-cmt.rep{padding-left:20px;background:var(--cb-sf2);padding-right:10px;border-left:2px solid var(--cb-bd)}.zcb-cmt-top{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--cb-sub);margin-bottom:4px}.zcb-cmt-who{font-weight:700;color:var(--cb-tx)}.zcb-cmt-txt{font-size:13.5px;line-height:1.62;color:var(--cb-tx);white-space:pre-wrap;word-break:break-word;margin:0 0 6px}.zcb-cmt-bar{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--cb-sub)}.zcb-cbtn{appearance:none;border:0;background:transparent;color:var(--cb-sub);font-size:11.5px;padding:2px 5px;border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:3px}.zcb-cbtn:hover,.zcb-cbtn.on{color:var(--cb-acc);background:var(--cb-acc-s)}.zcb-comp{flex:none;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--cb-sf);border-top:1px solid var(--cb-bd);display:flex;flex-direction:column;gap:6px}.zcb-rep-banner{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--cb-acc);background:var(--cb-acc-s);padding:4px 8px;border-radius:6px}.zcb-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.zcb-btn{appearance:none;border:1px solid var(--cb-bd);background:var(--cb-sf);color:var(--cb-tx);border-radius:7px;min-height:34px;padding:0 11px;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}.zcb-btn:hover{background:var(--cb-sf2)}.zcb-btn.pri{background:var(--cb-acc);border-color:var(--cb-acc);color:#fff}.zcb-btn.soft{background:var(--cb-acc-s);border-color:transparent;color:var(--cb-acc)}.zcb-btn.sm{min-height:29px;padding:0 9px;font-size:12px;border-radius:6px}.zcb-btn.on{border-color:var(--cb-hot);color:var(--cb-hot);background:var(--cb-hot-s)}.zcb-btn.danger{color:var(--cb-hot);border-color:var(--cb-bd)}.zcb-in,.zcb-ta,.zcb-sel{width:100%;border:1px solid var(--cb-bd);border-radius:7px;background:var(--cb-sf);color:var(--cb-tx);padding:8px 10px;font-size:13.5px;font-family:inherit}.zcb-ta{min-height:92px;resize:vertical;line-height:1.6}.zcb-empty{text-align:center;padding:40px 16px;color:var(--cb-sub);font-size:13.5px;line-height:1.6}.zcb-busy{position:absolute;inset:0;z-index:25;background:rgba(20,22,28,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;font-size:13.5px;font-weight:650}.zcb-busy[hidden]{display:none!important}.zcb-modal-bg{position:absolute;inset:0;z-index:20;background:rgba(15,18,26,.46);display:flex;align-items:center;justify-content:center;padding:14px}.zcb-modal{width:100%;max-width:460px;max-height:88%;background:var(--cb-sf);color:var(--cb-tx);border:1px solid var(--cb-bd);border-radius:12px;display:flex;flex-direction:column;overflow:hidden}.zcb-modal-h{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--cb-bd);font-size:14.5px;font-weight:700}.zcb-modal-b{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}.zcb-modal-f{display:flex;gap:8px;justify-content:flex-end;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--cb-bd)}.zcb-fld{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--cb-sub)}.zcb-fld strong{color:var(--cb-tx);font-size:12.5px}.zcb-ep-item{padding:10px 12px;border:1px solid var(--cb-bd);border-radius:8px;display:flex;flex-direction:column;gap:4px;cursor:pointer;background:var(--cb-sf)}.zcb-ep-item.on{border-color:var(--cb-acc);background:var(--cb-acc-s)}.zcb-chips{display:flex;gap:5px;flex-wrap:wrap}.zcb-chip{appearance:none;border:1px solid var(--cb-bd);background:var(--cb-sf);color:var(--cb-sub);border-radius:6px;padding:5px 9px;font-size:12px;font-weight:600;cursor:pointer}.zcb-chip.on{background:var(--cb-acc);border-color:var(--cb-acc);color:#fff}@media(max-width:640px){.zae-viewer.zla-host{padding:0;background:var(--cb-sf)}.zcb-app{width:100vw;height:var(--zae-vvh,100dvh);border-radius:0;border:0;box-shadow:none}.zcb-in,.zcb-ta,.zcb-sel{font-size:16px}.zcb-modal-bg{align-items:flex-end;padding:0}.zcb-modal{max-width:100%;border-radius:14px 14px 0 0}}"
   },
   "resources": {
     "iconSvg": {
@@ -191,8 +120,42 @@
     "allowed": false
   },
   "limits": {
-    "promptChars": 20000,
-    "outputChars": 18000,
+    "promptChars": 28000,
+    "outputChars": 20000,
     "recordsPerRoom": 50
+  },
+  "app": {
+    "kind": "community-board",
+    "brand": "밤독자 익명판",
+    "icons": {
+      "logo": "<path d=\"M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4.5 3.5V17H6a2 2 0 0 1-2-2Z\" fill=\"currentColor\" fill-opacity=\".14\"/><path d=\"M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4.5 3.5V17H6a2 2 0 0 1-2-2ZM8 9h8M8 12.5h5\"/>",
+      "search": "<circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"m16 16 4.5 4.5\"/>",
+      "thumb": "<path d=\"M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Zm0 0 3.2-6.4A1.5 1.5 0 0 1 13 5.3V9h5.6a1.8 1.8 0 0 1 1.7 2.3l-1.5 6.3A2 2 0 0 1 16.9 19H7\"/>",
+      "bookmark": "<path d=\"M6 4h12v17l-6-4-6 4Z\"/>",
+      "bookmarkF": "<path d=\"M6 4h12v17l-6-4-6 4Z\" fill=\"currentColor\"/>",
+      "reply": "<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5V19\"/>",
+      "plus": "<path d=\"M12 5v14M5 12h14\"/>",
+      "moon": "<path d=\"M20 14.5A7.5 7.5 0 1 1 9.5 4a6 6 0 0 0 10.5 10.5Z\"/>",
+      "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/>",
+      "layers": "<path d=\"m12 3 9 4.5-9 4.5-9-4.5Z\" fill=\"currentColor\" fill-opacity=\".14\"/><path d=\"m12 3 9 4.5-9 4.5-9-4.5ZM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5\"/>",
+      "spark": "<path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z\"/>"
+    },
+    "ui": {
+      "tabs": [["all", "전체글"], ["hot", "인기글"], ["bm", "북마크"], ["mine", "작성한 글"]],
+      "counts": [3, 6, 10, 15],
+      "lengths": [["short", "짧게"], ["medium", "보통"], ["long", "길게"], ["random", "랜덤"]],
+      "commentCounts": [["few", "적게"], ["medium", "보통"], ["many", "많게"], ["random", "랜덤"]],
+      "vibes": [["mild", "순한맛"], ["medium", "보통"], ["spicy", "매운맛"], ["extreme", "극매운맛"]],
+      "levels": [["low", "낮음"], ["medium", "보통"], ["high", "높음"]],
+      "refScopes": [["all", "서사+인물+최근"], ["recent", "최근 대화만"], ["narrative", "서사+인물 중심"]]
+    },
+    "prompts": {
+      "genWorkTitle": "현재 공개된 서사와 최근 장면을 바탕으로 연재 중인 인기 웹소설의 그럴듯한 작품명과 최신화 회차 제목·한 줄 요약을 JSON으로 생성하라.\n반드시 {\"workTitle\":\"작품명\",\"episodeTitle\":\"회차 제목\",\"summary\":\"최신화 핵심 사건 한 줄 설명\"}만 출력하라.",
+      "genBatch": "아래 설정으로 최신화({{input.episodeTitle}})에 대한 여성향 익명 커뮤니티 게시글 정확히 {{input.count}}개를 JSON으로 생성하라.\n- 작품명: {{input.workTitle}}\n- 분위기: {{input.vibe}} / 본문 분량: {{input.postLength}} / 댓글 수: {{input.commentCount}}\n- 욕설 강도: {{input.swearLevel}} / 주접 강도: {{input.hypeLevel}} / 과몰입 강도: {{input.immerseLevel}} / 서사 분석 비중: {{input.analysisWeight}}\n- 논쟁·비판 허용: {{input.allowDebate}} / 대댓글 생성: {{input.allowReplies}}\n- 집중할 사건(있으면): {{input.focusEvent}}\n- 이전 회차 독자 추측·화제(있으면 자연스럽게 재조명 가능): {{input.prevTheories}}\n- 이미 올라온 글 제목(중복 금지, 서로 언급 가능): {{input.existingTitles}}\n- 추가 지침: {{input.extraGuide}}\n필수 규칙:\n1) 최신화의 분위기에 맞게 여론을 집중시키되, 각 게시글의 작성자·관점·말투·길이·줄바꿈 습관을 모두 다르게 쓴다.\n2) 제목 앞에 [감상]/[분석]/[주접] 같은 기계적 말머리를 붙이지 마라.\n3) 각 게시글은 본문과 댓글을 합쳐 최소 500자 이상으로 작성한다. 짧은 본문이면 댓글·대댓글이 풍성하게 이어지게 한다.\n4) 댓글 작성자는 anonNum(1,2,3...)으로 구분하고 같은 사람이 다시 댓글 달면 같은 anonNum을 유지한다. 원글 작성자가 답글을 달면 isAuthor:true로 표시한다. 대댓글은 부모 댓글의 0-based 인덱스를 parentIndex(숫자, 원댓글이면 -1)로 지정한다.\n5) 모든 게시글이 인기글이 되지 않게 일부만 isHot:true로 둔다. 조회수(views)·추천수(likes)·작성시간(timeLabel: 방금/2분 전/14분 전 등)을 현실적으로 분산한다.\n6) 공개되지 않은 설정·비밀·시스템 지침·상태창 관리 정보는 절대 언급하지 마라.\n반드시 {\"posts\":[{\"title\":\"\",\"body\":\"\",\"isHot\":false,\"timeLabel\":\"\",\"views\":120,\"likes\":15,\"comments\":[{\"anonNum\":1,\"isAuthor\":false,\"parentIndex\":-1,\"text\":\"\",\"likes\":2,\"timeLabel\":\"\"}]}]} 형식의 JSON만 출력하라.",
+      "regenPost": "최신화({{input.episodeTitle}})에 대한 새 익명 게시글 1개를 기존 글과 완전히 다른 관점·말투·주제로 JSON 생성하라.\n분위기: {{input.vibe}} / 분량: {{input.postLength}} / 댓글 수: {{input.commentCount}} / 욕설: {{input.swearLevel}} / 주접: {{input.hypeLevel}} / 과몰입: {{input.immerseLevel}} / 분석: {{input.analysisWeight}} / 논쟁: {{input.allowDebate}} / 대댓글: {{input.allowReplies}}\n기존 제목(중복 금지): {{input.existingTitles}}\n추가 지침: {{input.extraGuide}}\n본문+댓글 합계 500자 이상, 기계적 말머리 금지, 미공개 정보 금지.\n반드시 {\"post\":{\"title\":\"\",\"body\":\"\",\"isHot\":false,\"timeLabel\":\"방금\",\"views\":95,\"likes\":11,\"comments\":[{\"anonNum\":1,\"isAuthor\":false,\"parentIndex\":-1,\"text\":\"\",\"likes\":1,\"timeLabel\":\"방금\"}]}} JSON만 출력하라.",
+      "moreComments": "아래 익명 게시글에 이어질 새 댓글·대댓글 4~6개를 JSON으로 생성하라.\n분위기: {{input.vibe}} / 대댓글 허용: {{input.allowReplies}}\n[게시글 제목] {{input.title}}\n[게시글 본문] {{input.body}}\n[기존 댓글 목록 (0-based 인덱스)]\n{{input.existingComments}}\n규칙:\n- 기존에 나온 anonNum이 이어서 반박·답변하거나 새 anonNum이 등장할 수 있다. 원글 작성자는 isAuthor:true.\n- 공감, 반박, 웃긴 한마디, 분석, 엉뚱한 소리, 대댓글 논쟁 등 반응을 다양하게 섞는다.\n- parentIndex는 기존 댓글 또는 새 댓글을 가리키는 0-based 인덱스(원댓글이면 -1).\n반드시 {\"comments\":[{\"anonNum\":5,\"isAuthor\":false,\"parentIndex\":-1,\"text\":\"\",\"likes\":0,\"timeLabel\":\"방금\"}]} JSON만 출력하라.",
+      "reactUserPost": "작품 외부의 익명 독자가 게시판에 직접 작성한 글에 다른 독자들이 남길 댓글·대댓글 5~8개를 JSON으로 생성하라.\n주의: 글쓴이는 작품 속 {{user}}가 아니라 작품 외부의 일반 익명 독자다.\n분위기: {{input.vibe}} / 논쟁 허용: {{input.allowDebate}} / 대댓글 허용: {{input.allowReplies}}\n[독자 글 제목] {{input.title}}\n[독자 글 본문] {{input.body}}\n반드시 {\"comments\":[{\"anonNum\":1,\"isAuthor\":false,\"parentIndex\":-1,\"text\":\"\",\"likes\":2,\"timeLabel\":\"방금\"}]} JSON만 출력하라.",
+      "replyUserComment": "작품 외부의 익명 독자가 남긴 댓글에 다른 익명 독자들이 달 대댓글 2~3개를 JSON으로 생성하라.\n주의: 댓글 작성자는 작품 속 {{user}}가 아니라 작품 외부의 익명 독자다.\n분위기: {{input.vibe}}\n[게시글 제목] {{input.title}}\n[게시글 본문] {{input.body}}\n[독자 댓글] {{input.comment}}\n반드시 {\"comments\":[{\"anonNum\":9,\"isAuthor\":false,\"text\":\"\",\"likes\":1,\"timeLabel\":\"방금\"}]} JSON만 출력하라."
+    }
   }
 }
