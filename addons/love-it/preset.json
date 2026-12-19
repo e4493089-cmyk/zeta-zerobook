@@ -1,30 +1,59 @@
 {
   "specVersion": 1,
   "id": "official.love-it",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "minEngine": 1,
   "name": "러브잇",
   "icon": "♥",
   "description": "커플 문답, 다이어리, 캘린더, 추억 보관함을 담은 감성 커플 앱",
-  "genres": ["common", "romance", "modern", "fantasy", "romance-fantasy"],
+  "genres": [
+    "common",
+    "romance",
+    "modern",
+    "fantasy",
+    "romance-fantasy"
+  ],
   "author": "ZeroBook Official",
   "license": "MIT",
   "targets": {
-    "modes": ["one", "pair"]
+    "modes": [
+      "one",
+      "pair"
+    ]
   },
   "references": [
-    { "id": "narrative", "source": "narrative", "maxChars": 4200 },
+    {
+      "id": "narrative",
+      "source": "narrative",
+      "maxChars": 4200
+    },
     {
       "id": "cards",
       "source": "cards",
-      "types": ["character", "relation", "event", "state", "thread", "knowledge"],
+      "types": [
+        "character",
+        "relation",
+        "event",
+        "state",
+        "thread",
+        "knowledge"
+      ],
       "maxChars": 4200
     },
-    { "id": "recent", "source": "turns.recent", "count": 14, "maxChars": 3600 }
+    {
+      "id": "recent",
+      "source": "turns.recent",
+      "count": 14,
+      "maxChars": 3600
+    }
   ],
   "state": {},
   "actions": [
-    { "id": "generate", "type": "generate", "label": "생성" }
+    {
+      "id": "generate",
+      "type": "generate",
+      "label": "생성"
+    }
   ],
   "prompt": {
     "temperature": 0.85,
@@ -34,7 +63,10 @@
   "output": {
     "mode": "json",
     "schema": {
-      "items": { "type": "array", "maxItems": 20 }
+      "items": {
+        "type": "array",
+        "maxItems": 20
+      }
     }
   },
   "template": {
@@ -42,7 +74,7 @@
   },
   "styles": {
     "theme": "light",
-    "css": ".zae-viewer.zla-host{background:rgba(24,20,24,.44);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px}.zla-phone{--la-acc:#F7B3C6;--la-acc-tx:#B84269;--la-on-acc:#2B2B2B;--la-soft:#FFF5F8;--la-bg:#FFFFFF;--la-bd:#F3EEF0;--la-tx:#2B2B2B;--la-sub:#6E686B;position:relative;width:390px;max-width:100%;height:min(844px,calc(var(--zae-vvh,100dvh) - 32px));display:flex;flex-direction:column;background:var(--la-bg);color:var(--la-tx);border:1px solid var(--la-bd);border-radius:26px;box-shadow:0 16px 44px rgba(20,14,18,.16);overflow:hidden;font-family:\"Pretendard Variable\",Pretendard,-apple-system,BlinkMacSystemFont,\"Apple SD Gothic Neo\",system-ui,sans-serif}.zla-phone *{box-sizing:border-box;min-width:0}.zla-phone button,.zla-phone input,.zla-phone select,.zla-phone textarea,.zla-phone label{font-family:inherit}.zla-head{flex:none;display:flex;align-items:center;gap:6px;padding:calc(12px + env(safe-area-inset-top)) 14px 10px;background:#FFFFFF;border-bottom:1px solid var(--la-bd)}.zla-brand{font-size:17px;font-weight:750;letter-spacing:-.02em;color:var(--la-acc-tx);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zla-htitle{font-size:16px;font-weight:700;color:var(--la-tx);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zla-ico{appearance:none;border:0;background:transparent;color:var(--la-sub);width:36px;height:36px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}.zla-ico:hover{background:var(--la-soft);color:var(--la-acc-tx)}.zla-partner{font-size:12px;border:1px solid var(--la-bd);background:#FFFFFF;color:var(--la-tx);border-radius:999px;padding:4px 10px;max-width:108px;cursor:pointer}.zla-main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;background:#FFFFFF;padding:16px 16px 26px;animation:zlaFade .16s ease}@keyframes zlaFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}.zla-nav{flex:none;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--la-bd);background:#FFFFFF;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}.zla-tab{appearance:none;border:0;background:transparent;color:#8E888B;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;font-size:11px;font-weight:500;cursor:pointer}.zla-tab.on{color:var(--la-acc-tx);font-weight:700}.zla-hero{position:relative;border-radius:18px;padding:22px 16px 18px;background:#FFFFFF;background-size:cover;background-position:center;border:1px solid var(--la-bd);text-align:center;overflow:hidden;margin-bottom:16px}.zla-hero.has-bg::before{content:\"\";position:absolute;inset:0;background:rgba(255,255,255,.76);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}.zla-hero>*{position:relative;z-index:1}.zla-avatars{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px}.zla-av{width:60px;height:60px;border-radius:999px;border:2px solid var(--la-bd);object-fit:cover;background:var(--la-soft);display:inline-flex;align-items:center;justify-content:center;overflow:hidden;color:var(--la-acc-tx)}.zla-av.sm{width:30px;height:30px;border-width:1.5px}.zla-av img{width:100%;height:100%;object-fit:cover;display:block}.zla-heart-mid{color:var(--la-acc);display:inline-flex;align-items:center;justify-content:center}.zla-names{font-size:14px;font-weight:650;color:var(--la-sub)}.zla-dday-big{font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--la-tx);margin-top:6px}.zla-dday-sub{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:var(--la-soft);color:var(--la-acc-tx);font-size:11.5px;font-weight:650}.zla-anni-card{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#FFFFFF;border:1px solid var(--la-bd);border-radius:14px;padding:12px 14px;cursor:pointer}.zla-anni-d{font-size:14px;font-weight:800;color:var(--la-acc-tx);white-space:nowrap}.zla-mood-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.zla-mood-it{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--la-bd);border-radius:12px;background:#FFFFFF}.zla-mood-tx{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--la-sub)}.zla-mood-tx strong{font-size:13.5px;color:var(--la-tx)}.zla-hscroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.zla-hscroll::-webkit-scrollbar{display:none}.zla-hcard{flex:none;width:210px;background:#FFFFFF;border:1px solid var(--la-bd);border-radius:14px;padding:12px;cursor:pointer}.zla-rec-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.zla-rec-it{background:#FFFFFF;border:1px solid var(--la-bd);border-radius:12px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}.zla-rec-it strong{font-size:15px;font-weight:750;color:var(--la-tx)}.zla-rec-it span{font-size:11.5px;color:var(--la-sub)}.zla-sec{margin-bottom:18px}.zla-sec-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.zla-sec-h h3{margin:0;font-size:13.5px;font-weight:700;color:var(--la-tx)}.zla-card{background:#FFFFFF;border:1px solid var(--la-bd);border-radius:15px;padding:14px;margin-bottom:10px}.zla-card-h{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:11.5px;color:var(--la-sub)}.zla-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:var(--la-soft);color:var(--la-acc-tx);font-size:11px;font-weight:650}.zla-q{font-size:15px;font-weight:700;line-height:1.48;color:var(--la-tx);margin:4px 0 10px;word-break:keep-all}.zla-hq{font-size:13.5px;font-weight:600;line-height:1.45;color:var(--la-tx);margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}.zla-ans{padding:10px 12px;border-radius:12px;background:#FAFAFB;border:1px solid var(--la-bd);margin-top:8px}.zla-ans-h{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12.5px;font-weight:700;color:var(--la-tx)}.zla-ans-t{font-size:13.5px;line-height:1.65;color:var(--la-tx);white-space:pre-wrap;word-break:break-word;margin:0}.zla-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.zla-btn{appearance:none;border:1px solid var(--la-bd);background:#FFFFFF;color:var(--la-tx);border-radius:11px;min-height:38px;padding:0 13px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}.zla-btn.pri{background:var(--la-acc);border-color:var(--la-acc);color:var(--la-on-acc)}.zla-btn.soft{background:var(--la-soft);border-color:var(--la-bd);color:var(--la-acc-tx)}.zla-btn.sm{min-height:32px;padding:0 10px;font-size:12px;border-radius:9px}.zla-btn.danger{color:#B93B4E;border-color:#F0CBD1}.zla-btn:disabled{opacity:.5;cursor:default}.zla-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}.zla-chips::-webkit-scrollbar{display:none}.zla-chip{appearance:none;border:1px solid var(--la-bd);background:#FFFFFF;color:var(--la-sub);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;flex:none}.zla-chip.on{background:var(--la-acc);border-color:var(--la-acc);color:var(--la-on-acc)}.zla-in,.zla-ta,.zla-sel{width:100%;border:1px solid var(--la-bd);border-radius:11px;background:#FFFFFF;color:var(--la-tx);padding:10px 12px;font-size:14px;font-family:inherit}.zla-ta{min-height:84px;resize:vertical;line-height:1.6}.zla-set-sec{background:#FFFFFF;border:1px solid var(--la-bd);border-radius:15px;padding:16px;margin-bottom:22px;display:flex;flex-direction:column;gap:14px}.zla-set-sec h4{margin:0;font-size:14.5px;font-weight:700;color:var(--la-tx)}.zla-set-f{display:flex;flex-direction:column;gap:6px}.zla-set-lb{font-size:12.5px;font-weight:600;color:var(--la-sub)}.zla-set-sec .zla-btn{min-height:44px}.zla-set-sec label.zla-row{min-height:44px;font-size:13.5px;color:var(--la-tx);cursor:pointer}.zla-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.zla-cal-d{aspect-ratio:1;border:0;background:transparent;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12.5px;color:var(--la-tx);cursor:pointer;padding:2px}.zla-cal-d.today{background:var(--la-soft);color:var(--la-acc-tx);font-weight:700}.zla-cal-d.sel{background:var(--la-acc);color:var(--la-on-acc);font-weight:700}.zla-dots{display:flex;gap:2px;height:5px;align-items:center}.zla-dot{width:4px;height:4px;border-radius:99px;background:var(--la-acc-tx)}.zla-dot.d2{background:#5A95C9}.zla-dot.d3{background:#D99038}.zla-cal-d.sel .zla-dot{background:var(--la-on-acc)}.zla-cmts{margin-top:10px;padding-top:8px;border-top:1px dashed var(--la-bd);display:flex;flex-direction:column;gap:6px}.zla-cmt{font-size:12.5px;line-height:1.5;background:#FAFAFB;padding:7px 10px;border-radius:10px}.zla-photo{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:8px;display:block}.zla-swatches{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.zla-sw{border:1.5px solid var(--la-bd);border-radius:12px;min-height:44px;padding:8px 10px;background:#FFFFFF;color:var(--la-tx);display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer}.zla-sw.on{border-color:var(--la-acc-tx);background:var(--la-soft)}.zla-sw i{width:16px;height:16px;border-radius:99px;flex:none}.zla-empty{text-align:center;padding:24px 14px;color:var(--la-sub);font-size:13px;line-height:1.6}.zla-busy{position:absolute;inset:0;z-index:20;background:rgba(255,255,255,.84);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:13.5px;font-weight:650;color:var(--la-acc-tx)}.zla-busy[hidden]{display:none!important}.zla-modal-bg{position:absolute;inset:0;z-index:15;background:rgba(24,18,22,.36);display:flex;align-items:flex-end;justify-content:center}.zla-modal{width:100%;max-height:86%;background:#FFFFFF;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden}.zla-modal-h{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--la-bd);font-size:15px;font-weight:700}.zla-modal-b{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}.zla-modal-f{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--la-bd)}.zla-modal-f .zla-btn{flex:1;min-height:44px}@media(max-width:540px){.zae-viewer.zla-host{padding:0;background:#FFFFFF}.zla-phone{width:100vw;height:var(--zae-vvh,100dvh);border-radius:0;border:0;box-shadow:none}.zla-in,.zla-ta,.zla-sel{font-size:16px}}"
+    "css": ".zae-viewer.zla-host{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border:0;box-shadow:none;align-items:center;justify-content:center;padding:16px}.zla-phone{--la-acc:#F7B3C6;--la-acc-tx:#B84269;--la-on-acc:#2B2B2B;--la-soft:#FFF5F8;--la-bg:#FFFFFF;--la-bd:#F3EEF0;--la-tx:#2B2B2B;--la-sub:#6E686B;position:relative;width:390px;max-width:100%;height:min(844px,calc(var(--zae-vvh,100dvh) - 32px));display:flex;flex-direction:column;background:var(--la-bg);color:var(--la-tx);border:1px solid var(--la-bd);border-radius:26px;box-shadow:none;overflow:hidden;font-family:\"Pretendard Variable\",Pretendard,-apple-system,BlinkMacSystemFont,\"Apple SD Gothic Neo\",system-ui,sans-serif}.zla-phone *{box-sizing:border-box;min-width:0}.zla-phone button,.zla-phone input,.zla-phone select,.zla-phone textarea,.zla-phone label{font-family:inherit}.zla-head{flex:none;display:flex;align-items:center;gap:6px;padding:calc(12px + env(safe-area-inset-top)) 14px 10px;background:#FFFFFF;border-bottom:1px solid var(--la-bd)}.zla-brand{font-size:17px;font-weight:750;letter-spacing:-.02em;color:var(--la-acc-tx);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zla-htitle{font-size:16px;font-weight:700;color:var(--la-tx);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zla-ico{appearance:none;border:0;background:transparent;color:var(--la-sub);width:36px;height:36px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}.zla-ico:hover{background:var(--la-soft);color:var(--la-acc-tx)}.zla-partner{font-size:12px;border:1px solid var(--la-bd);background:#FFFFFF;color:var(--la-tx);border-radius:999px;padding:4px 10px;max-width:108px;cursor:pointer}.zla-main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;background:#FFFFFF;padding:16px 16px 26px;animation:zlaFade .16s ease}@keyframes zlaFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}.zla-nav{flex:none;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--la-bd);background:#FFFFFF;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}.zla-tab{appearance:none;border:0;background:transparent;color:#8E888B;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;font-size:11px;font-weight:500;cursor:pointer}.zla-tab.on{color:var(--la-acc-tx);font-weight:700}.zla-hero{position:relative;border-radius:18px;padding:22px 16px 18px;background:#FFFFFF;background-size:cover;background-position:center;border:1px solid var(--la-bd);text-align:center;overflow:hidden;margin-bottom:16px}.zla-hero.has-bg::before{content:\"\";position:absolute;inset:0;background:rgba(255,255,255,.76);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}.zla-hero>*{position:relative;z-index:1}.zla-avatars{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px}.zla-av{width:60px;height:60px;border-radius:999px;border:2px solid var(--la-bd);object-fit:cover;background:var(--la-soft);display:inline-flex;align-items:center;justify-content:center;overflow:hidden;color:var(--la-acc-tx)}.zla-av.sm{width:30px;height:30px;border-width:1.5px}.zla-av img{width:100%;height:100%;object-fit:cover;display:block}.zla-heart-mid{color:var(--la-acc);display:inline-flex;align-items:center;justify-content:center}.zla-names{font-size:14px;font-weight:650;color:var(--la-sub)}.zla-dday-big{font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--la-tx);margin-top:6px}.zla-dday-sub{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:var(--la-soft);color:var(--la-acc-tx);font-size:11.5px;font-weight:650}.zla-anni-card{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#FFFFFF;border:1px solid var(--la-bd);border-radius:14px;padding:12px 14px;cursor:pointer}.zla-anni-d{font-size:14px;font-weight:800;color:var(--la-acc-tx);white-space:nowrap}.zla-mood-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.zla-mood-it{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--la-bd);border-radius:12px;background:#FFFFFF}.zla-mood-tx{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--la-sub)}.zla-mood-tx strong{font-size:13.5px;color:var(--la-tx)}.zla-hscroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.zla-hscroll::-webkit-scrollbar{display:none}.zla-hcard{flex:none;width:210px;background:#FFFFFF;border:1px solid var(--la-bd);border-radius:14px;padding:12px;cursor:pointer}.zla-rec-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.zla-rec-it{background:#FFFFFF;border:1px solid var(--la-bd);border-radius:12px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}.zla-rec-it strong{font-size:15px;font-weight:750;color:var(--la-tx)}.zla-rec-it span{font-size:11.5px;color:var(--la-sub)}.zla-sec{margin-bottom:18px}.zla-sec-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.zla-sec-h h3{margin:0;font-size:13.5px;font-weight:700;color:var(--la-tx)}.zla-card{background:#FFFFFF;border:1px solid var(--la-bd);border-radius:15px;padding:14px;margin-bottom:10px}.zla-card-h{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:11.5px;color:var(--la-sub)}.zla-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:var(--la-soft);color:var(--la-acc-tx);font-size:11px;font-weight:650}.zla-q{font-size:15px;font-weight:700;line-height:1.48;color:var(--la-tx);margin:4px 0 10px;word-break:keep-all}.zla-hq{font-size:13.5px;font-weight:600;line-height:1.45;color:var(--la-tx);margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}.zla-ans{padding:10px 12px;border-radius:12px;background:#FAFAFB;border:1px solid var(--la-bd);margin-top:8px}.zla-ans-h{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12.5px;font-weight:700;color:var(--la-tx)}.zla-ans-t{font-size:13.5px;line-height:1.65;color:var(--la-tx);white-space:pre-wrap;word-break:break-word;margin:0}.zla-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.zla-btn{appearance:none;border:1px solid var(--la-bd);background:#FFFFFF;color:var(--la-tx);border-radius:11px;min-height:38px;padding:0 13px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}.zla-btn.pri{background:var(--la-acc);border-color:var(--la-acc);color:var(--la-on-acc)}.zla-btn.soft{background:var(--la-soft);border-color:var(--la-bd);color:var(--la-acc-tx)}.zla-btn.sm{min-height:32px;padding:0 10px;font-size:12px;border-radius:9px}.zla-btn.danger{color:#B93B4E;border-color:#F0CBD1}.zla-btn:disabled{opacity:.5;cursor:default}.zla-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}.zla-chips::-webkit-scrollbar{display:none}.zla-chip{appearance:none;border:1px solid var(--la-bd);background:#FFFFFF;color:var(--la-sub);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;flex:none}.zla-chip.on{background:var(--la-acc);border-color:var(--la-acc);color:var(--la-on-acc)}.zla-in,.zla-ta,.zla-sel{width:100%;border:1px solid var(--la-bd);border-radius:11px;background:#FFFFFF;color:var(--la-tx);padding:10px 12px;font-size:14px;font-family:inherit}.zla-ta{min-height:84px;resize:vertical;line-height:1.6}.zla-set-sec{background:#FFFFFF;border:1px solid var(--la-bd);border-radius:15px;padding:16px;margin-bottom:22px;display:flex;flex-direction:column;gap:14px}.zla-set-sec h4{margin:0;font-size:14.5px;font-weight:700;color:var(--la-tx)}.zla-set-f{display:flex;flex-direction:column;gap:6px}.zla-set-lb{font-size:12.5px;font-weight:600;color:var(--la-sub)}.zla-set-sec .zla-btn{min-height:44px}.zla-set-sec label.zla-row{min-height:44px;font-size:13.5px;color:var(--la-tx);cursor:pointer}.zla-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.zla-cal-d{aspect-ratio:1;border:0;background:transparent;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12.5px;color:var(--la-tx);cursor:pointer;padding:2px}.zla-cal-d.today{background:var(--la-soft);color:var(--la-acc-tx);font-weight:700}.zla-cal-d.sel{background:var(--la-acc);color:var(--la-on-acc);font-weight:700}.zla-dots{display:flex;gap:2px;height:5px;align-items:center}.zla-dot{width:4px;height:4px;border-radius:99px;background:var(--la-acc-tx)}.zla-dot.d2{background:#5A95C9}.zla-dot.d3{background:#D99038}.zla-cal-d.sel .zla-dot{background:var(--la-on-acc)}.zla-cmts{margin-top:10px;padding-top:8px;border-top:1px dashed var(--la-bd);display:flex;flex-direction:column;gap:6px}.zla-cmt{font-size:12.5px;line-height:1.5;background:#FAFAFB;padding:7px 10px;border-radius:10px}.zla-photo{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:8px;display:block}.zla-swatches{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.zla-sw{border:1.5px solid var(--la-bd);border-radius:12px;min-height:44px;padding:8px 10px;background:#FFFFFF;color:var(--la-tx);display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer}.zla-sw.on{border-color:var(--la-acc-tx);background:var(--la-soft)}.zla-sw i{width:16px;height:16px;border-radius:99px;flex:none}.zla-empty{text-align:center;padding:24px 14px;color:var(--la-sub);font-size:13px;line-height:1.6}.zla-busy{position:absolute;inset:0;z-index:20;background:rgba(255,255,255,.84);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:13.5px;font-weight:650;color:var(--la-acc-tx)}.zla-busy[hidden]{display:none!important}.zla-modal-bg{position:absolute;inset:0;z-index:15;background:rgba(24,18,22,.36);display:flex;align-items:flex-end;justify-content:center}.zla-modal{width:100%;max-height:86%;background:#FFFFFF;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden}.zla-modal-h{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--la-bd);font-size:15px;font-weight:700}.zla-modal-b{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}.zla-modal-f{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--la-bd)}.zla-modal-f .zla-btn{flex:1;min-height:44px}@media(max-width:540px){.zae-viewer.zla-host{padding:0;background:#FFFFFF}.zla-phone{width:100vw;height:var(--zae-vvh,100dvh);border-radius:0;border:0;box-shadow:none}.zla-in,.zla-ta,.zla-sel{font-size:16px}}"
   },
   "resources": {
     "iconSvg": {
@@ -73,44 +105,270 @@
       "spark": "<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z\" fill=\"currentColor\" fill-opacity=\".2\"/><path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z\"/>"
     },
     "themes": [
-      { "id": "rose", "name": "파스텔 핑크", "accent": "#F7B3C6", "accentTx": "#B84269", "onAcc": "#2B2B2B", "soft": "#FFF5F8", "bg": "#FFFFFF", "border": "#F3EEF0" },
-      { "id": "lavender", "name": "라벤더", "accent": "#D2C4F0", "accentTx": "#654EA3", "onAcc": "#2B2B2B", "soft": "#F6F3FC", "bg": "#FFFFFF", "border": "#EFEBF5" },
-      { "id": "sky", "name": "스카이블루", "accent": "#B9D8F2", "accentTx": "#2E6A9E", "onAcc": "#2B2B2B", "soft": "#F2F8FD", "bg": "#FFFFFF", "border": "#E9F0F6" },
-      { "id": "mint", "name": "민트", "accent": "#B6E2D3", "accentTx": "#2A745E", "onAcc": "#2B2B2B", "soft": "#F1FAF7", "bg": "#FFFFFF", "border": "#E7F2EE" },
-      { "id": "peach", "name": "피치", "accent": "#FAD0BA", "accentTx": "#A6532D", "onAcc": "#2B2B2B", "soft": "#FFF7F2", "bg": "#FFFFFF", "border": "#F5ECE7" },
-      { "id": "mono", "name": "모노톤", "accent": "#3C4047", "accentTx": "#2B2B2B", "onAcc": "#FFFFFF", "soft": "#F4F5F7", "bg": "#FFFFFF", "border": "#E8EAEE" }
+      {
+        "id": "rose",
+        "name": "파스텔 핑크",
+        "accent": "#F7B3C6",
+        "accentTx": "#B84269",
+        "onAcc": "#2B2B2B",
+        "soft": "#FFF5F8",
+        "bg": "#FFFFFF",
+        "border": "#F3EEF0"
+      },
+      {
+        "id": "lavender",
+        "name": "라벤더",
+        "accent": "#D2C4F0",
+        "accentTx": "#654EA3",
+        "onAcc": "#2B2B2B",
+        "soft": "#F6F3FC",
+        "bg": "#FFFFFF",
+        "border": "#EFEBF5"
+      },
+      {
+        "id": "sky",
+        "name": "스카이블루",
+        "accent": "#B9D8F2",
+        "accentTx": "#2E6A9E",
+        "onAcc": "#2B2B2B",
+        "soft": "#F2F8FD",
+        "bg": "#FFFFFF",
+        "border": "#E9F0F6"
+      },
+      {
+        "id": "mint",
+        "name": "민트",
+        "accent": "#B6E2D3",
+        "accentTx": "#2A745E",
+        "onAcc": "#2B2B2B",
+        "soft": "#F1FAF7",
+        "bg": "#FFFFFF",
+        "border": "#E7F2EE"
+      },
+      {
+        "id": "peach",
+        "name": "피치",
+        "accent": "#FAD0BA",
+        "accentTx": "#A6532D",
+        "onAcc": "#2B2B2B",
+        "soft": "#FFF7F2",
+        "bg": "#FFFFFF",
+        "border": "#F5ECE7"
+      },
+      {
+        "id": "mono",
+        "name": "모노톤",
+        "accent": "#3C4047",
+        "accentTx": "#2B2B2B",
+        "onAcc": "#FFFFFF",
+        "soft": "#F4F5F7",
+        "bg": "#FFFFFF",
+        "border": "#E8EAEE"
+      }
     ],
     "categories": [
-      "랜덤", "첫인상", "일상", "연애", "취향", "성격", "가치관",
-      "질투", "싸움과 화해", "과거와 추억", "미래", "결혼",
-      "스킨십", "서로의 비밀", "만약에", "밸런스 게임"
+      "랜덤",
+      "첫인상",
+      "일상",
+      "연애",
+      "취향",
+      "성격",
+      "가치관",
+      "질투",
+      "싸움과 화해",
+      "과거와 추억",
+      "미래",
+      "결혼",
+      "스킨십",
+      "서로의 비밀",
+      "만약에",
+      "밸런스 게임"
     ],
     "answerModes": [
-      { "id": "both_ai", "label": "두 사람 모두 AI 작성", "desc": "서사를 바탕으로 두 사람의 답변을 한 번에 생성해요" },
-      { "id": "user_write", "label": "내가 직접 작성", "desc": "질문을 먼저 만들고 내 답변을 쓴 뒤 상대 답변을 공개해요" },
-      { "id": "custom_q", "label": "질문 직접 작성", "desc": "내가 원하는 질문을 적고 상대의 답변을 받아요" },
-      { "id": "guess", "label": "답변 맞히기", "desc": "상대의 답변을 예상해 적고 실제 답변과 비교해요" }
+      {
+        "id": "both_ai",
+        "label": "두 사람 모두 AI 작성",
+        "desc": "서사를 바탕으로 두 사람의 답변을 한 번에 생성해요"
+      },
+      {
+        "id": "user_write",
+        "label": "내가 직접 작성",
+        "desc": "질문을 먼저 만들고 내 답변을 쓴 뒤 상대 답변을 공개해요"
+      },
+      {
+        "id": "custom_q",
+        "label": "질문 직접 작성",
+        "desc": "내가 원하는 질문을 적고 상대의 답변을 받아요"
+      },
+      {
+        "id": "guess",
+        "label": "답변 맞히기",
+        "desc": "상대의 답변을 예상해 적고 실제 답변과 비교해요"
+      }
     ],
     "diaryTypes": [
-      { "id": "mine", "label": "내 일기" },
-      { "id": "char", "label": "상대 일기" },
-      { "id": "exchange", "label": "교환일기" },
-      { "id": "together", "label": "함께한 하루" }
+      {
+        "id": "mine",
+        "label": "내 일기"
+      },
+      {
+        "id": "char",
+        "label": "상대 일기"
+      },
+      {
+        "id": "exchange",
+        "label": "교환일기"
+      },
+      {
+        "id": "together",
+        "label": "함께한 하루"
+      }
     ],
     "anniversaryPresets": [
-      "처음 만난 날", "연애 시작일", "첫 데이트", "첫 키스", "생일", "결혼기념일", "직접 입력"
+      "처음 만난 날",
+      "연애 시작일",
+      "첫 데이트",
+      "첫 키스",
+      "생일",
+      "결혼기념일",
+      "직접 입력"
     ],
-    "weathers": ["맑음", "구름 조금", "흐림", "비", "눈", "바람"],
-    "moods": ["설렘", "행복", "평온", "그리움", "수줍음", "서운함", "복잡함", "고마움"],
-    "relations": ["연인", "썸", "짝사랑", "친구", "혐관", "정략결혼", "계약 관계", "부부"],
+    "weathers": [
+      "맑음",
+      "구름 조금",
+      "흐림",
+      "비",
+      "눈",
+      "바람"
+    ],
+    "moods": [
+      "설렘",
+      "행복",
+      "평온",
+      "그리움",
+      "수줍음",
+      "서운함",
+      "복잡함",
+      "고마움"
+    ],
+    "relations": [
+      "연인",
+      "썸",
+      "짝사랑",
+      "친구",
+      "혐관",
+      "정략결혼",
+      "계약 관계",
+      "부부"
+    ],
     "ui": {
-      "nav": [["home", "홈"], ["qa", "문답"], ["diary", "다이어리"], ["cal", "캘린더"], ["box", "보관함"]],
-      "titles": { "home": "Love it", "qa": "커플 문답", "diary": "다이어리", "cal": "캘린더", "box": "보관함", "settings": "설정" },
-      "boxTabs": [["fav_qa", "즐겨찾기 문답"], ["fav_diary", "즐겨찾기 일기"], ["mem", "추억"], ["letter", "편지"], ["photo", "사진"]],
-      "lenOpts": [["short", "짧게"], ["medium", "보통"], ["long", "길게"]],
-      "refOpts": [["all", "서사+기억+최근"], ["narrative", "서사+기억"], ["recent", "최근 대화"]],
-      "dateModes": [["real", "현실 날짜"], ["story", "작중 날짜"]],
-      "imgBtns": [["내 사진", "userAvatar", 240], ["상대 사진", "charAvatar", 240], ["배경", "bgImage", 640]]
+      "nav": [
+        [
+          "home",
+          "홈"
+        ],
+        [
+          "qa",
+          "문답"
+        ],
+        [
+          "diary",
+          "다이어리"
+        ],
+        [
+          "cal",
+          "캘린더"
+        ],
+        [
+          "box",
+          "보관함"
+        ]
+      ],
+      "titles": {
+        "home": "Love it",
+        "qa": "커플 문답",
+        "diary": "다이어리",
+        "cal": "캘린더",
+        "box": "보관함",
+        "settings": "설정"
+      },
+      "boxTabs": [
+        [
+          "fav_qa",
+          "즐겨찾기 문답"
+        ],
+        [
+          "fav_diary",
+          "즐겨찾기 일기"
+        ],
+        [
+          "mem",
+          "추억"
+        ],
+        [
+          "letter",
+          "편지"
+        ],
+        [
+          "photo",
+          "사진"
+        ]
+      ],
+      "lenOpts": [
+        [
+          "short",
+          "짧게"
+        ],
+        [
+          "medium",
+          "보통"
+        ],
+        [
+          "long",
+          "길게"
+        ]
+      ],
+      "refOpts": [
+        [
+          "all",
+          "서사+기억+최근"
+        ],
+        [
+          "narrative",
+          "서사+기억"
+        ],
+        [
+          "recent",
+          "최근 대화"
+        ]
+      ],
+      "dateModes": [
+        [
+          "real",
+          "현실 날짜"
+        ],
+        [
+          "story",
+          "작중 날짜"
+        ]
+      ],
+      "imgBtns": [
+        [
+          "내 사진",
+          "userAvatar",
+          240
+        ],
+        [
+          "상대 사진",
+          "charAvatar",
+          240
+        ],
+        [
+          "배경",
+          "bgImage",
+          640
+        ]
+      ]
     },
     "prompts": {
       "fullApp": "현재 서사와 대화를 바탕으로 커플 앱 '러브잇'의 전체 콘텐츠를 한 번에 JSON으로 생성하라.\n현재 관계: {{input.relation}} / 날짜: {{input.date}} / 분량: {{input.length}} / 말투 유지: {{input.keepTone}} / 추가 지침: {{input.extraGuide}}\n이미 나온 질문(중복 금지): {{input.existingQuestions}}\n이미 저장된 기념일: {{input.existingAnniversaries}}\n규칙:\n- 없는 사건을 지어내지 말고, 아직 고백하지 않은 관계를 급진전시키지 마라.\n- 각 섹션 분량을 적절히 조절해 전체 출력이 18000자를 넘지 않게 작성하라.\n- qa: 커플 문답 {{input.count}}개(각 category, question, userAnswer, charAnswer, memoryCandidate).\n- charDiary: {{char}} 시점의 상대 일기 1개(title, weather, mood, body, memoryCandidate).\n- togetherDiary: 두 사람이 함께 보낸 하루 일기 1개(title, weather, mood, body).\n- anniversaries: 날짜(YYYY-MM-DD)가 서사에 확실히 근거하는 기념일 후보만 0~3개(날짜가 불확실하면 빈 배열 []).\n- memory: 간직할 추억 1개(title, body).\n- letter: {{char}}가 {{user}}에게 남기는 짧은 편지 1개(title, body).\n반드시 {\"qa\":[{\"category\":\"\",\"question\":\"\",\"userAnswer\":\"\",\"charAnswer\":\"\",\"memoryCandidate\":\"\"}],\"charDiary\":{\"title\":\"\",\"weather\":\"맑음\",\"mood\":\"평온\",\"body\":\"\",\"memoryCandidate\":\"\"},\"togetherDiary\":{\"title\":\"\",\"weather\":\"맑음\",\"mood\":\"평온\",\"body\":\"\"},\"anniversaries\":[{\"title\":\"\",\"date\":\"YYYY-MM-DD\",\"isStoryDate\":true,\"note\":\"\"}],\"memory\":{\"title\":\"\",\"body\":\"\"},\"letter\":{\"title\":\"\",\"body\":\"\"}} JSON만 출력하라.",
