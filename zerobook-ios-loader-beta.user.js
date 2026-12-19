@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         제로북 Beta · iOS 로더
+// @name         zerobook-beta · iOS 로더
 // @namespace    https://zeta-ai.io/zerobook-ios-loader-beta
-// @version      1.1.6-beta.14
+// @version      1.2.0
 // @description  제로북 iOS 호환 로더 (Userscripts 격리 영역 릴레이 / Stay 직접 접근).
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/v*/index.html
@@ -361,11 +361,11 @@
     if(contract){
       if(contract[1]!=="1"||!code.trimEnd().endsWith("// zerobook-core-end-v1"))return "";
     }else if(!code.includes("function installFetchHook()"))return "";
-    if(!/^\/\/ @name\s+제로북 Beta\s*$/m.test(meta)||!/^\/\/ @namespace\s+https:\/\/zeta-ai\.io\/zerobook-beta\s*$/m.test(meta)||!code.includes("__zetaLongMemoryV2Installed"))return "";
-    return meta.match(/^\/\/ @version\s+(\d+\.\d+\.\d+(?:-beta\.\d+)?)\s*$/m)?.[1]||"";
+    if(!/^\/\/ @name\s+zerobook-beta\s*$/m.test(meta)||!/^\/\/ @namespace\s+https:\/\/zeta-ai\.io\/zerobook-beta\s*$/m.test(meta)||!code.includes("__zetaLongMemoryV2Installed"))return "";
+    return meta.match(/^\/\/ @version\s+(\d+\.\d+\.\d+)\s*$/m)?.[1]||"";
   }
   function compareVersions(a,b){
-    const aa=a.split("-")[0].split(".").map(Number),bb=b.split("-")[0].split(".").map(Number);
+    const aa=a.split(".").map(Number),bb=b.split(".").map(Number);
     for(let i=0;i<3;i++){if(aa[i]!==bb[i])return aa[i]-bb[i];}return 0;
   }
   function requestCompat(details){
@@ -462,7 +462,7 @@
     if(!frame&&!outdated&&Date.now()-Number(cached.checkedAt||0)>=UPDATE_INTERVAL)void refreshCache(cached).catch(()=>{});
     if(isolatedRelay&&!manualOnly&&!isolatedRelay.activate())manualOnly=true;
     if(manualOnly)notice("페이지 후킹이 지원되지 않거나 차단되었습니다. 자동 주입은 중단됩니다. 대화 조회 오류는 상세 진단에서 확인해 주세요.");
-    if(!frame)menuCompat("제로북 Beta iOS · 원본 업데이트 확인",()=>{void refreshCache(cached).then(e=>{if(!e.unsaved)notice("v"+e.version+" 확인 완료. 다음 새로고침부터 적용됩니다.");}).catch(e=>notice(e?.message||"업데이트 실패"));});
+    if(!frame)menuCompat("zerobook-beta iOS · 원본 업데이트 확인",()=>{void refreshCache(cached).then(e=>{if(!e.unsaved)notice("v"+e.version+" 확인 완료. 다음 새로고침부터 적용됩니다.");}).catch(e=>notice(e?.message||"업데이트 실패"));});
     if(!frame&&!manualOnly&&!navigator.locks?.request)notice("브라우저 잠금 API 미지원 · 답변 자동 주입은 생략됩니다.");
   }
   void main().catch(e=>notice(e?.message||"초기화 실패"));

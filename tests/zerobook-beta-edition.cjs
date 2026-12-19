@@ -11,9 +11,10 @@ const betaSrc = fs.readFileSync(path.join(root, "zerobook-beta.user.js"), "utf8"
 const iosBetaSrc = fs.readFileSync(path.join(root, "zerobook-ios-loader-beta.user.js"), "utf8").replace(/\r\n/g, "\n");
 
 // 1. Metadata & isolation checks on zerobook-beta.user.js
-assert.match(betaSrc, /^\/\/ @name\s+제로북 Beta\s*$/m);
+assert.match(betaSrc, /^\/\/ @name\s+zerobook-beta\s*$/m);
 assert.match(betaSrc, /^\/\/ @namespace\s+https:\/\/zeta-ai\.io\/zerobook-beta\s*$/m);
-assert.match(betaSrc, /^\/\/ @version\s+\d+\.\d+\.\d+-beta\.\d+\s*$/m);
+assert.match(betaSrc, /^\/\/ @version\s+\d+\.\d+\.\d+\s*$/m);
+assert.ok(!/^\/\/ @version\s+.*-beta/m.test(betaSrc), "beta @version must not carry a -beta suffix");
 assert.match(betaSrc, /^\/\/ @connect\s+raw\.githubusercontent\.com\s*$/m);
 assert.match(betaSrc, /^\/\/ @updateURL\s+.*\/beta\/zerobook-beta\.user\.js\s*$/m);
 assert.match(betaSrc, /^\/\/ @downloadURL\s+.*\/beta\/zerobook-beta\.user\.js\s*$/m);
@@ -33,8 +34,9 @@ assert.ok(coreSrc.includes('vaultName: "ZETA-Archive-Encrypted"'));
 assert.ok(coreSrc.includes('bridge: "zeta-memory-frame-v2"'));
 
 // 3. Beta iOS loader isolation & sourceVersion compatibility
-assert.match(iosBetaSrc, /^\/\/ @name\s+제로북 Beta · iOS 로더\s*$/m);
+assert.match(iosBetaSrc, /^\/\/ @name\s+zerobook-beta · iOS 로더\s*$/m);
 assert.match(iosBetaSrc, /^\/\/ @namespace\s+https:\/\/zeta-ai\.io\/zerobook-ios-loader-beta\s*$/m);
+assert.match(iosBetaSrc, /^\/\/ @version\s+\d+\.\d+\.\d+\s*$/m);
 assert.ok(iosBetaSrc.includes("/beta/zerobook-beta.user.js"));
 assert.ok(iosBetaSrc.includes("zerobook.ios.loader.beta.runtime.v1"));
 {
@@ -42,7 +44,7 @@ assert.ok(iosBetaSrc.includes("zerobook.ios.loader.beta.runtime.v1"));
   assert.ok(fnMatch, "sourceVersion not found in beta iOS loader");
   const ctx = vm.createContext({ MAX_SOURCE: 2 * 1024 * 1024 });
   vm.runInContext(fnMatch[0], ctx);
-  assert.ok(ctx.sourceVersion(betaSrc).includes("-beta."), "beta iOS loader must accept beta core");
+  assert.match(ctx.sourceVersion(betaSrc), /^\d+\.\d+\.\d+$/, "beta iOS loader must accept zerobook-beta core");
   assert.equal(ctx.sourceVersion(coreSrc), "", "beta iOS loader must reject stable core");
 }
 

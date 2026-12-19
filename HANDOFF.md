@@ -1,5 +1,14 @@
 # 제로북 공동 작업 기록
 
+## 2026-12-19 · zerobook-beta 명칭 통일 및 버전 체계 정리 (`1.10.0`, `-beta` 접미사 제거) (Antigravity)
+
+- **배경**: 안정판이 `1.9.23`인데 베타가 `1.9.17-beta.14`로 표기되어 안정판보다 구버전처럼 보이는 혼동을 해소하기 위해, 사용자 지시대로 베타 명칭을 `zerobook-beta`로 바꾸고 버전에서 `-beta` 접미사를 제거함.
+- **변경 내용 (`tools/make-beta.cjs`, `tests/zerobook-beta-edition.cjs`)**:
+  - `zerobook-beta.user.js`: `@name zerobook-beta`, `@version 1.10.0` (`ZEROBOOK_VERSION = "1.10.0"`, `EDITION.title = "zerobook-beta"`, `EDITION.versionSuffix = ""`). 다음 베타 버전은 `tools/make-beta.cjs`의 `BETA_VERSION`을 `1.10.1`, `1.10.2`처럼 3자리 숫자로 올림.
+  - `zerobook-ios-loader-beta.user.js`: `@name zerobook-beta · iOS 로더`, `@version 1.2.0` (`BETA_IOS_VERSION`), `sourceVersion()`이 `@name zerobook-beta` 및 3자리 버전을 검증하도록 갱신.
+  - `@namespace` (`https://zeta-ai.io/zerobook-beta`, `https://zeta-ai.io/zerobook-ios-loader-beta`) 및 모든 격리 저장소 키(`ZETA-Archive-Encrypted-Beta`, `zeta-memory-frame-v2-beta` 등)는 그대로 유지하여 기존 `1.9.17-beta.14` 사용자가 데이터 손실 없이 자동 업데이트되도록 함.
+- **검증**: `node tools/make-beta.cjs` (`zerobook-beta.user.js` `1.10.0`, `zerobook-ios-loader-beta.user.js` `1.2.0`) 및 `node tests/run-all.cjs` **24/24 통과**.
+
 ## 2026-12-19 · 커플 타로 v2.1.1 79종 모노크롬 실루엣 SVG 덱 교체 · 단일 카드 뒤집기 수정 · 카탈로그 deploy=10 (Antigravity)
 
 - **기준 및 범위**: `beta` `ada2a5f` (`1.9.17-beta.14`). 사용자 업로드 `zerolab_tarot_full_79_svgs.zip`의 79종 모노크롬 실루엣·선화 정적 SVG로 타로 덱 전면 교체 및 카드 순차 공개 시 이전 카드까지 같이 다시 뒤집히던 애니메이션 수정(본체 스크립트 미변경, 카탈로그 업데이트만으로 기존 `beta.14` 사용자에게 반영).
