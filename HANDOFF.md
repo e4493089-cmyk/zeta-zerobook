@@ -1,22 +1,23 @@
 # 제로북 공동 작업 기록
 
-## 2026-12-19 · 커플 타로 v2.1.0 79종 모노크롬 실루엣 SVG 덱 교체 · 카탈로그 deploy=9 (Antigravity)
+## 2026-12-19 · 커플 타로 v2.1.1 79종 모노크롬 실루엣 SVG 덱 교체 · 단일 카드 뒤집기 수정 · 카탈로그 deploy=10 (Antigravity)
 
-- **기준 및 범위**: `beta` `ada2a5f` (`1.9.17-beta.14`). 사용자 업로드 `zerolab_tarot_full_79_svgs.zip`의 79종 모노크롬 실루엣·선화 정적 SVG로 타로 덱 전면 교체(본체 스크립트 미변경, 카탈로그 업데이트만으로 기존 `beta.14` 사용자에게 반영).
+- **기준 및 범위**: `beta` `ada2a5f` (`1.9.17-beta.14`). 사용자 업로드 `zerolab_tarot_full_79_svgs.zip`의 79종 모노크롬 실루엣·선화 정적 SVG로 타로 덱 전면 교체 및 카드 순차 공개 시 이전 카드까지 같이 다시 뒤집히던 애니메이션 수정(본체 스크립트 미변경, 카탈로그 업데이트만으로 기존 `beta.14` 사용자에게 반영).
 - **변경 내용**
   1. **79종 정적 SVG 교체 (`addons/resources/tarot/`)**:
      - `card_back.svg` → `back.svg`, `major_00`~`21` → `M00.svg`~`M21.svg`, `minor_{wands,cups,swords,pentacles}_{01..10,page,knight,queen,king}` → `{W,C,S,P}01.svg`~`14.svg` 1:1 매핑·LF 정규화 완료(총 423,508B / 413.6 KiB, 최대 단일 파일 10.8 KiB, 추첨 시 3장만 지연 로딩).
      - 79종 전부 엔진 `validateAddonSvg()` 통과(오류 0건, 이모지 0건, 외부 리소스/스크립트/스타일 없음).
      - `addons/resources/tarot/LICENSE.md`를 새 덱 기준으로 갱신(이전 Lumina Tarot 이력 보존).
-  2. **커플 타로 프리셋 `v2.1.0` (`addons/couple-tarot/preset.json`)**:
+  2. **커플 타로 프리셋 `v2.1.1` (`addons/couple-tarot/preset.json`)**:
      - 새 SVG가 자체 테두리·로마 숫자·영문명을 포함한 풀블리드 `300×500`(3:5) 카드이므로 기존 이중 프레임(`.t-frame`/`.t-top`/`.t-en`)을 제거하고 풀블리드 3:5 카드로 표시(다운로드 실패 시 `.t-art-fb` 대체 UI 유지, 역방향은 `.t-art-box.rotated` 180° 회전·하단 한글명/방향 배지 정방향 유지).
      - 화면 배경·해석 카드 톤을 모노크롬 덱에 어울리는 차분한 오프화이트·차콜 팔레트(`#F5F5F3` / `#18181B`)로 조화시킴.
+     - **단일 카드 뒤집기 수정**: 기존에는 모든 앞면 카드(`.t-card.front`)에 `ztFlipIn`이 걸려 `다음 카드 공개`·`해석하기`로 iframe이 다시 그려질 때마다 이미 열린 카드까지 전부 다시 뒤집혔음 → `{{#if output.readings}}{{else}}{{#eq @number state.revealed}} just-flipped{{/eq}}{{/if}}`를 추가하고 `.t-card.front.just-flipped`에만 `ztFlipIn`을 적용해 **방금 공개된 1장만** 뒤집히고 해석 완료 후에는 다시 뒤집히지 않도록 수정.
   3. **카탈로그 재배포 (`addons/catalog.json`)**:
-     - `deploy: 9`, 프리셋/리소스 고정 커밋 `386710f` (공식 4종, 아이콘 14종, 타로 79종 SHA-256 갱신).
+     - `deploy: 10`, 프리셋/리소스 고정 커밋 `cd5d2b9` (공식 4종, 아이콘 14종, 타로 79종 SHA-256 갱신).
 - **검증 결과**
-  - **자동 테스트**: `node tests/run-all.cjs` **24/24 통과** (`zerobook-tarot-resources.cjs` 79종 보안·무이모지·1:1 매핑·지연 로딩·캐시·대체 UI·정/역방향 회전 포함).
+  - **자동 테스트**: `node tests/run-all.cjs` **24/24 통과** (`zerobook-tarot-resources.cjs`에 `revealed=2`에서 `just-flipped` 정확히 1장·해석 완료 후 0장 회귀 테스트 추가).
   - **실제 Chromium 렌더링 캡처 (390px)**: 뒷면 3장 빈 화면(`'카드 뽑기'` 문구) 및 3장 공개+해석 화면(`연인` 정방향, `달` 역방향 180° 회전, `완드 여왕` 정방향) 육안 검수 완료.
-  - **미검증**: 실제 로그인 제타 환경에서 카탈로그 `deploy: 9` 업데이트 설치 후 실사용 확인.
+  - **미검증**: 실제 로그인 제타 환경에서 카탈로그 `deploy: 10` 업데이트 설치 후 실사용 확인.
 
 ## 2026-12-19 · beta.14 남은 아이콘 7종도 Phosphor Duotone으로 통일 (Claude)
 

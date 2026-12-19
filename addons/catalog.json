@@ -1,7 +1,7 @@
 {
   "catalogVersion": 1,
-  "deploy": 9,
-  "commit": "386710fcd37cf5130ac07f68975796bb013ea7fd",
+  "deploy": 10,
+  "commit": "cd5d2b9c13b377e70a2022923c375baa60076ca7",
   "icons": {
     "coffee": {
       "file": "addons/resources/icons/coffee.svg",
@@ -90,7 +90,7 @@
     },
     {
       "id": "official.couple-tarot",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "minEngine": 1,
       "name": "커플 타로 · 운세",
       "description": "78장 미니멀 타로 일러스트, 순차 공개와 서사 맞춤 연애·관계 리딩",
@@ -104,7 +104,7 @@
         "fantasy"
       ],
       "file": "addons/couple-tarot/preset.json",
-      "sha256": "15fd2c6177de2859eb8392d2e80abf209d5e80151d1de2ea0fb75181fcf3e048",
+      "sha256": "71a1e38214b358380849eb8f361500e30ca8c7aa9c1d5ab7a4b9240385b50754",
       "resources": {
         "cards": {
           "file": "addons/resources/tarot-78.json",
