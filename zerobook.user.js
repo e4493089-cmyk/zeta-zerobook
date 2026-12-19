@@ -4175,12 +4175,8 @@
         if(capture)capture.outcome="snapshotPaused";
         return false;
       }
-      // Checked live (v1.9.16): a text edit, ZeroBook's or Zeta's own ({requestId,text}),
-      // makes the server drop the reply's INFO_BOX, and restoring the text does not bring
-      // it back. Never edit a reply that carries a status window.
-      // v1.9.16 paused rooms with a separate key while it sent no block; that pause
-      // does not apply to the block method, which has its own key.
-      // Boxes the ```InfoBox block cannot reproduce exactly are not edited at all.
+      // The box is resent as a ```InfoBox block; skip boxes it cannot reproduce exactly
+      // and rooms paused after a failed block readback (key infoBoxBlockPaused).
       const targetBoxes=j?null:trailingInfoBoxes(target);
       if(targetBoxes&&!infoBoxWritable(targetBoxes)){
         if(capture)capture.outcome="infoBox";
