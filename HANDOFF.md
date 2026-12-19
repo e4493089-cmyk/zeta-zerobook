@@ -1,13 +1,22 @@
 # 제로북 공동 작업 기록
 
-## 2026-12-19 · beta 1.10.16 제로랩 앱 화면 뒤 배경·블러·그림자 제거 (Antigravity)
+## 2026-12-19 · beta 1.10.17 제로랩 앱 화면 뒤 배경·블러·그림자 제거 (Antigravity)
 
-- 기준 `beta` `3282449` (`1.10.15`). `main` 브랜치·보안 검증 미변경.
+- 기준 `beta` `ad26328` (`1.10.16`, v1.9.26 진단 수정 이식 포함). `main` 브랜치·보안 검증 미변경.
 - **원인 및 수정**:
   - `zerobook.user.js`: 데스크톱 `@media(min-width:760px)`의 `.zae-viewer` 520px 박스·테두리·그림자 규칙을 `.zae-viewer:not(.zla-host)`로 한정하고, `.zae-viewer.zla-host`에 투명 배경·블러 없음·테두리 없음·그림자 없음(`background:transparent!important;backdrop-filter:none!important;border:0!important;box-shadow:none!important`)을 적용.
   - 공식 앱 프리셋 3종(`addons/love-it/preset.json` `1.1.1`, `addons/community-reaction/preset.json` `3.1.1`, `addons/couple-tarot/preset.json` `3.0.1`, 커밋 `4ef41f1`): `.zae-viewer.zla-host`의 반투명 딤·블러 및 앱 외곽 `.zla-phone`/`.zcb-app`/`.zta-app`의 `box-shadow` 제거. 카탈로그 `deploy: 18` 갱신.
 - **검증 및 배포**:
-  - `zerobook-beta.user.js` `1.10.16` (`1,137,375B`), `node tests/run-all.cjs` **28/28 통과**, 헤드리스 Chrome `1280px` 캡처에서 앱 뒤 회색 배경·블러·그림자 완전 제거 확인. (실제 로그인 제타 환경 미검증)
+  - `zerobook-beta.user.js` `1.10.17`, `node tests/run-all.cjs` **28/28 통과**, 헤드리스 Chrome `1280px` 캡처에서 앱 뒤 회색 배경·블러·그림자 완전 제거 확인. (실제 로그인 제타 환경 미검증)
+
+## 2026-12-20 · beta 1.10.16 main v1.9.26 진단 수정 이식 (Claude)
+
+- 기준 `beta` `3282449`(1.10.15). main `db044ea`(v1.9.26)의 두 수정을 원본 `zerobook.user.js`에 그대로 이식. 원인과 보고서 내용은 main HANDOFF의 v1.9.26 항목 참고
+  - 안전 정책 거부(`content-blocked`) 뒤 그 방의 자동 요약 30분 중지, 직접 실행은 그대로 시도(`maybeGenerateArchiveDraft`, `summaryBackoff`를 `{until,message}`로)
+  - Gemini 400 `API_KEY_INVALID`를 `api-auth-or-key`로 분류하고 "API 키가 올바르지 않아요" 안내(`annotateProviderError`)
+- 미수정: 안드로이드 Firefox 자동 주입 꺼짐(페이지 연결 설치 확인 실패). 원인 추정만 있어 실기기 확인 필요
+- 검증: `live-findings`에 main과 같은 v1.9.26 테스트 추가, `node tools/make-beta.cjs`로 1.10.16 생성, `node tests/run-all.cjs` 28/28
+- 크기: v1.9.17 대비 +23.40%. 크기 경계는 1.10.14에서 20%→24%로 올라가 있음. 2026-12-20 사용자 결정: 당분간 24% 유지(더 올리지는 않음). 남은 여유 약 0.6%라 새 기능은 줄일 곳을 먼저 찾을 것
 
 ## 2026-12-19 · beta 1.10.15 커뮤니티 반응(3.1.0) · 러브잇(1.1.0) 개선 (Antigravity)
 

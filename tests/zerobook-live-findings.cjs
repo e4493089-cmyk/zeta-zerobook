@@ -522,3 +522,42 @@ console.log("asset carrier passed");
   assert.ok(src.includes('b.disabled=!hist.value'), "revision buttons follow the selection");
   console.log("v1.9.25 report fixes passed");
 }
+// v1.9.26: two reports (fictional data only).
+(async () => {
+  // A. A safety refusal pauses automatic summaries for the room; a manual run still goes through.
+  const code = block("  const summaryBackoff=new Map();", "async function maybeGenerateArchiveDraft(");
+  let calls = 0, refuse = true, now = 1_000_000;
+  const room = { archiveLedger: { verifiedAt: 1 } };
+  const make = Function("getState", "hostRoomId", "generateVerifiedSummary", "diagReason", "requestBookLock", "Date",
+    code + ";return maybeGenerateArchiveDraft");
+  const fakeDate = { now: () => now };
+  const draft = make(async () => ({ rooms: { r1: room } }), () => "r1",
+    async () => { calls++; if (refuse) throw Object.assign(Error("Gemini 안전 정책으로 응답 거부 (PROHIBITED_CONTENT)"), { zlmReason: "content-blocked" }); return { kind: "draft" }; },
+    e => e.zlmReason || "other", (locks, name, opts, fn) => fn(true), fakeDate);
+  await assert.rejects(draft("r1", room), /안전 정책/);
+  assert.equal(calls, 1);
+  const paused = await draft("r1", room);
+  assert.equal(paused.kind, "paused", "automatic retry is paused after a refusal");
+  assert.ok(/안전 정책/.test(paused.message), "the pause names the refusal");
+  assert.equal(calls, 1, "no API call while paused");
+  refuse = false;
+  assert.equal((await draft("r1", room, true)).kind, "draft", "a manual run bypasses the pause");
+  now += 30 * 60000 + 1;
+  assert.equal((await draft("r1", room)).kind, "draft", "the pause ends after 30 minutes");
+  // Timeouts keep their short pause.
+  const t = make(async () => ({ rooms: { r1: room } }), () => "r1",
+    async () => { throw Object.assign(Error("Gemini API HTTP 503"), { zlmReason: "http-503" }); },
+    e => e.zlmReason, (l, n, o, fn) => fn(true), fakeDate);
+  await assert.rejects(t("r1", room));
+  assert.equal((await t("r1", room)).message, "요약 서버 응답 대기 중");
+
+  // B. Gemini's 400 for a wrong key is an API key error, not a request-format error.
+  const annotate = Function(extract("function annotateProviderError(") + ";return annotateProviderError")();
+  const keyBody = JSON.stringify({ error: { code: 400, message: "API key not valid. Please pass a valid API key.", status: "INVALID_ARGUMENT", details: [{ reason: "API_KEY_INVALID" }] } });
+  const bad = annotate(Error("Gemini API HTTP 400 · 요청 설정 확인"), { status: 400, responseText: keyBody });
+  assert.equal(bad.zlmReason, "api-auth-or-key");
+  assert.ok(/API 키가 올바르지 않아요/.test(bad.message) && !/요청 설정 확인/.test(bad.message), bad.message);
+  const other = annotate(Error("Gemini API HTTP 400 · 요청 설정 확인"), { status: 400, responseText: JSON.stringify({ error: { code: 400, message: "Invalid JSON payload", status: "INVALID_ARGUMENT" } }) });
+  assert.equal(other.zlmReason, undefined, "other 400s keep their classification");
+  console.log("v1.9.26 report fixes passed");
+})().catch(e => { console.error(e); process.exit(1); });
