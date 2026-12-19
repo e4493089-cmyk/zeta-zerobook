@@ -1,5 +1,13 @@
 # 제로북 공동 작업 기록
 
+## 2026-12-19 · beta.14 남은 아이콘 7종도 Phosphor Duotone으로 통일 (Claude)
+
+- 기준 `beta` `da53b4f`(beta.13). beta.13 이후 남아 있던 Streamline 아이콘 7종을 Phosphor Duotone 원본(phosphor-icons/core `assets/duotone`)으로 교체, 경로는 원본 그대로이고 색만 듀오톤(옅은 채움+진한 선)으로 변경
+  - `custom`=`sparkle`(청회색), `coffee`=`coffee`(브라운), `diary`=`book`(세이지), `feather`=`feather`(슬레이트), `letter`=`envelope`(피치), `music`=`music-notes`(오키드), `palette`=`palette`(퍼플)
+- 14종 모두 엔진 `validateAddonSvg` 통과. 라벨 정리(책·편지 봉투·반짝임·깃털), 기본 대체 아이콘(`custom`)도 새 반짝임으로
+- `LICENSE.md`: Phosphor MIT 하나로 정리하고 이전 Streamline(CC BY 4.0) 사용 이력은 기록으로 남김
+- 카탈로그 `deploy: 8`(아이콘 커밋 `a976e36`), `1.9.17-beta.14`, iOS 베타 로더 `1.1.6-beta.14`. `node tests/run-all.cjs` 24/24, 하네스에서 14종 36px·21px 렌더링 확인. 실제 제타 미확인
+
 ## 2026-12-19 · beta.13 Phosphor Duotone 아이콘 교체 (Claude)
 
 - 기준 `beta` `cc0ef4b`(beta.12). 사용자 요청: Gemini가 정리한 Phosphor Icons Duotone 아이콘 7종 적용

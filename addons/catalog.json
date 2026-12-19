@@ -1,11 +1,11 @@
 {
   "catalogVersion": 1,
-  "deploy": 7,
-  "commit": "8166b5efb7b2ebf4c33b869c33367b6ebb3a2595",
+  "deploy": 8,
+  "commit": "a976e3626bd4aa7f856117a953bfff83c7864ecc",
   "icons": {
     "coffee": {
       "file": "addons/resources/icons/coffee.svg",
-      "sha256": "e3bd644bdf80c45906935566ad909404c9d3578169b13c00f0e87a5948b498fd"
+      "sha256": "b9d617eedd305122bde958abb5ce91c22cafee550587a6a3532dea1041966b47"
     },
     "community": {
       "file": "addons/resources/icons/community.svg",
@@ -13,15 +13,15 @@
     },
     "custom": {
       "file": "addons/resources/icons/custom.svg",
-      "sha256": "2bea4c955c880a9434a92b903673db90b08f8acbf0978f7cbb855647f44879c0"
+      "sha256": "1a175f144b548bc61b38808799c8fe349bbc66b5896600077f9f390182e3d55c"
     },
     "diary": {
       "file": "addons/resources/icons/diary.svg",
-      "sha256": "c275d8c890e36ed3dda628b11f3ebda4d4e5ef0139b81376f368bedf6d0d2028"
+      "sha256": "9577688b5d314cb7c6bfa1bb13d0a9e24b1d6912848480c289c796c0de094646"
     },
     "feather": {
       "file": "addons/resources/icons/feather.svg",
-      "sha256": "fee31391770fe99f4d78b714f6a08c2e357b6c6187682b02237987e6de702591"
+      "sha256": "4abc90172f205e02ba53e20fc80b150ae230ed8d94a142d20029b96b308048d4"
     },
     "fortune": {
       "file": "addons/resources/icons/fortune.svg",
@@ -29,15 +29,15 @@
     },
     "letter": {
       "file": "addons/resources/icons/letter.svg",
-      "sha256": "97fe17e0a839a54e52a747498e11e9f7865dd05a1d35f6690b85d99b951ad9e4"
+      "sha256": "06e94f99c29f330bc58d4fd54411c83e7eb843deddad08c1d633068558cde8bc"
     },
     "music": {
       "file": "addons/resources/icons/music.svg",
-      "sha256": "9aef0d303d9c9c8f9b2ac7c8d6d52734c09a82af69f904930cad44f97dd69274"
+      "sha256": "7c552b5bca3466edeecd09f56c301c3bc605d09c7183935b7b694277b4c50e34"
     },
     "palette": {
       "file": "addons/resources/icons/palette.svg",
-      "sha256": "46b03e6f57d14fe640ce6bf96ed3c5d697af42941a005537a1044f589672902f"
+      "sha256": "65484b79da96779b7a003a4b6788affe7f526f21f0a05a8f354777d5a016c26d"
     },
     "recap": {
       "file": "addons/resources/icons/recap.svg",
