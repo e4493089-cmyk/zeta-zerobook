@@ -7176,7 +7176,8 @@
       promptFallback.hidden=true;
       showToast("복사했어요. ChatGPT 등에 TXT를 첨부하고 붙여넣으세요.");
     });
-    manualButtons.append(packet,promptCopy,paste);manualBox.append(manualButtons,promptFallback);buildMethods.append(apiBox,manualBox);homeActions.before(buildMethods);
+    promptCopy.classList.add("zlm-story-copy");
+    manualButtons.append(packet,paste);manualBox.append(manualButtons,promptCopy,promptFallback);buildMethods.append(apiBox,manualBox);homeActions.before(buildMethods);
     const homeSummary=document.createElement("button");homeSummary.type="button";homeSummary.className="zlm-btn primary";homeSummary.id="zlm-home-summarize";homeSummary.dataset.action="generate-engine";homeSummary.textContent="지금 요약하기";quickActions.prepend(homeSummary);homeSummary.hidden=true;
     const history=recent;history.style.marginTop="12px";history.querySelector("summary").textContent="최근 대화 확인";
     const report=injection.querySelector("#zlm-injection-report");report.className="zlm-injection-report-flat";overview.append(history);const injectionPage=page("injection","주입 기록","전송·리롤 시도별 저장 결과와 기억 선택·제외 사유를 확인해요.");injectionPage.append(report);injection.remove();
@@ -12290,6 +12291,8 @@ async function syncZeroLabToolbarOnBoot(){
     #zlm-overlay [data-legacy-memory]>.zlm-memory-editor:not([open]){width:max-content!important;max-width:100%;height:auto!important;min-height:32px!important}
     #zlm-overlay [data-legacy-memory]>.zlm-memory-editor>summary{margin:0!important;padding:0!important;min-height:0!important;font-size:12px;line-height:20px}
     #zlm-overlay [data-legacy-memory]>.zlm-memory-editor[open]>summary{margin-bottom:10px!important}
+    #zlm-overlay #zlm-manual-build-actions{flex-wrap:wrap!important;overflow:visible;width:100%;box-sizing:border-box}
+    #zlm-overlay #zlm-manual-build-actions>button,#zlm-overlay .zlm-build-method>.zlm-story-copy{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;height:auto;box-sizing:border-box}
     #zlm-overlay .zlm-actions:has(>button),#zlm-overlay .zlm-record-tools{display:flex;flex-wrap:nowrap!important;align-items:center;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:thin;gap:6px}
     #zlm-overlay .zlm-actions>button,#zlm-overlay .zlm-record-tools>button{flex:0 0 auto!important;width:auto!important;white-space:nowrap}
   `);
