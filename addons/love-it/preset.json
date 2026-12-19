@@ -61,6 +61,17 @@
   "app": {
     "kind": "couple-journal",
     "brand": "Love it",
+    "icons": {
+      "home": "<path d=\"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1Z\" fill=\"currentColor\" fill-opacity=\".14\"/><path d=\"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1Z\"/>",
+      "qa": "<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9A2.5 2.5 0 0 1 17.5 17H9l-4.5 3.5V17A2.5 2.5 0 0 1 4 14.5Z\" fill=\"currentColor\" fill-opacity=\".14\"/><path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9A2.5 2.5 0 0 1 17.5 17H9l-4.5 3.5V17A2.5 2.5 0 0 1 4 14.5ZM8.5 8.5h7M8.5 12h4.5\"/>",
+      "diary": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2.5\" fill=\"currentColor\" fill-opacity=\".14\"/><rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2.5\"/><path d=\"M9 8h6M9 12h6M9 16h4\"/>",
+      "cal": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2.5\" fill=\"currentColor\" fill-opacity=\".14\"/><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2.5\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>",
+      "box": "<path d=\"M4 7h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z\" fill=\"currentColor\" fill-opacity=\".14\"/><path d=\"M3 5h18v3H3ZM5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 13h4\"/>",
+      "heart": "<path d=\"M12 20.5S4 15.3 4 9.5A4.5 4.5 0 0 1 12 6.8 4.5 4.5 0 0 1 20 9.5C20 15.3 12 20.5 12 20.5Z\"/>",
+      "heartF": "<path d=\"M12 20.5S4 15.3 4 9.5A4.5 4.5 0 0 1 12 6.8 4.5 4.5 0 0 1 20 9.5C20 15.3 12 20.5 12 20.5Z\" fill=\"currentColor\"/>",
+      "user": "<circle cx=\"12\" cy=\"8.5\" r=\"3.8\" fill=\"currentColor\" fill-opacity=\".18\"/><circle cx=\"12\" cy=\"8.5\" r=\"3.8\"/><path d=\"M5 20a7 7 0 0 1 14 0\"/>",
+      "spark": "<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z\" fill=\"currentColor\" fill-opacity=\".2\"/><path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z\"/>"
+    },
     "themes": [
       { "id": "rose", "name": "로즈 핑크", "accent": "#D96B8A", "soft": "#FDF0F4", "bg": "#FFFDFB", "border": "#F2DCE3" },
       { "id": "lavender", "name": "라벤더", "accent": "#8D75C8", "soft": "#F3F0FA", "bg": "#FCFBFD", "border": "#E4DDF4" },
@@ -92,6 +103,15 @@
     "weathers": ["맑음", "구름 조금", "흐림", "비", "눈", "바람"],
     "moods": ["설렘", "행복", "평온", "그리움", "수줍음", "서운함", "복잡함", "고마움"],
     "relations": ["연인", "썸", "짝사랑", "친구", "혐관", "정략결혼", "계약 관계", "부부"],
+    "ui": {
+      "nav": [["home", "홈"], ["qa", "문답"], ["diary", "다이어리"], ["cal", "캘린더"], ["box", "보관함"]],
+      "titles": { "home": "Love it", "qa": "커플 문답", "diary": "다이어리", "cal": "캘린더", "box": "보관함", "settings": "설정" },
+      "boxTabs": [["fav_qa", "즐겨찾기 문답"], ["fav_diary", "즐겨찾기 일기"], ["mem", "추억"], ["letter", "편지"], ["photo", "사진"]],
+      "lenOpts": [["short", "짧게"], ["medium", "보통"], ["long", "길게"]],
+      "refOpts": [["all", "서사+기억+최근"], ["narrative", "서사+기억"], ["recent", "최근 대화"]],
+      "dateModes": [["real", "현실 날짜"], ["story", "작중 날짜"]],
+      "imgBtns": [["내 사진", "userAvatar", 240], ["상대 사진", "charAvatar", 240], ["배경", "bgImage", 640]]
+    },
     "prompts": {
       "qaBatch": "커플 문답 {{input.count}}개를 한 번에 JSON으로 생성하라.\n카테고리: {{input.categories}}\n현재 관계: {{input.relation}}\n답변 방식: {{input.mode}}\n답변 길이: {{input.length}}\n말투 유지: {{input.keepTone}}\n추가 지침: {{input.extraGuide}}\n이미 나온 질문(절대 중복 금지): {{input.existingQuestions}}\n규칙:\n- items 배열에 정확히 {{input.count}}개 객체를 넣어라.\n- 각 객체 형식: {\"category\":\"문자열\",\"question\":\"질문\",\"userAnswer\":\"문자열\",\"charAnswer\":\"문자열\",\"memoryCandidate\":\"선택 문자열(1문장)\"}\n- mode가 user_write 또는 guess면 userAnswer와 charAnswer는 빈 문자열로 두고 질문만 생성하라.\n- mode가 both_ai면 {{user}}와 {{char}}의 성격·말투·현재 관계에 맞게 각각의 답변을 자연스럽게 작성하라.\n- 반드시 JSON 객체 {\"items\":[...]}만 출력하라.",
       "qaCharAnswer": "아래 커플 문답 질문에 대해 {{char}}의 실제 답변을 작성하라.\n현재 관계: {{input.relation}}\n답변 길이: {{input.length}}\n질문: {{input.question}}\n{{user}}의 답변(또는 예상 답변): {{input.userAnswer}}\n추가 지침: {{input.extraGuide}}\n규칙:\n- {{char}}의 성격·말투·감정선·인지 범위를 지켜 자연스럽게 답하라.\n- 반드시 JSON 객체 {\"charAnswer\":\"문자열\",\"memoryCandidate\":\"선택 문자열(1문장)\"}만 출력하라.",
