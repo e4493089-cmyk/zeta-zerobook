@@ -16,6 +16,24 @@ assert.ok(betaSrc.includes('initAddonEngine(ov.querySelector("#zlm-addon-engine"
 assert.ok(betaSrc.includes("addonEngineInst?.onRoomChange?.()"), "onRoomChange must notify addonEngineInst");
 assert.ok(/ADDON_MEMORY_INJECTION_ENABLED\s*=\s*false\b/.test(betaSrc), "ADDON_MEMORY_INJECTION_ENABLED must stay false until live Zeta verification");
 
+// 1.10.18: every installed content (app types included) is managed (icon, delete) from the list,
+// and a user content with no chosen icon shows its own icon text instead of the shared mark.
+assert.ok(betaSrc.includes('rightActs.append(_ico("zae-manage","콘텐츠 관리",ZAE_SVG.gear,()=>openPresetManageSheet(p)),favBtn,'), "installed list must offer the manage sheet");
+{
+  const fn = betaSrc.match(/const zeroLabEmojiIcon=x=>\{[^\n]*\};/)[0];
+  const icon = vm.runInNewContext(fn + ";zeroLabEmojiIcon", {
+    resolveZeroLabIconKey: x => x._meta?.iconKey || x.iconKey || (String(x.id).startsWith("official.") ? "loveit" : "custom"),
+    addonSvgDataUri: svg => "data:" + svg,
+  });
+  assert.ok(icon({ id: "user.a", icon: "🐰" }).includes(">🐰</text>"), "user emoji is drawn");
+  assert.ok(icon({ id: "user.a", icon: '<b>"&' }).includes(">&#60;b&#62;&#34;&#38;</text>"), "icon text is escaped");
+  assert.equal(icon({ id: "user.a", icon: "🐰", _meta: { iconKey: "diary" } }), "", "a picked icon wins");
+  assert.equal(icon({ id: "official.love-it", icon: "♥" }), "", "official contents keep their icon");
+  assert.equal(icon({ id: "user.a", icon: "🐰", resources: { iconSvg: { sha256: "x" } } }), "", "an own icon file wins");
+  assert.ok(/getZeroLabIconSync\(x,mHint=null\)\{\nconst emo=zeroLabEmojiIcon\(x\);if\(emo\)return emo;/.test(betaSrc), "sync icon uses the emoji first");
+  assert.ok(/resolveZeroLabIconUri\(x,mHint=null\)\{\nconst emo=zeroLabEmojiIcon\(x\);if\(emo\)return emo;/.test(betaSrc), "async icon uses the emoji first");
+}
+
 const engineBlock = betaSrc.match(/\/\/ ZEROBOOK_ADDON_ENGINE_BEGIN[\s\S]*?\/\/ ZEROBOOK_ADDON_ENGINE_END/);
 assert.ok(engineBlock, "ZEROBOOK_ADDON_ENGINE_BEGIN/END block not found in zerobook-beta.user.js");
 
