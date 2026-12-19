@@ -1,5 +1,14 @@
 # 제로북 공동 작업 기록
 
+## 2026-12-19 · 클라우드 백업 Google Drive 단일화 및 `?` 설정 방법 모달 추가 (`zerobook-beta` `1.10.1`) (Antigravity)
+
+- **배경**: 기존 `개인 클라우드 백업` 설정이 서비스 선택(Google Drive / Cloudflare R2), 배포 주소, 접근 토큰, 백업 암호 등 단계가 복잡해 사용자 진입장벽이 높다는 피드백 반영.
+- **변경 내용 (`zerobook.user.js`, `tools/make-beta.cjs`)**:
+  - **Google Drive 백업 단일화**: `<details id="zlm-cloud-details">` 제목을 `Google Drive 백업 (선택)`으로 변경하고, 서비스 드롭다운(`#zlm-cloud-provider`) 대신 `Google Drive 백업 사용` 스위치(`#zlm-cloud-enabled`)로 단순화. 스위치가 꺼져 있을 때는 입력칸(`#zlm-cloud-fields`)을 숨김. 기존 Cloudflare R2 설정자 및 백엔드 테스트 호환성은 `normalizeCloudSettings`/`cloudEndpoint`/`saveCloudForm` 내부에서 그대로 유지.
+  - **`?` 도움말 버튼 및 설정 방법 모달**: 제목 옆에 원형 `?` 버튼(`.zlm-help-btn`, `data-action="cloud-help"`)을 추가. 클릭 시 `<details>` 토글을 막고 Shadow DOM 모달(`openCloudHelpModal()`)로 4단계 Apps Script 설정 안내, `script.google.com` 및 `google-drive-backup.gs` 링크, 원클릭 `접근 토큰 자동 생성·복사` 버튼을 제공.
+  - **토큰 자동 생성 (`generateCloudToken()`)**: 접근 토큰 입력칸 옆과 도움말 모달에서 40자리 무작위 hex 토큰을 생성해 입력칸에 채우고 클립보드에 자동 복사.
+- **검증**: `node tools/make-beta.cjs` (`zerobook-beta.user.js` `1.10.1`, `zerobook-ios-loader-beta.user.js` `1.2.0`) 및 `node tests/run-all.cjs` **24/24 통과**. 실제 제타 화면에서의 모달/레이아웃 육안 확인은 미검증.
+
 ## 2026-12-19 · zerobook-beta 명칭 통일 및 버전 체계 정리 (`1.10.0`, `-beta` 접미사 제거) (Antigravity)
 
 - **배경**: 안정판이 `1.9.23`인데 베타가 `1.9.17-beta.14`로 표기되어 안정판보다 구버전처럼 보이는 혼동을 해소하기 위해, 사용자 지시대로 베타 명칭을 `zerobook-beta`로 바꾸고 버전에서 `-beta` 접미사를 제거함.
