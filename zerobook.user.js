@@ -1411,12 +1411,15 @@
     traceDiag(id,"api-response-meta",{provider,model:provider+"/"+model,inputTokens:row.input,outputTokens:row.output,totalTokens:row.total,thinkingTokens:row.thinking,finishReason:DIAG_ENUMS.finishReason.includes(finish)?finish:"unknown",...(block?{blockReason:DIAG_ENUMS.blockReason.includes(block)?block:"unknown"}:{})});
   }
   function responseLimitError(provider,reason,partial=""){
-    const e=new Error(provider+" 응답 미완료 · "+String(reason||"응답 없음").slice(0,40));
+    const code=String(reason||"응답 없음").slice(0,40);
+    const blocked=/^(?:SAFETY|PROHIBITED_CONTENT|BLOCKLIST|SPII|RECITATION|content_filter)$/i.test(code);
+    // Say plainly that the provider refused the text; "incomplete" read like a glitch to retry.
+    const e=new Error(blocked?provider+" 안전 정책으로 응답 거부 ("+code+") · 다른 요약 모델(OpenRouter 등)이나 TXT 방식을 써 주세요":provider+" 응답 미완료 · "+code);
     if(/^(?:length|MAX_TOKENS|TOKEN_LIMIT)$/i.test(String(reason||"")))e.zlmSplit=true;
     if(typeof partial==="string"&&partial.trim())e.zlmPartial=partial;
     // A safety or policy refusal is about the conversation text, not a dropped
     // response: retrying the same request fails the same way.
-    if(/^(?:SAFETY|PROHIBITED_CONTENT|BLOCKLIST|SPII|RECITATION|content_filter)$/i.test(String(reason||"")))e.zlmReason="content-blocked";
+    if(blocked)e.zlmReason="content-blocked";
     return e;
   }
   function annotateProviderError(error,response){
@@ -5797,7 +5800,7 @@
   function showToast(message,error=false,cause=null,stage="",notify=true){
     if(inChatFrame||!message)return;
     if(error)setLauncherAlert(message);
-    if(error&&notify)zbNotify({message:String(message),cause,stage});
+    if(error&&notify&&cause?.zlmReason!=="content-blocked")zbNotify({message:String(message),cause,stage});
     document.getElementById("zlm-toast")?.remove();
     const prior=footerNotices.get(footerNoticeKey()),text=String(message);
     // An explicit action/summary failure may already contain more context than its old toast.
@@ -5863,6 +5866,9 @@
   }
   function status(message="",error=false,cause=null,stage=""){
     if(inChatFrame)return;
+    // Summaries and memory builds report through here, not showToast. A safety refusal
+    // keeps failing on retry, so mark the launcher even while the panel is closed.
+    if(error&&cause?.zlmReason==="content-blocked"){setLauncherAlert(String(message));zbNotify({message:String(message),cause,stage,critical:true});}
     rememberFooterNotice(footerNoticeKey(),{message:String(message||""),error:!!error,cause,stage});
     paintFooterNotice();
     if(summaryTask&&summaryTask.state!=="running"&&message!==summaryTask.detail){summaryTask=null;paintSummaryTask();}

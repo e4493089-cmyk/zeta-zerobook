@@ -494,6 +494,12 @@ console.log("asset carrier passed");
   assert.equal(f("Gemini", "MAX_TOKENS").zlmReason, undefined);
   assert.equal(f("Gemini", "MAX_TOKENS").zlmSplit, true);
   assert.ok(src.includes('"content-blocked":["AI 안전 정책으로 응답 거부"'), "guidance for content-blocked");
+  // v1.9.23: the message itself names the refusal, and a closed panel still gets the alert dot.
+  assert.ok(/안전 정책으로 응답 거부 \(PROHIBITED_CONTENT\)/.test(f("Gemini", "PROHIBITED_CONTENT").message), "refusal message is explicit");
+  assert.ok(!/미완료/.test(f("Gemini", "SAFETY").message), "refusal is not called incomplete");
+  assert.ok(/응답 미완료 · MAX_TOKENS/.test(f("Gemini", "MAX_TOKENS").message), "other stops keep their message");
+  const statusFn = src.slice(src.indexOf("  function status(message=\"\",error=false"), src.indexOf("  function status(message=\"\",error=false") + 500);
+  assert.ok(/if\(error&&cause\?\.zlmReason==="content-blocked"\)\{?setLauncherAlert\(/.test(statusFn), "safety refusal marks the launcher");
   assert.ok(/"reason":\["content-blocked",/.test(src), "content-blocked is a recorded diagnostic reason");
   console.log("content blocked passed");
 }

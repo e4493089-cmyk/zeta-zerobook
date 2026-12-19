@@ -1,5 +1,12 @@
 # 제로북 공동 작업 기록
 
+## 2026-12-19 · beta.12 v1.9.23 안전 정책 거부 알림 이식 (Claude)
+
+- 기준 `beta` `6e9d961`(beta.11, Gemini). `main` v1.9.23(`0ac1880`)의 거부 문구·런처 알림 점을 이식
+- 베타 추가: 요약·기억 만들기의 안전 정책 거부는 `status()`에서 공통 오류 알림(`zbNotify`)을 **직접 닫을 때까지 유지**로 띄움. 같은 오류가 `showToast`로도 오면 알림이 두 번 세지지 않도록 `showToast`는 이 경우 알림을 건너뜀. 제로랩 생성의 `content-blocked` 문구(beta.11)는 그대로
+- `1.9.17-beta.12`, iOS 베타 로더 `1.1.6-beta.12`. `node tests/run-all.cjs` 24/24(`notify`·`live-findings` 단언을 베타 코드에 맞춤)
+- 미검증: 실제 거부 상황, beta.11 프리셋 실사용
+
 ## 2026-12-19 · beta.11 커뮤니티 반응 v2.0.0 · 관계 결산 라이트 · 썸원 파스텔 핑크 · 일기/편지 공식 제거 · content-blocked 안내 (Antigravity)
 
 - **브랜치 및 버전**: `beta` · `1.9.17-beta.11` (기준 `bf2f542`, `main` `294df6c` v1.9.22 미수정, 카탈로그 `deploy: 6` / 프리셋 커밋 `4eaa3f0`, `ADDON_MEMORY_INJECTION_ENABLED = false` 및 모든 보호 정책 유지)
