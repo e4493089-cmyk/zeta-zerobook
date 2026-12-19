@@ -1,5 +1,14 @@
 # 제로북 공동 작업 기록
 
+## 2026-12-19 · v1.9.23 AI 안전 정책 거부를 알림에 표시 (Claude)
+
+- 기준 `main` `294df6c`(v1.9.22). 보고서 B 제보자의 후속 보고서(1.9.1, Android Edge)에서 전체 기억 만들기가 Gemini `PROHIBITED_CONTENT` 거부로 멈춘 채 `initial-in-progress`로 막혀 있었고, 화면에는 "응답 미완료"로만 보여 원인을 알기 어려웠음
+- 변경
+  - 거부 메시지 자체를 `Gemini 안전 정책으로 응답 거부 (PROHIBITED_CONTENT) · 다른 요약 모델(OpenRouter 등)이나 TXT 방식을 써 주세요`로 바꿈(대상: SAFETY·PROHIBITED_CONTENT·BLOCKLIST·SPII·RECITATION·content_filter). 다른 중단 사유는 기존 "응답 미완료" 유지
+  - 요약·기억 만들기 오류는 `status()`로만 표시되어 패널이 닫혀 있으면 보이지 않았음 → 안전 정책 거부면 런처 버튼에 알림 점(`setLauncherAlert`)을 켬
+- 검증: `live-findings` 테스트 보강, `node tests/run-all.cjs` 18/18. 실제 거부 상황 재현은 못 함
+- 제보자 안내: 1.9.23으로 업데이트 → 홈에서 `기억 만들기 취소` → 요약 모델을 OpenRouter 등으로 바꾸거나 TXT 방식으로 다시 만들기
+
 ## 2026-12-19 · v1.9.22 Firefox(Android) 저장·주입 실패, AI 안전 정책 거부 분류 (Claude)
 
 - 기준 `main` `f07d7aa`(v1.9.21). 사용자 진단 보고서 2건 분석(내용 미기록, 구조·이벤트만)
