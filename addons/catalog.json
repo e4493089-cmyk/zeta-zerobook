@@ -1,7 +1,7 @@
 {
   "catalogVersion": 1,
-  "deploy": 14,
-  "commit": "3710dca2b1cff7eacabd646d84915d81b0b8e4b0",
+  "deploy": 16,
+  "commit": "cd3370473bfaa7243dbdf62ba1eb28a890b3c650",
   "icons": {
     "coffee": {
       "file": "addons/resources/icons/coffee.svg",
@@ -94,10 +94,10 @@
     },
     {
       "id": "official.couple-tarot",
-      "version": "2.1.1",
+      "version": "3.0.0",
       "minEngine": 1,
       "name": "커플 타로 · 운세",
-      "description": "78장 미니멀 타로 일러스트, 순차 공개와 서사 맞춤 연애·관계 리딩",
+      "description": "78장 카드 셔플·부채꼴 선택·3D 공개, 6종 스프레드, 카드 도감과 기록을 담은 타로 앱",
       "icon": "🔮",
       "iconKey": "tarot",
       "genres": [
@@ -108,11 +108,11 @@
         "fantasy"
       ],
       "file": "addons/couple-tarot/preset.json",
-      "sha256": "71a1e38214b358380849eb8f361500e30ca8c7aa9c1d5ab7a4b9240385b50754",
+      "sha256": "4f74b756f136ae43a9c9b4668fc7c192d0fba012dcc23c4ef39e1de5244bf460",
       "resources": {
         "cards": {
           "file": "addons/resources/tarot-78.json",
-          "sha256": "30fd1f7bd57fea255eafc89327f24d3714ee577ab065c5794df789d14231bfed"
+          "sha256": "633e190b1fd45b95290d504c18b6b958a72b179f1c2513cd677ae1072b2820e0"
         },
         "back": {
           "file": "addons/resources/tarot/back.svg",
