@@ -1,5 +1,28 @@
 # 제로북 공동 작업 기록
 
+## 2026-12-19 · beta 1.10.11 신규 공식 애드온 '러브잇(Love it)' 출시 및 범용 앱 엔진 확장 (Antigravity)
+
+- 기준 `beta` `bbfdc3b` (`1.10.10`). `main` 브랜치·InfoBox 보호·기존 기억 주입(`ADDON_MEMORY_INJECTION_ENABLED=false`) 미변경.
+- **신규 공식 애드온 `official.love-it` (`v1.0.0`)**
+  - 기존 삭제된 `official.sumone`을 대체하는 스마트폰 앱형 커플 다이어리 애드온. 삭제된 `sumone` 폴더는 복구하지 않음.
+  - 추가 리소스: `addons/love-it/preset.json` (선언형 `app.kind: "couple-journal"`, CSS `styles.css`, Phosphor Duotone 계열 SVG 아이콘 `app.icons` 9종, 6개 포인트 컬러 테마, 16개 문답 카테고리, 4개 답변 방식, 4개 일기 유형, 7개 기념일 프리셋, 5개 하단 탭 UI 정의, 8개 AI 프롬프트 템플릿), `addons/resources/icons/loveit.svg`.
+  - 카탈로그 갱신: `node tools/addons-release.cjs` → `addons/catalog.json` (`deploy: 13`, 프리셋 3종, 아이콘 15종, 커밋 `f7c2986`).
+- **범용 앱 엔진 확장 (`zerobook.user.js`)**
+  - `ADDON_TOP_KEYS`에 `"app"` 추가 및 `validateAddonPreset`에 선언형 `app` 스키마 검증 추가(`kind: "couple-journal"` 제한, 위험 키 재귀 차단, `app.prompts` 변수 화이트리스트 검증, `app.icons` SVG 보안 검증).
+  - `openAddonViewer`에서 `preset.app?.kind === "couple-journal"`일 때 `openPhoneAppViewer`로 분기. PC 중앙 스마트폰 프레임(390px)·모바일 전체 화면·고정 헤더/하단 5탭(`홈 | 문답 | 다이어리 | 캘린더 | 보관함`)·설정 화면·다중 캐릭터 전환·방/상대별 암호화 저장(`app.<rid>.<presetId>.<partner>`)·방 삭제 시 `appKeys` 정리·승인형 기억 후보(`memory.<rid>`, `status:"pending"`, 기본 OFF)·JSON 내보내기/불러오기/2단계 초기화 구현.
+  - `closeViewer`에서 폰 앱 호스트 클래스(`zla-host`) 및 `viewer.onclick` 초기화 보강.
+  - `ZEROLAB_OFFICIAL_SUMMARY`·`ZEROLAB_ICON_LABELS`·`ZEROLAB_OFFICIAL_ICON_MAP`에 `official.love-it` / `loveit` 등록.
+- **배포본 및 검증**
+  - `zerobook-beta.user.js` `1.10.11` (`1,106,510B`), `zerobook-ios-loader-beta.user.js` `1.2.0` (`29,655B`).
+  - 원본 `zerobook.user.js` 크기: `1,106,475B` (v1.9.17 대비 **+19.99%**, 20% 가드 통과).
+  - 문법 검사(`node --check`) 3개 파일 모두 통과.
+  - 자동화 테스트: `tests/zerobook-loveit.cjs` 추가 및 `zerobook-addon-panel.cjs`·`zerobook-official-presets.cjs` 공식 3종 기준 갱신 → `node tests/run-all.cjs` **26/26 통과** (실패 0).
+  - 오프라인 하네스(`tests/ui/out/zerolab.html`) + 헤드리스 Chrome 실렌더 검증: 툴바에서 러브잇 실행 → 5개 탭 전환(각 탭 `overflow: false`) → 설정에서 6개 테마 표시 및 라벤더(`#8D75C8`) 전환 → PC(390×683)·모바일 390×844·320×640 모두 가로 넘침 없음·콘솔/런타임 오류 0건. (검증 중 `sec()`의 `append().firstChild` 버그를 발견해 즉시 수정 후 재검증 완료.)
+- **미검증 항목 (실사용 확인 필요)**
+  - 실제 로그인 제타 환경 및 실 API 키를 이용한 러브잇 문답 일괄 생성/답변 공개/일기 AI 작성·대필/서사 기념일 후보 추출/댓글 AI 답글 및 승인형 기억 후보 반영 흐름.
+  - iOS Safari(베타 로더) 및 Android 실기기에서 가상 키보드·Safe Area·사진 첨부(Canvas 리사이즈)·백업 내보내기/불러오기 동작.
+  - 이전 `beta 1.10.10` 기록의 잔여 항목(제로북 패널 위 툴바 z-index, 관리창 탭 높이 변화, 커뮤니티 반응 500자 미만 간헐 발생)은 이번 범위 외로 유지.
+
 ## 2026-12-20 · beta 1.10.10 썸원·관계 결산 공식 목록에서 제거, 1.10.9 실사용 결과 (Claude)
 
 - **1.10.9 실사용(로그인 제타, PC Whale, 테스트 방)**: 설정 칸 `?` 없음, 드라이브 안내 창 `백업 코드 복사`가 GitHub에서 실제로 받아 복사·창 유지. 둘러보기 공식 4종 최신. 실제 API로 4종 생성·저장: 커뮤니티 반응(5개·익명·댓글1~6, 약 40초, 5개 중 1개가 492자), 관계 결산(대상 인물 선택→라이트, 4탭 모두 내용), 커플 타로(흑백 카드 표시, 방금 연 카드만 뒤집힘, 해석 3장, 해석 후 재뒤집힘 없음), 썸원(파스텔 핑크, 기억 후보 2개). 기억 관리 승인 시 주입 미리보기로 이동·배지 감소. 콘텐츠 관리 시트, 툴바 접기/펼치기 정상, 오류 알림 없음. 실제 API 4회

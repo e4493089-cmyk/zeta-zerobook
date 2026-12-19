@@ -38,13 +38,14 @@ vm.runInContext(block[0], ctx);
 const sha256 = str => crypto.createHash("sha256").update(str, "utf8").digest("hex");
 
 // 1. Validate the official presets and their resources
-// 1.10.10: 썸원·관계 결산 removed from the official list (user choice); 2 official presets remain.
+// 1.10.11: 러브잇(official.love-it) added as the official couple app replacing removed 썸원.
 const expectedIds = [
   "official.community-reaction",
-  "official.couple-tarot"
+  "official.couple-tarot",
+  "official.love-it"
 ];
 
-const dirs = ["community-reaction", "couple-tarot"];
+const dirs = ["community-reaction", "couple-tarot", "love-it"];
 for (const gone of ["sumone", "relationship-recap", "secret-diary", "unsent-letter"])
   assert.ok(!fs.existsSync(path.join(root, "addons", gone)), `removed official preset ${gone} must stay removed`);
 const presets = new Map();
@@ -72,10 +73,12 @@ for (const dir of dirs) {
 
 for (const id of expectedIds) assert.ok(presets.has(id), `missing official preset ${id}`);
 
-// Memory reflection policy (§7): no remaining official preset proposes memory candidates
-for (const id of expectedIds) {
+// Memory reflection policy (§7): community-reaction & couple-tarot forbid memory; love-it is opt-in approval-only
+for (const id of ["official.community-reaction", "official.couple-tarot"]) {
   assert.equal(presets.get(id).p.memory.allowed, false, `${id} must have memory.allowed=false`);
 }
+assert.equal(presets.get("official.love-it").p.memory.allowed, true, "official.love-it allows opt-in approval memory candidates");
+assert.equal(presets.get("official.love-it").p.memory.defaultEnabled, false, "official.love-it memory sync must default to OFF");
 
 // 2. Verify 78-card Tarot deck (22 Major + 56 Minor) and unique draw
 const deck = JSON.parse(fs.readFileSync(path.join(root, "addons/resources/tarot-78.json"), "utf8"));

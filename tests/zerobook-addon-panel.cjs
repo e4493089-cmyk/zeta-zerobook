@@ -428,7 +428,7 @@ const flush = () => new Promise(r => setTimeout(r, 20));
   await flush();
   assert.ok(Date.now() - t0 < 200, "switching to 둘러보기 must not block on slow/failing network");
   assert.ok(modalHost.querySelectorAll(".zae-chip").length >= 5, "둘러보기 must render genre filter buttons");
-  assert.equal(modalHost.querySelectorAll(".zae-item").length, 2, "둘러보기 must immediately render both official presets (community reaction, couple tarot) from built-in summary");
+  assert.equal(modalHost.querySelectorAll(".zae-item").length, 3, "둘러보기 must immediately render all 3 official presets (community reaction, couple tarot, love-it) from built-in summary");
   // Wait for background request to settle and ensure no crash / modal stays interactive
   await new Promise(r => setTimeout(r, 100));
   const myTabBtn = modalHost.querySelectorAll('[role="tab"]').find(b => b.textContent === "내 콘텐츠");
@@ -440,6 +440,7 @@ const flush = () => new Promise(r => setTimeout(r, 20));
   const legacyCommunity = { id: "official.community-reaction", version: "1.0.0", name: "커뮤니티 반응", resources: {} };
   assert.equal(ctx.resolveZeroLabIconKey(legacyCommunity), "community", "legacy official.community-reaction must map to 'community' iconKey, not 'custom'");
   assert.equal(ctx.resolveZeroLabIconKey("official.couple-tarot"), "tarot", "official.couple-tarot must map to 'tarot'");
+  assert.equal(ctx.resolveZeroLabIconKey("official.love-it"), "loveit", "official.love-it must map to 'loveit'");
 
   // Test K (beta.5): Vertical floating toolbar edge-aware upward/downward expansion (.zlb-bottom)
   await ctx.mutateAddon(null, async tx => {

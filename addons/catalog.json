@@ -1,7 +1,7 @@
 {
   "catalogVersion": 1,
-  "deploy": 11,
-  "commit": "9092350d9ec7004fd8a1f92949dac6b231005ae4",
+  "deploy": 13,
+  "commit": "f7c2986834df85aa6aa161909e9378ba2435fcb8",
   "icons": {
     "coffee": {
       "file": "addons/resources/icons/coffee.svg",
@@ -30,6 +30,10 @@
     "letter": {
       "file": "addons/resources/icons/letter.svg",
       "sha256": "06e94f99c29f330bc58d4fd54411c83e7eb843deddad08c1d633068558cde8bc"
+    },
+    "loveit": {
+      "file": "addons/resources/icons/loveit.svg",
+      "sha256": "307e49f22352cb6b06eec4e0f0c14aab63bce056828b315757431c03e5fe50b1"
     },
     "music": {
       "file": "addons/resources/icons/music.svg",
@@ -429,6 +433,30 @@
         "iconSvg": {
           "file": "addons/resources/icons/tarot.svg",
           "sha256": "050c5852b84ad922382de187c86ea40f041af69957001c838b70d86f6c7243fb"
+        }
+      }
+    },
+    {
+      "id": "official.love-it",
+      "version": "1.0.0",
+      "minEngine": 1,
+      "name": "러브잇",
+      "description": "커플 문답, 다이어리, 캘린더, 추억 보관함을 담은 감성 커플 앱",
+      "icon": "♥",
+      "iconKey": "loveit",
+      "genres": [
+        "common",
+        "romance",
+        "modern",
+        "fantasy",
+        "romance-fantasy"
+      ],
+      "file": "addons/love-it/preset.json",
+      "sha256": "5aea1156c3749efcf440aa1fb8841c62babb808a812a32f018d109a75c8fd258",
+      "resources": {
+        "iconSvg": {
+          "file": "addons/resources/icons/loveit.svg",
+          "sha256": "307e49f22352cb6b06eec4e0f0c14aab63bce056828b315757431c03e5fe50b1"
         }
       }
     }
