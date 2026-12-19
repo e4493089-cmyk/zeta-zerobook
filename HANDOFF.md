@@ -1,5 +1,31 @@
 # 제로북 공동 작업 기록
 
+## 2026-12-19 · beta 1.10.12 '커뮤니티 반응' v3.0.0 전면 개편 — 익명 여성향 웹소설 독자 커뮤니티 게시판 (Antigravity)
+
+- 기준 `beta` `524e46b` (`1.10.11`). `main` 브랜치·InfoBox 보호·기존 기억 주입(`ADDON_MEMORY_INJECTION_ENABLED=false`)·`official.community-reaction` 기억 미반영(`memory.allowed: false`) 미변경.
+- **공식 애드온 `official.community-reaction` (`v3.0.0`, 커밋 `3710dca`)**
+  - 기존 정적 카드 목록에서 벗어나, `{{user}}`와 `{{char}}`의 서사를 연재 중인 웹소설로 보는 비공개 익명 여성향 독자 커뮤니티 게시판(`app.kind: "community-board"`)으로 전면 개편.
+  - `addons/community-reaction/preset.json`:
+    - 핵심 프롬프트(`prompt.system`)에 과몰입 익명 여성향 독자 커뮤니티 톤·욕설/주접/분석/논쟁 다양성·기계적 말머리 및 남초/디시 은어 배제·스포일러/메타 차단 원칙 반영.
+    - `styles.css`: 더쿠/인스티즈 수준의 정보 밀도를 참고한 플랫 게시판 UI(라이트 기본 + 다크모드 `.zcb-app.dark`, 차분한 슬레이트/플럼 포인트 `#5E548E`, PC 중앙 680px · 모바일 풀스크린, iOS Safe Area, 가로 넘침 방지).
+    - `app.icons`: Phosphor 계열 SVG 아이콘 11종(`logo`, `search`, `sun`, `moon`, `spark`, `plus`, `layers`, `thumb`, `bookmark`, `bookmarkF`, `reply`).
+    - `app.prompts`: 6종 AI 프롬프트(`genWorkTitle`, `genBatch`, `regenPost`, `moreComments`, `reactUserPost`, `replyUserComment`).
+    - `references`: v2.0.0과 동일한 공개 서사 범위(`narrative`, `turns.recent`, `cards: character/relation`) 유지로 권한 확대 오탐 방지 및 `knowledge`/`ooc`/`fixed`/`lore` 원천 차단. 기존 v1/v2 기록 호환을 위해 `template.main`·`output.schema` 유지, `state.postCount.default: 6`.
+  - 카탈로그 갱신: `node tools/addons-release.cjs` → `addons/catalog.json` (`deploy: 14`, 프리셋 3종, 아이콘 15종, 커밋 `3710dca`).
+- **범용 앱 엔진 확장 및 최적화 (`zerobook.user.js`)**
+  - `validateAddonPreset`에서 `app.kind` 허용 목록에 `"community-board"` 추가, `openAddonViewer`에서 `openPhoneAppViewer`로 분기.
+  - `openPhoneAppViewer`에 `community-board` 런타임 구현: 다중 회차 관리(`episodes[]` 및 `turnCutoff`로 과거 회차의 미래 턴 유입 차단, 이전 회차 떡밥 전달), AI 호출 전 코드 레벨 `InfoBox`·`OOC`·HTML 주석 제거, 분할 배치 생성(최대 6개씩, 중단 버튼 지원, `content-blocked` 등 오류 시 공통 알림 + `retry` 콜백 유지), 4개 메뉴 필터(`전체글`/`인기글`/`북마크`/`작성한 글`), 검색, 다크모드, 목록 스크롤 복원, 상세/이전·다음글, 댓글 트리(`익명1..N`, `글쓴이`, `BEST`, 대댓글 들여쓰기 및 대상 지정 답글), 사용자 익명 글쓰기·댓글·답글·독자 반응 생성, 커뮤니티 설정 모달(작품명 자동 생성, 개수/분량/댓글/분위기/욕설·주접·과몰입·분석 강도/논쟁·대댓글 허용/참고 범위/집중 사건/추가 지침, 본편 기억 반영 OFF 안내).
+  - `ZEROLAB_OFFICIAL_SUMMARY`의 `official.community-reaction` 버전을 `3.0.0`으로 갱신하고, `ZEROBOOK_ADDON_ENGINE_BEGIN..END` 내부 미사용 아이콘(`ZAE_SVG.eye`, `ZAE_SVG.trash`) 정리 및 DOM/매니페스트 헬퍼 통합으로 본체 크기를 20% 한도 이내로 유지.
+- **배포본 및 검증**
+  - `zerobook-beta.user.js` `1.10.12` (`1,106,600B`), `zerobook-ios-loader-beta.user.js` `1.2.0` (`29,655B`).
+  - 원본 `zerobook.user.js` 크기: `1,106,554B` (v1.9.17 대비 **+20.00% 미만 / +19.997%**, `tests/zerobook-addon-engine.cjs` 20% 가드 통과).
+  - 문법 검사(`node --check`) 3개 스크립트 모두 통과.
+  - 자동화 테스트: `tests/zerobook-community-board.cjs` 신규 추가 및 `zerobook-official-presets.cjs`(기본 개수 6)·`zerobook-addon-panel.cjs`(v3 버튼 선택자 및 `parseModelJson` 스텁) 갱신 → `node tests/run-all.cjs` **27/27 통과** (실패 0).
+  - 오프라인 하네스(`tests/ui/out/zerolab.html`) + 헤드리스 Chrome CDP 실렌더 검증: 툴바 신뢰 클릭으로 커뮤니티 반응 실행 → 다크모드 전환 → 설정 모달(본편 기억 반영 OFF 안내 포함) → 회차 생성(2개) → 익명 글쓰기 → 상세 화면 → 댓글(`글쓴이` 배지) + 대댓글(`.zcb-cmt.rep`) → 목록 복귀(`[2]`, `내글` 태그) → 데스크톱(1280px)·모바일(430/390/360/320px) 모두 가로 넘침 0건·런타임 오류 0건.
+- **미검증 항목 (실사용 확인 필요)**
+  - 실제 로그인 제타 환경 및 실 API 키를 이용한 대량 반응 분할 생성(6개/10개/15개), 개별 게시글 재생성, 댓글 추가 생성, 사용자 글/댓글에 대한 독자 반응·답글 생성, Gemini 등에서의 `content-blocked` 거부 시 모델 변경 안내 및 재시도 동작.
+  - iOS Safari(베타 로더) 및 Android 실기기에서 가상 키보드·Safe Area·스크롤 복원·다크모드 가독성 확인.
+
 ## 2026-12-19 · beta 1.10.11 신규 공식 애드온 '러브잇(Love it)' 출시 및 범용 앱 엔진 확장 (Antigravity)
 
 - 기준 `beta` `bbfdc3b` (`1.10.10`). `main` 브랜치·InfoBox 보호·기존 기억 주입(`ADDON_MEMORY_INJECTION_ENABLED=false`) 미변경.

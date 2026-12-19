@@ -92,7 +92,7 @@ assert.equal(new Set(drawn3.map(c => c.id)).size, 3);
 // 3. Render every official preset template through the generic template engine
 {
   const commPreset = presets.get("official.community-reaction").p;
-  assert.equal(commPreset.state.postCount.default, 5, "community-reaction must default to 5 posts");
+  assert.equal(commPreset.state.postCount.default, 6, "community-reaction must default to 6 posts");
   // Backward compatibility: old v1.1.0 record (no preview field, custom nick) still renders cleanly with 익명 & 댓글1
   const commLegacyHtml = ctx.renderAddonTemplate(commPreset.template.main, {
     state: { tab: "전체" },

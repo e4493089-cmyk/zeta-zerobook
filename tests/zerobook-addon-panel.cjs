@@ -209,6 +209,7 @@ const ctx = vm.createContext({
   showToast: (msg, isErr) => toasts.push({ msg, isErr: !!isErr }),
   zbNotify: n => notices.push(n),
   askAI: (...args) => { askAICalls++; return askAIImpl(...args); },
+  parseModelJson: s => JSON.parse(s),
   storageBackend: async () => "gm",
   get: async (k, fb) => (gmStore.has(k) ? JSON.parse(JSON.stringify(gmStore.get(k))) : fb),
   set: async (k, v) => { gmStore.set(k, JSON.parse(JSON.stringify(v))); },
@@ -648,7 +649,7 @@ const flush = () => new Promise(r => setTimeout(r, 20));
     const pComm = JSON.parse(fs.readFileSync(path.join(root, "addons/community-reaction/preset.json"), "utf8"));
     await inst.openViewer(pComm);
     await flush();
-    const genBtn = inst.host.querySelector(".zae-viewer").querySelectorAll(".zae-btn").find(b => b.textContent.includes("독자 반응"));
+    const genBtn = inst.host.querySelector(".zae-viewer").querySelectorAll(".zcb-btn").find(b => (b.textContent || b.innerHTML || "").includes("반응 생성"));
     assert.ok(genBtn, "community generate button exists");
     await genBtn.click();
     await flush();
