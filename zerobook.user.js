@@ -8772,8 +8772,6 @@ const ZEROLAB_ICON_LABELS=Object.freeze({
 });
 const ZEROLAB_OFFICIAL_SUMMARY=Object.freeze([
  {id:"official.community-reaction",name:"커뮤니티 반응",description:"웹소설 최신화에 대한 익명 여성 커뮤니티 독자 반응",iconKey:"community",genres:["common","romance","modern","fantasy"],version:"2.0.0"},
- {id:"official.sumone",name:"썸원",description:"관계에 맞춘 오늘의 질문, 상대방 답변 공개, 승인형 기억 후보",iconKey:"sumone",genres:["common","romance","modern"],version:"1.2.0"},
- {id:"official.relationship-recap",name:"관계 결산",description:"선택한 대화 구간의 사건·감정·명대사를 에디토리얼 리포트로 정리",iconKey:"recap",genres:["common","romance","modern","fantasy"],version:"1.2.0"},
  {id:"official.couple-tarot",name:"커플 타로 · 운세",description:"78장 미니멀 타로 일러스트, 순차 공개와 서사 맞춤 연애·관계 리딩",iconKey:"tarot",genres:["common","romance","modern","fantasy"],version:"2.0.1"}
 ]);
 const ZEROLAB_OFFICIAL_ICON_MAP=Object.freeze({"official.community-reaction":"community","official.sumone":"sumone","official.secret-diary":"diary","official.unsent-letter":"letter","official.relationship-recap":"recap","official.couple-tarot":"tarot"});

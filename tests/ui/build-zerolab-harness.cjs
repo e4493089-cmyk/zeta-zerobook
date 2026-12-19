@@ -67,10 +67,6 @@ const answers = {
     { position: "과거", card: "컵 2", orientation: "정방향", meaning: "가볍게 시작한 대화가 서로의 마음을 열었어요." },
     { position: "현재", card: "달", orientation: "역방향", meaning: "숨겨 둔 불안이 조금씩 풀리는 시기예요." },
     { position: "미래", card: "별", orientation: "정방향", meaning: "솔직함이 관계를 더 밝게 만들어요." }], advice: "작은 말 한마디를 미루지 마세요." },
-  "official.relationship-recap": { rangeLabel: "최근 30턴", headline: "바닷가의 밤, 조금 가까워진 거리", tags: ["설렘", "망설임"], summary: "가상 인물 두 사람이 바닷가에서 서로의 마음을 확인해 가는 흐름이에요.",
-    timeline: [{ point: "초반", title: "산책 시작", desc: "어색한 침묵 속에서 함께 걸었다." }, { point: "중반", title: "물병", desc: "목마른 기색을 먼저 알아챘다." }],
-    quotes: [{ who: "가상 A", text: "물 마셔.", note: "걱정을 숨긴 한마디" }], views: [{ who: "가상 A", tone: "조심스러움", body: "더 다가가고 싶지만 아직 망설인다." }], promises: ["다음엔 노을 보러 오기"] },
-  "official.sumone": { dayLabel: "DAY 12", question: "요즘 가장 고마웠던 순간은?", userName: "나", userAnswer: "물병 건네줬을 때", charName: "가상 A", charAnswer: "같이 걸어 준 것 자체가 고마웠어.", memoryCandidates: ["둘은 바닷가 산책을 좋아한다."] }
 };
 
 const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">

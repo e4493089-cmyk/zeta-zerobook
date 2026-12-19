@@ -428,7 +428,7 @@ const flush = () => new Promise(r => setTimeout(r, 20));
   await flush();
   assert.ok(Date.now() - t0 < 200, "switching to 둘러보기 must not block on slow/failing network");
   assert.ok(modalHost.querySelectorAll(".zae-chip").length >= 5, "둘러보기 must render genre filter buttons");
-  assert.equal(modalHost.querySelectorAll(".zae-item").length, 4, "둘러보기 must immediately render all 4 official presets from built-in summary");
+  assert.equal(modalHost.querySelectorAll(".zae-item").length, 2, "둘러보기 must immediately render both official presets (community reaction, couple tarot) from built-in summary");
   // Wait for background request to settle and ensure no crash / modal stays interactive
   await new Promise(r => setTimeout(r, 100));
   const myTabBtn = modalHost.querySelectorAll('[role="tab"]').find(b => b.textContent === "내 콘텐츠");

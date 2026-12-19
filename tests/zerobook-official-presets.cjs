@@ -37,15 +37,16 @@ vm.runInContext(block[0], ctx);
 
 const sha256 = str => crypto.createHash("sha256").update(str, "utf8").digest("hex");
 
-// 1. Validate all 4 official presets and their resources
+// 1. Validate the official presets and their resources
+// 1.10.10: 썸원·관계 결산 removed from the official list (user choice); 2 official presets remain.
 const expectedIds = [
   "official.community-reaction",
-  "official.sumone",
-  "official.relationship-recap",
   "official.couple-tarot"
 ];
 
-const dirs = ["community-reaction", "sumone", "relationship-recap", "couple-tarot"];
+const dirs = ["community-reaction", "couple-tarot"];
+for (const gone of ["sumone", "relationship-recap", "secret-diary", "unsent-letter"])
+  assert.ok(!fs.existsSync(path.join(root, "addons", gone)), `removed official preset ${gone} must stay removed`);
 const presets = new Map();
 
 for (const dir of dirs) {
@@ -71,9 +72,8 @@ for (const dir of dirs) {
 
 for (const id of expectedIds) assert.ok(presets.has(id), `missing official preset ${id}`);
 
-// Memory reflection policy (§7): ONLY sumone proposes memory candidates in v1
-assert.equal(presets.get("official.sumone").p.memory.allowed, true);
-for (const id of expectedIds.filter(x => x !== "official.sumone")) {
+// Memory reflection policy (§7): no remaining official preset proposes memory candidates
+for (const id of expectedIds) {
   assert.equal(presets.get(id).p.memory.allowed, false, `${id} must have memory.allowed=false`);
 }
 
@@ -108,18 +108,10 @@ assert.equal(new Set(drawn3.map(c => c.id)).size, 3);
   const tarotEmpty = presets.get("official.couple-tarot").p.template.empty;
   assert.ok(tarotEmpty.includes("'카드 뽑기'") && !tarotEmpty.includes("'새 카드 뽑기'"), "tarot empty hint must match first button '카드 뽑기'");
 
-  const recapPreset = presets.get("official.relationship-recap").p;
-  assert.equal(recapPreset.styles.theme, "light", "relationship-recap v1.2.0 must use light theme");
-
-  const sumonePreset = presets.get("official.sumone").p;
-  assert.equal(sumonePreset.styles.theme, "light", "sumone v1.2.0 must use light theme");
-  assert.ok(sumonePreset.styles.css.includes("#FFF5F8"), "sumone v1.2.0 must use pastel pink palette");
 
   // Validate & render official presets end-to-end
   const sampleOutputs = {
     "official.community-reaction": { board: "밤독자 익명판", posts: Array.from({ length: 5 }, (_, i) => ({ cat: ["화제", "추리", "주접", "후기", "화제"][i], title: `최신화 반응 ${i + 1}`, preview: "한 줄 미리보기", nick: "익명", time: `${i + 1}분 전`, views: "420", likes: 30 + i, body: "가상 작품 최신화 본문 반응입니다.", comments: [{ text: "첫 댓글", best: true }, { text: "두 번째 댓글", reply: true }] })) },
-    "official.relationship-recap": { rangeLabel: "최근 30턴", headline: "가까워진 거리", tags: ["설렘"], summary: "요약", timeline: [{ point: "초반", title: "만남", desc: "인사" }], quotes: [{ who: "가상 A", text: "안녕", note: "첫마디" }], views: [{ who: "가상 A", tone: "차분", body: "기억" }], promises: ["다시 만나기"] },
-    "official.sumone": { dayLabel: "DAY 1", question: "오늘 기분은?", userName: "나", userAnswer: "좋아", charName: "가상 A", charAnswer: "나도 좋아", memoryCandidates: ["오늘 기분이 좋았다."] }
   };
   for (const [id, sample] of Object.entries(sampleOutputs)) {
     const p = presets.get(id).p;
@@ -139,7 +131,7 @@ if (fs.existsSync(catalogPath)) {
   assert.equal(cat.catalogVersion, 1);
   assert.ok(Number.isInteger(cat.deploy) && cat.deploy >= 1);
   assert.match(cat.commit, /^[a-f0-9]{40}$/i);
-  assert.equal(cat.presets.length, 4);
+  assert.equal(cat.presets.length, expectedIds.length, "catalog lists exactly the official presets");
   for (const entry of cat.presets) {
     const raw = fs.readFileSync(path.join(root, entry.file), "utf8");
     assert.equal(sha256(raw), entry.sha256, `catalog sha256 mismatch for ${entry.id}`);

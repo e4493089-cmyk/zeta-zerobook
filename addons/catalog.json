@@ -1,7 +1,7 @@
 {
   "catalogVersion": 1,
-  "deploy": 10,
-  "commit": "cd5d2b9c13b377e70a2022923c375baa60076ca7",
+  "deploy": 11,
+  "commit": "9092350d9ec7004fd8a1f92949dac6b231005ae4",
   "icons": {
     "coffee": {
       "file": "addons/resources/icons/coffee.svg",
@@ -429,62 +429,6 @@
         "iconSvg": {
           "file": "addons/resources/icons/tarot.svg",
           "sha256": "050c5852b84ad922382de187c86ea40f041af69957001c838b70d86f6c7243fb"
-        }
-      }
-    },
-    {
-      "id": "official.relationship-recap",
-      "version": "1.2.0",
-      "minEngine": 1,
-      "name": "관계 결산",
-      "description": "선택한 구간의 관계 변화·전환점·명대사를 정리하는 에디토리얼 리포트",
-      "icon": "✨",
-      "iconKey": "recap",
-      "genres": [
-        "common",
-        "romance",
-        "modern",
-        "romance-fantasy",
-        "fantasy",
-        "wuxia"
-      ],
-      "file": "addons/relationship-recap/preset.json",
-      "sha256": "8af3e4dc76d05fbca5d1b00d37790d1fdc8600a68c26761b2401532e63af1664",
-      "resources": {
-        "quote": {
-          "file": "addons/resources/recap-quote.svg",
-          "sha256": "1d89785da250abae4ddd765f1ac4b5ab822073359ed723c1e9da38dbfb50275a"
-        },
-        "iconSvg": {
-          "file": "addons/resources/icons/recap.svg",
-          "sha256": "c2ade20f42f41de80d83dad6ff8b16645bb6d3aa1951b252fa1fa056c2e6d5d3"
-        }
-      }
-    },
-    {
-      "id": "official.sumone",
-      "version": "1.2.0",
-      "minEngine": 1,
-      "name": "썸원",
-      "description": "관계에 맞춘 오늘의 질문, 상대방 답변 공개, 승인형 기억 후보",
-      "icon": "🌱",
-      "iconKey": "sumone",
-      "genres": [
-        "romance",
-        "modern",
-        "campus",
-        "romance-fantasy"
-      ],
-      "file": "addons/sumone/preset.json",
-      "sha256": "1b78a0a416bb16b87fb3461df8b43db6cac88d9b045d3ff4d889d43b1f1d7fde",
-      "resources": {
-        "sprout": {
-          "file": "addons/resources/sumone-sprout.svg",
-          "sha256": "4471bb0aadced0f9ad17b991159c2271d4e8d15224671d9238df89566c141537"
-        },
-        "iconSvg": {
-          "file": "addons/resources/icons/sumone.svg",
-          "sha256": "96fe6e33acf5cefed57a60ce2390918a6b623153fb3cd4dd87fb203c79595a6a"
         }
       }
     }
