@@ -1,7 +1,7 @@
 {
   "catalogVersion": 1,
-  "deploy": 6,
-  "commit": "4eaa3f0d634df95f4e4bcc63b98a6cb1dedb2212",
+  "deploy": 7,
+  "commit": "8166b5efb7b2ebf4c33b869c33367b6ebb3a2595",
   "icons": {
     "coffee": {
       "file": "addons/resources/icons/coffee.svg",
@@ -9,7 +9,7 @@
     },
     "community": {
       "file": "addons/resources/icons/community.svg",
-      "sha256": "a79be9e0b348e0577a8a267a479bdb1f251e8c02be8f9098ea51f3106611222e"
+      "sha256": "0cb0c84633bdb518ee756650b368fed5c29c19b24fbd77dcb4cad6969f61891c"
     },
     "custom": {
       "file": "addons/resources/icons/custom.svg",
@@ -22,6 +22,10 @@
     "feather": {
       "file": "addons/resources/icons/feather.svg",
       "sha256": "fee31391770fe99f4d78b714f6a08c2e357b6c6187682b02237987e6de702591"
+    },
+    "fortune": {
+      "file": "addons/resources/icons/fortune.svg",
+      "sha256": "73e49a7a5b1f4a80af6380c154caf648b4da73029e4079173b5999e957c6fbc4"
     },
     "letter": {
       "file": "addons/resources/icons/letter.svg",
@@ -37,19 +41,23 @@
     },
     "recap": {
       "file": "addons/resources/icons/recap.svg",
-      "sha256": "db48cf1c3920600214f19b57f725eb79f36a47e5eb0431fbf20e3ae6da2574ba"
+      "sha256": "c2ade20f42f41de80d83dad6ff8b16645bb6d3aa1951b252fa1fa056c2e6d5d3"
+    },
+    "refine": {
+      "file": "addons/resources/icons/refine.svg",
+      "sha256": "2b2e3db7774b60930751bf77a971c36bead962532daae7d8cc910a2528aa0fa0"
     },
     "sumone": {
       "file": "addons/resources/icons/sumone.svg",
-      "sha256": "636473c8a0ba59840e1c401a4fce2dc6af0d393ad1df827d5e6c83f5a6123e84"
+      "sha256": "96fe6e33acf5cefed57a60ce2390918a6b623153fb3cd4dd87fb203c79595a6a"
     },
     "tarot": {
       "file": "addons/resources/icons/tarot.svg",
-      "sha256": "c58a11df0f37b7a1bfadab6579e7412d7b359042f5afb5e68375f172f4198af1"
+      "sha256": "050c5852b84ad922382de187c86ea40f041af69957001c838b70d86f6c7243fb"
     },
     "zerolab": {
       "file": "addons/resources/icons/zerolab.svg",
-      "sha256": "9cbe5e1f6508ea762687f42eaf1952d7e6abeaca45223c6f2c7d79015f214be7"
+      "sha256": "c709ec1aa20360b9daa52464c5a5a5ab9eb5c836a33bb92f08ac6127165bb63b"
     }
   },
   "presets": [
@@ -76,7 +84,7 @@
       "resources": {
         "iconSvg": {
           "file": "addons/resources/icons/community.svg",
-          "sha256": "a79be9e0b348e0577a8a267a479bdb1f251e8c02be8f9098ea51f3106611222e"
+          "sha256": "0cb0c84633bdb518ee756650b368fed5c29c19b24fbd77dcb4cad6969f61891c"
         }
       }
     },
@@ -420,7 +428,7 @@
         },
         "iconSvg": {
           "file": "addons/resources/icons/tarot.svg",
-          "sha256": "c58a11df0f37b7a1bfadab6579e7412d7b359042f5afb5e68375f172f4198af1"
+          "sha256": "050c5852b84ad922382de187c86ea40f041af69957001c838b70d86f6c7243fb"
         }
       }
     },
@@ -449,7 +457,7 @@
         },
         "iconSvg": {
           "file": "addons/resources/icons/recap.svg",
-          "sha256": "db48cf1c3920600214f19b57f725eb79f36a47e5eb0431fbf20e3ae6da2574ba"
+          "sha256": "c2ade20f42f41de80d83dad6ff8b16645bb6d3aa1951b252fa1fa056c2e6d5d3"
         }
       }
     },
@@ -476,7 +484,7 @@
         },
         "iconSvg": {
           "file": "addons/resources/icons/sumone.svg",
-          "sha256": "636473c8a0ba59840e1c401a4fce2dc6af0d393ad1df827d5e6c83f5a6123e84"
+          "sha256": "96fe6e33acf5cefed57a60ce2390918a6b623153fb3cd4dd87fb203c79595a6a"
         }
       }
     }

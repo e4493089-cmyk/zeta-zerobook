@@ -1,5 +1,18 @@
 # 제로북 공동 작업 기록
 
+## 2026-12-19 · beta.13 Phosphor Duotone 아이콘 교체 (Claude)
+
+- 기준 `beta` `cc0ef4b`(beta.12). 사용자 요청: Gemini가 정리한 Phosphor Icons Duotone 아이콘 7종 적용
+- 원본 대조(phosphor-icons/core `assets/duotone`): `community`=`chats-circle`, `tarot`=`cards`, `recap`=`heartbeat`, `refine`=`magic-wand`는 경로가 원본과 **동일**(색만 변경). `zerolab`=`flask`+반짝이, `sumone`=`chat-circle`+하트는 원본에 **추가**한 파생. `fortune`(수정구슬)은 Phosphor에 없어 **새로 그린 것**. MIT 라이선스 전문과 수정 내역을 `addons/resources/icons/LICENSE.md`에 기록(Streamline CC BY 4.0 표기는 남은 아이콘용으로 유지)
+- 변경
+  - 아이콘 파일: `zerolab`·`community`·`sumone`·`tarot`·`recap` 교체, `fortune`·`refine` 추가(총 14종). 모두 엔진 `validateAddonSvg` 통과
+  - 카탈로그 `deploy: 7`(아이콘 커밋 `8166b5e`). 프리셋 JSON은 바꾸지 않음(아이콘 해시는 카탈로그가 다시 계산)
+  - 엔진: 설치 시 저장된 프리셋 아이콘 해시보다 **카탈로그의 현재 아이콘**을 먼저 씀(`getZeroLabIconSync`, `resolveZeroLabIconUri`). 이미 설치한 사용자도 프리셋 업데이트 없이 카탈로그 새로고침만으로 새 아이콘을 받음. 카탈로그에 그 키가 없으면 기존 해시 그대로
+  - 기본 대체 아이콘(`ZEROLAB_FALLBACK_SVG.zerolab`)을 새 플라스크로, 아이콘 선택 목록에 `수정구슬`·`마법 지팡이` 추가, 라벨 정리(말풍선·하트 말풍선·하트 그래프·카드)
+- 검증: `zerobook-addon-panel.cjs`에 아이콘 우선순위·목록·카탈로그 포함 테스트 추가, `node tests/run-all.cjs` 24/24. 하네스(390px)에서 툴바와 14종을 40px·21px로 렌더링해 확인. 실제 제타 미확인
+- 남은 것: `coffee`·`custom`·`diary`·`feather`·`letter`·`music`·`palette`는 Streamline이라 새 Phosphor와 선 굵기·채움이 다름. 통일하려면 Phosphor에서 대응 아이콘(coffee, magic-wand, book, feather, envelope, music-note, palette)을 같은 방식으로 받아 교체하면 됨. 응답 교정 설정 줄에는 현재 아이콘 자리가 없어 `refine`은 선택 목록에만 추가
+- `1.9.17-beta.13`, iOS 베타 로더 `1.1.6-beta.13`
+
 ## 2026-12-19 · beta.12 v1.9.23 안전 정책 거부 알림 이식 (Claude)
 
 - 기준 `beta` `6e9d961`(beta.11, Gemini). `main` v1.9.23(`0ac1880`)의 거부 문구·런처 알림 점을 이식

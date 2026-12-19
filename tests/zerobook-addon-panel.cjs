@@ -656,6 +656,18 @@ const flush = () => new Promise(r => setTimeout(r, 20));
     assert.ok(notices[0].message.includes("AI 안전 정책으로 거부됨") && notices[0].message.includes("OpenRouter"), "content-blocked message must suggest alternative model: " + notices[0].message);
     assert.equal(typeof notices[0].retry, "function", "content-blocked notice must keep retry button");
   }
+  // beta.13: an icon refresh in the catalog reaches presets installed with the old icon hash.
+  {
+    vm.runInContext('zeroLabIconMemCache.set("sha-new","data:new");zeroLabIconMemCache.set("sha-old","data:old");', ctx);
+    const installed = { id: "official.community-reaction", resources: { iconSvg: { sha256: "sha-old" } } };
+    const hint = { zerolab: { iconCatalog: { commit: "c", icons: { community: { sha256: "sha-new" } } } } };
+    assert.equal(ctx.getZeroLabIconSync(installed, hint), "data:new", "catalog icon wins over the installed hash");
+    assert.equal(ctx.getZeroLabIconSync(installed, { zerolab: {} }), "data:old", "without a catalog entry the installed icon stays");
+    const labels = vm.runInContext("Object.keys(ZEROLAB_ICON_LABELS)", ctx);
+    for (const k of ["zerolab", "community", "sumone", "recap", "tarot", "fortune", "refine", "diary", "letter", "custom"]) assert.ok(labels.includes(k), "icon picker offers " + k);
+    const cat = JSON.parse(require("node:fs").readFileSync(require("node:path").join(root, "addons/catalog.json"), "utf8"));
+    for (const k of labels) assert.ok(cat.icons[k]?.sha256, "catalog ships icon " + k);
+  }
   console.log("PASS addon panel mount, rollback safety, user preset, beta.5-beta.11 lifecycle and viewer tests");
 })().catch(e => {
   console.error(e);

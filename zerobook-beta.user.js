@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북 Beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.9.17-beta.12
+// @version      1.9.17-beta.13
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -40,7 +40,7 @@
   const EDITION = Object.freeze({
     id: "beta",
     title: "제로북 Beta",
-    versionSuffix: "-beta.12",
+    versionSuffix: "-beta.13",
     vaultName: "ZETA-Archive-Encrypted-Beta",
     bridge: "zeta-memory-frame-v2-beta",
     otherBridge: "zeta-memory-frame-v2",
@@ -8722,8 +8722,8 @@
   }
 
   const ZEROLAB_ICON_LABELS=Object.freeze({
-    zerolab:"제로랩",community:"커뮤니티",sumone:"하트 캘린더",diary:"비밀 일기",letter:"편지",
-    recap:"별 결산",tarot:"달과 별",custom:"마법봉",coffee:"커피",music:"음표",palette:"팔레트",feather:"깃펜"
+    zerolab:"제로랩",community:"말풍선",sumone:"하트 말풍선",recap:"하트 그래프",tarot:"카드",fortune:"수정구슬",refine:"마법 지팡이",
+    diary:"비밀 일기",letter:"편지",custom:"마법봉",coffee:"커피",music:"음표",palette:"팔레트",feather:"깃펜"
   });
   const ZEROLAB_OFFICIAL_SUMMARY=Object.freeze([
     {id:"official.community-reaction",name:"커뮤니티 반응",description:"웹소설 최신화에 대한 익명 여성 커뮤니티 독자 반응",iconKey:"community",genres:["common","romance","modern","fantasy"],version:"2.0.0"},
@@ -8739,7 +8739,7 @@
     return m.zerolab;
   }
   const ZEROLAB_FALLBACK_SVG={
-    zerolab:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M9 3h6M10 3v5.2L5.3 17a2.2 2.2 0 0 0 1.9 3.3h9.6a2.2 2.2 0 0 0 1.9-3.3L14 8.2V3" stroke="#5B4F78" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.4 14.5h9.2l1.2 2.2a1.2 1.2 0 0 1-1 1.8H7.2a1.2 1.2 0 0 1-1-1.8z" fill="#CBBEE6"/></svg>',
+    zerolab:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path fill="#DDD4FF" d="M208,216H48a8,8,0,0,1-6.86-12.12l30.48-50.8h0c13.23-2.48,32-1.41,56.37,10.92,32.25,16.33,54.75,12.91,67.5,7.65h0l19.34,32.23A8,8,0,0,1,208,216Z"/><path fill="#6E56CF" d="M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23ZM110.86,103.25A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167c-12,2.37-29.07,1.37-51.75-10.11-15.91-8.05-31.05-12.32-45.22-12.81ZM48,208l28.54-47.58c14.25-1.73,30.31,1.85,47.82,10.72,19,9.61,35,12.88,48,12.88a69.89,69.89,0,0,0,19.55-2.7L208,208ZM204,24a8,8,0,0,1,8,8V44h12a8,8,0,0,1,0,16H212V72a8,8,0,0,1-16,0V60H184a8,8,0,0,1,0-16h12V32A8,8,0,0,1,204,24Zm32,56a6,6,0,0,1,6,6v6h6a6,6,0,0,1,0,12h-6v6a6,6,0,0,1-12,0v-6h-6a6,6,0,0,1,0-12h6V86A6,6,0,0,1,236,80Z"/></svg>',
     custom:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M12 3l2.2 5.2L19.5 10l-5.3 1.8L12 17l-2.2-5.2L4.5 10l5.3-1.8Z" fill="#B4DBD6" stroke="#446E6A" stroke-width="1.6" stroke-linejoin="round"/></svg>'
   };
   const zeroLabIconMemCache=new Map();
@@ -8753,7 +8753,9 @@
   function getZeroLabIconSync(presetOrKey,manifestHint=null){
     const key=resolveZeroLabIconKey(presetOrKey);
     const isObj=presetOrKey&&typeof presetOrKey==="object";
-    const sh=(isObj&&presetOrKey.resources?.iconSvg?.sha256)||manifestHint?.zerolab?.iconCatalog?.icons?.[key]?.sha256;
+    // The catalog's current icon wins over the hash a preset stored at install time, so
+    // an icon refresh reaches installed presets without a preset update (beta.13).
+    const sh=manifestHint?.zerolab?.iconCatalog?.icons?.[key]?.sha256||(isObj&&presetOrKey.resources?.iconSvg?.sha256);
     if(sh&&zeroLabIconMemCache.has(sh))return zeroLabIconMemCache.get(sh);
     if(zeroLabIconMemCache.has("key:"+key))return zeroLabIconMemCache.get("key:"+key);
     return addonSvgDataUri(key==="zerolab"?ZEROLAB_FALLBACK_SVG.zerolab:ZEROLAB_FALLBACK_SVG.custom);
@@ -8762,14 +8764,15 @@
     const isObj=presetOrKey&&typeof presetOrKey==="object";
     const key=resolveZeroLabIconKey(presetOrKey);
     const ownSha=isObj?presetOrKey.resources?.iconSvg?.sha256:null;
-    if(ownSha){
+    const m=manifestHint||await readAddonManifest();
+    const catalogHas=!!m?.zerolab?.iconCatalog?.icons?.[key]?.sha256;
+    if(ownSha&&!catalogHas){
       if(zeroLabIconMemCache.has(ownSha))return zeroLabIconMemCache.get(ownSha);
       const cached=await addonRawRead("resource."+ownSha);
       if(cached?.type==="svg"&&typeof cached.value==="string"){
         const uri=addonSvgDataUri(cached.value);zeroLabIconMemCache.set(ownSha,uri);zeroLabIconMemCache.set("key:"+key,uri);return uri;
       }
     }
-    const m=manifestHint||await readAddonManifest();
     const icCat=m.zerolab?.iconCatalog;
     const entry=icCat?.icons?.[key]||icCat?.icons?.custom;
     if(entry?.sha256&&icCat?.commit){
