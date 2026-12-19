@@ -1,5 +1,23 @@
 # 제로북 공동 작업 기록
 
+## 2026-12-19 · 설정 탭 초보자용 도움말 팝오버 및 데이터 관리 4단 재구성 (`zerobook-beta` `1.10.2`) (Antigravity)
+
+- **배경**: 설정 탭의 전문 용어와 혼재된 데이터 관리 항목을 초보자도 별도 가이드 없이 이해할 수 있도록 개선.
+- **변경 내용 (`zerobook.user.js`, `tools/make-beta.cjs`, `tests/zerobook-settings-help.cjs`)**:
+  - **공통 도움말 아이콘·팝오버 (`SETTINGS_HELP`, `setupSettingsHelp`, `ZLM_ICON_PATHS.help`)**:
+    - 기존 제로북 아이콘 규격(`stroke-width="1.65"`)과 통일된 15px 원형 물음표(Circle Help) 선형 SVG 아이콘을 API 연결·주입 설정·자동 요약 설정·데이터 관리의 26개 주요 항목에 개별 부착.
+    - 문구 전체를 `SETTINGS_HELP` 한곳에서 쉬운 한국어 존댓말(`~해요`, `~돼요`)로 중앙 관리하고 실제 코드 동작과 대조.
+    - 단일 팝오버(`#zlm-help-popover`)로 PC 호버/클릭, 모바일 터치, 외부 클릭·재클릭·Escape·스크롤·탭 전환 시 닫힘, 뷰포트 경계 자동 위치 보정, 다크모드(`prefers-color-scheme: dark`) 대응, 아이콘 클릭 시 스위치·체크박스·`<details>` 상태 미변경 및 중복 부착 방지 구현.
+  - **의미검색 이동 및 데이터 관리 4단 재구성**:
+    - `의미검색 (Gemini · 선택)`(`#zlm-semantic-details`)을 데이터 관리에서 **주입 설정** 섹션으로 이동(기능·저장 키 변경 없음).
+    - 데이터 관리(`#zlm-data-management`)를 ① **백업 및 복원**(`#zlm-data-backup`, 기본 펼침) → ② **다른 대화방의 기억 가져오기**(`#zlm-data-carry`) → ③ **Google Drive 자동 백업**(`#zlm-cloud-details`, 기본 접힘, Google Drive 전용 구조 및 `?` 설정 방법 모달 유지) → ④ **고급 설정**(`#zlm-data-advanced`, 기본 접힘, 저장소 전환·스냅샷 복구·방 삭제) 순으로 재구성.
+  - **크기 예산 유지**: 기능·보안·주석 변경 없이 애드온 CSS 템플릿 및 들여쓰기 공백만 정리해 본체 크기 증가율을 `+19.71%`로 유지(`tests/zerobook-addon-engine.cjs` 20% 기준 통과).
+- **검증**:
+  - 문법 검사(`node --check`) 3개 파일 통과.
+  - `node tools/make-beta.cjs` (`zerobook-beta.user.js` `1.10.2`, `zerobook-ios-loader-beta.user.js` `1.2.0`).
+  - 자동화 테스트 `node tests/run-all.cjs` **25/25 통과** (신규 [`tests/zerobook-settings-help.cjs`](tests/zerobook-settings-help.cjs) 포함).
+  - **미검증**: 실제 로그인 제타 PC/모바일 화면에서의 팝오버 육안·경계·터치 확인.
+
 ## 2026-12-19 · 클라우드 백업 Google Drive 단일화 및 `?` 설정 방법 모달 추가 (`zerobook-beta` `1.10.1`) (Antigravity)
 
 - **배경**: 기존 `개인 클라우드 백업` 설정이 서비스 선택(Google Drive / Cloudflare R2), 배포 주소, 접근 토큰, 백업 암호 등 단계가 복잡해 사용자 진입장벽이 높다는 피드백 반영.
