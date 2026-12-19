@@ -138,7 +138,23 @@ assert.ok(preset.actions.some(a => a.type === "regenerate"), "must have regenera
   assert.ok(html.includes("역방향") && html.includes("정방향"), "must render text labels for both orientations");
   assert.ok(html.includes("t-art-fb"), "missing/failed card SVG must render graceful fallback emblem");
 
-  console.log("PASS tarot 79 static SVGs, lazy loading, cache, fallback, and orientation tests");
+  // 6. Only the newly revealed card gets just-flipped; earlier cards and post-reading view must not re-flip
+  const step2Html = ctx.renderAddonTemplate(preset.template.main, {
+    state: { topic: "상대방의 속마음", revealed: 2 },
+    draw: { draw: drawn },
+    resources: resData,
+    output: null
+  }, {});
+  assert.equal((step2Html.match(/just-flipped/g) || []).length, 1, "at revealed=2, exactly 1 card (card 2) must get just-flipped");
+  const afterReadHtml = ctx.renderAddonTemplate(preset.template.main, {
+    state: { topic: "상대방의 속마음", revealed: 3 },
+    draw: { draw: drawn },
+    resources: resData,
+    output: { headline: "제목", readings: [{ position: "과거", card: "A", orientation: "정방향", meaning: "해석" }], advice: "조언" }
+  }, {});
+  assert.equal((afterReadHtml.match(/just-flipped/g) || []).length, 0, "after interpretation loads, 0 cards must re-flip");
+
+  console.log("PASS tarot 79 static SVGs, lazy loading, cache, fallback, single-card flip, and orientation tests");
 })().catch(e => {
   console.error(e);
   process.exit(1);
