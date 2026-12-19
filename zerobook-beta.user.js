@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.5
+// @version      1.10.6
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -120,7 +120,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.5"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.6"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -7748,26 +7748,21 @@
     #zlm-overlay #zlm-addon-manager>:is(p,.zb-open-refine){grid-column:1/-1}
     #zlm-overlay #zlm-addon-manager>.zb-switches{grid-area:1/2;display:flex;align-items:center;gap:2px}
     #zlm-overlay #zlm-addon-manager .zb-switches button{margin:0!important;padding:0!important;min-width:0!important;box-shadow:none!important;background:transparent!important;border:0!important;cursor:pointer;height:44px!important}
-    #zlm-overlay #zlm-addon-manager .zb-switches button.zb-reset{order:-1;color:var(--za-sub)!important;font-size:12px!important;font-weight:400!important;width:auto!important}
     #zlm-overlay #zlm-addon-manager .zb-switches button.zb-switch{position:relative!important;display:block!important;width:46px!important;flex:none!important}
     #zlm-overlay #zlm-addon-manager .zb-switch::before,#zlm-overlay #zlm-addon-manager .zb-switch::after{content:""!important;display:block!important;position:absolute!important;border-radius:99px!important}
     #zlm-overlay #zlm-addon-manager .zb-switch::before{inset:9px 0!important;background:#a4afb6!important}
     #zlm-overlay #zlm-addon-manager .zb-switch[aria-checked=true]::before{background:var(--za-accent)!important}
     #zlm-overlay #zlm-addon-manager .zb-switch::after{left:3px!important;top:12px!important;width:20px!important;height:20px!important;background:white!important;box-shadow:0 1px 3px #0002;transition:transform .16s}
     #zlm-overlay #zlm-addon-manager .zb-switch[aria-checked=true]::after{transform:translateX(20px)!important}
-    #zlm-overlay #zlm-addon-manager .zb-switches button.zb-open-refine{display:inline-flex!important;align-items:center;justify-content:center;width:40px!important;flex:none;color:var(--za-sub)!important;font-size:18px!important;border-radius:6px!important}
+    #zlm-overlay #zlm-addon-manager .zb-switches button.zb-open-refine{display:inline-flex!important;align-items:center;justify-content:center;width:44px!important;flex:none;color:var(--za-sub)!important;font-size:18px!important;border-radius:6px!important}
+    #zlm-overlay #zlm-addon-manager .zb-open-refine svg,#zlm-overlay #zlm-addon-engine .zae-gear svg{display:block;width:20px;height:20px;flex:none}
     #zlm-overlay #zlm-addon-manager .zb-switches button.zb-open-refine:hover{color:var(--za-accent)!important}
-    #zlm-overlay #zlm-addon-manager .zb-open-refine i{display:inline-flex;align-items:center;line-height:1}
-    #zlm-overlay #zlm-addon-manager .zb-open-refine svg{width:18px;height:18px;display:none}
-    #zlm-overlay #zlm-addon-manager .zb-open-refine[data-fallback] i{display:none}
-    #zlm-overlay #zlm-addon-manager .zb-open-refine[data-fallback] svg{display:block}
     #zlm-overlay #zlm-addon-manager{row-gap:4px}
     #zlm-overlay #zlm-addon-manager dialog.zb-popup:not([open]){display:none!important}
     #zlm-overlay #zlm-addon-manager dialog.zb-popup[open]{display:flex!important;flex-direction:column;position:fixed!important;inset:0!important;margin:auto!important;width:min(600px,calc(100vw - 24px))!important;max-width:none!important;max-height:90vh!important;max-height:90dvh!important;height:fit-content!important;overflow:hidden!important;padding:0!important;border:1px solid var(--za-border)!important;border-radius:18px!important;background:var(--za-paper)!important;color:var(--za-text);box-shadow:0 16px 56px #0003}
     #zlm-overlay #zlm-addon-manager dialog.zb-popup::backdrop{background:rgba(16,24,32,.46)}
     #zlm-overlay #zlm-addon-manager .zb-popup-head{padding:10px 14px;border-bottom:1px solid var(--za-border);flex:none}
     #zlm-overlay #zlm-addon-manager #zb-refine{overflow:auto;overscroll-behavior:contain;min-height:0;padding:12px;container-type:inline-size}
-    #zlm-overlay #zlm-addon-manager .zb-popup .zb-reset{justify-self:start;color:var(--za-sub)!important}
     #zlm-overlay #zlm-addon-manager details[open]>summary::after{content:"−"!important}
     @container (min-width:470px){#zlm-overlay #zlm-addon-manager .zb-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:760px){#zlm-overlay #zlm-addon-manager .zb-block{padding:12px}#zlm-overlay #zlm-addon-manager textarea{font-size:16px!important}#zlm-overlay #zlm-addon-manager button.zb-action{min-height:44px!important}}
@@ -7964,7 +7959,7 @@
     popup.id="zb-refine-dialog";
     popup.setAttribute("aria-labelledby","zb-refine-title");
     popup.innerHTML='<div class="zb-line zb-popup-head"><h4 id="zb-refine-title">응답 교정</h4><button type="button" class="zb-action" autofocus>닫기</button></div>';
-    open.type="button";open.className="zb-action zb-open-refine";open.innerHTML='<i class="fi fi-sc-settings" aria-hidden="true"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 2h4l.6 3 2 .9 2.6-1.7 2.8 2.8-1.7 2.6.9 2 3 .6v4l-3 .6-.9 2 1.7 2.6-2.8 2.8-2.6-1.7-2 .9-.6 3h-4l-.6-3-2-.9-2.6 1.7L2 21l1.7-2.6-.9-2-3-.6v-4l3-.6.9-2L2 6.6l2.8-2.8 2.6 1.7 2-.9z" transform="translate(2 0) scale(.83)"/><circle cx="12" cy="12" r="3"/></svg>';open.setAttribute("aria-label","응답 교정 설정");open.title="응답 교정 설정";
+    open.type="button";open.className="zb-action zb-open-refine";open.innerHTML=ZAE_SVG.gear;open.setAttribute("aria-label","응답 교정 설정");open.title="응답 교정 설정";
     open.setAttribute("aria-haspopup","dialog");open.setAttribute("aria-controls",popup.id);
     open.addEventListener("click",()=>{
       if(room()===id&&slot.isConnected&&!popup.open)popup.showModal();
@@ -7977,8 +7972,6 @@
     });
     popup.append(app);
     slot.querySelector(".zb-switches").prepend(open);slot.append(popup);
-    const checkIcon=()=>{if(!open.isConnected)return;const icon=open.querySelector("i");const glyph=getComputedStyle(icon,"::before").content;open.toggleAttribute("data-fallback",!glyph||glyph==="none"||glyph==="normal"||glyph==='""');};
-    checkIcon();if(document.fonts?.ready)document.fonts.ready.then(checkIcon).catch(()=>{});
   }
 
   function manageAddons(slot){
@@ -7992,41 +7985,27 @@
       info.textContent="AI 답변을 대화와 기억에 맞게 다듬어요. 직접 요청할 때만 실행돼요.";
       actions.className="zb-switches";
       slot.append(title,info,actions);
-      function action(label,next){
-        const button=document.createElement("button");
-        button.type="button";
-        if(next==="off"){button.className="zb-reset";button.textContent=label;}
-        else{
-          button.className="zb-switch";
-          button.setAttribute?.("role","switch");
-          button.setAttribute?.("aria-label","응답 교정");
-          button.setAttribute?.("aria-checked",String(mode==="on"));
-          button.title=mode==="on"?"응답 교정 끄기":"응답 교정 켜기";
-        }
-        button.addEventListener("click",async e=>{
-          if(!e.isTrusted||writing||id!==hostRoomId()||!slot.contains(button))return;
-          if(next!=="on"&&slot.querySelector("textarea")&&Array.from(slot.querySelectorAll("textarea")).some(t=>t.value)&&!window.confirm("작성 중인 교정 내용이 지워져요. 계속할까요?"))return;
-          writing=true;button.disabled=true;
-          try{
-            await set(key,next);current=undefined;
-            await refresh();
-          }catch(_){info.textContent="애드온 설정을 저장하지 못했어요. 다시 시도해 주세요.";}
-          finally{writing=false;button.disabled=false;}
-        });
-        actions.append(button);
+      const button=document.createElement("button");
+      button.type="button";button.className="zb-switch";
+      button.setAttribute("role","switch");button.setAttribute("aria-label","응답 교정");
+      function sync(value){
+        slot.dataset.mode=value;
+        button.setAttribute("aria-checked",String(value==="on"));
+        button.title=value==="on"?"응답 교정 끄기":"응답 교정 켜기";
       }
-      if(mode==="off")action("켜기","on");
-      else{
-        action(mode==="on"?"끄기":"켜기",mode==="on"?"paused":"on");
-        action("초기화","off");
-      }
-      if(mode==="on"&&id){
-        mountRefine(slot,id);
-        const reset=actions.querySelector(".zb-reset");
-        reset.classList.add("zb-action");
-        slot.querySelector("#zb-refine").append(reset);
-      }
-      if(mode!=="on")info.textContent="스위치를 켜면 교정 설정을 열 수 있어요.";
+      sync(mode);
+      button.addEventListener("click",async e=>{
+        if(!e.isTrusted||writing||id!==hostRoomId()||!slot.contains(button))return;
+        const next=slot.dataset.mode==="on"?"paused":"on";
+        writing=true;button.disabled=true;
+        try{
+          await set(key,next);
+          if(slot.contains(button)&&id===hostRoomId())sync(next);
+        }catch(_){info.textContent="애드온 설정을 저장하지 못했어요. 다시 시도해 주세요.";}
+        finally{writing=false;button.disabled=false;}
+      });
+      actions.append(button);
+      mountRefine(slot,id);
     }
     async function refresh(){
       const id=hostRoomId(),ticket=++generation;
@@ -8056,6 +8035,7 @@
       const status=field("status");
       if(!status)return;
       const service=button.dataset.zbService;
+      if(slot.dataset.mode!=="on"&&["review","subscriptionReview"].includes(service)){status.textContent="교정을 실행하려면 애드온에서 응답 교정 스위치를 켜 주세요.";return;}
       const reset=()=>{
         connections.get(app)?.ctrl.abort();connections.delete(app);
         field("subscription").replaceChildren(new Option("연결 전",""));
