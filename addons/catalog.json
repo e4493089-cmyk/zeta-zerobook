@@ -1,7 +1,7 @@
 {
   "catalogVersion": 1,
-  "deploy": 17,
-  "commit": "2bca58f753848b26afab4a498d08005058d4cff9",
+  "deploy": 18,
+  "commit": "4ef41f1242b7d6e737a3e532df25664d30878772",
   "icons": {
     "coffee": {
       "file": "addons/resources/icons/coffee.svg",
@@ -67,7 +67,7 @@
   "presets": [
     {
       "id": "official.community-reaction",
-      "version": "3.1.0",
+      "version": "3.1.1",
       "minEngine": 1,
       "name": "커뮤니티 반응",
       "description": "웹소설 최신화에 과몰입한 비공개 익명 여성향 커뮤니티 게시판",
@@ -84,7 +84,7 @@
         "comedy"
       ],
       "file": "addons/community-reaction/preset.json",
-      "sha256": "ff9b3d9def0d9cf1d78ab97864efc1d85e9ee157f133c216ef53c04feb161c89",
+      "sha256": "3a92832d8d6e54b500cf4d3c0b3ee5aee4533918210f415b5463e64c02c7af54",
       "resources": {
         "iconSvg": {
           "file": "addons/resources/icons/community.svg",
@@ -94,7 +94,7 @@
     },
     {
       "id": "official.couple-tarot",
-      "version": "3.0.0",
+      "version": "3.0.1",
       "minEngine": 1,
       "name": "커플 타로 · 운세",
       "description": "78장 카드 셔플·부채꼴 선택·3D 공개, 6종 스프레드, 카드 도감과 기록을 담은 타로 앱",
@@ -108,7 +108,7 @@
         "fantasy"
       ],
       "file": "addons/couple-tarot/preset.json",
-      "sha256": "4f74b756f136ae43a9c9b4668fc7c192d0fba012dcc23c4ef39e1de5244bf460",
+      "sha256": "0e35f133ee84410b7b5ded14d856b809db1869c1ca39fb97f4be4f7348b42982",
       "resources": {
         "cards": {
           "file": "addons/resources/tarot-78.json",
@@ -438,7 +438,7 @@
     },
     {
       "id": "official.love-it",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "minEngine": 1,
       "name": "러브잇",
       "description": "커플 문답, 다이어리, 캘린더, 추억 보관함을 담은 감성 커플 앱",
@@ -452,7 +452,7 @@
         "romance-fantasy"
       ],
       "file": "addons/love-it/preset.json",
-      "sha256": "7cfc04133b68511d2901a24d280414278a3ce7bd080ae9c6d33575fe607a2c8d",
+      "sha256": "502a59656099f6dc0669239d689ee3cf71aeb94b94d4ab74375bd99868201fa6",
       "resources": {
         "iconSvg": {
           "file": "addons/resources/icons/loveit.svg",

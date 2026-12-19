@@ -1,5 +1,14 @@
 # 제로북 공동 작업 기록
 
+## 2026-12-19 · beta 1.10.16 제로랩 앱 화면 뒤 배경·블러·그림자 제거 (Antigravity)
+
+- 기준 `beta` `3282449` (`1.10.15`). `main` 브랜치·보안 검증 미변경.
+- **원인 및 수정**:
+  - `zerobook.user.js`: 데스크톱 `@media(min-width:760px)`의 `.zae-viewer` 520px 박스·테두리·그림자 규칙을 `.zae-viewer:not(.zla-host)`로 한정하고, `.zae-viewer.zla-host`에 투명 배경·블러 없음·테두리 없음·그림자 없음(`background:transparent!important;backdrop-filter:none!important;border:0!important;box-shadow:none!important`)을 적용.
+  - 공식 앱 프리셋 3종(`addons/love-it/preset.json` `1.1.1`, `addons/community-reaction/preset.json` `3.1.1`, `addons/couple-tarot/preset.json` `3.0.1`, 커밋 `4ef41f1`): `.zae-viewer.zla-host`의 반투명 딤·블러 및 앱 외곽 `.zla-phone`/`.zcb-app`/`.zta-app`의 `box-shadow` 제거. 카탈로그 `deploy: 18` 갱신.
+- **검증 및 배포**:
+  - `zerobook-beta.user.js` `1.10.16` (`1,137,375B`), `node tests/run-all.cjs` **28/28 통과**, 헤드리스 Chrome `1280px` 캡처에서 앱 뒤 회색 배경·블러·그림자 완전 제거 확인. (실제 로그인 제타 환경 미검증)
+
 ## 2026-12-19 · beta 1.10.15 커뮤니티 반응(3.1.0) · 러브잇(1.1.0) 개선 (Antigravity)
 
 - 기준 `beta` `6ddc17a` (`1.10.14`, 타로 앱 v3.0.0 및 `ec437bf` 1.10.13 툴바·관리창 수정 포함). 작업지시서의 기준 시점(`1.10.13`) 이후 `1.10.14`가 이미 배포되어 있어 본 변경은 **`1.10.15`**로 배포. `main` 브랜치·InfoBox 보호·`ADDON_MEMORY_INJECTION_ENABLED=false`·보안 검증 조건 미변경.
