@@ -1,5 +1,12 @@
 # 제로북 공동 작업 기록
 
+## 2026-12-20 · beta 1.10.8 설정 도움말(?)은 Google Drive 백업에만 (Claude)
+
+- 기준 `beta` `f332b9b`(1.10.7). 사용자 요청: 설정 탭에 `?`가 너무 많음 → Google Drive에만 남김
+- 변경: `setupSettingsHelp`에서 Google Drive 백업 칸 4곳(`cloud-endpoint`·`cloud-token`·`cloud-password`·`cloud-auto`)만 도움말을 붙이고, 나머지 22개 문구와 붙이는 코드 삭제. 쓰지 않게 된 `wrapSummary` 삭제. Google Drive 제목 옆 `?` 설정 안내 창(`cloud-help`)과 팝오버 동작·다크모드·닫힘 조건은 그대로
+- 테스트: `zerobook-settings-help.cjs`를 새 기준으로 바꿈(도움말은 드라이브 4개뿐, 붙이는 호출도 드라이브 칸만, 드라이브 밖 항목엔 `?` 없음, 체크박스 토글 안 됨·팝오버 1개·외부 클릭 닫힘 유지). `node tests/run-all.cjs` 25/25, 크기 v1.9.17 대비 +18.06%
+- 미검증: 실제 제타 설정 탭 화면
+
 ## 2026-12-20 · beta 1.10.7 1.10.6 점검, 본체 크기 여유 확보, 도움말 문구 정정 (Claude)
 
 - 기준 `beta` `4288e95`(1.10.6). `main` 변경 없음

@@ -39,14 +39,11 @@ assert.ok(!src.includes('<details class="zlm-advanced" id="zlm-data-advanced" op
 const helpMatch = src.match(/const SETTINGS_HELP=Object\.freeze\((\{[\s\S]*?\n  \})\);/);
 assert.ok(helpMatch, "SETTINGS_HELP dictionary must exist");
 const helpObj = vm.runInNewContext("(" + helpMatch[1] + ")");
-const requiredKeys = [
-  "api-provider", "api-model", "api-custom-model", "api-key", "api-test",
-  "carrier-enabled", "carrier-limit", "injection-budget", "injection-budget-mode",
-  "restore-carrier", "semantic-search", "carrier-backup",
-  "summary-interval", "narrative-max", "auto-cards", "review-cards", "scene-summary", "summary-guide",
-  "backup-section", "carry-section", "carry-branch",
-  "cloud-endpoint", "cloud-token", "cloud-password", "cloud-auto", "data-advanced"
-];
+// 1.10.8 (user choice): help icons only for the Google Drive backup fields.
+const requiredKeys = ["cloud-endpoint", "cloud-token", "cloud-password", "cloud-auto"];
+assert.deepEqual(Object.keys(helpObj).sort(), [...requiredKeys].sort(), "only the Google Drive help texts remain");
+const helpCalls = (src.match(/function setupSettingsHelp\(overlay\)\{[\s\S]*?\n  \}(?=\n  function bindQuickSettings)/) || [""])[0];
+assert.deepEqual([...helpCalls.matchAll(/wrapFieldLabel\("[^"]+","([a-z-]+)"\)/g)].map(m => m[1]), requiredKeys, "help icons are attached only to the Drive fields");
 for (const k of requiredKeys) {
   assert.ok(helpObj[k], `Missing SETTINGS_HELP key: ${k}`);
   assert.ok(typeof helpObj[k].title === "string" && helpObj[k].title.length >= 2, `Invalid title for ${k}`);
@@ -194,15 +191,17 @@ const fakeWindow = {
 const overlay = makeNode("div", { id: "zlm-overlay" });
 const settingsPage = makeNode("section", { dataset: { archivePage: "settings" } });
 const label = makeNode("label", { className: "zlm-check" });
-const checkbox = makeNode("input", { id: "zlm-carry-branch", type: "checkbox", checked: false });
-const span = makeNode("span", { textContent: "분기된 방" });
+const checkbox = makeNode("input", { id: "zlm-cloud-auto", type: "checkbox", checked: false });
+const span = makeNode("span", { textContent: "요약 완료 시 방별 자동 백업" });
 label.append(checkbox, span);
 label.addEventListener("click", ev => {
   if (!ev.defaultPrevented) checkbox.checked = !checkbox.checked;
 });
-const backupBlock = makeNode("div", { id: "zlm-data-backup" });
-backupBlock.append(makeNode("h3", { textContent: "백업 및 복원" }));
-settingsPage.append(label, backupBlock);
+const tokenLabel = makeNode("label", { className: "zlm-field" });
+tokenLabel.append(makeNode("span", { textContent: "접근 토큰" }), makeNode("input", { id: "zlm-cloud-token", type: "password" }));
+const apiLabel = makeNode("label", { className: "zlm-field" });
+apiLabel.append(makeNode("span", { textContent: "API 키" }), makeNode("input", { id: "zlm-api-key", type: "password" }));
+settingsPage.append(label, tokenLabel, apiLabel);
 overlay.append(settingsPage);
 
 const sandbox = vm.createContext({
@@ -225,6 +224,7 @@ const triggers = [];
   for (const c of n.children || []) walk(c);
 })(overlay);
 assert.equal(triggers.length, 2, "Expected exactly 2 unique help triggers without duplicates");
+assert.ok(!apiLabel.children.some(c => (c.children || []).some(x => x.classList?.contains("zlm-help-trigger"))), "no help icon outside Google Drive");
 
 const pop = overlay.querySelector("#zlm-help-popover");
 assert.ok(pop && pop.hidden === true, "Popover must start hidden");
@@ -264,4 +264,4 @@ fakeDocument.dispatch("click", { target: overlay });
 assert.equal(pop.hidden, true, "Outside click must close popover");
 assert.equal(triggers[1].getAttribute("aria-expanded"), "false");
 
-console.log("PASS zerobook-settings-help (26 help entries, 4-section Data Management, popover behavior)");
+console.log("PASS zerobook-settings-help (Google Drive help only, 4-section Data Management, popover behavior)");

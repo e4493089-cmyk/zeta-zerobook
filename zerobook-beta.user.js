@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.7
+// @version      1.10.8
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -120,7 +120,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.7"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.8"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -10619,32 +10619,10 @@ async function syncZeroLabToolbarOnBoot(){
     box.querySelector("#zlm-injection-budget-reset").onclick=()=>{persist(p=>Object.assign(p,normalizeInjectionBudget(null)),true);};
   }
   const SETTINGS_HELP=Object.freeze({
-    "api-provider":{title:"API 서비스 선택",text:"대화를 요약할 AI 회사를 골라요.\nAPI를 쓰지 않는다면 '연결 안 함'으로 두고 ChatGPT 등에서 직접 요약한 JSON을 가져올 수 있어요."},
-    "api-model":{title:"요약 모델",text:"대화 내용을 정리할 AI 모델이에요.\n처음 사용한다면 목록의 기본 권장 모델을 그대로 쓰는 것을 추천해요."},
-    "api-custom-model":{title:"모델 ID 직접 입력",text:"목록에 없는 모델을 쓰고 싶을 때 정확한 모델 이름을 직접 적는 칸이에요.\n오타가 있으면 연결 시험이나 요약이 실패해요."},
-    "api-key":{title:"API 키",text:"선택한 AI 서비스에서 발급받은 비밀번호예요.\n내 기기의 비밀 저장소에 보관되고, 요약을 요청할 때 그 AI 서비스에만 보내져요. 제작자나 다른 곳으로는 전송되지 않아요."},
-    "api-test":{title:"연결 시험",text:"선택한 서비스·모델·API 키가 정상적으로 연결되는지 짧게 확인해요.\n시험 요청 1회만큼 소량의 API 사용량이 생길 수 있어요."},
-    "carrier-enabled":{title:"자동 주입",text:"저장해 둔 기억을 AI가 다음 답변을 작성할 때 참고할 수 있도록 전달해요.\n대화방마다 따로 켜야 해요."},
-    "carrier-limit":{title:"주입 용량",text:"답변 원문과 기억을 합쳐 한 번에 넣을 수 있는 최대 글자 수예요.\n처음이라면 '20,000자 · 제타 권장'을 그대로 쓰는 게 안전해요. 너무 크게 잡으면 응답 오류나 기억 누락이 생길 수 있어요."},
-    "injection-budget":{title:"분류별 주입 용량",text:"고정 설정·현재 상태·서사 요약·상시 기억·관련 기억·로어북에 각각 쓸 글자 수와 최대 개수를 정해요.\n배분 방식이 '직접 설정'일 때만 적용되고, 0으로 적으면 그 항목은 주입에서 빠져요."},
-    "injection-budget-mode":{title:"배분 방식 (자동 배분)",text:"기억을 넣을 수 있는 공간을 제로북이 알아서 나눠 사용해요.\n처음 사용한다면 '자동 배분'을 유지하는 것을 추천해요."},
-    "restore-carrier":{title:"해제 및 원문 복원",text:"자동 주입을 끄고, 기억을 넣기 위해 수정했던 서버 답변을 원래 글로 되돌려요.\n다른 기기에서 이어 하거나 스크립트를 지우기 전에 눌러 두면 안전해요."},
-    "semantic-search":{title:"의미검색 (Gemini)",text:"단어가 정확히 겹치지 않아도 뜻이 비슷한 기억을 AI가 찾아 주입에 보태줘요.\n기억과 검색문이 Google API로 전송되며 추가 비용이 생길 수 있어요. 로어북은 제외돼요."},
-    "carrier-backup":{title:"원문 백업",text:"자동 주입 전의 원본 답변과, AI가 요약 양식을 흉내 낸 복제문을 정리하기 전 답변을 확인해요.\n필요할 때 복사해 둘 수 있어요."},
-    "summary-interval":{title:"자동 요약 주기",text:"몇 번 대화할 때마다 요약할지 정해요. 내가 메시지를 보내고 AI가 답하면 1턴이에요.\n주기가 짧을수록 요약을 자주 요청해서 API 사용량이 늘어날 수 있어요."},
-    "narrative-max":{title:"서사 요약 최대 글자 수",text:"지금까지의 줄거리 요약을 최대 몇 자까지 유지할지 정해요.\n너무 길면 주입 용량을 많이 차지해 다른 기억이 들어갈 자리가 줄어들어요."},
-    "auto-cards":{title:"자동 서사·기억 요약",text:"새로운 대화가 요약 주기만큼 쌓이면 AI가 자동으로 대화를 정리해 기억을 만들어요.\n자동 주입과는 별개의 기능이에요."},
-    "review-cards":{title:"반영 전 검토",text:"켜 두면 AI가 만든 요약과 기억을 바로 저장하지 않고 '검토 대기 초안'에 먼저 보여줘요.\n내용을 직접 확인하고 저장하고 싶을 때 켜세요."},
-    "scene-summary":{title:"날짜·장소 전환 시 조기 요약",text:"상단 상태창의 날짜나 장소가 바뀌면 요약 주기가 다 차기 전이라도 먼저 요약해요.\n장면이 바뀔 때마다 기억을 깔끔하게 나눠 정리하고 싶을 때 유용해요."},
-    "summary-guide":{title:"공통 추가 요약 지침",text:"AI가 대화를 요약할 때 추가로 지켜줬으면 하는 규칙을 적어요.\n예: 호칭 변화, 비밀을 아는 인물 구분 등. 비워 둬도 기본 규칙으로 잘 동작해요."},
-    "backup-section":{title:"백업 및 복원",text:"전체 백업은 모든 방을, 현재 방 백업은 지금 보고 있는 방만 파일로 저장해요.\n대화 원문·기억·설정이 포함되며 API 키와 백업 암호는 빠져요. 복원할 때는 기존 데이터와 병합돼요."},
-    "carry-section":{title:"다른 대화방의 기억 가져오기",text:"다른 방에 쌓아 둔 기억과 관련 원문을 현재 방으로 복사해요.\n'여기부터 새로하기'로 새 방을 만들었을 때 쓰면 편리해요. 현재 방의 원문과 턴 수는 유지되고 OOC는 제외돼요."},
-    "carry-branch":{title:"분기된 방",text:"기존 대화에서 '여기부터 새로하기'로 만든 방이라면 선택하세요.\n두 방의 대화가 처음부터 일치하는 구간만 확인해 그 구간의 기억을 가져와요."},
     "cloud-endpoint":{title:"Apps Script 웹 앱 주소",text:"내 Google Apps Script를 웹 앱으로 배포하면 나오는 https://script.google.com/macros/s/.../exec 주소예요.\n위 제목 옆 물음표(?) 아이콘을 누르면 만드는 순서를 볼 수 있어요."},
     "cloud-token":{title:"접근 토큰",text:"내 Google Drive 백업 스크립트에 접근할 때 쓰는 32자 이상의 비밀 열쇠예요.\n'자동 생성' 버튼을 누르면 무작위 토큰이 만들어지고 자동으로 복사돼요."},
     "cloud-password":{title:"별도 백업 암호",text:"백업 파일을 내 기기에서 암호화할 때 쓰는 12자 이상 비밀번호예요.\n서버에는 전송되지 않으며, 암호를 잊으면 백업 파일을 복원할 수 없어요."},
-    "cloud-auto":{title:"요약 완료 시 방별 자동 백업",text:"켜 두면 이 방의 요약이 끝날 때마다 내 Google Drive에 암호화해 자동 저장해요(방별 최근 3개 버전 보존).\n복원할 때는 '백업 목록'에서 버전을 고른 뒤 '선택 백업 복원'을 누르세요."},
-    "data-advanced":{title:"고급 설정 (저장소 · 복구 · 삭제)",text:"브라우저 저장소(IndexedDB / GM 저장소)를 바꾸거나, 이전 스냅샷 복구·현재 방 삭제를 할 때 써요.\n일반 사용자는 기본 설정을 그대로 쓰면 돼요."}
+    "cloud-auto":{title:"요약 완료 시 방별 자동 백업",text:"켜 두면 이 방의 요약이 끝날 때마다 내 Google Drive에 암호화해 자동 저장해요(방별 최근 3개 버전 보존).\n복원할 때는 '백업 목록'에서 버전을 고른 뒤 '선택 백업 복원'을 누르세요."}
   });
   function setupSettingsHelp(overlay){
     if(!overlay||overlay.dataset.zlmHelpBound==="1")return;
@@ -10711,54 +10689,11 @@ async function syncZeroLabToolbarOnBoot(){
       if(textNode){const wrap=document.createElement("span");wrap.className="zlm-label-inline";wrap.textContent=textNode.textContent.trim();textNode.replaceWith(wrap);attach(wrap,key);}
       else attach(label,key);
     };
-    const wrapSummary=(selector,key)=>{
-      const sum=settingsPage.querySelector(selector);if(!sum||sum.querySelector(".zlm-help-trigger,.zlm-help-btn"))return;
-      const span=document.createElement("span");span.className="zlm-summary-title";
-      while(sum.firstChild)span.append(sum.firstChild);
-      sum.append(span);attach(span,key);
-    };
-    // API settings
-    wrapFieldLabel("#zlm-api-provider","api-provider");
-    wrapFieldLabel("#zlm-api-model","api-model");
-    wrapFieldLabel("#zlm-custom-model","api-custom-model");
-    wrapFieldLabel("#zlm-api-key","api-key");
-    const apiTestBtn=settingsPage.querySelector("#zlm-api-test");
-    if(apiTestBtn&&!apiTestBtn.nextElementSibling?.classList?.contains("zlm-help-trigger")){
-      const holder=document.createElement("span");holder.className="zlm-label-inline";apiTestBtn.before(holder);holder.append(apiTestBtn);attach(holder,"api-test");
-    }
-    // Injection settings
-    const carrierRowStrong=settingsPage.querySelector("#zlm-carrier-enabled")?.closest(".zlm-setting-row")?.querySelector("strong");
-    if(carrierRowStrong){carrierRowStrong.classList.add("zlm-label-inline");attach(carrierRowStrong,"carrier-enabled");}
-    wrapFieldLabel("#zlm-carrier-limit","carrier-limit");
-    wrapSummary("#zlm-injection-budget > summary","injection-budget");
-    wrapFieldLabel("#zlm-injection-budget-mode","injection-budget-mode");
-    const restoreCarrierBtn=settingsPage.querySelector('[data-action="restore-carrier"]');
-    if(restoreCarrierBtn&&!restoreCarrierBtn.nextElementSibling?.classList?.contains("zlm-help-trigger")){
-      const holder=document.createElement("span");holder.className="zlm-label-inline";restoreCarrierBtn.before(holder);holder.append(restoreCarrierBtn);attach(holder,"restore-carrier");
-    }
-    wrapSummary("#zlm-semantic-details > summary","semantic-search");
-    const carrierBackupSum=settingsPage.querySelector("#zlm-carrier-enabled")?.closest(".zlm-setting-group")?.querySelector("details.zlm-advanced > summary");
-    if(carrierBackupSum&&!carrierBackupSum.querySelector(".zlm-help-trigger,.zlm-help-btn")){
-      const span=document.createElement("span");span.className="zlm-summary-title";
-      while(carrierBackupSum.firstChild)span.append(carrierBackupSum.firstChild);
-      carrierBackupSum.append(span);attach(span,"carrier-backup");
-    }
-    // Auto summary settings
-    wrapFieldLabel("#zlm-summary-interval","summary-interval");
-    wrapFieldLabel("#zlm-narrative-max","narrative-max");
-    wrapFieldLabel("#zlm-auto-cards","auto-cards");
-    wrapFieldLabel("#zlm-review-cards","review-cards");
-    wrapFieldLabel("#zlm-scene-summary","scene-summary");
-    wrapFieldLabel("#zlm-summary-guide","summary-guide");
-    // Data management
-    attach(settingsPage.querySelector("#zlm-data-backup > h3"),"backup-section");
-    attach(settingsPage.querySelector("#zlm-data-carry > h3"),"carry-section");
-    wrapFieldLabel("#zlm-carry-branch","carry-branch");
+    // Help icons only for the Google Drive backup fields (user choice, 1.10.8).
     wrapFieldLabel("#zlm-cloud-endpoint","cloud-endpoint");
     wrapFieldLabel("#zlm-cloud-token","cloud-token");
     wrapFieldLabel("#zlm-cloud-password","cloud-password");
     wrapFieldLabel("#zlm-cloud-auto","cloud-auto");
-    wrapSummary("#zlm-data-advanced > summary","data-advanced");
     // Dismiss on outside click, Escape, tab switch, scroll, or resize
     document.addEventListener("click",e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest?.(".zlm-help-trigger"))hide();},true);
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!pop.hidden){const b=activeBtn;hide();b?.focus();e.stopPropagation();}});
