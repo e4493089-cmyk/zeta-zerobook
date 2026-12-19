@@ -1,5 +1,36 @@
 # 제로북 공동 작업 기록
 
+## 2026-12-19 · beta.11 커뮤니티 반응 v2.0.0 · 관계 결산 라이트 · 썸원 파스텔 핑크 · 일기/편지 공식 제거 · content-blocked 안내 (Antigravity)
+
+- **브랜치 및 버전**: `beta` · `1.9.17-beta.11` (기준 `bf2f542`, `main` `294df6c` v1.9.22 미수정, 카탈로그 `deploy: 6` / 프리셋 커밋 `4eaa3f0`, `ADDON_MEMORY_INJECTION_ENABLED = false` 및 모든 보호 정책 유지)
+- **변경 내용**
+  1. **비밀 일기·보내지 못한 편지 공식 카탈로그에서 제거 (사용자 결정: 제타 내장 기능과 중복)**:
+     - `addons/secret-diary/`, `addons/unsent-letter/`, `addons/resources/letter-seal.svg`, `addons/resources/letter-stamp.svg` 삭제.
+     - `zerobook.user.js`의 `ZEROLAB_OFFICIAL_SUMMARY`를 공식 4종(`community-reaction`, `sumone`, `relationship-recap`, `couple-tarot`)으로 정리.
+     - 기존 사용자가 이미 설치해 둔 복사본과 기록이 깨지지 않도록 `ZEROLAB_OFFICIAL_ICON_MAP`의 `diary`/`letter` 매핑과 `addons/resources/icons/` 12종은 그대로 보존.
+  2. **커뮤니티 반응 전면 개편 (`addons/community-reaction/preset.json` `v2.0.0`)**:
+     - 익명 여성 웹소설 독자 커뮤니티 콘셉트 반영: 한 번 생성에 정확히 5개(`postCount: 5`), 글마다 본문+댓글 500자 이상, 작성자 `"익명"`, 댓글 `댓글1`/`댓글2` 번호 표기, 여성혐오 단어 및 실존 인물·집단 혐오 금지(작품 속 성인 캐릭터·서사 대상의 거친 말투·19금 주접 허용). 엔진 고정 안전 지침(`ADDON_FIXED_SAFETY`)은 미변경.
+     - 화이트 배경·얇은 구분선·회색 메타·목록(굵은 16px 제목 + 한 줄 미리보기 + 공감/조회) → 펼침 상세(22px 제목 + 15px 본문 줄간격 1.8 + `댓글1`/`댓글2`) 디자인 적용. `preview`가 없는 구버전(v1.1.0) 기록도 `body` 폴백으로 깨지지 않고 열림.
+     - `limits.outputChars`를 `18000`으로 상향, `memory.allowed: false` 유지.
+  3. **제로랩 안전 정책 거부(`content-blocked`) 안내 추가 (`zerobook.user.js` `addonErrorMessage`)**:
+     - 제로랩 생성 중 `PROHIBITED_CONTENT` 등 `content-blocked` 거부 시 공통 알림(`zbNotify`)에 `"AI 안전 정책으로 거부됨 · 다른 모델(OpenRouter 등)을 써 보세요."`를 표시하고 다시 시도 버튼을 유지.
+  4. **관계 결산 라이트 모드 (`addons/relationship-recap/preset.json` `v1.2.0`)**:
+     - `styles.theme`을 `light`로 변경하고 제로북 블루그레이 톤의 밝은 에디토리얼 팔레트 적용. 4개 탭(`요약`/`연대기`/`명대사`/`서로의 시선`) 및 기존 기록 호환 유지.
+  5. **썸원 파스텔 핑크 테마 (`addons/sumone/preset.json` `v1.2.0`)**:
+     - CSS와 기존 `resources.sprout`만 사용하여 파스텔 핑크 배경·둥근 카드·부드러운 그림자·`✿`/`♡` 포인트 적용(높은 텍스트 대비·320px 대응). 질문→답변→상대 답변 공개 흐름 및 승인형 기억 후보 유지.
+  6. **카탈로그 및 베타 빌드**:
+     - `addons/catalog.json` `deploy: 6` (커밋 `4eaa3f0`, 공식 4종 + 아이콘 12종 SHA-256 고정).
+     - `tools/make-beta.cjs` `BETA_NUM` `11` → `zerobook-beta.user.js` (`1.9.17-beta.11`, 1,088,328B) 및 `zerobook-ios-loader-beta.user.js` (29,709B) 생성.
+- **검증 결과**
+  - **자동 테스트**: `node tests/run-all.cjs` **24/24 통과** (`tests/zerobook-official-presets.cjs`에 4종 검증·커뮤니티 구버전 기록 호환·관계 결산 라이트·썸원 파스텔 핑크 검증, `tests/zerobook-addon-panel.cjs`에 `content-blocked` 공통 알림 + 다시 시도 버튼 회귀 테스트 추가).
+  - **하네스 실제 Chromium 렌더링 캡처 (`tests/ui/build-zerolab-harness.cjs`, 오프라인 가상 AI 응답)**:
+    - 관계 결산 라이트 모드(375px 요약 / 430px 연대기), 썸원 파스텔 핑크(320px 접힘 / 390px 상대 답변 펼침), 기억 관리 탭(390px, `beta.10` 수정 확인), 커뮤니티 반응 `v2.0.0` 화이트 익명 게시판 목록·상세(`댓글1 BEST`) 육안 검수 완료.
+  - **실제 제타 / 실기기 (미검증)**:
+    - `beta.10` 기억 관리 탭 실제 로그인 제타 열림·승인·수정·삭제 확인.
+    - `beta.11` 커뮤니티 반응(실제 API 5개·각 500자 이상·형식 준수 및 안전 정책 거부 시 알림)·관계 결산·썸원 실제 API 생성 확인.
+    - `v1.9.22` Android Firefox 진단 보고서(`lock-fallback`, `state-write ok:true`), `v1.9.21` InfoBox 4유형 실사용 확인, iOS Safari(베타 iOS 로더)·Android 실기기 드래그·회전·타 유저스크립트 공존.
+- **다음 작업 시작 지점**: 실제 로그인 제타 환경에서 `1.9.17-beta.11` 설치 및 카탈로그 `deploy: 6` 업데이트 후 커뮤니티 반응 `v2.0.0`(5개·500자+)·관계 결산 라이트·썸원 파스텔 핑크 실제 API 생성 및 기억 관리 탭 실측 확인.
+
 ## 2026-12-19 · beta.10 제로랩 `기억 관리` 탭이 열리지 않던 문제 (Claude)
 
 - 사용자 제보: 제로랩 설정 → `기억 관리` 탭이 아예 안 열림

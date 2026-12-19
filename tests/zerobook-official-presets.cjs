@@ -37,17 +37,15 @@ vm.runInContext(block[0], ctx);
 
 const sha256 = str => crypto.createHash("sha256").update(str, "utf8").digest("hex");
 
-// 1. Validate all 6 official presets and their resources
+// 1. Validate all 4 official presets and their resources
 const expectedIds = [
   "official.community-reaction",
   "official.sumone",
-  "official.secret-diary",
-  "official.unsent-letter",
   "official.relationship-recap",
   "official.couple-tarot"
 ];
 
-const dirs = ["community-reaction", "sumone", "secret-diary", "unsent-letter", "relationship-recap", "couple-tarot"];
+const dirs = ["community-reaction", "sumone", "relationship-recap", "couple-tarot"];
 const presets = new Map();
 
 for (const dir of dirs) {
@@ -90,11 +88,14 @@ assert.equal(new Set(drawn3.map(c => c.id)).size, 3);
 
 // 3. Render every official preset template through the generic template engine
 {
-  const commHtml = ctx.renderAddonTemplate(presets.get("official.community-reaction").p.template.main, {
+  const commPreset = presets.get("official.community-reaction").p;
+  assert.equal(commPreset.state.postCount.default, 5, "community-reaction must default to 5 posts");
+  // Backward compatibility: old v1.1.0 record (no preview field, custom nick) still renders cleanly with 익명 & 댓글1
+  const commLegacyHtml = ctx.renderAddonTemplate(commPreset.template.main, {
     state: { tab: "전체" },
-    output: { board: "가상 게시판", posts: [{ cat: "화제", title: "제목", nick: "독자", time: "방금", views: "100", likes: 12, body: "본문", comments: [{ nick: "댓글러", text: "좋아요", best: true }] }] }
+    output: { board: "가상 게시판", posts: [{ cat: "화제", title: "옛 기록 제목", nick: "옛닉네임", time: "방금", views: "100", likes: 12, body: "옛 기록 본문", comments: [{ nick: "댓글러", text: "좋아요", best: true }, { nick: "댓글러2", text: "동의", reply: true }] }] }
   });
-  assert.ok(commHtml.includes("가상 게시판") && commHtml.includes("BEST"));
+  assert.ok(commLegacyHtml.includes("가상 게시판") && commLegacyHtml.includes("BEST") && commLegacyHtml.includes("댓글1") && commLegacyHtml.includes("댓글2") && commLegacyHtml.includes("익명"), "community v2.0.0 must render old records with 댓글1/댓글2 and 익명");
 
   const tarotHtml = ctx.renderAddonTemplate(presets.get("official.couple-tarot").p.template.main, {
     state: { topic: "상대방의 속마음", revealed: 1 },
@@ -107,33 +108,18 @@ assert.equal(new Set(drawn3.map(c => c.id)).size, 3);
   const tarotEmpty = presets.get("official.couple-tarot").p.template.empty;
   assert.ok(tarotEmpty.includes("'카드 뽑기'") && !tarotEmpty.includes("'새 카드 뽑기'"), "tarot empty hint must match first button '카드 뽑기'");
 
-  const letterPreset = presets.get("official.unsent-letter").p;
-  const letterAllowed = ctx.extractTemplateClasses(letterPreset.template.main, letterPreset);
-  for (const paper of ["vintage", "modern", "eastern", "royal"]) {
-    assert.ok(letterAllowed.has("paper-" + paper), `unsent-letter must allow declared paper-${paper}`);
-  }
-  assert.equal(letterAllowed.has("paper-arbitrary"), false, "unsent-letter must not allow undeclared paper class");
+  const recapPreset = presets.get("official.relationship-recap").p;
+  assert.equal(recapPreset.styles.theme, "light", "relationship-recap v1.2.0 must use light theme");
 
-  const letterClosed = ctx.renderAddonTemplate(letterPreset.template.main, {
-    state: { opened: false, paper: "eastern" },
-    resources: { seal: "data:image/svg+xml;base64,AA==", stamp: "data:image/svg+xml;base64,BB==" },
-    output: { to: "하은", from: "서도윤", date: "10월 14일", hint: "봉인됨", page: "<p>안녕</p>" }
-  });
-  assert.ok(letterClosed.includes("왁스 봉인") && letterClosed.includes("paper-eastern") && !letterClosed.includes("From."));
+  const sumonePreset = presets.get("official.sumone").p;
+  assert.equal(sumonePreset.styles.theme, "light", "sumone v1.2.0 must use light theme");
+  assert.ok(sumonePreset.styles.css.includes("#FFF5F8"), "sumone v1.2.0 must use pastel pink palette");
 
-  const letterOpened = ctx.renderAddonTemplate(letterPreset.template.main, {
-    state: { opened: true, paper: "royal" },
-    resources: { seal: "data:image/svg+xml;base64,AA==", stamp: "data:image/svg+xml;base64,BB==" },
-    output: { to: "하은", from: "서도윤", date: "10월 14일", ps: "추신", page: "<p>안녕</p>" }
-  }, { htmlField: "page", allowedClasses: ["crossed", "small-hand"] });
-  assert.ok(letterOpened.includes("From. 서도윤") && letterOpened.includes("추신") && letterOpened.includes("paper-royal"));
-
-  // Validate & render remaining 4 official presets end-to-end
+  // Validate & render official presets end-to-end
   const sampleOutputs = {
+    "official.community-reaction": { board: "밤독자 익명판", posts: Array.from({ length: 5 }, (_, i) => ({ cat: ["화제", "추리", "주접", "후기", "화제"][i], title: `최신화 반응 ${i + 1}`, preview: "한 줄 미리보기", nick: "익명", time: `${i + 1}분 전`, views: "420", likes: 30 + i, body: "가상 작품 최신화 본문 반응입니다.", comments: [{ text: "첫 댓글", best: true }, { text: "두 번째 댓글", reply: true }] })) },
     "official.relationship-recap": { rangeLabel: "최근 30턴", headline: "가까워진 거리", tags: ["설렘"], summary: "요약", timeline: [{ point: "초반", title: "만남", desc: "인사" }], quotes: [{ who: "가상 A", text: "안녕", note: "첫마디" }], views: [{ who: "가상 A", tone: "차분", body: "기억" }], promises: ["다시 만나기"] },
-    "official.secret-diary": { date: "6월 20일", weather: "맑음", page: "<p>일기 본문</p>", memo: "짧은 메모" },
-    "official.sumone": { dayLabel: "DAY 1", question: "오늘 기분은?", userName: "나", userAnswer: "좋아", charName: "가상 A", charAnswer: "나도 좋아", memoryCandidates: ["오늘 기분이 좋았다."] },
-    "official.unsent-letter": { to: "가상 B", from: "가상 A", date: "6월 20일", hint: "봉투 힌트", ps: "추신", page: "<p>편지 본문</p>" }
+    "official.sumone": { dayLabel: "DAY 1", question: "오늘 기분은?", userName: "나", userAnswer: "좋아", charName: "가상 A", charAnswer: "나도 좋아", memoryCandidates: ["오늘 기분이 좋았다."] }
   };
   for (const [id, sample] of Object.entries(sampleOutputs)) {
     const p = presets.get(id).p;
@@ -153,7 +139,7 @@ if (fs.existsSync(catalogPath)) {
   assert.equal(cat.catalogVersion, 1);
   assert.ok(Number.isInteger(cat.deploy) && cat.deploy >= 1);
   assert.match(cat.commit, /^[a-f0-9]{40}$/i);
-  assert.equal(cat.presets.length, 6);
+  assert.equal(cat.presets.length, 4);
   for (const entry of cat.presets) {
     const raw = fs.readFileSync(path.join(root, entry.file), "utf8");
     assert.equal(sha256(raw), entry.sha256, `catalog sha256 mismatch for ${entry.id}`);

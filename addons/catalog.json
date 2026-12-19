@@ -1,7 +1,7 @@
 {
   "catalogVersion": 1,
-  "deploy": 5,
-  "commit": "95598acd7e8a629c6d55b400c3b676c051b987bf",
+  "deploy": 6,
+  "commit": "4eaa3f0d634df95f4e4bcc63b98a6cb1dedb2212",
   "icons": {
     "coffee": {
       "file": "addons/resources/icons/coffee.svg",
@@ -55,10 +55,10 @@
   "presets": [
     {
       "id": "official.community-reaction",
-      "version": "1.1.0",
+      "version": "2.0.0",
       "minEngine": 1,
       "name": "커뮤니티 반응",
-      "description": "웹소설 독자들의 익명 게시글과 실시간 댓글 반응",
+      "description": "웹소설 최신화에 대한 익명 여성 커뮤니티 독자 반응",
       "icon": "💬",
       "iconKey": "community",
       "genres": [
@@ -72,7 +72,7 @@
         "comedy"
       ],
       "file": "addons/community-reaction/preset.json",
-      "sha256": "6dc68c23e3f1cc05ca9212a8fbc7b951d4edcb00aa24e2a705b8b4ecbe4677f6",
+      "sha256": "ee135981392814aa57a0a000c4b237f1c7205bc4cea0e6ef040695fa244c1d32",
       "resources": {
         "iconSvg": {
           "file": "addons/resources/icons/community.svg",
@@ -426,7 +426,7 @@
     },
     {
       "id": "official.relationship-recap",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "minEngine": 1,
       "name": "관계 결산",
       "description": "선택한 구간의 관계 변화·전환점·명대사를 정리하는 에디토리얼 리포트",
@@ -441,7 +441,7 @@
         "wuxia"
       ],
       "file": "addons/relationship-recap/preset.json",
-      "sha256": "6bc3cd3d6b31ec10eacd2882763e6969db353af2fcfce2440a298f98fb12dc91",
+      "sha256": "8af3e4dc76d05fbca5d1b00d37790d1fdc8600a68c26761b2401532e63af1664",
       "resources": {
         "quote": {
           "file": "addons/resources/recap-quote.svg",
@@ -454,33 +454,8 @@
       }
     },
     {
-      "id": "official.secret-diary",
-      "version": "1.1.0",
-      "minEngine": 1,
-      "name": "비밀 일기",
-      "description": "캐릭터가 몰래 적어 둔 1인칭 비밀 일기와 접어 둔 메모",
-      "icon": "📓",
-      "iconKey": "diary",
-      "genres": [
-        "romance",
-        "modern",
-        "romance-fantasy",
-        "wuxia",
-        "fantasy",
-        "mystery"
-      ],
-      "file": "addons/secret-diary/preset.json",
-      "sha256": "c71abcb6995badd809a5e16f760e5b65d4dfb6397b8b295f21c2834416aac07e",
-      "resources": {
-        "iconSvg": {
-          "file": "addons/resources/icons/diary.svg",
-          "sha256": "c275d8c890e36ed3dda628b11f3ebda4d4e5ef0139b81376f368bedf6d0d2028"
-        }
-      }
-    },
-    {
       "id": "official.sumone",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "minEngine": 1,
       "name": "썸원",
       "description": "관계에 맞춘 오늘의 질문, 상대방 답변 공개, 승인형 기억 후보",
@@ -493,7 +468,7 @@
         "romance-fantasy"
       ],
       "file": "addons/sumone/preset.json",
-      "sha256": "4f564d10dcc94257f67659382073b749540f38cbe12a29ff8f0835c7af7fcaa7",
+      "sha256": "1b78a0a416bb16b87fb3461df8b43db6cac88d9b045d3ff4d889d43b1f1d7fde",
       "resources": {
         "sprout": {
           "file": "addons/resources/sumone-sprout.svg",
@@ -502,37 +477,6 @@
         "iconSvg": {
           "file": "addons/resources/icons/sumone.svg",
           "sha256": "636473c8a0ba59840e1c401a4fce2dc6af0d393ad1df827d5e6c83f5a6123e84"
-        }
-      }
-    },
-    {
-      "id": "official.unsent-letter",
-      "version": "1.1.1",
-      "minEngine": 1,
-      "name": "보내지 못한 편지",
-      "description": "왁스 실링을 열어 읽는 2인칭 고백 편지",
-      "icon": "✉️",
-      "iconKey": "letter",
-      "genres": [
-        "romance",
-        "modern",
-        "romance-fantasy",
-        "fantasy"
-      ],
-      "file": "addons/unsent-letter/preset.json",
-      "sha256": "55a574ff6448c3655a3c74523e3688fcf1c96c75b6e9735d5680b7e5a4f1b2c1",
-      "resources": {
-        "seal": {
-          "file": "addons/resources/letter-seal.svg",
-          "sha256": "0009c04093f6c63965ec68b5f4343a25bb2079bbee534091f22770f7082e4afb"
-        },
-        "stamp": {
-          "file": "addons/resources/letter-stamp.svg",
-          "sha256": "92fc9c6e203d1c64dafe244be2346f95108b5620708d0ef671036dd18aa887b3"
-        },
-        "iconSvg": {
-          "file": "addons/resources/icons/letter.svg",
-          "sha256": "97fe17e0a839a54e52a747498e11e9f7865dd05a1d35f6690b85d99b951ad9e4"
         }
       }
     }

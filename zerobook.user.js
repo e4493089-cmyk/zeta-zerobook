@@ -8720,14 +8720,12 @@
     recap:"별 결산",tarot:"달과 별",custom:"마법봉",coffee:"커피",music:"음표",palette:"팔레트",feather:"깃펜"
   });
   const ZEROLAB_OFFICIAL_SUMMARY=Object.freeze([
-    {id:"official.community-reaction",name:"커뮤니티 반응",description:"웹소설 독자들의 익명 게시글과 실시간 댓글 반응",iconKey:"community",genres:["common","romance","modern","fantasy"],version:"1.1.0"},
-    {id:"official.sumone",name:"썸원",description:"관계에 맞춘 오늘의 질문, 상대방 답변 공개, 승인형 기억 후보",iconKey:"sumone",genres:["common","romance","modern"],version:"1.1.0"},
-    {id:"official.secret-diary",name:"비밀 일기",description:"캐릭터가 몰래 적어 둔 1인칭 비밀 일기와 접어 둔 메모",iconKey:"diary",genres:["common","romance","modern","fantasy"],version:"1.1.0"},
-    {id:"official.unsent-letter",name:"보내지 못한 편지",description:"서랍 속에 넣어 둔 미발송 편지와 봉인 개봉",iconKey:"letter",genres:["common","romance","modern","fantasy"],version:"1.1.0"},
-    {id:"official.relationship-recap",name:"관계 결산",description:"선택한 대화 구간의 사건·감정·명대사를 에디토리얼 리포트로 정리",iconKey:"recap",genres:["common","romance","modern","fantasy"],version:"1.1.0"},
-    {id:"official.couple-tarot",name:"커플 타로 · 운세",description:"78장 미니멀 타로 일러스트, 순차 공개와 서사 맞춤 연애·관계 리딩",iconKey:"tarot",genres:["common","romance","modern","fantasy"],version:"2.0.0"}
+    {id:"official.community-reaction",name:"커뮤니티 반응",description:"웹소설 최신화에 대한 익명 여성 커뮤니티 독자 반응",iconKey:"community",genres:["common","romance","modern","fantasy"],version:"2.0.0"},
+    {id:"official.sumone",name:"썸원",description:"관계에 맞춘 오늘의 질문, 상대방 답변 공개, 승인형 기억 후보",iconKey:"sumone",genres:["common","romance","modern"],version:"1.2.0"},
+    {id:"official.relationship-recap",name:"관계 결산",description:"선택한 대화 구간의 사건·감정·명대사를 에디토리얼 리포트로 정리",iconKey:"recap",genres:["common","romance","modern","fantasy"],version:"1.2.0"},
+    {id:"official.couple-tarot",name:"커플 타로 · 운세",description:"78장 미니멀 타로 일러스트, 순차 공개와 서사 맞춤 연애·관계 리딩",iconKey:"tarot",genres:["common","romance","modern","fantasy"],version:"2.0.1"}
   ]);
-  const ZEROLAB_OFFICIAL_ICON_MAP=Object.freeze(Object.fromEntries(ZEROLAB_OFFICIAL_SUMMARY.map(x=>[x.id,x.iconKey])));
+  const ZEROLAB_OFFICIAL_ICON_MAP=Object.freeze({"official.community-reaction":"community","official.sumone":"sumone","official.secret-diary":"diary","official.unsent-letter":"letter","official.relationship-recap":"recap","official.couple-tarot":"tarot"});
   function ensureZeroLabState(m){
     if(!m.zerolab||typeof m.zerolab!=="object")m.zerolab={enabled:false,enabledIds:[],toolbar:{xPct:0.95,yPct:0.74,collapsed:false},iconCatalog:null,cachedCatalog:null};
     if(!Array.isArray(m.zerolab.enabledIds))m.zerolab.enabledIds=[];
@@ -10113,6 +10111,7 @@
       }
       function addonErrorMessage(e){
         const reason=diagReason(e);
+        if(reason==="content-blocked")return "AI 안전 정책으로 거부됨 · 다른 모델(OpenRouter 등)을 써 보세요.";
         if(reason==="response-format")return "AI 응답 형식이 맞지 않아 저장하지 않았어요. 다시 시도해 주세요.";
         if(reason==="api-auth-or-key")return "API 키 또는 인증을 확인해 주세요. 설정 › API 연결에서 바꿀 수 있어요.";
         if(reason==="timeout")return "AI 응답이 늦어 생성을 멈췄어요. 잠시 후 다시 시도해 주세요.";

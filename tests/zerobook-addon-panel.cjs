@@ -428,7 +428,7 @@ const flush = () => new Promise(r => setTimeout(r, 20));
   await flush();
   assert.ok(Date.now() - t0 < 200, "switching to 둘러보기 must not block on slow/failing network");
   assert.ok(modalHost.querySelectorAll(".zae-chip").length >= 5, "둘러보기 must render genre filter buttons");
-  assert.equal(modalHost.querySelectorAll(".zae-item").length, 6, "둘러보기 must immediately render all 6 official presets from built-in summary");
+  assert.equal(modalHost.querySelectorAll(".zae-item").length, 4, "둘러보기 must immediately render all 4 official presets from built-in summary");
   // Wait for background request to settle and ensure no crash / modal stays interactive
   await new Promise(r => setTimeout(r, 100));
   const myTabBtn = modalHost.querySelectorAll('[role="tab"]').find(b => b.textContent === "내 콘텐츠");
@@ -639,7 +639,24 @@ const flush = () => new Promise(r => setTimeout(r, 20));
     assert.ok(inst.host.querySelectorAll(".zae-card").length > 0, "memory tab renders its cards");
     assert.equal(vm.runInContext("ADDON_LIMITS.memoryMaxChars", ctx), 1000);
   }
-  console.log("PASS addon panel mount, rollback safety, user preset, beta.5 lifecycle and beta.6 viewer tests");
+  // beta.11: content-blocked refusal in Zero Lab shows clear model-switch hint and keeps retry.
+  {
+    notices.length = 0;
+    const prevAsk = askAIImpl;
+    askAIImpl = async () => { throw Object.assign(Error("PROHIBITED_CONTENT"), { zlmReason: "content-blocked" }); };
+    const pComm = JSON.parse(fs.readFileSync(path.join(root, "addons/community-reaction/preset.json"), "utf8"));
+    await inst.openViewer(pComm);
+    await flush();
+    const genBtn = inst.host.querySelector(".zae-viewer").querySelectorAll(".zae-btn").find(b => b.textContent.includes("독자 반응"));
+    assert.ok(genBtn, "community generate button exists");
+    await genBtn.click();
+    await flush();
+    askAIImpl = prevAsk;
+    assert.equal(notices.length, 1, "content-blocked must surface shared notice");
+    assert.ok(notices[0].message.includes("AI 안전 정책으로 거부됨") && notices[0].message.includes("OpenRouter"), "content-blocked message must suggest alternative model: " + notices[0].message);
+    assert.equal(typeof notices[0].retry, "function", "content-blocked notice must keep retry button");
+  }
+  console.log("PASS addon panel mount, rollback safety, user preset, beta.5-beta.11 lifecycle and viewer tests");
 })().catch(e => {
   console.error(e);
   process.exit(1);
