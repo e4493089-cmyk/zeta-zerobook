@@ -670,6 +670,14 @@ const flush = () => new Promise(r => setTimeout(r, 20));
     const cat = JSON.parse(require("node:fs").readFileSync(require("node:path").join(root, "addons/catalog.json"), "utf8"));
     for (const k of labels) assert.ok(cat.icons[k]?.sha256, "catalog ships icon " + k);
   }
+  // 1.10.13: the toolbar layers under the ZeroBook panel (its dimmed backdrop covers it) but above nothing of Zero Lab's own.
+  {
+    const z = re => Number((betaSrc.match(re) || [])[1]);
+    const bar = z(/#zlm-zerolab-bar\{position:fixed;z-index:(\d+)/), panel = z(/#zlm-overlay\{[^}]*?z-index:(\d+)/), mgr = z(/\.zae-mgr-bg\{[^}]*?z-index:(\d+)/);
+    assert.ok(bar < panel && panel < mgr, `toolbar (${bar}) must sit under the panel (${panel}); manager (${mgr}) stays on top`);
+  }
+  // 1.10.13: the manager keeps one height across tabs so the tab row does not move.
+  assert.ok(/\.zae-mgr\{width:min\(600px,100%\);height:min\(84dvh,620px\)/.test(betaSrc) && !/\.zae-mgr\{[^}]*max-height/.test(betaSrc), "manager window has a fixed height");
   console.log("PASS addon panel mount, rollback safety, user preset, beta.5-beta.11 lifecycle and viewer tests");
 })().catch(e => {
   console.error(e);

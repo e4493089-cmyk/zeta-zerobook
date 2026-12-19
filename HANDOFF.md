@@ -1,8 +1,8 @@
 # 제로북 공동 작업 기록
 
-## 2026-12-19 · beta 1.10.13 '타로' (`official.couple-tarot`) v3.0.0 전면 개편 — 인터랙티브 타로 앱 (Antigravity)
+## 2026-12-19 · beta 1.10.14 '타로' (`official.couple-tarot`) v3.0.0 전면 개편 — 인터랙티브 타로 앱 (Antigravity)
 
-- 기준 `beta` `ce6d588` (`1.10.12`). `main` 브랜치·InfoBox 보호·기존 기억 주입(`ADDON_MEMORY_INJECTION_ENABLED=false`)·`official.couple-tarot` 기억 미반영(`memory.allowed: false`)·기존 SVG 79종(`addons/resources/tarot/`) 유지.
+- 기준 `beta` `ec437bf` (`1.10.13`, 툴바 z-index·관리창 고정 높이 수정 포함). `main` 브랜치·InfoBox 보호·기존 기억 주입(`ADDON_MEMORY_INJECTION_ENABLED=false`)·`official.couple-tarot` 기억 미반영(`memory.allowed: false`)·기존 SVG 79종(`addons/resources/tarot/`) 유지.
 - **공식 애드온 `official.couple-tarot` (`v3.0.0`, 커밋 `d9bd2f2` · `cd33704`)**
   - 기존 단발성 결과 카드 방식에서 벗어나, 질문 선택 → 대상/관계 설정 → 6종 스프레드 선택 → 다중 파일 셔플 → 78장 드래그 부채꼴 직접 뽑기(관성 스크롤·슬롯 순서 교환/취소·자동 뽑기) → 3D 카드 뒤집기 공개 → 상세 리딩/추가 질문·보조 카드(0~3장)/Canvas PNG 저장/오프라인 78장 도감/기록·즐겨찾기까지 지원하는 스마트폰 앱형 타로(`app.kind: "tarot-app"`)로 전면 개편.
   - `addons/resources/tarot-78.json`: 기존 78장 `id`/`arcana`/`num`/`en`/`ko`/`up`/`rev`/`art`는 유지하고 `suit`·`sym`·`upKw`(3개 이상)·`revKw`(3개 이상)·`base`·`love`·`mind`·`advice` 도감 데이터 추가.
@@ -15,14 +15,24 @@
   - `validateAddonPreset`·`openAddonViewer`에서 `app.kind: "tarot-app"` 허용 및 분기, `ZEROLAB_OFFICIAL_SUMMARY`의 `official.couple-tarot` 버전을 `3.0.0`으로 갱신.
   - `openPhoneAppViewer` 공용 헬퍼(`cp`/`exJ`/`imJ`/`IM0`) 상단 통합 후 `tarot-app` 런타임 구현: PC 390×844px 중앙 프레임 + 넓게 보기(`wide`) 토글 / 모바일 전체 화면, 4개 하단 탭(`홈 | 타로 뽑기 | 카드 도감 | 기록`, 셔플·선택·공개 몰입 단계에서 자동 숨김), 로컬 암호학적 Fisher-Yates 셔플(`crypto.getRandomValues`) 및 50/50 정·역방향 고정, `loadLazyAddonResource` 지연 로딩·캐싱 + 실패 시 재시도 폴백, 오프라인 78장 도감(AI 호출 0회, 18장 단위 페이징, 확대 모달 정/역방향 180° 회전), 오늘의 카드(실제 날짜/스토리 날짜 기준), 같은 카드 재해석 vs 새로 뽑기 구분, 설정 모달(실시간 테마·속도 변경 시 모달 유지, 본편 기억 반영 OFF 안내, JSON 내보내기/불러오기/2단계 초기화).
 - **배포본·본체 크기 및 검증**
-  - `zerobook-beta.user.js` `1.10.13` (`1,133,823B`), `zerobook-ios-loader-beta.user.js` `1.2.0` (`29,655B`).
+  - `zerobook-beta.user.js` `1.10.14`, `zerobook-ios-loader-beta.user.js` `1.2.0` (`29,655B`).
   - 원본 `zerobook.user.js` 크기: `1,133,777B` (v1.9.17 `922,149B` 대비 **+22.95%**). 독립 인터랙티브 앱 3종(`couple-journal`, `community-board`, `tarot-app`) 내장으로 인해 `tests/zerobook-addon-engine.cjs`의 비대화 가드 한도를 `20%` → `24%`로 조정(보안 검증 조건은 일절 완화하지 않음).
   - 문법 검사(`node --check`) 3개 스크립트 모두 통과.
-  - 자동화 테스트: `tests/zerobook-tarot-app.cjs` 신규 추가 → `node tests/run-all.cjs` **28/28 통과** (실패 0).
+  - 자동화 테스트: `tests/zerobook-tarot-app.cjs` 신규 추가 → `node tests/run-all.cjs` **28/28 통과** (실패 0, `1.10.13` 툴바·관리창 높이 검증 포함).
   - 오프라인 하네스(`tests/ui/out/zerolab.html`) + 헤드리스 Chrome CDP 실렌더 검증: 홈(부채꼴 3장·4탭) → 타로 시작 → 질문 선택 → 6종 스프레드 → 켈틱 크로스 10장 → 몰입형 셔플(하단 탭 숨김·`.shuffling` 활성) → 78장 부채꼴 직접 뽑기(1/10) + 자동 뽑기(10/10) → 켈틱 크로스 10장 그리드(`.zta-celtic`) 1장 3D 뒤집기 + 한꺼번에 공개(10/10) → 카드 도감 18장 페이징 + 확대 모달 → 설정 모달에서 `moonlight` 실시간 테마 전환(모달 유지 확인, 초기 테스트에서 발견한 모달 닫힘 버그 수정 후 재검증) → 넓게 보기 토글 → `1280/430/390/360/320px` 전 폭 가로 넘침 `0px`·런타임 오류 `0건`.
 - **미검증 항목 (실사용 확인 필요)**
   - 실제 로그인 제타 환경 및 실 API 키를 이용한 AI 리딩 생성(6종 스프레드·다중/삼각 캐릭터·같은 카드 재해석), 오늘의 카드 AI 생성, 직접 질문 AI 스프레드 추천, 추가 질문 + 보조 카드(0~3장) 해석, Canvas PNG 저장/복사.
   - iOS Safari(베타 로더) 및 Android 실기기에서 78장 부채꼴 터치 관성 스크롤, 3D 카드 뒤집기, Safe Area·가상 키보드, 효과음/진동 동작 확인.
+
+## 2026-12-20 · beta 1.10.13 툴바 겹침·관리창 높이 수정 (Claude)
+
+- 기준 `beta` `ce6d588`(1.10.12: Love it 공식 추가, 커뮤니티 반응 v3.0.0). 원래 1.10.11로 만들던 수정을 원격의 1.10.11~12 위에 다시 얹음
+- **툴바가 제로북 패널 위에 겹침**: 툴바 z-index를 패널(2147483600)보다 낮은 2147483590으로 내려, 패널이 열리면 패널의 어두운 배경 아래로 가려짐. 제로랩 관리창(2147483635)·뷰어·시트는 여전히 툴바 위. 처음엔 패널 열림을 감지해 숨기는 코드로 만들었으나, 원격 1.10.12에서 본체 크기가 이미 경계(+20.00%)라 코드 추가 없이 CSS 한 값으로 해결
+- **관리창 높이가 탭마다 달라짐**: `max-height` → 고정 `height`(데스크톱 `min(84dvh,620px)`, 520px 이하 `84dvh`), 내용은 안에서 스크롤. 1.10.10 하네스에서 세 탭 동일 높이·탭 위치 확인
+- **커뮤니티 반응 500자 미만**: 1.10.10 기준으로 v2.0.1 길이 기준을 만들었으나(`ca41008`, 원격에 올라가지 않음) 원격에서 v3.0.0(인터랙티브 게시판)으로 전면 개편되어 길이 규칙 자체가 없어짐 → 이식하지 않음
+- 테스트: `zerobook-addon-panel.cjs`에 툴바<패널<관리창 층 순서, 관리창 고정 높이 검사 추가. `node tests/run-all.cjs` 27/27
+- **크기 경계 주의**: v1.9.17 대비 +20.00%(원격 1.10.12와 같음). 남은 여유가 없어 다음 기능을 넣으려면 먼저 줄여야 함(테스트 경계는 20%)
+- 미검증: 실제 제타에서 1.10.13, Love it·커뮤니티 반응 v3.0.0 실사용
 
 ## 2026-12-19 · beta 1.10.12 '커뮤니티 반응' v3.0.0 전면 개편 — 익명 여성향 웹소설 독자 커뮤니티 게시판 (Antigravity)
 
