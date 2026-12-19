@@ -38,9 +38,10 @@ vm.runInContext(block[0], ctx);
 
 const sha256 = str => crypto.createHash("sha256").update(str, "utf8").digest("hex");
 
-// 1. Validate official.love-it preset, CSS, icon, and declarative app spec
+// 1. Validate official.love-it v1.1.0 preset, CSS, icon, and declarative app spec
 const presetRaw = fs.readFileSync(path.join(root, "addons/love-it/preset.json"), "utf8");
 const preset = JSON.parse(presetRaw);
+assert.equal(preset.version, "1.1.0", "official.love-it must be v1.1.0");
 const res = ctx.validateAddonPreset(preset, true);
 assert.equal(res.ok, true, `official.love-it failed validation: ${res.errors.join("; ")}`);
 assert.equal(ctx.validateAddonCss(preset.styles.css), null, "love-it styles.css must pass validateAddonCss");
@@ -55,12 +56,35 @@ assert.equal(preset.app.answerModes.length, 4, "4 answer modes required");
 assert.equal(preset.app.diaryTypes.length, 4, "4 diary types required");
 assert.equal(preset.app.anniversaryPresets.length, 7, "7 anniversary presets required");
 assert.equal(preset.app.ui.nav.length, 5, "5 bottom navigation tabs required");
-assert.equal(Object.keys(preset.app.prompts).length, 8, "8 AI prompt templates required");
+assert.equal(Object.keys(preset.app.prompts).length, 9, "9 AI prompt templates required (including fullApp)");
+assert.ok(typeof preset.app.prompts.fullApp === "string" && preset.app.prompts.fullApp.includes("charDiary"), "L-5: fullApp prompt required");
 for (const [k, frag] of Object.entries(preset.app.icons)) {
   assert.equal(ctx.validateAddonSvg(`<svg viewBox="0 0 24 24">${frag}</svg>`), null, `app.icons.${k} must be safe SVG`);
 }
 
-// 2. Security validation for declarative app schema
+// 2. L-1..L-7 checks
+// L-1: White base (#FFFFFF) + pastel pink default (#F7B3C6) + high-contrast accentTx
+const rose = preset.app.themes.find(t => t.id === "rose");
+assert.ok(rose, "rose theme required");
+assert.equal(rose.bg, "#FFFFFF", "L-1: rose theme bg must be pure white");
+assert.equal(rose.accent, "#F7B3C6", "L-1: rose theme accent must be pastel pink");
+assert.ok(rose.accentTx && rose.accentTx !== rose.accent, "L-1: high-contrast accentTx required");
+for (const t of preset.app.themes) {
+  assert.equal(t.bg, "#FFFFFF", `L-1: theme ${t.id} must use white base`);
+}
+// L-2 & L-3: Settings spacing & unified font-family inheritance
+assert.ok(preset.styles.css.includes(".zla-set-sec{"), "L-2: settings section class required");
+assert.ok(preset.styles.css.includes("margin-bottom:22px"), "L-2: section spacing >= 20px required");
+assert.ok(preset.styles.css.includes("min-height:44px"), "L-2: 44px touch height required");
+assert.ok(preset.styles.css.includes(".zla-phone button,.zla-phone input,.zla-phone select,.zla-phone textarea,.zla-phone label{font-family:inherit}"), "L-3: unified font-family inheritance required");
+// L-4: Home today question smaller class
+assert.ok(preset.styles.css.includes(".zla-hq{font-size:13.5px;font-weight:600"), "L-4: .zla-hq 13.5px 600 class required");
+// L-5, L-6, L-7: Engine checks
+assert.ok(src.includes("const genFullApp=async()=>"), "L-5: genFullApp handler required");
+assert.ok(src.includes("const nextAnni=()=>"), "L-7: auto anniversary countdown helper required");
+assert.ok(!src.includes("새 커플 문답 만들기"), "L-6: Q&A create button must not appear on Home");
+
+// 3. Security validation for declarative app schema
 {
   const badKind = JSON.parse(presetRaw);
   badKind.app.kind = "arbitrary-eval";
@@ -79,18 +103,20 @@ for (const [k, frag] of Object.entries(preset.app.icons)) {
   assert.equal(ctx.validateAddonPreset(badProto, true).ok, false, "dangerous key inside app must be rejected");
 }
 
-// 3. Catalog integrity & non-duplication with removed sumone
+// 4. Catalog integrity & non-duplication with removed sumone
 const catalog = JSON.parse(fs.readFileSync(path.join(root, "addons/catalog.json"), "utf8"));
 const entry = catalog.presets.find(p => p.id === "official.love-it");
 assert.ok(entry, "catalog must include official.love-it");
+assert.equal(entry.version, "1.1.0");
 assert.equal(entry.sha256, sha256(presetRaw), "catalog sha256 must match addons/love-it/preset.json");
 assert.equal(catalog.icons.loveit.sha256, sha256(iconRaw), "catalog loveit icon sha256 must match loveit.svg");
 assert.equal(catalog.presets.some(p => p.id === "official.sumone"), false, "removed official.sumone must not reappear");
 
-// 4. Engine & beta bundle invariants
+// 5. Engine & beta bundle invariants
 assert.equal(vm.runInContext("ADDON_MEMORY_INJECTION_ENABLED", ctx), false, "ADDON_MEMORY_INJECTION_ENABLED must remain false");
 assert.ok(src.includes("async function openPhoneAppViewer(preset,seq)"), "zerobook.user.js must include openPhoneAppViewer");
 assert.ok(betaSrc.includes("async function openPhoneAppViewer(preset,seq)"), "zerobook-beta.user.js must include openPhoneAppViewer");
+assert.ok(betaSrc.includes('version:"1.1.0"'), "ZEROLAB_OFFICIAL_SUMMARY must advertise love-it 1.1.0");
 assert.ok(src.includes("rCfg?.appKeys"), "deleteRoomAddonData must clean up room appKeys");
 assert.ok(src.includes('viewer.className="zae-viewer";viewer.onclick=null'), "closeViewer must reset phone app viewer host classes and click handler");
 

@@ -7937,9 +7937,9 @@ zerolab:"제로랩",community:"말풍선",sumone:"하트 말풍선",loveit:"러�
 diary:"책",letter:"편지 봉투",custom:"반짝임",coffee:"커피",music:"음표",palette:"팔레트",feather:"깃털"
 });
 const ZEROLAB_OFFICIAL_SUMMARY=Object.freeze([
-{id:"official.community-reaction",name:"커뮤니티 반응",description:"웹소설 최신화에 대한 익명 여성 커뮤니티 독자 반응",iconKey:"community",genres:["common","romance","modern","fantasy"],version:"3.0.0"},
+{id:"official.community-reaction",name:"커뮤니티 반응",description:"웹소설 최신화에 대한 익명 여성 커뮤니티 독자 반응",iconKey:"community",genres:["common","romance","modern","fantasy"],version:"3.1.0"},
 {id:"official.couple-tarot",name:"커플 타로 · 운세",description:"78장 카드 셔플·부채꼴 선택·3D 공개, 6종 스프레드, 카드 도감과 기록을 담은 타로 앱",iconKey:"tarot",genres:["common","romance","modern","fantasy"],version:"3.0.0"},
-{id:"official.love-it",name:"러브잇",description:"커플 문답, 다이어리, 캘린더, 추억 보관함을 담은 감성 커플 앱",iconKey:"loveit",genres:["common","romance","modern","fantasy","romance-fantasy"],version:"1.0.0"}
+{id:"official.love-it",name:"러브잇",description:"커플 문답, 다이어리, 캘린더, 추억 보관함을 담은 감성 커플 앱",iconKey:"loveit",genres:["common","romance","modern","fantasy","romance-fantasy"],version:"1.1.0"}
 ]);
 const ZEROLAB_OFFICIAL_ICON_MAP=Object.freeze({"official.community-reaction":"community","official.sumone":"sumone","official.love-it":"loveit","official.secret-diary":"diary","official.unsent-letter":"letter","official.relationship-recap":"recap","official.couple-tarot":"tarot"});
 function ensureZeroLabState(m){
@@ -8806,79 +8806,76 @@ shell.append(busy);
 viewer.append(shell);render();viewer.hidden=false;return;
 }
 if(isCB){
-const defEp=n=>({id:uid("ep"),num:n,title:n===1?"최신화":`${n}화`,summary:"",turnCutoff:0,createdAt:now(),posts:[]});
-const defB=()=>({v:1,workTitle:room?.roomName||"연재 중인 웹소설",dark:false,activeEpId:"",cfg:{postCount:6,postLength:"random",commentCount:"random",vibe:"spicy",swearLevel:"high",hypeLevel:"high",immerseLevel:"high",analysisWeight:"medium",allowDebate:true,allowReplies:true,refScope:"all",focusEvent:"",extraGuide:""},episodes:[defEp(1)]});
-const normB=r=>{const b=defB();if(!r||typeof r!=="object")return b;const eps=isA(r.episodes)&&r.episodes.length?r.episodes:b.episodes;return {...b,...r,cfg:{...b.cfg,...r.cfg},episodes:eps,activeEpId:eps.some(e=>e.id===r.activeEpId)?r.activeEpId:eps[0].id};};
+const PER=app.personas||[],PAT=app.commentPatterns||[];
+const defB=()=>({v:2,workTitle:room?.roomName||"연재 중인 웹소설",dark:false,cfg:{postCount:6,postLength:"random",commentCount:"random",vibe:"spicy",swearLevel:"high",hypeLevel:"high",immerseLevel:"high",analysisWeight:"medium",allowDebate:true,allowReplies:true,refScope:"all",focusEvent:"",extraGuide:""},posts:[]});
+const normB=r=>{
+const b=defB();if(!r||typeof r!=="object")return b;
+const ps=[],seen=new Set(),add=a=>{for(const p of isA(a)?a:[])if(p&&p.id&&!seen.has(p.id)){seen.add(p.id);ps.push(p);}};
+add(r.posts);if(isA(r.episodes))for(const e of r.episodes)add(e?.posts);
+return {...b,...r,cfg:{...b.cfg,...r.cfg},posts:ps};
+};
 let bd=normB(await addonRawRead(pk("board")));if(seq!==ui.viewerSeq)return;
-const G=()=>bd.cfg,ep=()=>bd.episodes.find(e=>e.id===bd.activeEpId)||bd.episodes[0];
-const sv=async()=>{const k=pk("board");await addonRawWrite(k,bd);await regAppKey(k);},sr=async()=>{await sv();render();},S=(o,k)=>x=>{o[k]=x;void sv();},lkT=o=>async()=>{o.liked=!o.liked;o.likes+=o.liked?1:-1;await sr();};
-const ai=(k,ins={},lbl="독자 반응 생성 중…",retry)=>runAi(k,{workTitle:bd.workTitle,episodeTitle:ep().title,...G(),allowDebate:G().allowDebate?"허용":"자제",allowReplies:G().allowReplies?"생성":"생략",...ins},{u:"{{user}}",c:people[0]||"{{char}}",tg:"",scope:G().refScope,cut:ep().turnCutoff,strip:1,lbl,retry});
+const G=()=>bd.cfg,sv=async()=>{const k=pk("board");await addonRawWrite(k,bd);await regAppKey(k);},sr=async()=>{await sv();render();},S=(o,k)=>x=>{o[k]=x;void sv();},lkT=o=>async()=>{o.liked=!o.liked;o.likes+=o.liked?1:-1;await sr();};
+const ai=(k,ins={},lbl="독자 반응 생성 중…",retry)=>runAi(k,{workTitle:bd.workTitle,...G(),allowDebate:G().allowDebate?"허용":"자제",allowReplies:G().allowReplies?"생성":"생략",...ins},{u:"{{user}}",c:people[0]||"{{char}}",tg:"",scope:G().refScope,cut:0,strip:1,lbl,retry});
 const mkC=(o,pid=null,n=1)=>({id:uid("c"),anonNum:Math.max(1,Number(o?.anonNum)||n),isAuthor:!!o?.isAuthor,isMine:!!o?.isMine,parentId:pid,text:String(o?.text||"").trim(),likes:Math.max(0,Number(o?.likes)||0),liked:false,timeLabel:String(o?.timeLabel||"방금"),createdAt:now()});
 const normCmts=(arr,base=[])=>{const out=[...base];for(const c of isA(arr)?arr:[]){const txt=String(c?.text||"").trim();if(!txt)continue;const pi=Number(c.parentIndex);out.push(mkC(c,Number.isInteger(pi)&&pi>=0&&pi<out.length?out[pi].id:null,out.length+1));}return out;};
-const mkPost=p=>({id:uid("p"),title:String(p?.title||"제목 없음").slice(0,120),body:String(p?.body||""),author:"익명",timeLabel:String(p?.timeLabel||"방금"),views:Math.max(1,Number(p?.views)||40+Math.random()*380|0),likes:Math.max(0,Number(p?.likes)||Math.random()*35|0),liked:false,bookmarked:false,isHot:!!p?.isHot,isNew:true,isMine:!!p?.isMine,createdAt:now(),comments:normCmts(p?.comments)});
+const mkPost=p=>({id:uid("p"),persona:String(p?.persona||""),title:String(p?.title||"제목 없음").slice(0,120),body:String(p?.body||""),author:"익명",timeLabel:String(p?.timeLabel||"방금"),views:Math.max(1,Number(p?.views)||35+Math.random()*240|0),likes:Math.max(0,Number.isFinite(Number(p?.likes))?Number(p.likes):Math.random()*4|0),liked:false,bookmarked:false,isHot:!!p?.isHot,isNew:true,isMine:!!p?.isMine,createdAt:now(),comments:normCmts(p?.comments)});
+const capHot=arr=>{const lim=Math.max(1,Math.floor(arr.length/3)),hots=arr.filter(p=>p.isHot);if(hots.length>lim){hots.sort((a,b)=>b.likes-a.likes);for(const p of hots.slice(lim))p.isHot=false;}return arr;};
+const shArr=a=>{const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[r[i],r[j]]=[r[j],r[i]];}return r;};
 const genReactions=async()=>{
-const cur=ep(),tot=Math.max(1,Math.min(20,Number(G().postCount)||6)),pi=bd.episodes.findIndex(e=>e.id===cur.id),prev=bd.episodes[pi+1]?.posts.slice(0,8).map(x=>x.title).join(" / ")||"";let done=0;
+const tot=Math.max(1,Math.min(20,Number(G().postCount)||6));let done=0;
 while(done<tot){
-const chunk=Math.min(6,tot-done),r=await ai("genBatch",{count:chunk,prevTheories:prev,existingTitles:cur.posts.slice(0,25).map(x=>x.title).join(" / ")},`독자 반응 생성 중… (${done}/${tot})`,()=>void genReactions());
+const chunk=Math.min(6,tot-done),ps0=shArr(PER),pt0=shArr(PAT),slotPlan=Array.from({length:chunk},(_,i)=>`${i+1}번 글: 성격=${ps0[i%ps0.length]||"자유"} / 댓글패턴=${pt0[i%pt0.length]||"자유"}`).join("\n");
+const r=await ai("genBatch",{count:chunk,slotPlan,existingTitles:bd.posts.slice(0,25).map(x=>x.title).join(" / ")},`독자 반응 생성 중… (${done}/${tot})`,()=>void genReactions());
 const ps=isA(r.posts)?r.posts:[];if(!ps.length)throw fmtE("생성된 게시글 없음");
-for(const p of ps.slice(0,chunk).reverse())cur.posts.unshift(mkPost(p));
-done+=Math.min(chunk,ps.length);await sv();if(ps.length<chunk)break;
+const batch=capHot(ps.slice(0,chunk).map(mkPost));
+for(const p of batch.reverse())bd.posts.unshift(p);
+done+=batch.length;await sv();if(ps.length<chunk)break;
 }
 render();to(`${done}개 게시글 생성 완료`);
 };
 const v={tab:"all",srchOpen:false,srch:"",postId:null,replyTo:null,listScroll:0},tg=(c,t)=>el("span",Z("tag")+" "+c,t),iB=(cl,ik,tx,fn)=>{const b=B(cl,"",fn);b.innerHTML=ico(ik,14)+(tx?" "+tx:"");return b;};
 let mainEl=null;
-const filtered=()=>ep().posts.filter(p=>(v.tab==="all"||(v.tab==="hot"&&(p.isHot||p.likes>=20))||(v.tab==="bm"&&p.bookmarked)||(v.tab==="mine"&&(p.isMine||p.comments.some(c=>c.isMine))))&&(!v.srch.trim()||[p.title,p.body,...p.comments.map(c=>c.text)].join(" ").toLowerCase().includes(v.srch.trim().toLowerCase())));
+const filtered=()=>bd.posts.filter(p=>(v.tab==="all"||(v.tab==="hot"&&p.isHot)||(v.tab==="bm"&&p.bookmarked)||(v.tab==="mine"&&(p.isMine||p.comments.some(c=>c.isMine))))&&(!v.srch.trim()||[p.title,p.body,...p.comments.map(c=>c.text)].join(" ").toLowerCase().includes(v.srch.trim().toLowerCase())));
 const openWrite=()=>{
 let tt="",bt="",ar1=true;
 modal("익명 글쓰기",b=>b.append(IN("제목","",x=>tt=x),TA("익명 독자 입장으로 글을 써 보세요…","",x=>bt=x),ck("작성 후 독자 반응 바로 생성",true,x=>ar1=x)),async()=>{
 if(!tt.trim()||!bt.trim()){to("제목과 내용을 입력해 주세요.");return true;}
 const p=mkPost({title:tt.trim(),body:bt.trim(),views:1,likes:0,isMine:true,comments:[]});
-ep().posts.unshift(p);v.postId=p.id;await sr();
+bd.posts.unshift(p);v.postId=p.id;await sr();
 if(ar1){try{const r=await ai("reactUserPost",{title:p.title,body:p.body},"독자 댓글 생성 중…");p.comments=normCmts(r.comments,p.comments);await sr();}catch(_){}}
 },"등록");
 };
-const openEps=()=>modal("회차 관리",b=>{
-const cur=ep();
-b.append(ST("현재 회차 수정"),IN("회차 제목",cur.title,S(cur,"title")),IN("회차 한 줄 설명",cur.summary||"",S(cur,"summary")),B("pri sm","새 회차 만들기",async()=>{const ne=defEp(bd.episodes.length+1);ne.turnCutoff=isA(room?.turns)?room.turns.length:0;bd.episodes.unshift(ne);bd.activeEpId=ne.id;v.postId=null;await sr();openEps();}),ST("저장된 회차"));
-for(const e of bd.episodes){
-const it=D("ep-item"+(e.id===cur.id?" on":""),""),top=R(ST(`${e.title} (${e.posts.length}글)`));
-if(bd.episodes.length>1){const dl=B("sm danger","삭제",async ev=>{ev.stopPropagation();if(!confirm("삭제할까요?"))return;bd.episodes=bd.episodes.filter(x=>x.id!==e.id);if(bd.activeEpId===e.id)bd.activeEpId=bd.episodes[0].id;v.postId=null;await sr();openEps();});dl.style.marginLeft="auto";top.append(dl);}
-it.append(top);if(e.summary)it.append(SP(e.summary));
-it.onclick=async()=>{bd.activeEpId=e.id;v.postId=null;v.listScroll=0;await sr();shell.querySelector(".zcb-modal-bg")?.remove();};
-b.append(it);
-}
-},null);
 const openCfg=()=>{
 const c=G(),fld=(lb,e1)=>{const w=D("fld");w.append(ST(lb),e1);return w;},sF=(lb,k,opts)=>fld(lb,SEL(opts||[],c[k],S(c,k)));
 modal("커뮤니티 설정",b=>{
 const wi=fx(IN("작품명",bd.workTitle,S(bd,"workTitle"))),cr=R(),ci=IN("",String(c.postCount),x=>{c.postCount=Math.max(1,Math.min(20,Number(x)||6));void sv();},"number");ci.style.width="66px";
 for(const n of U.counts||[3,6,10,15])cr.append(B(Z("chip")+(c.postCount===n?" on":""),n+"개",()=>{c.postCount=n;ci.value=String(n);void sv();for(const x of cr.querySelectorAll(".zcb-chip"))x.classList.toggle("on",x.textContent===n+"개");}));
 cr.append(ci);
-b.append(fld("작품명",R(wi,B("soft sm","자동 생성",async()=>{const r=await ai("genWorkTitle",{},"작품명 생성 중…");if(r.workTitle)bd.workTitle=wi.value=String(r.workTitle);if(r.episodeTitle)ep().title=String(r.episodeTitle);if(r.summary)ep().summary=String(r.summary);await sr();to("작품명 적용 완료");}))),ck("다크모드",bd.dark,x=>{bd.dark=x;void sr();}),fld("게시글 개수",cr),sF("커뮤니티 분위기","vibe",U.vibes),sF("게시글 분량","postLength",U.lengths),sF("댓글 개수","commentCount",U.commentCounts),R(fx(sF("욕설 강도","swearLevel",U.levels)),fx(sF("주접 강도","hypeLevel",U.levels))),R(fx(sF("과몰입 강도","immerseLevel",U.levels)),fx(sF("분석 비중","analysisWeight",U.levels))),ck("논쟁 및 비판 허용",c.allowDebate,S(c,"allowDebate")),ck("대댓글 생성",c.allowReplies,S(c,"allowReplies")),sF("참고 대화 범위","refScope",U.refScopes),fld("집중할 사건 (선택)",IN("특정 장면이나 사건",c.focusEvent,S(c,"focusEvent"))),fld("추가 지침",TA("원하는 반응 방향…",c.extraGuide,S(c,"extraGuide"))),D("fld","제로북 본편 기억 반영: OFF (커뮤니티 글·망상은 실제 서사 기억에 자동 편입되지 않아요)"));
+b.append(fld("작품명",R(wi,B("soft sm","자동 생성",async()=>{const r=await ai("genWorkTitle",{},"작품명 생성 중…");if(r.workTitle)bd.workTitle=wi.value=String(r.workTitle);await sr();to("작품명 적용 완료");}))),ck("다크모드",bd.dark,x=>{bd.dark=x;shell.classList.toggle("dark",x);void sv();}),fld("게시글 개수",cr),sF("커뮤니티 분위기","vibe",U.vibes),sF("게시글 분량","postLength",U.lengths),sF("댓글 개수","commentCount",U.commentCounts),R(fx(sF("욕설 강도","swearLevel",U.levels)),fx(sF("주접 강도","hypeLevel",U.levels))),R(fx(sF("과몰입 강도","immerseLevel",U.levels)),fx(sF("분석 비중","analysisWeight",U.levels))),ck("논쟁 및 비판 허용",c.allowDebate,S(c,"allowDebate")),ck("대댓글 생성",c.allowReplies,S(c,"allowReplies")),sF("참고 대화 범위","refScope",U.refScopes),fld("과거 떡밥에 반응 (선택)",IN("재조명할 과거 사건이나 떡밥",c.focusEvent,S(c,"focusEvent"))),fld("추가 지침",TA("원하는 반응 방향…",c.extraGuide,S(c,"extraGuide"))),D("fld","제로북 본편 기억 반영: OFF (커뮤니티 글·망상은 실제 서사 기억에 자동 편입되지 않아요)"));
 },async()=>{await sr();},"완료");
 };
 const render=()=>{
 shell.className=Z("app")+(bd.dark?" dark":"");shell.replaceChildren();
-const cur=ep(),list=filtered(),post=v.postId?cur.posts.find(x=>x.id===v.postId):null,hd=el("header",Z("head"));
-if(post)hd.append(icoB("목록",ZAE_SVG.back,()=>{v.postId=null;v.replyTo=null;render();}),el("span",Z("logo"),cur.title));
+const list=filtered(),post=v.postId?bd.posts.find(x=>x.id===v.postId):null,hd=el("header",Z("head"));
+if(post)hd.append(icoB("목록",ZAE_SVG.back,()=>{v.postId=null;v.replyTo=null;render();}),el("span",Z("logo"),bd.workTitle));
 else{const lg=el("span",Z("logo"));lg.innerHTML=ico("logo",18);lg.append(SP(app.brand||"밤독자 익명판"));hd.append(lg,icoB("검색",ico("search",18),()=>{v.srchOpen=!v.srchOpen;if(!v.srchOpen)v.srch="";render();}));}
 hd.append(icoB(bd.dark?"라이트모드":"다크모드",ico(bd.dark?"sun":"moon",18),async()=>{bd.dark=!bd.dark;await sr();}),icoB("설정",ZAE_SVG.gear,openCfg),icoB("닫기",ZAE_SVG.close,closeViewer));
 shell.append(hd);
 if(!post){
 if(v.srchOpen){const sb=D("searchbar");sb.append(fx(IN("제목·내용·댓글 검색",v.srch,x=>{v.srch=x;render();})),B("sm","닫기",()=>{v.srchOpen=false;v.srch="";render();}));shell.append(sb);}
-const bn=D("banner"),bt=D("btop"),ba=D("bact");bt.append(el("span",Z("work"),bd.workTitle),el("span",Z("ep"),cur.title));bn.append(bt);
-if(cur.summary)bn.append(el("p",Z("sum"),cur.summary));
-ba.append(iB("pri sm","spark",cur.posts.length?"반응 추가":"반응 생성",()=>genReactions().catch(()=>{})),iB("sm","layers","회차 변경",openEps),iB("soft sm","plus","글쓰기",openWrite));
+const bn=D("banner"),bt=D("btop"),ba=D("bact");bt.append(el("span",Z("work"),bd.workTitle),el("span",Z("ep"),"최신화"));bn.append(bt);
+bn.append(IN("과거 떡밥에 반응 (선택 · 예: 1화 반지 사건)",G().focusEvent,S(G(),"focusEvent")));
+ba.append(iB("pri sm","spark",bd.posts.length?"반응 추가":"반응 생성",()=>genReactions().catch(()=>{})),iB("soft sm","plus","글쓰기",openWrite));
 bn.append(ba);shell.append(bn);
 const tb=D("tabs");for(const [id,lb] of U.tabs||[])tb.append(B(Z("tab")+(v.tab===id?" on":""),lb,()=>{v.tab=id;v.listScroll=0;render();}));
 shell.append(tb);mainEl=el("main",Z("main"));
-if(!list.length)mainEl.append(EM(cur.posts.length?"조건에 맞는 글이 없어요.":"아직 반응이 없어요. '반응 생성'을 눌러 최신화 독자 반응을 확인해 보세요."));
+if(!list.length)mainEl.append(EM(bd.posts.length?"조건에 맞는 글이 없어요.":"아직 반응이 없어요. '반응 생성'을 눌러 최신화 독자 반응을 확인해 보세요."));
 else{
 const lw=D("list");
 for(const p of list){
 const row=_bt(Z("item"),"",async()=>{v.listScroll=mainEl.scrollTop;p.isNew=false;p.views++;v.postId=p.id;v.replyTo=null;await sr();}),t1=D("it-t"),m1=D("it-m");
-if(p.isHot||p.likes>=20)t1.append(tg("hot","인기"));if(p.isNew)t1.append(tg("new","N"));if(p.isMine)t1.append(tg("mine","내글"));
+if(p.isHot)t1.append(tg("hot","인기"));if(p.isNew)t1.append(tg("new","N"));if(p.isMine)t1.append(tg("mine","내글"));
 t1.append(el("span",Z("it-ttl"),p.title));if(p.comments.length)t1.append(el("span",Z("it-cnt"),`[${p.comments.length}]`));
 m1.append(SP(`익명 · ${p.timeLabel} · 조회 ${p.views} · 추천 ${p.likes}`));
 if(p.bookmarked){const bm=el("span","bm");bm.innerHTML=ico("bookmarkF",12);m1.append(bm);}
@@ -8892,17 +8889,18 @@ mainEl=el("main",Z("main"));const det=D("det"),dh=D("det-h"),act=D("det-act"),cm
 dh.append(el("h2",Z("det-t"),post.title),D("det-m",`익명 · ${post.timeLabel} · 조회 ${post.views} · 추천 ${post.likes} · 댓글 ${cm.length}`));
 act.append(iB("sm"+(post.liked?" on":""),"thumb",`추천 ${post.likes}`,lkT(post)),iB("sm"+(post.bookmarked?" on":""),post.bookmarked?"bookmarkF":"bookmark","북마크",async()=>{post.bookmarked=!post.bookmarked;await sr();}),B("sm","복사",()=>cp(`${post.title}\n\n${post.body}`)),B("sm",post.isMine?"독자 반응 생성":"재생성",async()=>{
 if(post.isMine){const r=await ai("reactUserPost",{title:post.title,body:post.body},"독자 댓글 생성 중…");post.comments=normCmts(r.comments,cm);await sr();}
-else{const r=await ai("regenPost",{existingTitles:cur.posts.map(x=>x.title).join(" / ")},"게시글 재생성 중…");const np=r.post||r;if(np.title)post.title=String(np.title);if(np.body)post.body=String(np.body);if(isA(np.comments))post.comments=normCmts(np.comments);await sr();}
-}),B("sm danger","삭제",async()=>{if(!confirm("삭제할까요?"))return;cur.posts=cur.posts.filter(x=>x.id!==post.id);v.postId=null;await sr();}));
+else{const r=await ai("regenPost",{persona:PER[Math.random()*PER.length|0]||"자유",existingTitles:bd.posts.map(x=>x.title).join(" / ")},"게시글 재생성 중…");const np=r.post||r;if(np.persona)post.persona=String(np.persona);if(np.title)post.title=String(np.title);if(np.body)post.body=String(np.body);if(isA(np.comments))post.comments=normCmts(np.comments);await sr();}
+}),B("sm danger","삭제",async()=>{if(!confirm("삭제할까요?"))return;bd.posts=bd.posts.filter(x=>x.id!==post.id);v.postId=null;await sr();}));
 const idx=list.findIndex(x=>x.id===post.id),nr=D("navrow"),pv=B("sm","이전 글",()=>{if(idx>0){v.postId=list[idx-1].id;v.replyTo=null;render();}}),nx=B("sm","다음 글",()=>{if(idx>=0&&idx<list.length-1){v.postId=list[idx+1].id;v.replyTo=null;render();}});
-pv.disabled=idx<=0;nx.disabled=idx<0||idx>=list.length-1;nr.append(pv,B("sm","목록",()=>{v.postId=null;v.replyTo=null;render();}),nx);
+pv.disabled=idx<=0;nx.disabled=idx<0||idx>=list.length-1;nr.append(pv,nx);
 const ch=D("cmt-h");ch.append(SP(`댓글 ${cm.length}`),B("soft sm","댓글 더 생성",async()=>{const ex=cm.map((c,i)=>`${i}: ${c.isAuthor?"글쓴이":"익명"+c.anonNum}: ${c.text}`).join("\n");const r=await ai("moreComments",{title:post.title,body:post.body,existingComments:ex},"댓글 추가 생성 중…");post.comments=normCmts(r.comments,cm);await sr();}));
-const cw=D("cmts"),bestIds=new Set([...cm].filter(c=>c.likes>=3).sort((a,b)=>b.likes-a.likes).slice(0,3).map(c=>c.id));
+let bestId=null,bestLk=0;for(const c of cm)if(c.likes>bestLk){bestLk=c.likes;bestId=c.id;}
+const cw=D("cmts");
 const renderCmt=(c,isRep)=>{
 const w=D("cmt"+(isRep?" rep":"")),top=D("cmt-top"),bar=D("cmt-bar");
-if(isRep){const ri=SP("");ri.innerHTML=ico("reply",12);top.append(ri);}
+if(isRep)top.append(el("span",Z("rep-m"),"ㄴ"));
 top.append(el("span",Z("cmt-who"),c.isAuthor?"글쓴이":`익명${c.anonNum}`));
-if(c.isAuthor)top.append(tg("op","글쓴이"));if(bestIds.has(c.id))top.append(tg("best","BEST"));top.append(SP(c.timeLabel||"방금"));
+if(c.isAuthor)top.append(tg("op","글쓴이"));if(bestId&&c.id===bestId)top.append(tg("best","BEST"));top.append(SP(c.timeLabel||"방금"));
 const cl=_bt(Z("cbtn")+(c.liked?" on":""),"",lkT(c));cl.innerHTML=ico("thumb",12)+` ${c.likes}`;
 bar.append(cl,_bt(Z("cbtn"),"답글",()=>{v.replyTo=c;render();}));
 if(c.isMine)bar.append(_bt(Z("cbtn"),"독자 답글",async()=>{const r=await ai("replyUserComment",{title:post.title,body:post.body,comment:c.text},"독자 답글 생성 중…");for(const x of isA(r.comments)?r.comments:[])if(x?.text)cm.push(mkC(x,c.id,cm.length+1));await sr();}));
@@ -8942,8 +8940,8 @@ const f2=(a,q)=>{const s=q.trim().toLowerCase();return !s?a:a.filter(x=>[x.quest
 const tl=id=>DT.find(t=>t.id===id)?.label||"일기",exQ=()=>d.qa.slice(0,40).map(q=>q.question).join(" / ");
 const pickImg=(px,cb)=>{const f=el("input");f.type="file";f.accept="image/*";f.onchange=()=>{const fl=f.files?.[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,px/Math.max(im.width,im.height)),cv=el("canvas");cv.width=Math.max(1,im.width*sc|0);cv.height=Math.max(1,im.height*sc|0);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);cb(cv.toDataURL("image/jpeg",.78));};im.src=r.result;};r.readAsDataURL(fl);};f.click();};
 const v={tab:"home",sub:null,qCat:"전체",qSrch:"",qLim:15,dType:"all",ym:td().slice(0,7),day:td(),bTab:"fav_qa",bSrch:"",bSort:"new",sc:{}},phone=shell;
-const applyTh=()=>{const th=TH.find(x=>x.id===d.theme)||TH[0]||{accent:"#D96B8A",soft:"#FDF0F4",bg:"#FFFDFB",border:"#F2DCE3"};[["--la-acc",th.accent],["--la-soft",th.soft],["--la-bg",th.bg],["--la-bd",th.border]].forEach(([k,val])=>phone.style.setProperty(k,val));};
-const ai=(k,ins={})=>runAi(k,{relation:P.relation,length:G.length,extraGuide:G.extraGuide,...ins},{u:P.userName||"나",c:P.charName||partner,tg:partner,tgs:[partner],scope:G.refScope});
+const applyTh=()=>{const th=TH.find(x=>x.id===d.theme)||TH[0]||{accent:"#F7B3C6",accentTx:"#B84269",onAcc:"#2B2B2B",soft:"#FFF5F8",bg:"#FFFFFF",border:"#F3EEF0"};[["--la-acc",th.accent],["--la-acc-tx",th.accentTx||th.accent],["--la-on-acc",th.onAcc||"#2B2B2B"],["--la-soft",th.soft],["--la-bg",th.bg],["--la-bd",th.border]].forEach(([k,val])=>phone.style.setProperty(k,val));};
+const ai=(k,ins={},lbl)=>runAi(k,{relation:P.relation,length:G.length,extraGuide:G.extraGuide,...ins},{u:P.userName||"나",c:P.charName||partner,tg:partner,tgs:[partner],scope:G.refScope,lbl});
 const mqa=(q,ua)=>ai("qaCharAnswer",{question:q,userAnswer:ua});
 let mainEl=null;
 const saveSc=()=>{if(mainEl&&!v.sub)v.sc[v.tab]=mainEl.scrollTop;},go=t=>{saveSc();v.tab=t;v.sub=null;render();};
@@ -8989,18 +8987,45 @@ const i=fx(IN("댓글…",""));
 w.append(R(i,B("sm","등록",()=>{const t=i.value.trim();if(t){i.value="";return add(P.userName||"나",t);}}),B("soft sm","답글 AI",async()=>{const last=[...(it.comments||[])].reverse().find(x=>x.author===(P.userName||"나"))?.text||i.value.trim()||"어때?";const r=await ai("commentReply",{context:ctx.slice(0,400),comment:last});if(r.reply)await add(P.charName||partner,r.reply);})));
 return w;
 };
+const genFullApp=async()=>{
+const cnt=G.count||5,r=await ai("fullApp",{count:cnt,date:td(),keepTone:G.keepTone?"예":"자유",existingQuestions:G.dedupe?exQ():"",existingAnniversaries:d.anniversaries.map(a=>`${a.title}(${a.date})`).join(", ")},"전체 콘텐츠 생성 중…");
+let ok=0;const parts=[];
+if(isA(r.qa)&&r.qa.length){const bn=d.qa.length;let n=0;r.qa.slice(0,cnt).reverse().forEach((it,i)=>{if(!it?.question)return;d.qa.unshift(mkQa({id:uid("qa")+i,num:bn+i+1,category:String(it.category||"일상"),mode:"both_ai",question:String(it.question),userAnswer:String(it.userAnswer||""),charAnswer:String(it.charAnswer||""),revealed:true,createdAt:now()+i}));void pm("qa",it);n++;});if(n){ok++;parts.push(`문답 ${n}`);}}
+for(const [k,tp,lb] of [["charDiary","char","상대 일기"],["togetherDiary","together","함께한 하루"]]){const x=r[k];if(x&&x.body){d.diary.unshift(mkDy({type:tp,title:String(x.title||lb),weather:String(x.weather||"맑음"),mood:String(x.mood||"평온"),body:String(x.body)}));void pm("diary",x);ok++;parts.push(lb);}}
+if(isA(r.anniversaries)){let n=0;for(const a of r.anniversaries){if(a?.title&&/^\d{4}-\d{2}-\d{2}$/.test(String(a.date||""))&&!d.anniversaries.some(x=>x.title===a.title&&x.date===a.date)){d.anniversaries.push({id:uid("an"),title:String(a.title),date:String(a.date),isStoryDate:a.isStoryDate!==false,note:String(a.note||"")});n++;}}if(n){ok++;parts.push(`기념일 ${n}`);}}
+if(r.memory?.body){d.memories.unshift({id:uid("bx"),title:String(r.memory.title||"추억"),body:String(r.memory.body),photo:"",date:td(),createdAt:now()});ok++;parts.push("추억");}
+if(r.letter?.body){d.letters.unshift({id:uid("bx"),title:String(r.letter.title||"편지"),body:String(r.letter.body),photo:"",date:td(),createdAt:now()});ok++;parts.push("편지");}
+if(!ok)throw fmtE("생성된 항목 없음");
+await sr();to(`${parts.join(" · ")} 저장 완료`);
+};
+const nextAnni=()=>{
+const all=d.anniversaries.filter(a=>/^\d{4}-\d{2}-\d{2}$/.test(a.date||"")).map(a=>({title:a.title,date:a.date,left:-(dd(a.date)||0)}));
+if(P.startDate){const st=new Date(P.startDate+"T00:00:00");if(!isNaN(st)){const fmt=dt=>`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;for(const n of [100,200,300,500,1000]){const x=new Date(st);x.setDate(x.getDate()+n-1);const ds=fmt(x);all.push({title:`${n}일`,date:ds,left:-(dd(ds)||0)});}for(const y of [1,2,3,5]){const x=new Date(st);x.setFullYear(x.getFullYear()+y);const ds=fmt(x);all.push({title:`${y}주년`,date:ds,left:-(dd(ds)||0)});}}}
+return all.filter(x=>x.left>=0).sort((a,b)=>a.left-b.left)[0]||null;
+};
 const rHome=m=>{
 const h=D("hero"+(P.bgImage?" has-bg":""));if(P.bgImage)h.style.backgroundImage=`url("${P.bgImage}")`;
 const avs=D("avatars"),mid=el("span",Z("heart-mid"));mid.innerHTML=ico("heartF",20);avs.append(av(P.userAvatar),mid,av(P.charAvatar));
-h.append(avs,D("names",`${P.userName} ♥ ${P.charName}`));if(P.startDate)h.append(D("dday",`${P.relation||"함께한 지"} · ${dl(P.startDate)}`));
-const st=D("stats");for(const [n,lb] of [[d.qa.length,"전체 문답"],[d.qa.filter(q=>!q.revealed).length,"답변 대기"]]){const s=D("stat");s.append(ST(String(n)),SP(lb));s.onclick=()=>go("qa");st.append(s);}
-const cta=B("pri","새 커플 문답 만들기",qaGen);cta.style.cssText="width:100%;margin-bottom:14px";m.append(h,st,cta);
-const sc=(t,fn,clk)=>{const s=sec(m,t),c=C();fn(c);if(clk)c.onclick=clk;s.append(c);};
-sc("오늘의 질문",c=>{if(d.qa[0])c.append(BG(d.qa[0].category),Q(d.qa[0].question));else c.textContent="첫 질문을 만들어 보세요.";},()=>go("qa"));
-if(d.diary[0])sc("최근 일기",c=>c.append(H(`${d.diary[0].date} · ${d.diary[0].weather||""}`),ST(d.diary[0].title||"무제"),T((d.diary[0].body||"").slice(0,90))),()=>{v.sub={k:"diary",id:d.diary[0].id};render();});
-const an=d.anniversaries.filter(a=>a.date).sort((a,b)=>(dd(b.date)||0)-(dd(a.date)||0))[0];
-if(an)sc("기념일",c=>c.append(ST(`${an.title} · ${dl(an.date)}`),H(an.date)),()=>go("cal"));
-if(d.memories[0])sc("최근 추억",c=>c.append(ST(d.memories[0].title),T((d.memories[0].body||"").slice(0,80))),()=>go("box"));
+const dn=dd(P.startDate);
+h.append(avs,D("names",`${P.userName} · ${P.charName}`),D("dday-big",dn!==null&&dn>=0?`함께한 지 ${dn+1}일`:`${P.relation||"우리의 기록"}`),D("dday-sub",P.startDate?`${P.relation||"커플"} · ${dl(P.startDate)}`:P.relation||"연인"));
+m.append(h);
+const na=nextAnni();
+if(na){const s=sec(m,"다가오는 기념일"),ac=D("anni-card");ac.append(D("",`${na.title} (${na.date})`),el("span",Z("anni-d"),na.left===0?"D-DAY":`D-${na.left}`));ac.onclick=()=>go("cal");s.append(ac);}
+const qs=sec(m,"오늘의 질문"),qc=C();
+if(d.qa[0])qc.append(BG(d.qa[0].category),el("div",Z("hq"),d.qa[0].question));
+else qc.append(el("div",Z("hq"),"아직 질문이 없어요. 눌러서 문답을 시작해 보세요."));
+qc.style.cursor="pointer";qc.onclick=()=>go("qa");qs.append(qc);
+const ms=sec(m,"오늘의 기분"),mr=D("mood-row"),uM=d.diary.find(x=>x.type==="mine"||x.type==="together")?.mood||"평온",cM=d.diary.find(x=>x.type==="char"||x.type==="exchange")?.mood||"평온";
+for(const [aS,nm,md] of [[P.userAvatar,P.userName,uM],[P.charAvatar,P.charName,cM]]){const it=D("mood-it"),tx=D("mood-tx");tx.append(SP(nm),ST(md));it.append(av(aS,true),tx);mr.append(it);}
+ms.append(mr);
+const rec=[...d.diary.slice(0,4).map(x=>({k:"일기",t:x.title||"무제",b:x.body||"",dt:x.date,clk:()=>{v.sub={k:"diary",id:x.id};render();}})),...d.memories.slice(0,4).map(x=>({k:"추억",t:x.title||"추억",b:x.body||"",dt:x.date,clk:()=>go("box")}))];
+if(rec.length){const rs=sec(m,"최근 일기와 추억"),hs=D("hscroll");for(const it of rec){const hc=D("hcard");hc.append(H(`${it.k} · ${it.dt||""}`),ST(it.t),T(it.b.slice(0,55)));hc.onclick=it.clk;hs.append(hc);}rs.append(hs);}
+const us=sec(m,"우리의 기록"),rm0=D("rec-mini");
+for(const [n,lb,tb] of [[d.qa.length,"문답","qa"],[d.diary.length,"일기","diary"],[d.memories.length,"추억","box"]]){const it=D("rec-it");it.append(ST(String(n)),SP(lb));it.onclick=()=>go(tb);rm0.append(it);}
+us.append(rm0);
+const empty=!d.qa.length&&!d.diary.length&&!d.memories.length&&!d.letters.length;
+const fb=B(empty?"pri":"soft","",()=>genFullApp().catch(()=>{})),fc=empty?C(ST("두 사람의 공간이 아직 비어 있어요"),mt(T("대화를 바탕으로 문답·일기·기념일·추억·편지를 한 번에 채워 보세요."),4),mt(fb,10)):fb;
+fb.innerHTML=ico("spark",15)+" 전체 생성";fb.style.width="100%";m.append(fc);
 };
 const rQa=m=>{
 m.append(mb(R(fx(IN("문답 검색",v.qSrch,sv2("qSrch"))),B("pri sm","문답 생성",qaGen))),CH(["전체",...CT.filter(x=>x!=="랜덤")],v.qCat,sv2("qCat")));
@@ -9057,14 +9082,15 @@ if(!items.length){m.append(EM("항목이 없어요."));return;}
 for(const it of items){const c=C(H(it.category||it.date||""),Q(it.question||it.title||"무제"),T((it.charAnswer||it.body||"").slice(0,120)));if(it.photo)c.append(IM(it.photo));c.append(mt(B("sm"+(isF?"":" danger"),isF?"즐겨찾기 해제":"삭제",isF?async()=>{it.fav=false;await sr();}:rm(v.bTab==="mem"?"memories":"letters",it.id))));m.append(c);}
 };
 const rSet=m=>{
+const SF=(t,...a)=>{const s=D("set-sec");s.append(el("h4","",t),...a);return s;},FL=(lb,e1)=>{const w=D("set-f");w.append(el("span",Z("set-lb"),lb),e1);return w;};
 const ir=R(...(U.imgBtns||[]).map(([lb,k,px])=>B("sm",lb,()=>pickImg(px,u=>{P[k]=u;sv0();render();}))));
 const g=D("swatches");for(const th of TH){const b=B(Z("sw")+(d.theme===th.id?" on":""),"",async()=>{d.theme=th.id;applyTh();await sr();}),dt=el("i");dt.style.background=th.accent;b.append(dt,TN(th.name));g.append(b);}
 m.append(
-C(Q("프로필"),IN("내 이름",P.userName,S(P,"userName")),IN("상대 이름",P.charName,S(P,"charName")),SEL(RL.map(r=>[r,"관계·"+r]),P.relation,S(P,"relation")),IN("",P.startDate,S(P,"startDate"),"date"),SEL(U.dateModes||[],P.dateMode,S(P,"dateMode")),ir),
-C(Q("테마"),g),
-C(Q("생성 설정"),SEL(U.lenOpts||[],G.length,S(G,"length")),SEL(U.refOpts||[],G.refScope,S(G,"refScope")),ck("캐릭터 말투 유지",G.keepTone,S(G,"keepTone")),ck("질문 중복 방지",G.dedupe,S(G,"dedupe")),TA("추가 지침",G.extraGuide,S(G,"extraGuide"))),
-C(Q("기억 반영 (승인형)"),H("승인 전에는 본편 기억에 반영되지 않아요."),ck("문답 기억 후보",d.memSync.qa,S(d.memSync,"qa")),ck("일기 기억 후보",d.memSync.diary,S(d.memSync,"diary"))),
-C(Q("데이터 관리"),R(B("sm","내보내기",()=>exJ(d,`loveit-${partner}-${td()}.json`)),B("sm","불러오기",()=>imJ(async o=>{setD(normD(o,partner));await sr();to("불러오기 완료");})),B("sm danger","초기화",async()=>{if(!confirm(`${partner} 기록을 삭제할까요?`)||!confirm("복구할 수 없어요. 초기화할까요?"))return;setD(defD(partner));await sr();to("초기화 완료");})))
+SF("프로필",FL("내 이름",IN("내 이름",P.userName,S(P,"userName"))),FL("상대 이름",IN("상대 이름",P.charName,S(P,"charName"))),FL("관계",SEL(RL.map(r=>[r,r]),P.relation,S(P,"relation"))),FL("기준일 (D-day)",IN("",P.startDate,S(P,"startDate"),"date")),FL("날짜 기준",SEL(U.dateModes||[],P.dateMode,S(P,"dateMode"))),FL("프로필·배경 사진",ir)),
+SF("테마",g),
+SF("생성 설정",FL("답변 길이",SEL(U.lenOpts||[],G.length,S(G,"length"))),FL("참고 범위",SEL(U.refOpts||[],G.refScope,S(G,"refScope"))),ck("캐릭터 말투 유지",G.keepTone,S(G,"keepTone")),ck("질문 중복 방지",G.dedupe,S(G,"dedupe")),FL("추가 지침",TA("추가 지침",G.extraGuide,S(G,"extraGuide")))),
+SF("기억 반영 (승인형)",H("승인 전에는 본편 기억에 반영되지 않아요."),ck("문답 기억 후보",d.memSync.qa,S(d.memSync,"qa")),ck("일기 기억 후보",d.memSync.diary,S(d.memSync,"diary"))),
+SF("데이터 관리",R(B("sm","내보내기",()=>exJ(d,`loveit-${partner}-${td()}.json`)),B("sm","불러오기",()=>imJ(async o=>{setD(normD(o,partner));await sr();to("불러오기 완료");})),B("sm danger","초기화",async()=>{if(!confirm(`${partner} 기록을 삭제할까요?`)||!confirm("복구할 수 없어요. 초기화할까요?"))return;setD(defD(partner));await sr();to("초기화 완료");})))
 );
 };
 const render=()=>{

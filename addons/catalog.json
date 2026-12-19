@@ -1,7 +1,7 @@
 {
   "catalogVersion": 1,
-  "deploy": 16,
-  "commit": "cd3370473bfaa7243dbdf62ba1eb28a890b3c650",
+  "deploy": 17,
+  "commit": "2bca58f753848b26afab4a498d08005058d4cff9",
   "icons": {
     "coffee": {
       "file": "addons/resources/icons/coffee.svg",
@@ -67,7 +67,7 @@
   "presets": [
     {
       "id": "official.community-reaction",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "minEngine": 1,
       "name": "커뮤니티 반응",
       "description": "웹소설 최신화에 과몰입한 비공개 익명 여성향 커뮤니티 게시판",
@@ -84,7 +84,7 @@
         "comedy"
       ],
       "file": "addons/community-reaction/preset.json",
-      "sha256": "f6ba441a1d23b8a447c459355caad4c6cbd84b8f4456e0c556308ad68ccdbd6a",
+      "sha256": "ff9b3d9def0d9cf1d78ab97864efc1d85e9ee157f133c216ef53c04feb161c89",
       "resources": {
         "iconSvg": {
           "file": "addons/resources/icons/community.svg",
@@ -438,7 +438,7 @@
     },
     {
       "id": "official.love-it",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "minEngine": 1,
       "name": "러브잇",
       "description": "커플 문답, 다이어리, 캘린더, 추억 보관함을 담은 감성 커플 앱",
@@ -452,7 +452,7 @@
         "romance-fantasy"
       ],
       "file": "addons/love-it/preset.json",
-      "sha256": "5aea1156c3749efcf440aa1fb8841c62babb808a812a32f018d109a75c8fd258",
+      "sha256": "7cfc04133b68511d2901a24d280414278a3ce7bd080ae9c6d33575fe607a2c8d",
       "resources": {
         "iconSvg": {
           "file": "addons/resources/icons/loveit.svg",
