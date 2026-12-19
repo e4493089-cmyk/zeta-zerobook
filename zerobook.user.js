@@ -1204,7 +1204,9 @@
     const close=()=>{layer.remove();document.removeEventListener("keydown",onKey);};
     const onKey=e=>{if(e.key==="Escape")close();};
     document.addEventListener("keydown",onKey);
-    layer.addEventListener("click",e=>{if(e.target===layer)close();});
+    // Clicks inside the shadow root are retargeted to the host, so compare the real target:
+    // only a click on the dimmed backdrop itself closes the guide.
+    layer.addEventListener("click",e=>{if(e.composedPath()[0]===layer)close();});
     const mk=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!=null)el.textContent=txt;return el;};
     const head=mk("header"),hWrap=mk("div");
     const h2=mk("h2","","Google Drive 백업 설정 방법");h2.id="zlm-cloud-help-title";
@@ -1220,9 +1222,26 @@
     };
     const s1Links=mk("div","links");
     const l1=mk("a","link-btn","script.google.com 열기");l1.href="https://script.google.com/";l1.target="_blank";l1.rel="noopener noreferrer";
-    const l2=mk("a","link-btn","백업 코드 보기");l2.href="https://github.com/e4493089-cmyk/zeta-zerobook/blob/main/cloud/google-drive-backup.gs";l2.target="_blank";l2.rel="noopener noreferrer";
+    // Copy the Apps Script source directly; fetched once when the guide opens so the copy
+    // still runs inside the click. If the clipboard is refused, show it to copy by hand.
+    const codeUrl="https://raw.githubusercontent.com/e4493089-cmyk/zeta-zerobook/"+(EDITION.catalogBranch||"main")+"/cloud/google-drive-backup.gs";
+    const codeReq=request({method:"GET",url:codeUrl,anonymous:true,timeout:15000}).then(r=>r.status>=200&&r.status<300&&/function\s+doPost/.test(r.responseText)?r.responseText:Promise.reject(Error("백업 코드를 받지 못했어요."))).catch(e=>{throw e;});
+    codeReq.catch(()=>{});
+    const l2=mk("button","","백업 코드 복사");l2.type="button";
+    const codeBox=mk("textarea");codeBox.readOnly=true;codeBox.hidden=true;codeBox.rows=6;codeBox.style.cssText="width:100%;margin-top:8px;font:12px/1.5 ui-monospace,monospace;border:1px solid var(--border);border-radius:8px;padding:8px";
+    l2.addEventListener("click",async()=>{
+      l2.disabled=true;l2.textContent="복사 중…";
+      let code="";
+      try{code=await codeReq;await navigator.clipboard.writeText(code);l2.textContent="복사 완료!";codeBox.hidden=true;}
+      catch(_){
+        l2.textContent="백업 코드 복사";
+        if(code){codeBox.value=code;codeBox.hidden=false;codeBox.focus();codeBox.select();showToast("자동 복사가 막혀 있어요. 아래 코드를 전체 선택해 복사하세요.");}
+        else showToast("백업 코드를 받지 못했어요. 네트워크를 확인하고 다시 눌러 주세요.",true);
+      }finally{l2.disabled=false;}
+    });
     s1Links.append(l1,l2);
-    addStep(1,"Apps Script 새 프로젝트 만들기","script.google.com에서 '새 프로젝트'를 열고, 아래 '백업 코드 보기'의 내용을 전체 복사해 붙여넣은 뒤 저장하세요.",s1Links);
+    const s1Extras=mk("div");s1Extras.append(s1Links,codeBox);
+    addStep(1,"Apps Script 새 프로젝트 만들기","script.google.com에서 '새 프로젝트'를 열고, 아래 '백업 코드 복사'를 눌러 기본 코드 자리에 붙여넣은 뒤 저장하세요.",s1Extras);
     const s2Links=mk("div","links");
     const genBtn=mk("button","","접근 토큰 자동 생성·복사");genBtn.type="button";
     genBtn.addEventListener("click",()=>{generateCloudToken();genBtn.textContent="생성 및 복사 완료!";});
@@ -5658,7 +5677,7 @@
 
   if(!inChatFrame) panelSheets.push("\n    @media(min-width:900px){#zlm-overlay{display:grid;place-items:center;padding:24px}#zlm-overlay .zlm-shell{width:min(1120px,calc(100vw - 48px));height:min(740px,calc(100dvh - 88px));min-height:0;margin:0}#zlm-overlay .zlm-tab-workspace{grid-template-columns:170px minmax(0,1fr)}}\n    #zlm-overlay .zlm-head{min-height:52px;padding:10px 18px}#zlm-overlay .zlm-head h1{font-size:19px}#zlm-overlay .zlm-tab-nav{padding:12px 9px;gap:3px}#zlm-overlay .zlm-tab{padding:9px 11px;font-size:13px}\n    #zlm-overlay .zlm-tab-content{padding:16px 18px}#zlm-overlay .zlm-tab-page{padding:0 0 12px}#zlm-overlay .zlm-tab-page>h2{font-size:20px}#zlm-overlay .zlm-tab-page>p{margin-bottom:12px}\n    #zlm-overlay #zlm-status:not(:empty){flex:none;margin:0;padding:6px 12px;min-height:0;max-height:56px;overflow:auto;border:0;border-top:1px solid #e5e5e5;border-radius:0;line-height:1.4;font-size:12px;background:#fff;color:#555}\n    #zlm-overlay #zlm-status:empty{display:none!important}\n    #zlm-overlay .zlm-health-card{padding:12px}#zlm-overlay .zlm-health-card strong{font-size:25px}#zlm-overlay .zlm-tab-page .zlm-health{margin:12px 0;gap:9px}\n    #zlm-overlay .zlm-tab-page .zlm-note,#zlm-overlay .zlm-tab-page .zlm-summary-state{padding:8px 11px;margin:8px 0;line-height:1.45;font-size:12px}\n    @media(max-width:899px){#zlm-overlay .zlm-tab-nav{padding:6px 8px}#zlm-overlay .zlm-tab-content{padding:12px}}\n");
 
-  if(!inChatFrame) panelSheets.push("#zlm-overlay [data-archive-page=settings]{max-width:720px}\n#zlm-overlay .zlm-setting-group h2{font-size:15px;font-weight:700;margin:0 0 12px}\n#zlm-overlay .zlm-setting-group h3{font-size:13px;font-weight:600;margin:0 0 8px}\n#zlm-overlay .zlm-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}\n#zlm-overlay .zlm-stage{display:flex;flex-direction:column;gap:8px;min-width:0}\n#zlm-overlay .zlm-api-keys{display:grid;gap:8px;margin-top:14px}\n#zlm-overlay .zlm-setting-hint{font-size:12px;color:#777;line-height:1.5;margin:8px 0}\n#zlm-overlay .zlm-setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #eee}\n#zlm-overlay .zlm-setting-row strong{font-size:13px;font-weight:600}\n#zlm-overlay .zlm-setting-row p{margin:3px 0 0;font-size:12px;color:#777}\n#zlm-overlay .zlm-setting-row input[type=number]{width:100px;flex:none}\n#zlm-overlay .zlm-setting-group .zlm-actions{margin:10px 0 0;gap:6px}\n#zlm-overlay .zlm-advanced>summary{font-size:13px;font-weight:600;cursor:pointer}\n#zlm-overlay .zlm-advanced[open]>summary{margin-bottom:12px}\n#zlm-overlay .zlm-advanced .zlm-field{margin:10px 0}\n#zlm-overlay .zlm-summary-title,#zlm-overlay .zlm-label-inline{display:inline-flex;align-items:center;gap:4px;vertical-align:middle}\n#zlm-overlay .zlm-help-btn,#zlm-overlay .zlm-help-trigger{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:22px!important;height:22px!important;min-width:22px!important;min-height:22px!important;padding:0!important;margin:-3px 0 -3px 2px!important;border:0!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;color:#8B9AA4!important;cursor:pointer!important;flex:none!important;vertical-align:middle!important;-webkit-tap-highlight-color:transparent}\n#zlm-overlay .zlm-help-btn svg,#zlm-overlay .zlm-help-trigger svg{width:15px!important;height:15px!important;display:block!important;pointer-events:none}\n#zlm-overlay .zlm-help-btn:hover,#zlm-overlay .zlm-help-trigger:hover,#zlm-overlay .zlm-help-trigger[aria-expanded=true]{color:#4A6274!important;background:rgba(74,98,116,.08)!important}\n#zlm-overlay .zlm-help-btn:focus-visible,#zlm-overlay .zlm-help-trigger:focus-visible{outline:2px solid #B6C3CB!important;outline-offset:1px!important}\n#zlm-help-popover{position:fixed;z-index:2147483646;width:max-content;max-width:min(300px,calc(100vw - 24px));padding:11px 13px;border-radius:10px;border:1px solid #D3DDE2;background:#FFFFFF;color:#26343D;box-shadow:0 10px 28px rgba(38,52,61,.16);font-size:12px;line-height:1.58;text-align:left;word-break:keep-all;overflow-wrap:anywhere}\n#zlm-help-popover[hidden]{display:none!important}\n#zlm-help-popover strong{display:block;font-size:12.5px;font-weight:700;color:#26343D;margin:0 0 4px}\n#zlm-help-popover p{margin:0;color:#465761;font-size:12px;line-height:1.58;white-space:pre-line}\n#zlm-overlay .zlm-data-block{padding:14px 0;border-top:1px solid #E8EEF1}\n#zlm-overlay .zlm-data-block:first-of-type{border-top:0;padding-top:2px}\n#zlm-overlay .zlm-data-block>h3{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:650;margin:0 0 6px;color:var(--za-text)}\n#zlm-overlay .zlm-input-row{display:flex;align-items:center;gap:6px}\n#zlm-overlay .zlm-input-row input{flex:1;min-width:0}\n#zlm-overlay .zlm-input-row .zlm-btn{flex:none;white-space:nowrap}\n#zlm-overlay #zlm-cloud-fields{display:flex;flex-direction:column;gap:8px}\n#zlm-overlay #zlm-cloud-fields[hidden]{display:none!important}\n@media(prefers-color-scheme:dark){#zlm-help-popover{background:#1E272E;border-color:#36444E;color:#EEF3F6;box-shadow:0 12px 30px rgba(0,0,0,.42)}#zlm-help-popover strong{color:#EEF3F6}#zlm-help-popover p{color:#C5D2DA}#zlm-overlay .zlm-help-btn,#zlm-overlay .zlm-help-trigger{color:#95A6B2!important}#zlm-overlay .zlm-help-btn:hover,#zlm-overlay .zlm-help-trigger:hover,#zlm-overlay .zlm-help-trigger[aria-expanded=true]{color:#DCE6EC!important;background:rgba(255,255,255,.1)!important}}\n@media(max-width:540px){#zlm-overlay .zlm-stage-grid{grid-template-columns:minmax(0,1fr)}#zlm-overlay .zlm-help-btn,#zlm-overlay .zlm-help-trigger{width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;margin:-4px 0 -4px 2px!important}}");
+  if(!inChatFrame) panelSheets.push("#zlm-overlay [data-archive-page=settings]{max-width:720px}\n#zlm-overlay .zlm-summary-title{display:inline-flex;align-items:center;gap:4px;vertical-align:middle}\n#zlm-overlay .zlm-setting-group h2{font-size:15px;font-weight:700;margin:0 0 12px}\n#zlm-overlay .zlm-setting-group h3{font-size:13px;font-weight:600;margin:0 0 8px}\n#zlm-overlay .zlm-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}\n#zlm-overlay .zlm-stage{display:flex;flex-direction:column;gap:8px;min-width:0}\n#zlm-overlay .zlm-api-keys{display:grid;gap:8px;margin-top:14px}\n#zlm-overlay .zlm-setting-hint{font-size:12px;color:#777;line-height:1.5;margin:8px 0}\n#zlm-overlay .zlm-setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #eee}\n#zlm-overlay .zlm-setting-row strong{font-size:13px;font-weight:600}\n#zlm-overlay .zlm-setting-row p{margin:3px 0 0;font-size:12px;color:#777}\n#zlm-overlay .zlm-setting-row input[type=number]{width:100px;flex:none}\n#zlm-overlay .zlm-setting-group .zlm-actions{margin:10px 0 0;gap:6px}\n#zlm-overlay .zlm-advanced>summary{font-size:13px;font-weight:600;cursor:pointer}\n#zlm-overlay .zlm-advanced[open]>summary{margin-bottom:12px}\n#zlm-overlay .zlm-advanced .zlm-field{margin:10px 0}\n#zlm-overlay .zlm-help-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:22px!important;height:22px!important;min-width:22px!important;min-height:22px!important;padding:0!important;margin:-3px 0 -3px 2px!important;border:0!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;color:#8B9AA4!important;cursor:pointer!important;flex:none!important;vertical-align:middle!important;-webkit-tap-highlight-color:transparent}\n#zlm-overlay .zlm-help-btn svg{width:15px!important;height:15px!important;display:block!important;pointer-events:none}\n#zlm-overlay .zlm-help-btn:hover{color:#4A6274!important;background:rgba(74,98,116,.08)!important}\n#zlm-overlay .zlm-help-btn:focus-visible{outline:2px solid #B6C3CB!important;outline-offset:1px!important}\n#zlm-overlay .zlm-data-block{padding:14px 0;border-top:1px solid #E8EEF1}\n#zlm-overlay .zlm-data-block:first-of-type{border-top:0;padding-top:2px}\n#zlm-overlay .zlm-data-block>h3{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:650;margin:0 0 6px;color:var(--za-text)}\n#zlm-overlay .zlm-input-row{display:flex;align-items:center;gap:6px}\n#zlm-overlay .zlm-input-row input{flex:1;min-width:0}\n#zlm-overlay .zlm-input-row .zlm-btn{flex:none;white-space:nowrap}\n#zlm-overlay #zlm-cloud-fields{display:flex;flex-direction:column;gap:8px}\n#zlm-overlay #zlm-cloud-fields[hidden]{display:none!important}\n@media(max-width:540px){#zlm-overlay .zlm-stage-grid{grid-template-columns:minmax(0,1fr)}#zlm-overlay .zlm-help-btn{width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;margin:-4px 0 -4px 2px!important}}");
   if(!inChatFrame) panelSheets.push("#zlm-overlay .zlm-ooc-list{display:flex;flex-direction:column;gap:6px}\n#zlm-overlay .zlm-ooc-entry{border:1px solid #e4e4e4;background:#fff;border-radius:8px;overflow:hidden;padding:0}\n#zlm-overlay .zlm-ooc-title{display:flex;align-items:center;gap:10px;cursor:pointer;padding:13px 15px;list-style:none;font-size:14px;font-weight:600;line-height:1.5}\n#zlm-overlay .zlm-ooc-title::-webkit-details-marker{display:none}\n#zlm-overlay .zlm-ooc-title:after{content:\"\";width:7px;height:7px;border-right:1.5px solid #888;border-bottom:1.5px solid #888;transform:rotate(45deg);margin:0 3px 3px 4px;flex:none}\n#zlm-overlay .zlm-ooc-entry[open]>.zlm-ooc-title:after{transform:rotate(225deg);margin-bottom:-3px}\n#zlm-overlay .zlm-ooc-title>span{min-width:0;flex:1;overflow-wrap:anywhere}\n#zlm-overlay .zlm-ooc-title>small{flex:none;font-size:11px;font-weight:400;color:#888}\n#zlm-overlay .zlm-ooc-chat{display:flex;flex-direction:column;gap:18px;background:#fafafa;border-top:1px solid #eee;padding:18px 16px}\n#zlm-overlay .zlm-ooc-line{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}\n#zlm-overlay .zlm-ooc-line.user{align-items:flex-end}\n#zlm-overlay .zlm-ooc-speaker{font-size:11px;color:#888;padding:0 3px}\n#zlm-overlay .zlm-ooc-bubble{max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere;background:#ededee;color:#242424;border-radius:4px 14px 14px 14px;padding:11px 14px;font-size:14px;line-height:1.7;text-align:left;box-sizing:border-box}\n#zlm-overlay .zlm-ooc-line.user .zlm-ooc-bubble{background:#ecdfe0;border-radius:14px 4px 14px 14px}\n#zlm-overlay .zlm-ooc-line.legacy .zlm-ooc-bubble{background:#fff;border:1px solid #e5e5e5;max-width:100%;border-radius:10px}\n#zlm-overlay .zlm-ooc-entry>.zlm-actions{padding:0 12px 10px;justify-content:flex-end}\n#zlm-overlay .zlm-ooc-edit{display:grid;gap:10px}\n#zlm-overlay .zlm-ooc-edit textarea{min-height:110px}\n#zlm-overlay .zlm-ooc-edit #zlm-ooc-reply{min-height:180px}\n@media(max-width:540px){#zlm-overlay .zlm-ooc-chat{padding:14px 10px}#zlm-overlay .zlm-ooc-bubble{max-width:93%}}");
 
   // A self-contained header launcher. Only the parent owns the memory editor.
@@ -7193,7 +7212,6 @@ background:radial-gradient(circle at 23px 50%,#fff 0 6px,transparent 6.5px),#4A6
     overlay.addEventListener("click",e=>{if(!widget.contains(e.target))show(false);});
     overlay.addEventListener("keydown",e=>{if(e.key==="Escape"&&!pop.hidden){show(false);toggle.focus();e.stopPropagation();}});
 
-    setupSettingsHelp(overlay);
     archiveTab="overview";archiveLibraryRoom=null;selectArchiveTab("overview",overlay);
   }
 
@@ -10617,89 +10635,6 @@ async function syncZeroLabToolbarOnBoot(){
     const mode=box.querySelector("#zlm-injection-budget-mode");mode.onchange=()=>{const value=mode.value;box.querySelector("#zlm-injection-custom").hidden=value!=="custom";persist(p=>{p.mode=value;});};
     for(const el of box.querySelectorAll("input"))el.onchange=()=>{const key=el.dataset.budgetCap||el.dataset.budgetCount,field=el.dataset.budgetCap?"caps":"counts",value=el.valueAsNumber;if(!Number.isFinite(value)){void getSettings().then(cfg=>paintInjectionBudgetForm(roomIdFromUrl(),carrierOptions(cfg,roomIdFromUrl()).budget,true));return;}const next=Math.max(0,Math.min(field==="caps"?50000:100,Math.floor(value)));el.value=next;persist(p=>{p[field][key]=next;});};
     box.querySelector("#zlm-injection-budget-reset").onclick=()=>{persist(p=>Object.assign(p,normalizeInjectionBudget(null)),true);};
-  }
-  const SETTINGS_HELP=Object.freeze({
-    "cloud-endpoint":{title:"Apps Script 웹 앱 주소",text:"내 Google Apps Script를 웹 앱으로 배포하면 나오는 https://script.google.com/macros/s/.../exec 주소예요.\n위 제목 옆 물음표(?) 아이콘을 누르면 만드는 순서를 볼 수 있어요."},
-    "cloud-token":{title:"접근 토큰",text:"내 Google Drive 백업 스크립트에 접근할 때 쓰는 32자 이상의 비밀 열쇠예요.\n'자동 생성' 버튼을 누르면 무작위 토큰이 만들어지고 자동으로 복사돼요."},
-    "cloud-password":{title:"별도 백업 암호",text:"백업 파일을 내 기기에서 암호화할 때 쓰는 12자 이상 비밀번호예요.\n서버에는 전송되지 않으며, 암호를 잊으면 백업 파일을 복원할 수 없어요."},
-    "cloud-auto":{title:"요약 완료 시 방별 자동 백업",text:"켜 두면 이 방의 요약이 끝날 때마다 내 Google Drive에 암호화해 자동 저장해요(방별 최근 3개 버전 보존).\n복원할 때는 '백업 목록'에서 버전을 고른 뒤 '선택 백업 복원'을 누르세요."}
-  });
-  function setupSettingsHelp(overlay){
-    if(!overlay||overlay.dataset.zlmHelpBound==="1")return;
-    const settingsPage=overlay.querySelector('[data-archive-page="settings"]');
-    if(!settingsPage)return;
-    overlay.dataset.zlmHelpBound="1";
-    const pop=document.createElement("div");pop.id="zlm-help-popover";pop.setAttribute("role","dialog");pop.hidden=true;
-    const popTitle=document.createElement("strong"),popBody=document.createElement("p");
-    pop.append(popTitle,popBody);overlay.append(pop);
-    let activeBtn=null,pinned=false,hideTimer=0;
-    const canHover=()=>typeof window.matchMedia==="function"&&window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const clearHide=()=>{if(hideTimer){clearTimeout(hideTimer);hideTimer=0;}};
-    const hide=()=>{
-      clearHide();
-      if(activeBtn)activeBtn.setAttribute("aria-expanded","false");
-      activeBtn=null;pinned=false;pop.hidden=true;
-    };
-    const position=btn=>{
-      if(!btn||pop.hidden)return;
-      const r=btn.getBoundingClientRect(),vw=window.innerWidth||360,vh=window.innerHeight||640,pad=12;
-      pop.style.left="0px";pop.style.top="0px";
-      const pr=pop.getBoundingClientRect();
-      let left=r.left+r.width/2-pr.width/2;
-      left=Math.max(pad,Math.min(left,Math.max(pad,vw-pr.width-pad)));
-      let top=r.bottom+8;
-      if(top+pr.height+pad>vh&&r.top-pr.height-8>=pad)top=r.top-pr.height-8;
-      else top=Math.max(pad,Math.min(top,Math.max(pad,vh-pr.height-pad)));
-      pop.style.left=Math.round(left)+"px";pop.style.top=Math.round(top)+"px";
-    };
-    const show=(btn,pin)=>{
-      const key=btn?.dataset?.helpKey,info=key&&SETTINGS_HELP[key];
-      if(!info)return;
-      clearHide();
-      if(activeBtn&&activeBtn!==btn)activeBtn.setAttribute("aria-expanded","false");
-      activeBtn=btn;pinned=!!pin;
-      popTitle.textContent=info.title;popBody.textContent=info.text;
-      pop.hidden=false;btn.setAttribute("aria-expanded","true");
-      position(btn);
-    };
-    const scheduleHide=()=>{clearHide();if(!pinned)hideTimer=setTimeout(hide,160);};
-    pop.addEventListener("mouseenter",clearHide);
-    pop.addEventListener("mouseleave",scheduleHide);
-    const attach=(target,key)=>{
-      if(!target||!SETTINGS_HELP[key]||target.querySelector(".zlm-help-trigger"))return;
-      const info=SETTINGS_HELP[key],btn=document.createElement("button");
-      btn.type="button";btn.className="zlm-help-trigger";btn.dataset.helpKey=key;
-      btn.setAttribute("aria-label",info.title+" 도움말");btn.setAttribute("aria-haspopup","dialog");btn.setAttribute("aria-expanded","false");
-      btn.innerHTML=zlmIcon("help");
-      const stop=e=>{e.preventDefault();e.stopPropagation();};
-      btn.addEventListener("pointerdown",e=>e.stopPropagation());
-      btn.addEventListener("mousedown",e=>e.stopPropagation());
-      btn.addEventListener("click",e=>{stop(e);if(activeBtn===btn&&pinned)hide();else show(btn,true);});
-      btn.addEventListener("mouseenter",()=>{if(canHover()&&(!pinned||activeBtn===btn))show(btn,pinned&&activeBtn===btn);});
-      btn.addEventListener("mouseleave",()=>{if(canHover())scheduleHide();});
-      btn.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){stop(e);if(activeBtn===btn&&pinned)hide();else show(btn,true);}});
-      target.append(btn);
-    };
-    const wrapFieldLabel=(selector,key)=>{
-      const el=settingsPage.querySelector(selector);if(!el)return;
-      const label=el.closest("label");if(!label)return;
-      const span=label.querySelector(":scope > span");
-      if(span){span.classList.add("zlm-label-inline");attach(span,key);return;}
-      const textNode=[...label.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
-      if(textNode){const wrap=document.createElement("span");wrap.className="zlm-label-inline";wrap.textContent=textNode.textContent.trim();textNode.replaceWith(wrap);attach(wrap,key);}
-      else attach(label,key);
-    };
-    // Help icons only for the Google Drive backup fields (user choice, 1.10.8).
-    wrapFieldLabel("#zlm-cloud-endpoint","cloud-endpoint");
-    wrapFieldLabel("#zlm-cloud-token","cloud-token");
-    wrapFieldLabel("#zlm-cloud-password","cloud-password");
-    wrapFieldLabel("#zlm-cloud-auto","cloud-auto");
-    // Dismiss on outside click, Escape, tab switch, scroll, or resize
-    document.addEventListener("click",e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest?.(".zlm-help-trigger"))hide();},true);
-    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!pop.hidden){const b=activeBtn;hide();b?.focus();e.stopPropagation();}});
-    overlay.querySelector(".zlm-tab-content")?.addEventListener("scroll",()=>{if(!pop.hidden)hide();},{passive:true});
-    overlay.querySelector(".zlm-tab-nav")?.addEventListener("click",hide);
-    window.addEventListener("resize",()=>{if(!pop.hidden)position(activeBtn);},{passive:true});
   }
   function bindQuickSettings(root){
     for(const [id,field] of [["zlm-carrier-enabled","enabled"],["zlm-carrier-limit","limit"],["zlm-auto-cards","autoCards"],["zlm-review-cards","reviewCards"],["zlm-scene-summary","sceneSummary"]]){
