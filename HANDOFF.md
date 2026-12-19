@@ -1,5 +1,14 @@
 # 제로북 공동 작업 기록
 
+## 2026-12-20 · beta 1.10.16 main v1.9.26 진단 수정 이식 (Claude)
+
+- 기준 `beta` `3282449`(1.10.15). main `db044ea`(v1.9.26)의 두 수정을 원본 `zerobook.user.js`에 그대로 이식. 원인과 보고서 내용은 main HANDOFF의 v1.9.26 항목 참고
+  - 안전 정책 거부(`content-blocked`) 뒤 그 방의 자동 요약 30분 중지, 직접 실행은 그대로 시도(`maybeGenerateArchiveDraft`, `summaryBackoff`를 `{until,message}`로)
+  - Gemini 400 `API_KEY_INVALID`를 `api-auth-or-key`로 분류하고 "API 키가 올바르지 않아요" 안내(`annotateProviderError`)
+- 미수정: 안드로이드 Firefox 자동 주입 꺼짐(페이지 연결 설치 확인 실패). 원인 추정만 있어 실기기 확인 필요
+- 검증: `live-findings`에 main과 같은 v1.9.26 테스트 추가, `node tools/make-beta.cjs`로 1.10.16 생성, `node tests/run-all.cjs` 28/28
+- 크기: v1.9.17 대비 +23.40%. 크기 경계는 1.10.14에서 20%→24%로 올라가 있음(작업 지시서의 "20% 경계 완화 금지"와 다름, 사용자 확인 필요). 남은 여유 약 0.6%
+
 ## 2026-12-19 · beta 1.10.15 커뮤니티 반응(3.1.0) · 러브잇(1.1.0) 개선 (Antigravity)
 
 - 기준 `beta` `6ddc17a` (`1.10.14`, 타로 앱 v3.0.0 및 `ec437bf` 1.10.13 툴바·관리창 수정 포함). 작업지시서의 기준 시점(`1.10.13`) 이후 `1.10.14`가 이미 배포되어 있어 본 변경은 **`1.10.15`**로 배포. `main` 브랜치·InfoBox 보호·`ADDON_MEMORY_INJECTION_ENABLED=false`·보안 검증 조건 미변경.
