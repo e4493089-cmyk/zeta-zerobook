@@ -1,0 +1,71 @@
+<!DOCTYPE html><html><body><input type=checkbox id=zlm-cloud-enabled><div id=zlm-cloud-fields hidden><input id=zlm-cloud-token></div><script>const inChatFrame=false,EDITION={catalogBranch:"beta"},T=[];const showToast=(m,e)=>T.push(m);const request=async()=>({status:200,responseText:"function doPost(e){}"});  function generateCloudToken(){
+    const token=[...crypto.getRandomValues(new Uint8Array(20))].map(x=>x.toString(16).padStart(2,"0")).join("");
+    const enabledEl=document.getElementById("zlm-cloud-enabled"),fieldsEl=document.getElementById("zlm-cloud-fields"),input=document.getElementById("zlm-cloud-token");
+    if(enabledEl&&!enabledEl.checked){enabledEl.checked=true;if(fieldsEl)fieldsEl.hidden=false;}
+    if(input){input.value=token;input.dispatchEvent(new Event("input",{bubbles:true}));}
+    if(navigator.clipboard?.writeText)navigator.clipboard.writeText(token).catch(()=>{});
+    showToast("접근 토큰을 생성해 복사했어요 · Apps Script의 BACKUP_TOKEN에 붙여넣으세요");
+    return token;
+  }
+  function openCloudHelpModal(){
+    if(inChatFrame||!document.body)return;
+    document.getElementById("zerobook-cloud-help-modal")?.remove();
+    const layer=document.createElement("div");layer.id="zerobook-cloud-help-modal";layer.style.cssText="position:fixed!important;inset:0!important;z-index:2147483647!important;background:rgba(38,52,61,.46)!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;padding:16px!important;";
+    const shadow=layer.attachShadow({mode:"open"}),box=document.createElement("section"),style=document.createElement("style");
+    style.textContent=`:host{font-family:"ZLM Pretendard Variable","ZLM Pretendard",PretendardVariable,Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;color-scheme:light}*,*::before,*::after{box-sizing:border-box}section{--border:#D8E1E5;--text:#26343D;--sub:#637887;--accent:#4A6274;width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;background:#fff;color:var(--text);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 32px #26343D1A;padding:20px;font-size:12.5px;line-height:1.6;display:flex;flex-direction:column;gap:14px;text-align:left}header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border)}h2{font-size:16px;line-height:1.4;font-weight:700;margin:0 0 4px}.sub{font-size:12px;color:var(--sub);margin:0}ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid #E6ECEF;border-radius:9px;background:#F9FBFC}.num{flex:none;width:22px;height:22px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-top:1px}.body{flex:1;min-width:0}.body strong{display:block;font-size:12.5px;font-weight:650;margin-bottom:2px}.body p{margin:0;font-size:12px;color:#465761;word-break:keep-all}code{font:11.5px/1.4 ui-monospace,monospace;background:#EAF0F3;color:#26343D;padding:1px 5px;border-radius:4px}.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}a.link-btn,button{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:7px;min-height:32px;padding:0 11px;background:#fff;color:var(--text);font-family:inherit;font-size:12px;font-weight:500;text-decoration:none;cursor:pointer}a.link-btn:hover,button:hover{background:#F2F5F6}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.primary:hover{background:#3B5263;border-color:#3B5263}.note{font-size:11.5px;color:var(--sub);background:#F2F5F6;padding:9px 11px;border-radius:8px;margin:0;line-height:1.55}.actions{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--border);padding-top:12px}@media(max-width:540px){section{padding:16px;gap:12px}a.link-btn,button{min-height:36px}}`;
+    box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-labelledby","zlm-cloud-help-title");
+    const close=()=>{layer.remove();document.removeEventListener("keydown",onKey);};
+    const onKey=e=>{if(e.key==="Escape")close();};
+    document.addEventListener("keydown",onKey);
+    // Clicks inside the shadow root are retargeted to the host, so compare the real target:
+    // only a click on the dimmed backdrop itself closes the guide.
+    layer.addEventListener("click",e=>{if(e.composedPath()[0]===layer)close();});
+    const mk=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!=null)el.textContent=txt;return el;};
+    const head=mk("header"),hWrap=mk("div");
+    const h2=mk("h2","","Google Drive 백업 설정 방법");h2.id="zlm-cloud-help-title";
+    hWrap.append(h2,mk("p","sub","내 Google Drive에 암호화해 저장해요. 최초 1회만 연결하면 됩니다."));
+    head.append(hWrap);
+    const ol=mk("ol");
+    const addStep=(n,title,desc,extras)=>{
+      const li=mk("li"),body=mk("div","body");
+      body.append(mk("strong","",title));
+      const p=mk("p");p.textContent=desc;body.append(p);
+      if(extras)body.append(extras);
+      li.append(mk("span","num",String(n)),body);ol.append(li);
+    };
+    const s1Links=mk("div","links");
+    const l1=mk("a","link-btn","script.google.com 열기");l1.href="https://script.google.com/";l1.target="_blank";l1.rel="noopener noreferrer";
+    // Copy the Apps Script source directly; fetched once when the guide opens so the copy
+    // still runs inside the click. If the clipboard is refused, show it to copy by hand.
+    const codeUrl="https://raw.githubusercontent.com/e4493089-cmyk/zeta-zerobook/"+(EDITION.catalogBranch||"main")+"/cloud/google-drive-backup.gs";
+    const codeReq=request({method:"GET",url:codeUrl,anonymous:true,timeout:15000}).then(r=>r.status>=200&&r.status<300&&/function\s+doPost/.test(r.responseText)?r.responseText:Promise.reject(Error("백업 코드를 받지 못했어요."))).catch(e=>{throw e;});
+    codeReq.catch(()=>{});
+    const l2=mk("button","","백업 코드 복사");l2.type="button";
+    const codeBox=mk("textarea");codeBox.readOnly=true;codeBox.hidden=true;codeBox.rows=6;codeBox.style.cssText="width:100%;margin-top:8px;font:12px/1.5 ui-monospace,monospace;border:1px solid var(--border);border-radius:8px;padding:8px";
+    l2.addEventListener("click",async()=>{
+      l2.disabled=true;l2.textContent="복사 중…";
+      let code="";
+      try{code=await codeReq;await navigator.clipboard.writeText(code);l2.textContent="복사 완료!";codeBox.hidden=true;}
+      catch(_){
+        l2.textContent="백업 코드 복사";
+        if(code){codeBox.value=code;codeBox.hidden=false;codeBox.focus();codeBox.select();showToast("자동 복사가 막혀 있어요. 아래 코드를 전체 선택해 복사하세요.");}
+        else showToast("백업 코드를 받지 못했어요. 네트워크를 확인하고 다시 눌러 주세요.",true);
+      }finally{l2.disabled=false;}
+    });
+    s1Links.append(l1,l2);
+    const s1Extras=mk("div");s1Extras.append(s1Links,codeBox);
+    addStep(1,"Apps Script 새 프로젝트 만들기","script.google.com에서 '새 프로젝트'를 열고, 아래 '백업 코드 복사'를 눌러 기본 코드 자리에 붙여넣은 뒤 저장하세요.",s1Extras);
+    const s2Links=mk("div","links");
+    const genBtn=mk("button","","접근 토큰 자동 생성·복사");genBtn.type="button";
+    genBtn.addEventListener("click",()=>{generateCloudToken();genBtn.textContent="생성 및 복사 완료!";});
+    s2Links.append(genBtn);
+    addStep(2,"접근 토큰(BACKUP_TOKEN) 등록","왼쪽 톱니바퀴(프로젝트 설정) → 스크립트 속성에서 속성 이름 'BACKUP_TOKEN'에 32자 이상 무작위 문자열을 넣고 저장하세요. FOLDER_ID는 비워 두면 '제로북 백업' 폴더가 자동 생성돼요.",s2Links);
+    addStep(3,"웹 앱으로 배포하기","오른쪽 위 '배포' → '새 배포' → 유형을 '웹 앱'으로 선택하고, 실행 주체 '나', 액세스 권한 '모든 사용자'로 배포한 뒤 권한을 승인하세요.");
+    addStep(4,"제로북에 주소·토큰·암호 입력","배포 완료 후 나온 https://script.google.com/macros/s/.../exec 주소와 2단계 토큰, 그리고 별도의 백업 암호(12자 이상)를 입력하고 '설정 저장·연결 확인'을 누르면 끝!");
+    const note=mk("p","note","※ 백업 암호는 서버로 전송되지 않으며, 잊어버리면 복원할 수 없어요. 방당 8MB를 넘으면 아래 '전체 백업' 파일 기능을 이용해 주세요.");
+    const actions=mk("div","actions");
+    const ok=mk("button","primary","닫기");ok.type="button";ok.addEventListener("click",close);
+    actions.append(ok);
+    box.append(head,ol,note,actions);
+    shadow.append(style,box);document.body.append(layer);
+  };window.open=openCloudHelpModal;window.T=T;</script></body></html>

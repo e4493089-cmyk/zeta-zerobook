@@ -1,5 +1,17 @@
 # 제로북 공동 작업 기록
 
+## 2026-12-20 · v1.9.27 업데이트 알림(채팅방 상단 팝업, 패널 버전 옆 빨간 "!") (Claude)
+
+- 기준 `main` `db044ea`(v1.9.26). 사용자 요청으로 beta 1.10.19의 업데이트 알림을 안정판에도 넣음(기능 추가지만 사용자 결정)
+- **구현** (`zerobook.user.js`, `onRoomChange` 앞 `ZBU`·`zbUpdateCheck`)
+  - `main/zerobook.user.js`(=`@downloadURL`) 앞 4KB만 `Range`로 쿠키 없이 받아 `// @version` 숫자만 비교. 원격 내용은 실행·표시하지 않음
+  - 원격 확인·팝업 모두 8시간 간격(`zetaMemory.v2.updateNotice`) → 팝업 하루 최대 3번, 채팅방에서만. 방에 있는 동안 30분마다 다시 확인
+  - 안정판에는 beta의 공용 알림 카드(`zbNotify`)가 없어 같은 모양의 작은 카드(`#zlm-update-pop`)를 따로 둠. 10초 안팎에 자동으로 닫힘. 대화 수집 제외 목록 2곳에 `#zlm-update-pop` 추가
+  - 패널 버전 옆 빨간 원 "!"(`#zlm-update-wrap`), 마우스 올리기·누르기로 "새 버전 vX 업데이트가 있어요 · 업데이트" 말풍선
+  - iOS 로더 실행 중에는 로더가 스스로 갱신하므로 건너뜀
+- 검증: `tests/zerobook-update-notice.cjs` 추가(주소·Range·8시간·하루 3번 이하·채팅방 밖 미표시·버전 숫자 비교·iOS 건너뜀·네트워크 실패·정적 연결). `node tests/run-all.cjs` 19/19. 팝업·배지 CSS 미리보기 확인. 실제 제타·깃허브 응답은 미확인
+- 참고: v1.9.26 이하 사용자는 이 기능이 없으므로 v1.9.28부터 알림을 받게 됨
+
 ## 2026-12-20 · v1.9.26 진단 보고서 3건: 안전 정책 거부 자동 재시도 중단, Gemini 잘못된 키 안내 (Claude)
 
 - 기준 `main` `1fa5628`(v1.9.25). 보고서는 PC Chrome 1.9.1, iOS Safari 1.9.24, 안드로이드 Firefox 1.9.24
