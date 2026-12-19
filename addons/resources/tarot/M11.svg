@@ -1,1 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="50" y1="20" x2="50" y2="104" stroke="#56516B" stroke-width="1.7"/><line x1="41" y1="90" x2="59" y2="90" stroke="#C4AF85" stroke-width="1.6"/><circle cx="50" cy="105" r="2.5" fill="#C4AF85"/><line x1="22" y1="46" x2="78" y2="46" stroke="#C4AF85" stroke-width="1.5"/><circle cx="50" cy="46" r="3" fill="#56516B"/><path d="M22 46 L14 68 L30 68 Z" stroke="#56516B" stroke-width="1.1"/><path d="M13 68 A9 6 0 0 0 31 68" stroke="#56516B" stroke-width="1.4" fill="#A9A0C3" fill-opacity="0.22"/><path d="M78 46 L70 68 L86 68 Z" stroke="#56516B" stroke-width="1.1"/><path d="M69 68 A9 6 0 0 0 87 68" stroke="#56516B" stroke-width="1.4" fill="#A9A0C3" fill-opacity="0.22"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="JUSTICE">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">XI</text>
+    <text x="150" y="463" font-size="14.0" font-weight="600" letter-spacing="2.6">JUSTICE</text>
+  </g>
+  <g id="illustration-justice">
+    <path d="M 58.0 87.5 Q 59.9 94.1 66.5 96.0 Q 59.9 97.9 58.0 104.5 Q 56.1 97.9 49.5 96.0 Q 56.1 94.1 58.0 87.5 Z" fill="#141414"/>
+    <path d="M 242.0 87.5 Q 243.9 94.1 250.5 96.0 Q 243.9 97.9 242.0 104.5 Q 240.1 97.9 233.5 96.0 Q 240.1 94.1 242.0 87.5 Z" fill="#141414"/>
+    <path d="M 46.0 146.0 Q 47.3 150.7 52.0 152.0 Q 47.3 153.3 46.0 158.0 Q 44.7 153.3 40.0 152.0 Q 44.7 150.7 46.0 146.0 Z" fill="#141414"/>
+    <path d="M 254.0 146.0 Q 255.3 150.7 260.0 152.0 Q 255.3 153.3 254.0 158.0 Q 252.7 153.3 248.0 152.0 Q 252.7 150.7 254.0 146.0 Z" fill="#141414"/>
+    <path d="M 52.0 334.5 Q 53.6 340.4 59.5 342.0 Q 53.6 343.6 52.0 349.5 Q 50.4 343.6 44.5 342.0 Q 50.4 340.4 52.0 334.5 Z" fill="#141414"/>
+    <path d="M 248.0 334.5 Q 249.7 340.4 255.5 342.0 Q 249.7 343.6 248.0 349.5 Q 246.3 343.6 240.5 342.0 Q 246.3 340.4 248.0 334.5 Z" fill="#141414"/>
+    <path d="M 82.0 385.5 Q 83.4 390.6 88.5 392.0 Q 83.4 393.4 82.0 398.5 Q 80.6 393.4 75.5 392.0 Q 80.6 390.6 82.0 385.5 Z" fill="#141414"/>
+    <path d="M 218.0 385.5 Q 219.4 390.6 224.5 392.0 Q 219.4 393.4 218.0 398.5 Q 216.6 393.4 211.5 392.0 Q 216.6 390.6 218.0 385.5 Z" fill="#141414"/>
+    <path d="M 110.0 96.5 Q 111.2 100.8 115.5 102.0 Q 111.2 103.2 110.0 107.5 Q 108.8 103.2 104.5 102.0 Q 108.8 100.8 110.0 96.5 Z" fill="#141414"/>
+    <path d="M 190.0 96.5 Q 191.2 100.8 195.5 102.0 Q 191.2 103.2 190.0 107.5 Q 188.8 103.2 184.5 102.0 Q 188.8 100.8 190.0 96.5 Z" fill="#141414"/>
+    <circle cx="44.0" cy="224.0" r="1.8" fill="#141414"/>
+    <circle cx="256.0" cy="224.0" r="1.8" fill="#141414"/>
+    <circle cx="114.0" cy="370.0" r="1.8" fill="#141414"/>
+    <circle cx="186.0" cy="370.0" r="1.8" fill="#141414"/>
+    <line x1="130.1" y1="86.7" x2="115.6" y2="79.9" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="135.9" y1="79.1" x2="125.6" y2="66.9" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="164.1" y1="79.1" x2="174.4" y2="66.9" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="169.9" y1="86.7" x2="184.4" y2="79.9" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <g fill="none" stroke="#141414" stroke-width="1.5" stroke-linejoin="round">
+      <circle cx="82" cy="176" r="3.5" fill="#FFFFFF"/>
+      <circle cx="218" cy="176" r="3.5" fill="#FFFFFF"/>
+      <path d="M 82 180 L 49 278 M 82 180 L 82 278 M 82 180 L 115 278"/>
+      <path d="M 218 180 L 185 278 M 218 180 L 218 278 M 218 180 L 251 278"/>
+    </g>
+    <g>
+      <path d="M 46 278 L 118 278 C 118 302 102 313 82 313 C 62 313 46 302 46 278 Z" fill="#141414"/>
+      <path d="M 54 284 Q 82 291 110 284" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M 76 313 L 82 321 L 88 313 Z" fill="#141414"/>
+      <path d="M 182 278 L 254 278 C 254 302 238 313 218 313 C 198 313 182 302 182 278 Z" fill="#141414"/>
+      <path d="M 190 284 Q 218 291 246 284" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M 212 313 L 218 321 L 224 313 Z" fill="#141414"/>
+    </g>
+    <g>
+      <path d="M 139 170 L 161 170 L 158 372 L 150 408 L 142 372 Z" fill="#FFFFFF" stroke="#141414" stroke-width="2.4" stroke-linejoin="miter"/>
+      <line x1="150" y1="172" x2="150" y2="398" stroke="#141414" stroke-width="1.6"/>
+      <path d="M 68 158 C 72 150 84 150 89 156 C 102 162 124 160 138 156 L 162 156 C 176 160 198 162 211 156 C 216 150 228 150 232 158 C 234 165 227 171 218 171 C 198 171 176 173 163 176 L 150 183 L 137 176 C 124 173 102 171 82 171 C 73 171 66 165 68 158 Z" fill="#141414"/>
+      <circle cx="77" cy="161" r="2.6" fill="#FFFFFF"/>
+      <circle cx="223" cy="161" r="2.6" fill="#FFFFFF"/>
+      <path d="M 145 167 L 150 161 L 155 167 L 150 173 Z" fill="#FFFFFF"/>
+      <path d="M 142 156 L 144 108 L 156 108 L 158 156 Z" fill="#141414"/>
+      <line x1="143" y1="122" x2="157" y2="122" stroke="#FFFFFF" stroke-width="1.4"/>
+      <line x1="143" y1="134" x2="157" y2="134" stroke="#FFFFFF" stroke-width="1.4"/>
+      <line x1="143" y1="146" x2="157" y2="146" stroke="#FFFFFF" stroke-width="1.4"/>
+      <path d="M 150 76 C 158 84 163 92 161 101 C 159 107 155 110 150 110 C 145 110 141 107 139 101 C 137 92 142 84 150 76 Z" fill="#141414"/>
+      <circle cx="150" cy="95" r="3.2" fill="#FFFFFF"/>
+    </g>
+  </g>
+</svg>

@@ -1,1 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="18" y="24" width="10" height="84" rx="1.5" stroke="#56516B" stroke-width="1.3"/><rect x="72" y="24" width="10" height="84" rx="1.5" fill="#A9A0C3" fill-opacity="0.22" stroke="#56516B" stroke-width="1.3"/><path d="M28 42 Q50 32 72 42" stroke="#C4AF85" stroke-width="1.1"/><circle cx="50" cy="56" r="11" stroke="#56516B" stroke-width="1.3"/><circle cx="50" cy="56" r="3" fill="#C4AF85"/><path d="M36 92 A15 15 0 0 0 64 92 A12 10 0 0 1 36 92 Z" fill="#C4AF85" opacity="0.9"/><line x1="50" y1="22" x2="50" y2="32" stroke="#C4AF85" stroke-width="1.2"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="THE HIGH PRIESTESS">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">II</text>
+    <text x="150" y="463" font-size="12.2" font-weight="600" letter-spacing="1.4">THE HIGH PRIESTESS</text>
+  </g>
+  <g id="illustration-the-high-priestess">
+    <path d="M 150.0 77.0 Q 151.5 82.5 157.0 84.0 Q 151.5 85.5 150.0 91.0 Q 148.5 85.5 143.0 84.0 Q 148.5 82.5 150.0 77.0 Z" fill="#141414"/>
+    <path d="M 110.0 96.5 Q 111.2 100.8 115.5 102.0 Q 111.2 103.2 110.0 107.5 Q 108.8 103.2 104.5 102.0 Q 108.8 100.8 110.0 96.5 Z" fill="#141414"/>
+    <path d="M 190.0 96.5 Q 191.2 100.8 195.5 102.0 Q 191.2 103.2 190.0 107.5 Q 188.8 103.2 184.5 102.0 Q 188.8 100.8 190.0 96.5 Z" fill="#141414"/>
+    <circle cx="126.0" cy="130.0" r="1.7" fill="#141414"/>
+    <circle cx="174.0" cy="130.0" r="1.7" fill="#141414"/>
+    <!-- Twin Pillars B (Black) & J (White) -->
+    <g>
+      <rect x="40" y="92" width="38" height="320" fill="#141414"/>
+      <rect x="34" y="84" width="50" height="12" rx="2" fill="#141414"/>
+      <rect x="34" y="408" width="50" height="12" rx="2" fill="#141414"/>
+      <text x="59" y="218" fill="#FFFFFF" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700">B</text>
+      <rect x="222" y="92" width="38" height="320" fill="#FFFFFF" stroke="#141414" stroke-width="2.2"/>
+      <rect x="216" y="84" width="50" height="12" rx="2" fill="#FFFFFF" stroke="#141414" stroke-width="2.0"/>
+      <rect x="216" y="408" width="50" height="12" rx="2" fill="#FFFFFF" stroke="#141414" stroke-width="2.0"/>
+      <text x="241" y="218" fill="#141414" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700">J</text>
+      <!-- Veil String & Subtle Pomegranates -->
+      <line x1="78" y1="120" x2="222" y2="120" stroke="#141414" stroke-width="1.3"/>
+      <circle cx="96" cy="146" r="5" fill="#141414"/><circle cx="204" cy="146" r="5" fill="#141414"/>
+      <circle cx="96" cy="190" r="5" fill="#141414"/><circle cx="204" cy="190" r="5" fill="#141414"/>
+    </g>
+    <!-- Triple Moon Crown (Crescent - Full - Crescent) -->
+    <g>
+      <circle cx="150" cy="142" r="11" fill="#FFFFFF" stroke="#141414" stroke-width="2.0"/>
+      <circle cx="150" cy="142" r="6" fill="#141414"/>
+      <path d="M 122 132 A 14 14 0 0 0 138 152 A 10 12 0 0 1 122 132 Z" fill="#141414"/>
+      <path d="M 178 132 A 14 14 0 0 1 162 152 A 10 12 0 0 0 178 132 Z" fill="#141414"/>
+    </g>
+    <!-- Seated Veiled High Priestess Silhouette -->
+    <g>
+      <path d="M 150 156 C 166 156 176 170 178 194 C 184 236 196 310 202 386 L 98 386 C 104 310 116 236 122 194 C 124 170 134 156 150 156 Z" fill="#141414"/>
+      <!-- Solar Cross on Chest -->
+      <line x1="150" y1="208" x2="150" y2="240" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="136" y1="224" x2="164" y2="224" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- Scroll of TORA held in Lap -->
+      <rect x="128" y="266" width="44" height="32" rx="3" fill="#FFFFFF" stroke="#141414" stroke-width="2.0"/>
+      <line x1="135" y1="276" x2="165" y2="276" stroke="#141414" stroke-width="1.3"/>
+      <line x1="135" y1="283" x2="165" y2="283" stroke="#141414" stroke-width="1.3"/>
+      <line x1="135" y1="290" x2="158" y2="290" stroke="#141414" stroke-width="1.3"/>
+      <!-- Flowing Robe Folds -->
+      <path d="M 124 308 L 116 378 M 176 308 L 184 378 M 150 308 L 150 378" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+    </g>
+    <!-- Crescent Moon at Her Feet -->
+    <path d="M 118 392 A 34 26 0 0 0 182 392 A 28 18 0 0 1 118 392 Z" fill="#141414"/>
+  </g>
+</svg>

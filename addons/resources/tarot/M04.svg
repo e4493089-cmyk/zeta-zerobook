@@ -1,1 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M30 38 L34 22 L44 33 L50 18 L56 33 L66 22 L70 38 Z" stroke="#C4AF85" stroke-width="1.5" fill="#C4AF85" fill-opacity="0.16"/><rect x="26" y="48" width="48" height="58" rx="2" stroke="#56516B" stroke-width="1.4"/><line x1="26" y1="64" x2="74" y2="64" stroke="#A9A0C3" stroke-width="1"/><circle cx="50" cy="78" r="9" stroke="#56516B" stroke-width="1.4"/><line x1="50" y1="54" x2="50" y2="100" stroke="#C4AF85" stroke-width="1.3"/><line x1="40" y1="78" x2="60" y2="78" stroke="#C4AF85" stroke-width="1.3"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="THE EMPEROR">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">IV</text>
+    <text x="150" y="463" font-size="14.0" font-weight="600" letter-spacing="2.6">THE EMPEROR</text>
+  </g>
+  <g id="illustration-the-emperor">
+    <path d="M 58.0 87.0 Q 59.5 92.5 65.0 94.0 Q 59.5 95.5 58.0 101.0 Q 56.5 95.5 51.0 94.0 Q 56.5 92.5 58.0 87.0 Z" fill="#141414"/>
+    <path d="M 242.0 87.0 Q 243.5 92.5 249.0 94.0 Q 243.5 95.5 242.0 101.0 Q 240.5 95.5 235.0 94.0 Q 240.5 92.5 242.0 87.0 Z" fill="#141414"/>
+    <circle cx="104.0" cy="88.0" r="1.8" fill="#141414"/>
+    <circle cx="196.0" cy="88.0" r="1.8" fill="#141414"/>
+    <!-- Jagged Mountain Range Behind -->
+    <path d="M 32 308 L 78 232 L 114 274 L 150 220 L 186 274 L 222 232 L 268 308" fill="none" stroke="#141414" stroke-width="1.6" stroke-linejoin="round"/>
+    <!-- Massive Stone Throne with Ram Head Finials -->
+    <g>
+      <rect x="64" y="138" width="172" height="278" rx="4" fill="#FFFFFF" stroke="#141414" stroke-width="2.4"/>
+      <rect x="74" y="148" width="152" height="258" fill="none" stroke="#141414" stroke-width="1.0"/>
+      <!-- Left & Right Curled Ram Horns -->
+      <path d="M 64 156 C 46 146 42 126 56 122 C 66 120 70 132 62 138" fill="none" stroke="#141414" stroke-width="3.0" stroke-linecap="round"/>
+      <path d="M 236 156 C 254 146 258 126 244 122 C 234 120 230 132 238 138" fill="none" stroke="#141414" stroke-width="3.0" stroke-linecap="round"/>
+    </g>
+    <!-- Seated Emperor Silhouette with Beard & Armor -->
+    <g>
+      <g transform="translate(150.0,146.0) scale(1.00)"><path d="M -22 0 L -25 -22 L -12 -11 L 0 -28 L 12 -11 L 25 -22 L 22 0 Z" fill="#141414"/><line x1="-20" y1="-4" x2="20" y2="-4" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="0" cy="-30" r="2.6" fill="#141414"/><circle cx="-25" cy="-24" r="2.2" fill="#141414"/><circle cx="25" cy="-24" r="2.2" fill="#141414"/></g>
+      <!-- Head & Long Regal Beard -->
+      <circle cx="150" cy="166" r="15.5" fill="#141414"/>
+      <path d="M 135 172 C 135 192 142 208 150 216 C 158 208 165 192 165 172 Z" fill="#141414"/>
+      <path d="M 142 188 L 144 210 M 150 188 L 150 214 M 158 188 L 156 210" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/>
+      <!-- Broad Armored Shoulders & Seated Legs -->
+      <path d="M 102 222 C 118 212 182 212 198 222 L 210 294 L 194 298 L 198 416 L 102 416 L 106 298 L 90 294 Z" fill="#141414"/>
+      <path d="M 118 224 L 150 256 L 182 224" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+      <line x1="150" y1="256" x2="150" y2="408" stroke="#FFFFFF" stroke-width="1.6"/>
+      <line x1="114" y1="306" x2="186" y2="306" stroke="#FFFFFF" stroke-width="1.8"/>
+      <!-- Ankh Scepter (Right Hand) -->
+      <g transform="translate(86,238)">
+        <line x1="0" y1="-22" x2="0" y2="48" stroke="#141414" stroke-width="3.2" stroke-linecap="round"/>
+        <line x1="-14" y1="-8" x2="14" y2="-8" stroke="#141414" stroke-width="3.0" stroke-linecap="round"/>
+        <ellipse cx="0" cy="-32" rx="9" ry="12" fill="#FFFFFF" stroke="#141414" stroke-width="2.6"/>
+      </g>
+      <!-- Sovereign Orb (Left Hand) -->
+      <g transform="translate(214,264)">
+        <circle cx="0" cy="0" r="14" fill="#FFFFFF" stroke="#141414" stroke-width="2.2"/>
+        <path d="M -14 0 L 14 0 M 0 -14 L 0 14" stroke="#141414" stroke-width="1.3"/>
+      </g>
+    </g>
+    <line x1="36" y1="416" x2="264" y2="416" stroke="#141414" stroke-width="2.2"/>
+  </g>
+</svg>

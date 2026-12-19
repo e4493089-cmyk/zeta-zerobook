@@ -1,1 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M36 26 C36 20 46 20 50 26 C54 32 64 32 64 26 C64 20 54 20 50 26 C46 32 36 32 36 26 Z" stroke="#C4AF85" stroke-width="1.4"/><line x1="50" y1="40" x2="50" y2="104" stroke="#56516B" stroke-width="1.8"/><circle cx="50" cy="40" r="3.5" fill="#C4AF85"/><line x1="32" y1="72" x2="68" y2="72" stroke="#A9A0C3" stroke-width="1"/><polygon points="28,54 33,63 23,63" stroke="#56516B" stroke-width="1.2"/><polygon points="72,63 77,54 67,54" stroke="#56516B" stroke-width="1.2"/><circle cx="28" cy="90" r="4.5" stroke="#C4AF85" stroke-width="1.2"/><rect x="68" y="86" width="8" height="8" transform="rotate(45 72 90)" stroke="#56516B" stroke-width="1.2"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="THE MAGICIAN">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">I</text>
+    <text x="150" y="463" font-size="14.0" font-weight="600" letter-spacing="2.6">THE MAGICIAN</text>
+  </g>
+  <g id="illustration-the-magician">
+    <path d="M 58.0 85.0 Q 59.5 90.5 65.0 92.0 Q 59.5 93.5 58.0 99.0 Q 56.5 93.5 51.0 92.0 Q 56.5 90.5 58.0 85.0 Z" fill="#141414"/>
+    <path d="M 242.0 85.0 Q 243.5 90.5 249.0 92.0 Q 243.5 93.5 242.0 99.0 Q 240.5 93.5 235.0 92.0 Q 240.5 90.5 242.0 85.0 Z" fill="#141414"/>
+    <path d="M 52.0 226.0 Q 53.3 230.7 58.0 232.0 Q 53.3 233.3 52.0 238.0 Q 50.7 233.3 46.0 232.0 Q 50.7 230.7 52.0 226.0 Z" fill="#141414"/>
+    <path d="M 248.0 226.0 Q 249.3 230.7 254.0 232.0 Q 249.3 233.3 248.0 238.0 Q 246.7 233.3 242.0 232.0 Q 246.7 230.7 248.0 226.0 Z" fill="#141414"/>
+    <circle cx="106.0" cy="86.0" r="1.8" fill="#141414"/>
+    <circle cx="194.0" cy="86.0" r="1.8" fill="#141414"/>
+    <!-- Framing Rose & Botanical Arch -->
+    <path d="M 40 318 L 40 164 C 40 106 86 78 150 78 C 214 78 260 106 260 164 L 260 318" fill="none" stroke="#141414" stroke-width="1.5"/>
+    <path d="M 48 148 C 36 134 44 118 58 114 C 58 128 56 140 48 148 Z" fill="#141414"/>
+    <path d="M 252 148 C 264 134 256 118 242 114 C 242 128 244 140 252 148 Z" fill="#141414"/>
+    <!-- Infinity Lemniscate above Head -->
+    <path d="M 150.0 108.0 C 137.0 98.0 124.0 98.0 124.0 108.0 C 124.0 118.0 137.0 118.0 150.0 108.0 C 163.0 98.0 176.0 98.0 176.0 108.0 C 176.0 118.0 163.0 118.0 150.0 108.0 Z" fill="none" stroke="#141414" stroke-width="2.1" stroke-linejoin="round"/>
+    <!-- Standing Magician Silhouette (As Above, So Below) -->
+    <g>
+      <!-- Raised Wand in Right Hand -->
+      <line x1="94" y1="112" x2="108" y2="174" stroke="#141414" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M 92.0 97.0 Q 93.5 102.5 99.0 104.0 Q 93.5 105.5 92.0 111.0 Q 90.5 105.5 85.0 104.0 Q 90.5 102.5 92.0 97.0 Z" fill="#141414"/>
+      <!-- Head, Robe & Gesturing Arms -->
+      <circle cx="150" cy="144" r="14.5" fill="#141414"/>
+      <path d="M 134 162 L 166 162 L 194 218 L 204 268 L 192 272 L 178 228 L 176 320 L 124 320 L 122 210 L 100 184 L 106 172 L 130 188 Z" fill="#141414"/>
+      <!-- Robe Fold Lines & Belt -->
+      <path d="M 134 176 L 150 198 L 166 176" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="128" y1="226" x2="172" y2="226" stroke="#FFFFFF" stroke-width="1.8"/>
+      <path d="M 140 232 L 136 314 M 160 232 L 164 314" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+    </g>
+    <!-- Altar Table with Four Elemental Tools (Wand, Cup, Sword, Pentacle) -->
+    <g>
+      <rect x="44" y="320" width="212" height="10" rx="2" fill="#141414"/>
+      <rect x="56" y="330" width="12" height="86" fill="#141414"/>
+      <rect x="232" y="330" width="12" height="86" fill="#141414"/>
+      <line x1="68" y1="342" x2="232" y2="342" stroke="#141414" stroke-width="1.5"/>
+      <!-- 4 Mini Tools on Altar -->
+      <g transform="translate(82.0,304.0) rotate(-72)"><path d="M -2.7 -19.0 Q 0 -25.0 2.7 -19.0 L 3.5 19.0 Q 0 23.0 -3.5 19.0 Z" fill="#141414"/><line x1="0" y1="-9.0" x2="0" y2="9.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/></g>
+      <g transform="translate(126.0,302.0) rotate(0) scale(0.34)"><path d="M -26 -48 L 26 -48 C 28 -18 19 -1 0 5 C -19 -1 -28 -18 -26 -48 Z" fill="#141414"/><ellipse cx="0" cy="-48" rx="26" ry="5" fill="#FFFFFF" stroke="#141414" stroke-width="2.0"/><path d="M -16 -34 C -15 -18 -9 -9 0 -5" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/><rect x="-4" y="3" width="8" height="38" fill="#141414"/><ellipse cx="0" cy="17" rx="8.5" ry="5" fill="#141414"/><line x1="-5" y1="17" x2="5" y2="17" stroke="#FFFFFF" stroke-width="1.2"/><path d="M -22 50 C -16 39 -7 37 0 37 C 7 37 16 39 22 50 Z" fill="#141414"/><line x1="-16" y1="46" x2="16" y2="46" stroke="#FFFFFF" stroke-width="1.2"/></g>
+      <g transform="translate(172.0,312.0) rotate(90) scale(0.22)"><path d="M -6.5 -96 L 6.5 -96 L 4.8 106 L 0 134 L -4.8 106 Z" fill="#FFFFFF" stroke="#141414" stroke-width="2.2" stroke-linejoin="miter"/><line x1="0" y1="-94" x2="0" y2="126" stroke="#141414" stroke-width="1.3"/><path d="M -24 -98 C -18 -104 -9 -104 0 -102 C 9 -104 18 -104 24 -98 C 22 -92 13 -92 5 -93 L 0 -88 L -5 -93 C -13 -92 -22 -92 -24 -98 Z" fill="#141414"/><rect x="-3.8" y="-128" width="7.6" height="28" fill="#141414"/><line x1="-3.8" y1="-118" x2="3.8" y2="-118" stroke="#FFFFFF" stroke-width="1.2"/><line x1="-3.8" y1="-110" x2="3.8" y2="-110" stroke="#FFFFFF" stroke-width="1.2"/><path d="M 0 -144 L 6.5 -134 L 0 -126 L -6.5 -134 Z" fill="#141414"/></g>
+      <g><circle cx="218.0" cy="304.0" r="13.5" fill="#FFFFFF" stroke="#141414" stroke-width="2.0"/><circle cx="218.0" cy="304.0" r="11.3" fill="#141414"/><polygon points="218.0,294.3 223.7,311.9 208.8,301.0 227.2,301.0 212.3,311.9" fill="none" stroke="#FFFFFF" stroke-width="1.20" stroke-linejoin="miter"/><circle cx="218.0" cy="304.0" r="1.5" fill="#FFFFFF"/></g>
+      <!-- Lilies & Roses at Base -->
+      <path d="M 86 416 C 86 394 98 380 112 380 C 126 380 138 394 138 416 Z" fill="#FFFFFF" stroke="#141414" stroke-width="1.6"/>
+      <path d="M 162 416 C 162 394 174 380 188 380 C 202 380 214 394 214 416 Z" fill="#FFFFFF" stroke="#141414" stroke-width="1.6"/>
+      <circle cx="112" cy="396" r="5" fill="#141414"/>
+      <circle cx="188" cy="396" r="5" fill="#141414"/>
+      <line x1="36" y1="416" x2="264" y2="416" stroke="#141414" stroke-width="2.0"/>
+    </g>
+  </g>
+</svg>

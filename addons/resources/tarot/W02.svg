@@ -1,1 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130" fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(50 34) scale(1.15)"><line x1="0" y1="-6" x2="0" y2="6.5" stroke="#56516B" stroke-width="1.45"/><line x1="-2.6" y1="-5.8" x2="2.6" y2="-5.8" stroke="#56516B" stroke-width="1.3"/><line x1="-2.4" y1="6.4" x2="2.4" y2="6.4" stroke="#56516B" stroke-width="1.3"/><path d="M-1.9 -6.2 Q-1.1 -9.2 0 -9.4 Q1.1 -9.2 1.9 -6.2 Q1 -7.4 0 -7.4 Q-1 -7.4 -1.9 -6.2 Z" fill="#C4AF85"/></g><g transform="translate(50 96) scale(1.15)"><line x1="0" y1="-6" x2="0" y2="6.5" stroke="#56516B" stroke-width="1.45"/><line x1="-2.6" y1="-5.8" x2="2.6" y2="-5.8" stroke="#56516B" stroke-width="1.3"/><line x1="-2.4" y1="6.4" x2="2.4" y2="6.4" stroke="#56516B" stroke-width="1.3"/><path d="M-1.9 -6.2 Q-1.1 -9.2 0 -9.4 Q1.1 -9.2 1.9 -6.2 Q1 -7.4 0 -7.4 Q-1 -7.4 -1.9 -6.2 Z" fill="#C4AF85"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="TWO OF WANDS">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">II</text>
+    <text x="150" y="463" font-size="14.0" font-weight="600" letter-spacing="2.6">TWO OF WANDS</text>
+  </g>
+  <g id="illustration-two-of-wands">
+    <path d="M 60.0 87.5 Q 61.4 92.6 66.5 94.0 Q 61.4 95.4 60.0 100.5 Q 58.6 95.4 53.5 94.0 Q 58.6 92.6 60.0 87.5 Z" fill="#141414"/>
+    <path d="M 240.0 87.5 Q 241.4 92.6 246.5 94.0 Q 241.4 95.4 240.0 100.5 Q 238.6 95.4 233.5 94.0 Q 238.6 92.6 240.0 87.5 Z" fill="#141414"/>
+    <circle cx="150.0" cy="88.0" r="1.8" fill="#141414"/>
+    <!-- Horizon & Calm Sea -->
+    <path d="M 32 316 Q 150 306 268 316" fill="none" stroke="#141414" stroke-width="1.4"/>
+    <path d="M 192 296 L 230 274 L 268 308" fill="none" stroke="#141414" stroke-width="1.4"/>
+    <!-- Two Tall Upright Wands Flanking the Battlement -->
+    <g transform="translate(70.0,232.0) rotate(0)"><path d="M -4.4 -122.0 Q 0 -128.0 4.4 -122.0 L 5.7 122.0 Q 0 126.0 -5.7 122.0 Z" fill="#141414"/><line x1="0" y1="-112.0" x2="0" y2="112.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/><path d="M 4.4 -75.6 C 14.4 -85.6 22.4 -83.6 24.4 -77.6 C 16.4 -72.6 9.4 -72.6 4.4 -75.6 Z" fill="#141414"/><path d="M -4.4 -30.5 C -15.4 -39.5 -22.4 -35.5 -23.4 -29.5 C -15.4 -26.5 -8.4 -27.5 -4.4 -30.5 Z" fill="#141414"/><path d="M 5.7 22.0 C 14.7 14.0 20.7 17.0 21.7 23.0 C 14.7 26.0 9.7 25.0 5.7 22.0 Z" fill="#141414"/></g>
+    <g transform="translate(228.0,232.0) rotate(0)"><path d="M -4.4 -122.0 Q 0 -128.0 4.4 -122.0 L 5.7 122.0 Q 0 126.0 -5.7 122.0 Z" fill="#141414"/><line x1="0" y1="-112.0" x2="0" y2="112.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/><path d="M 4.4 -75.6 C 14.4 -85.6 22.4 -83.6 24.4 -77.6 C 16.4 -72.6 9.4 -72.6 4.4 -75.6 Z" fill="#141414"/><path d="M -4.4 -30.5 C -15.4 -39.5 -22.4 -35.5 -23.4 -29.5 C -15.4 -26.5 -8.4 -27.5 -4.4 -30.5 Z" fill="#141414"/><path d="M 5.7 22.0 C 14.7 14.0 20.7 17.0 21.7 23.0 C 14.7 26.0 9.7 25.0 5.7 22.0 Z" fill="#141414"/></g>
+    <!-- Cloaked Noble Silhouette Holding Globe of the World -->
+    <g>
+      <circle cx="132" cy="176" r="14" fill="#141414"/>
+      <path d="M 116 194 L 148 194 L 166 232 L 184 236 L 184 246 L 154 246 L 156 346 L 106 346 L 102 246 L 78 228 L 84 218 L 110 226 Z" fill="#141414"/>
+      <path d="M 122 212 L 118 338 M 142 212 L 146 338" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+      <!-- Globe Held in Outstretched Hand -->
+      <circle cx="192" cy="222" r="17" fill="#FFFFFF" stroke="#141414" stroke-width="2.1"/>
+      <ellipse cx="192" cy="222" rx="8" ry="17" fill="none" stroke="#141414" stroke-width="1.2"/>
+      <line x1="175" y1="222" x2="209" y2="222" stroke="#141414" stroke-width="1.2"/>
+    </g>
+    <!-- Stone Castle Battlements -->
+    <path d="M 32 420 L 32 346 L 68 346 L 68 362 L 102 362 L 102 346 L 198 346 L 198 362 L 232 362 L 232 346 L 268 346 L 268 420 Z" fill="#141414"/>
+    <line x1="36" y1="382" x2="264" y2="382" stroke="#FFFFFF" stroke-width="1.4"/>
+    <line x1="150" y1="346" x2="150" y2="418" stroke="#FFFFFF" stroke-width="1.2"/>
+  </g>
+</svg>

@@ -1,1 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M36 26 C36 20 46 20 50 26 C54 32 64 32 64 26 C64 20 54 20 50 26 C46 32 36 32 36 26 Z" stroke="#C4AF85" stroke-width="1.4"/><circle cx="50" cy="74" r="24" stroke="#C4AF85" stroke-width="1.2" stroke-dasharray="3 3"/><circle cx="50" cy="74" r="16" stroke="#56516B" stroke-width="1.5"/><path d="M40 74 Q50 62 60 74 Q50 86 40 74 Z" fill="#A9A0C3" fill-opacity="0.28" stroke="#56516B" stroke-width="1.2"/><circle cx="50" cy="74" r="3" fill="#C4AF85"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="STRENGTH">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">VIII</text>
+    <text x="150" y="463" font-size="14.0" font-weight="600" letter-spacing="2.6">STRENGTH</text>
+  </g>
+  <g id="illustration-strength">
+    <path d="M 58.0 91.0 Q 59.5 96.5 65.0 98.0 Q 59.5 99.5 58.0 105.0 Q 56.5 99.5 51.0 98.0 Q 56.5 96.5 58.0 91.0 Z" fill="#141414"/>
+    <path d="M 242.0 91.0 Q 243.5 96.5 249.0 98.0 Q 243.5 99.5 242.0 105.0 Q 240.5 99.5 235.0 98.0 Q 240.5 96.5 242.0 91.0 Z" fill="#141414"/>
+    <path d="M 52.0 218.5 Q 53.2 222.8 57.5 224.0 Q 53.2 225.2 52.0 229.5 Q 50.8 225.2 46.5 224.0 Q 50.8 222.8 52.0 218.5 Z" fill="#141414"/>
+    <path d="M 248.0 218.5 Q 249.2 222.8 253.5 224.0 Q 249.2 225.2 248.0 229.5 Q 246.8 225.2 242.5 224.0 Q 246.8 222.8 248.0 218.5 Z" fill="#141414"/>
+    <circle cx="108.0" cy="92.0" r="1.8" fill="#141414"/>
+    <circle cx="192.0" cy="92.0" r="1.8" fill="#141414"/>
+    <!-- Infinity Lemniscate Above Head -->
+    <path d="M 124.0 108.0 C 112.0 99.0 100.0 99.0 100.0 108.0 C 100.0 117.0 112.0 117.0 124.0 108.0 C 136.0 99.0 148.0 99.0 148.0 108.0 C 148.0 117.0 136.0 117.0 124.0 108.0 Z" fill="none" stroke="#141414" stroke-width="2.1" stroke-linejoin="round"/>
+    <!-- Gentle Rolling Landscape -->
+    <path d="M 32 332 Q 150 314 268 332" fill="none" stroke="#141414" stroke-width="1.4"/>
+    <!-- Graceful Woman Silhouette Leaning Calmly Over Lion -->
+    <g>
+      <circle cx="122" cy="150" r="14.5" fill="#141414"/>
+      <path d="M 106 168 C 94 182 88 214 82 276 L 68 414 L 146 414 L 140 278 C 154 274 166 266 176 256 L 170 244 C 156 250 144 250 136 244 L 136 186 C 144 196 154 214 166 226 L 176 218 C 162 200 148 178 136 168 Z" fill="#141414"/>
+      <path d="M 108 182 C 100 242 96 320 92 404 M 126 268 L 128 404" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+      <!-- Floral Garland around Waist -->
+      <path d="M 88 264 Q 116 276 142 264" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-dasharray="4 4"/>
+    </g>
+    <!-- Majestic Seated Lion Silhouette Being Gently Calmed -->
+    <g>
+      <!-- Sculpted Lion Mane & Profile -->
+      <path d="M 184 226 C 204 222 224 236 226 258 C 234 268 232 284 224 294 C 236 312 240 340 236 372 L 246 414 L 228 414 L 220 374 L 204 374 L 198 414 L 182 414 L 184 366 L 166 414 L 152 414 L 168 342 C 160 326 160 304 168 290 C 158 278 158 258 168 244 C 164 234 174 228 184 226 Z" fill="#141414"/>
+      <!-- Flowing Tail with Tuft -->
+      <path d="M 234 366 C 254 354 260 332 250 314" fill="none" stroke="#141414" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M 250 314 C 244 306 248 296 254 294 C 258 302 256 310 250 314 Z" fill="#141414"/>
+      <!-- Negative-space Mane Curves -->
+      <path d="M 186 244 C 200 246 210 258 210 274 M 196 256 C 204 266 204 282 198 294" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+    <line x1="36" y1="414" x2="264" y2="414" stroke="#141414" stroke-width="2.2"/>
+  </g>
+</svg>

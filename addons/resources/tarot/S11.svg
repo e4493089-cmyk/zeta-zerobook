@@ -1,1 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 36 Q50 18 78 36" stroke="#C4AF85" stroke-width="0.9" opacity="0.72"/><path d="M46 24 L50 15 L54 24 Z" fill="#C4AF85"/><circle cx="50" cy="14" r="1.2" fill="#56516B"/><g transform="translate(50 80) scale(2.3)"><path d="M0 -8.4 L1.3 4.8 L-1.3 4.8 Z" fill="#56516B" fill-opacity="0.88"/><line x1="-3.7" y1="4.8" x2="3.7" y2="4.8" stroke="#C4AF85" stroke-width="1.4"/><line x1="0" y1="4.8" x2="0" y2="7.6" stroke="#56516B" stroke-width="1.2"/><circle cx="0" cy="8.3" r="1.0" fill="#C4AF85"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="PAGE OF SWORDS">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">P</text>
+    <text x="150" y="463" font-size="14.0" font-weight="600" letter-spacing="2.6">PAGE OF SWORDS</text>
+  </g>
+  <g id="illustration-page-of-swords">
+    <path d="M 58.0 87.5 Q 59.4 92.6 64.5 94.0 Q 59.4 95.4 58.0 100.5 Q 56.6 95.4 51.5 94.0 Q 56.6 92.6 58.0 87.5 Z" fill="#141414"/> <path d="M 242.0 87.5 Q 243.4 92.6 248.5 94.0 Q 243.4 95.4 242.0 100.5 Q 240.6 95.4 235.5 94.0 Q 240.6 92.6 242.0 87.5 Z" fill="#141414"/>
+    <!-- Swirling Wind Lines & Soaring Birds in Breezy Sky -->
+    <g transform="translate(76.0,126.0) scale(0.72)"><path d="M -38 10 C -44 0 -36 -12 -24 -9 C -18 -22 2 -24 12 -14 C 22 -18 38 -10 36 4 C 42 8 38 14 30 14 L -32 14 C -38 14 -40 12 -38 10 Z" fill="#FFFFFF" stroke="#141414" stroke-width="1.9" stroke-linejoin="round"/></g> <g transform="translate(224.0,134.0) scale(0.72)"><path d="M -38 10 C -44 0 -36 -12 -24 -9 C -18 -22 2 -24 12 -14 C 22 -18 38 -10 36 4 C 42 8 38 14 30 14 L -32 14 C -38 14 -40 12 -38 10 Z" fill="#FFFFFF" stroke="#141414" stroke-width="1.9" stroke-linejoin="round"/></g>
+    <g transform="translate(196.0,108.0) scale(0.90)"><path d="M -14 2 Q -7 -7 0 0 Q 7 -7 14 2 Q 7 -2 0 4 Q -7 -2 -14 2 Z" fill="#141414"/></g> <g transform="translate(236.0,168.0) scale(0.75)"><path d="M -14 2 Q -7 -7 0 0 Q 7 -7 14 2 Q 7 -2 0 4 Q -7 -2 -14 2 Z" fill="#141414"/></g>
+    <path d="M 42 184 Q 82 170 116 184 M 186 206 Q 222 192 256 206" fill="none" stroke="#141414" stroke-width="1.3" stroke-linecap="round"/>
+    <!-- Agile Youthful Page of Swords Standing on Windswept Hilltop -->
+    <g>
+      <circle cx="144" cy="176" r="13.5" fill="#141414"/>
+      <!-- Wind-Swept Hair & Flowing Tunic -->
+      <path d="M 134 166 C 118 162 106 168 98 176 C 110 178 122 178 134 176 Z" fill="#141414"/>
+      <path d="M 128 194 L 160 194 L 172 288 L 190 374 L 176 376 L 152 298 L 128 376 L 114 374 L 130 288 Z" fill="#141414"/>
+      <!-- Raised Sword Held Alertly with Both Hands -->
+      <g transform="translate(182.0,182.0) rotate(198) scale(0.72)"><path d="M -8 -98 L 8 -98 L 6 108 L 0 138 L -6 108 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.2"/><path d="M -6.5 -96 L 6.5 -96 L 4.8 106 L 0 134 L -4.8 106 Z" fill="#FFFFFF" stroke="#141414" stroke-width="2.2" stroke-linejoin="miter"/><line x1="0" y1="-94" x2="0" y2="126" stroke="#141414" stroke-width="1.3"/><path d="M -24 -98 C -18 -104 -9 -104 0 -102 C 9 -104 18 -104 24 -98 C 22 -92 13 -92 5 -93 L 0 -88 L -5 -93 C -13 -92 -22 -92 -24 -98 Z" fill="#141414"/><rect x="-3.8" y="-128" width="7.6" height="28" fill="#141414"/><line x1="-3.8" y1="-118" x2="3.8" y2="-118" stroke="#FFFFFF" stroke-width="1.2"/><line x1="-3.8" y1="-110" x2="3.8" y2="-110" stroke="#FFFFFF" stroke-width="1.2"/><path d="M 0 -144 L 6.5 -134 L 0 -126 L -6.5 -134 Z" fill="#141414"/></g>
+    </g>
+    <g><path d="M 32 420 L 32 388 Q 96 360 150 386 Q 212 364 268 390 L 268 420 Z" fill="#141414"/><path d="M 48 390 Q 96 376 144 394" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/><path d="M 164 396 Q 214 382 254 394" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/></g>
+  </g>
+</svg>

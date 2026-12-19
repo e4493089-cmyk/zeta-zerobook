@@ -1,1 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130" fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(50 30) scale(1.1)"><path d="M0 -8.4 L1.3 4.8 L-1.3 4.8 Z" fill="#56516B" fill-opacity="0.88"/><line x1="-3.7" y1="4.8" x2="3.7" y2="4.8" stroke="#C4AF85" stroke-width="1.4"/><line x1="0" y1="4.8" x2="0" y2="7.6" stroke="#56516B" stroke-width="1.2"/><circle cx="0" cy="8.3" r="1.0" fill="#C4AF85"/></g><g transform="translate(30 92) scale(1.1)"><path d="M0 -8.4 L1.3 4.8 L-1.3 4.8 Z" fill="#56516B" fill-opacity="0.88"/><line x1="-3.7" y1="4.8" x2="3.7" y2="4.8" stroke="#C4AF85" stroke-width="1.4"/><line x1="0" y1="4.8" x2="0" y2="7.6" stroke="#56516B" stroke-width="1.2"/><circle cx="0" cy="8.3" r="1.0" fill="#C4AF85"/></g><g transform="translate(70 92) scale(1.1)"><path d="M0 -8.4 L1.3 4.8 L-1.3 4.8 Z" fill="#56516B" fill-opacity="0.88"/><line x1="-3.7" y1="4.8" x2="3.7" y2="4.8" stroke="#C4AF85" stroke-width="1.4"/><line x1="0" y1="4.8" x2="0" y2="7.6" stroke="#56516B" stroke-width="1.2"/><circle cx="0" cy="8.3" r="1.0" fill="#C4AF85"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="THREE OF SWORDS">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">III</text>
+    <text x="150" y="463" font-size="13.0" font-weight="600" letter-spacing="1.8">THREE OF SWORDS</text>
+  </g>
+  <g id="illustration-three-of-swords">
+    <path d="M 150.0 68.5 Q 151.2 72.8 155.5 74.0 Q 151.2 75.2 150.0 79.5 Q 148.8 75.2 144.5 74.0 Q 148.8 72.8 150.0 68.5 Z" fill="#141414"/>
+    <path d="M 52.0 92.0 Q 53.3 96.7 58.0 98.0 Q 53.3 99.3 52.0 104.0 Q 50.7 99.3 46.0 98.0 Q 50.7 96.7 52.0 92.0 Z" fill="#141414"/>
+    <path d="M 248.0 92.0 Q 249.3 96.7 254.0 98.0 Q 249.3 99.3 248.0 104.0 Q 246.7 99.3 242.0 98.0 Q 246.7 96.7 248.0 92.0 Z" fill="#141414"/>
+    <circle cx="44.0" cy="248.0" r="1.8" fill="#141414"/>
+    <circle cx="256.0" cy="248.0" r="1.8" fill="#141414"/>
+    <g fill="#FFFFFF" stroke="#141414" stroke-width="2.0" stroke-linejoin="round">
+      <path d="M 38 228 C 32 214 44 202 58 206 C 64 190 88 188 98 200 C 110 194 126 204 122 222 L 122 234 L 44 234 Z"/>
+      <path d="M 262 228 C 268 214 256 202 242 206 C 236 190 212 188 202 200 C 190 194 174 204 178 222 L 178 234 L 256 234 Z"/>
+    </g>
+    <line x1="46.0" y1="280.0" x2="38.0" y2="302.0" stroke="#141414" stroke-width="1.15" stroke-linecap="round"/>
+    <line x1="66.0" y1="288.0" x2="58.0" y2="310.0" stroke="#141414" stroke-width="1.15" stroke-linecap="round"/>
+    <line x1="254.0" y1="280.0" x2="246.0" y2="302.0" stroke="#141414" stroke-width="1.15" stroke-linecap="round"/>
+    <line x1="234.0" y1="288.0" x2="226.0" y2="310.0" stroke="#141414" stroke-width="1.15" stroke-linecap="round"/>
+    <line x1="54.0" y1="348.0" x2="48.0" y2="366.0" stroke="#141414" stroke-width="1.15" stroke-linecap="round"/>
+    <line x1="252.0" y1="348.0" x2="246.0" y2="366.0" stroke="#141414" stroke-width="1.15" stroke-linecap="round"/>
+    <g>
+      <path d="M 54 314 C 58 321 58 326 54 326 C 50 326 50 321 54 314 Z" fill="#141414"/><path d="M 76 338 C 80 345 80 350 76 350 C 72 350 72 345 76 338 Z" fill="#141414"/><path d="M 48 376 C 52 383 52 388 48 388 C 44 388 44 383 48 376 Z" fill="#141414"/><path d="M 94 388 C 98 395 98 400 94 400 C 90 400 90 395 94 388 Z" fill="#141414"/><path d="M 246 314 C 250 321 250 326 246 326 C 242 326 242 321 246 314 Z" fill="#141414"/><path d="M 224 338 C 228 345 228 350 224 350 C 220 350 220 345 224 338 Z" fill="#141414"/><path d="M 252 376 C 256 383 256 388 252 388 C 248 388 248 383 252 376 Z" fill="#141414"/><path d="M 206 388 C 210 395 210 400 206 400 C 202 400 202 395 206 388 Z" fill="#141414"/><path d="M 124 398 C 128 405 128 410 124 410 C 120 410 120 405 124 398 Z" fill="#141414"/><path d="M 176 398 C 180 405 180 410 176 410 C 172 410 172 405 176 398 Z" fill="#141414"/>
+    </g>
+    <path d="M 150 326 C 150 326 84 282 84 232 C 84 202 106 184 128 184 C 141 184 147 192 150 199 C 153 192 159 184 172 184 C 194 184 216 202 216 232 C 216 282 150 326 150 326 Z" fill="#141414"/>
+    <g transform="translate(150,248) rotate(-34)">
+      <path d="M -8 -108 L 8 -108 L 6 116 L 0 148 L -6 116 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.4"/>
+      <path d="M -7 -106 L 7 -106 L 5 114 L 0 144 L -5 114 Z" fill="#FFFFFF" stroke="#141414" stroke-width="2.1" stroke-linejoin="miter"/>
+      <line x1="0" y1="-104" x2="0" y2="136" stroke="#141414" stroke-width="1.3"/>
+      <path d="M -26 -108 C -20 -114 -10 -114 0 -112 C 10 -114 20 -114 26 -108 C 24 -102 14 -102 6 -103 L 0 -98 L -6 -103 C -14 -102 -24 -102 -26 -108 Z" fill="#141414"/>
+      <rect x="-4" y="-138" width="8" height="28" fill="#141414"/>
+      <line x1="-4" y1="-128" x2="4" y2="-128" stroke="#FFFFFF" stroke-width="1.2"/>
+      <line x1="-4" y1="-120" x2="4" y2="-120" stroke="#FFFFFF" stroke-width="1.2"/>
+      <path d="M 0 -154 L 7 -144 L 0 -136 L -7 -144 Z" fill="#141414"/>
+    </g>
+    <g transform="translate(150,248) rotate(34)">
+      <path d="M -8 -108 L 8 -108 L 6 116 L 0 148 L -6 116 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.4"/>
+      <path d="M -7 -106 L 7 -106 L 5 114 L 0 144 L -5 114 Z" fill="#FFFFFF" stroke="#141414" stroke-width="2.1" stroke-linejoin="miter"/>
+      <line x1="0" y1="-104" x2="0" y2="136" stroke="#141414" stroke-width="1.3"/>
+      <path d="M -26 -108 C -20 -114 -10 -114 0 -112 C 10 -114 20 -114 26 -108 C 24 -102 14 -102 6 -103 L 0 -98 L -6 -103 C -14 -102 -24 -102 -26 -108 Z" fill="#141414"/>
+      <rect x="-4" y="-138" width="8" height="28" fill="#141414"/>
+      <line x1="-4" y1="-128" x2="4" y2="-128" stroke="#FFFFFF" stroke-width="1.2"/>
+      <line x1="-4" y1="-120" x2="4" y2="-120" stroke="#FFFFFF" stroke-width="1.2"/>
+      <path d="M 0 -154 L 7 -144 L 0 -136 L -7 -144 Z" fill="#141414"/>
+    </g>
+    <g transform="translate(150,248) rotate(0)">
+      <path d="M -8 -108 L 8 -108 L 6 116 L 0 148 L -6 116 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.4"/>
+      <path d="M -7 -106 L 7 -106 L 5 114 L 0 144 L -5 114 Z" fill="#FFFFFF" stroke="#141414" stroke-width="2.1" stroke-linejoin="miter"/>
+      <line x1="0" y1="-104" x2="0" y2="136" stroke="#141414" stroke-width="1.3"/>
+      <path d="M -26 -108 C -20 -114 -10 -114 0 -112 C 10 -114 20 -114 26 -108 C 24 -102 14 -102 6 -103 L 0 -98 L -6 -103 C -14 -102 -24 -102 -26 -108 Z" fill="#141414"/>
+      <rect x="-4" y="-138" width="8" height="28" fill="#141414"/>
+      <line x1="-4" y1="-128" x2="4" y2="-128" stroke="#FFFFFF" stroke-width="1.2"/>
+      <line x1="-4" y1="-120" x2="4" y2="-120" stroke="#FFFFFF" stroke-width="1.2"/>
+      <path d="M 0 -154 L 7 -144 L 0 -136 L -7 -144 Z" fill="#141414"/>
+    </g>
+  </g>
+</svg>

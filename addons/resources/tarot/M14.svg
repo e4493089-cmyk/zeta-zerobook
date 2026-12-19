@@ -1,1 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 36 L38 36 L34 50 L26 50 Z" stroke="#56516B" stroke-width="1.4" transform="rotate(24 30 43)"/><path d="M62 82 L78 82 L74 96 L66 96 Z" stroke="#56516B" stroke-width="1.4" transform="rotate(-24 70 89)"/><path d="M36 48 C46 58 42 70 62 84" stroke="#C4AF85" stroke-width="1.6"/><path d="M40 46 C52 56 48 68 66 80" stroke="#A9A0C3" stroke-width="1.2"/><polygon points="50,20 58,34 42,34" stroke="#C4AF85" stroke-width="1.2"/><line x1="22" y1="106" x2="78" y2="106" stroke="#A9A0C3" stroke-width="1.1"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="TEMPERANCE">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">XIV</text>
+    <text x="150" y="463" font-size="14.0" font-weight="600" letter-spacing="2.6">TEMPERANCE</text>
+  </g>
+  <g id="illustration-temperance">
+    <line x1="207.0" y1="112.5" x2="190.1" y2="106.4" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="210.7" y1="106.7" x2="198.0" y2="94.0" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="216.5" y1="103.0" x2="210.4" y2="86.1" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="223.4" y1="102.1" x2="225.0" y2="84.1" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="230.0" y1="104.1" x2="239.0" y2="88.6" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="206.1" y1="119.4" x2="188.1" y2="121.0" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="208.1" y1="126.0" x2="192.6" y2="135.0" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M 66.0 91.0 Q 67.5 96.5 73.0 98.0 Q 67.5 99.5 66.0 105.0 Q 64.5 99.5 59.0 98.0 Q 64.5 96.5 66.0 91.0 Z" fill="#141414"/>
+    <path d="M 148.0 80.0 Q 149.3 84.7 154.0 86.0 Q 149.3 87.3 148.0 92.0 Q 146.7 87.3 142.0 86.0 Q 146.7 84.7 148.0 80.0 Z" fill="#141414"/>
+    <circle cx="48.0" cy="162.0" r="1.8" fill="#141414"/>
+    <circle cx="252.0" cy="186.0" r="1.8" fill="#141414"/>
+    <!-- Rising Sun Over Distant Mountain Path -->
+    <circle cx="222" cy="118" r="13" fill="#FFFFFF" stroke="#141414" stroke-width="2.0"/>
+    <circle cx="222" cy="118" r="6" fill="#141414"/>
+    <path d="M 32 346 L 84 304 L 122 332 M 188 332 L 222 296 L 268 346" fill="none" stroke="#141414" stroke-width="1.5" stroke-linejoin="round"/>
+    <!-- Expansive Angel Wings -->
+    <g>
+      <path d="M 140 184 C 102 146 66 142 42 162 C 56 178 72 186 92 192 C 66 196 54 206 50 214 C 74 220 98 216 116 210 C 92 222 82 232 82 240 C 106 240 126 226 140 212 Z" fill="#141414"/>
+      <path d="M 160 184 C 198 146 234 142 258 162 C 244 178 228 186 208 192 C 234 196 246 206 250 214 C 226 220 202 216 184 210 C 208 222 218 232 218 240 C 194 240 174 226 160 212 Z" fill="#141414"/>
+      <path d="M 124 184 C 102 168 78 164 56 166 M 176 184 C 198 168 222 164 244 166" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/>
+    </g>
+    <!-- Standing Angel Silhouette -->
+    <g>
+      <circle cx="150" cy="146" r="14" fill="#141414"/>
+      <circle cx="150" cy="144" r="3.5" fill="#FFFFFF"/>
+      <path d="M 132 166 L 168 166 L 178 286 L 184 378 L 116 378 L 122 286 Z" fill="#141414"/>
+      <!-- Alchemical Square & Triangle on Chest -->
+      <rect x="140" y="182" width="20" height="20" fill="#FFFFFF"/>
+      <polygon points="150,185 157,199 143,199" fill="#141414"/>
+      <path d="M 134 268 L 128 370 M 166 268 L 172 370" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+    </g>
+    <!-- Two Tilted Chalices & Flowing Alchemical Water Stream -->
+    <g>
+      <g transform="translate(108.0,256.0) rotate(42) scale(0.42)"><path d="M -26 -48 L 26 -48 C 28 -18 19 -1 0 5 C -19 -1 -28 -18 -26 -48 Z" fill="#141414"/><ellipse cx="0" cy="-48" rx="26" ry="5" fill="#FFFFFF" stroke="#141414" stroke-width="2.0"/><path d="M -16 -34 C -15 -18 -9 -9 0 -5" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/><rect x="-4" y="3" width="8" height="38" fill="#141414"/><ellipse cx="0" cy="17" rx="8.5" ry="5" fill="#141414"/><line x1="-5" y1="17" x2="5" y2="17" stroke="#FFFFFF" stroke-width="1.2"/><path d="M -22 50 C -16 39 -7 37 0 37 C 7 37 16 39 22 50 Z" fill="#141414"/><line x1="-16" y1="46" x2="16" y2="46" stroke="#FFFFFF" stroke-width="1.2"/></g>
+      <g transform="translate(192.0,296.0) rotate(-38) scale(0.42)"><path d="M -26 -48 L 26 -48 C 28 -18 19 -1 0 5 C -19 -1 -28 -18 -26 -48 Z" fill="#141414"/><ellipse cx="0" cy="-48" rx="26" ry="5" fill="#FFFFFF" stroke="#141414" stroke-width="2.0"/><path d="M -16 -34 C -15 -18 -9 -9 0 -5" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/><rect x="-4" y="3" width="8" height="38" fill="#141414"/><ellipse cx="0" cy="17" rx="8.5" ry="5" fill="#141414"/><line x1="-5" y1="17" x2="5" y2="17" stroke="#FFFFFF" stroke-width="1.2"/><path d="M -22 50 C -16 39 -7 37 0 37 C 7 37 16 39 22 50 Z" fill="#141414"/><line x1="-16" y1="46" x2="16" y2="46" stroke="#FFFFFF" stroke-width="1.2"/></g>
+      <!-- Flowing Stream Between Cups -->
+      <path d="M 124 252 C 146 266 154 278 176 292" fill="none" stroke="#FFFFFF" stroke-width="5.0" stroke-linecap="round"/>
+      <path d="M 124 252 C 146 266 154 278 176 292" fill="none" stroke="#141414" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M 122 258 C 142 272 152 284 174 298" fill="none" stroke="#141414" stroke-width="1.3" stroke-dasharray="4 3"/>
+    </g>
+    <!-- Water Pool (Right) & Earth Bank with Iris (Left) -->
+    <g>
+      <path d="M 32 378 L 146 378 L 136 420 L 32 420 Z" fill="#141414"/>
+      <path d="M 140 380 Q 168 372 196 380 T 268 380 L 268 420 L 132 420 Z" fill="#141414"/>
+      <path d="M 144 394 Q 172 386 200 394 T 264 394 M 140 408 Q 168 400 196 408 T 264 408" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+      <!-- Tall Iris Flowers on Bank -->
+      <path d="M 56 378 L 56 336 M 56 356 L 44 344 M 56 356 L 68 344" stroke="#141414" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="56" cy="332" r="5" fill="#141414"/>
+    </g>
+  </g>
+</svg>

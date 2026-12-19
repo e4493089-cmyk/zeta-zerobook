@@ -1,1 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="30" r="9" stroke="#C4AF85" stroke-width="1.4" fill="#C4AF85" fill-opacity="0.18"/><line x1="50" y1="14" x2="50" y2="18" stroke="#C4AF85" stroke-width="1.2"/><line x1="36" y1="30" x2="32" y2="30" stroke="#C4AF85" stroke-width="1.2"/><line x1="64" y1="30" x2="68" y2="30" stroke="#C4AF85" stroke-width="1.2"/><circle cx="40" cy="76" r="19" stroke="#56516B" stroke-width="1.5"/><circle cx="60" cy="76" r="19" stroke="#56516B" stroke-width="1.5"/><path d="M50 61 Q56 76 50 91 Q44 76 50 61 Z" fill="#A9A0C3" fill-opacity="0.32" stroke="#C4AF85" stroke-width="1"/><circle cx="34" cy="76" r="2" fill="#C4AF85"/><circle cx="66" cy="76" r="2" fill="#C4AF85"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="THE LOVERS">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">VI</text>
+    <text x="150" y="463" font-size="14.0" font-weight="600" letter-spacing="2.6">THE LOVERS</text>
+  </g>
+  <g id="illustration-lovers">
+    <line x1="132.9" y1="102.4" x2="91.0" y2="88.8" stroke="#141414" stroke-width="1.3" stroke-linecap="round"/>
+    <line x1="137.3" y1="95.3" x2="106.2" y2="64.2" stroke="#141414" stroke-width="1.3" stroke-linecap="round"/>
+    <line x1="144.4" y1="90.9" x2="130.8" y2="49.0" stroke="#141414" stroke-width="1.3" stroke-linecap="round"/>
+    <line x1="155.6" y1="90.9" x2="169.2" y2="49.0" stroke="#141414" stroke-width="1.3" stroke-linecap="round"/>
+    <line x1="162.7" y1="95.3" x2="193.8" y2="64.2" stroke="#141414" stroke-width="1.3" stroke-linecap="round"/>
+    <line x1="167.1" y1="102.4" x2="209.0" y2="88.8" stroke="#141414" stroke-width="1.3" stroke-linecap="round"/>
+    <line x1="167.1" y1="113.6" x2="209.0" y2="127.2" stroke="#141414" stroke-width="1.3" stroke-linecap="round"/>
+    <line x1="132.9" y1="113.6" x2="91.0" y2="127.2" stroke="#141414" stroke-width="1.3" stroke-linecap="round"/>
+    <line x1="134.7" y1="98.5" x2="114.4" y2="85.7" stroke="#141414" stroke-width="1.0" stroke-linecap="round"/>
+    <line x1="140.5" y1="92.7" x2="127.7" y2="72.4" stroke="#141414" stroke-width="1.0" stroke-linecap="round"/>
+    <line x1="150.0" y1="90.0" x2="150.0" y2="66.0" stroke="#141414" stroke-width="1.0" stroke-linecap="round"/>
+    <line x1="159.5" y1="92.7" x2="172.3" y2="72.4" stroke="#141414" stroke-width="1.0" stroke-linecap="round"/>
+    <line x1="165.3" y1="98.5" x2="185.6" y2="85.7" stroke="#141414" stroke-width="1.0" stroke-linecap="round"/>
+    <path d="M 54.0 89.0 Q 55.5 94.5 61.0 96.0 Q 55.5 97.5 54.0 103.0 Q 52.5 97.5 47.0 96.0 Q 52.5 94.5 54.0 89.0 Z" fill="#141414"/>
+    <path d="M 246.0 89.0 Q 247.5 94.5 253.0 96.0 Q 247.5 97.5 246.0 103.0 Q 244.5 97.5 239.0 96.0 Q 244.5 94.5 246.0 89.0 Z" fill="#141414"/>
+    <path d="M 150.0 265.5 Q 151.4 270.6 156.5 272.0 Q 151.4 273.4 150.0 278.5 Q 148.6 273.4 143.5 272.0 Q 148.6 270.6 150.0 265.5 Z" fill="#141414"/>
+    <path d="M 150.0 336.0 Q 151.3 340.7 156.0 342.0 Q 151.3 343.3 150.0 348.0 Q 148.7 343.3 144.0 342.0 Q 148.7 340.7 150.0 336.0 Z" fill="#141414"/>
+    <circle cx="84.0" cy="84.0" r="1.8" fill="#141414"/>
+    <circle cx="216.0" cy="84.0" r="1.8" fill="#141414"/>
+    <circle cx="150.0" cy="308.0" r="1.8" fill="#141414"/>
+    <!-- Refined Sun Disc (no bullseye look) -->
+    <g>
+      <circle cx="150" cy="108" r="11" fill="#141414"/>
+      <circle cx="150" cy="108" r="15" fill="none" stroke="#141414" stroke-width="1.0"/>
+      <path d="M 150.0 102.5 Q 151.2 106.8 155.5 108.0 Q 151.2 109.2 150.0 113.5 Q 148.8 109.2 144.5 108.0 Q 148.8 106.8 150.0 102.5 Z" fill="#FFFFFF"/>
+    </g>
+    <!-- Central Heart with Sacred Flame -->
+    <g>
+      <path d="M 150 140 C 156 150 162 159 158 169 C 156 173 150 174 150 174 C 150 174 144 173 142 169 C 138 159 144 150 150 140 Z" fill="#FFFFFF" stroke="#141414" stroke-width="2.0" stroke-linejoin="round"/>
+      <path d="M 150 151 C 153 157 154 163 150 168 C 146 163 147 157 150 151 Z" fill="#141414"/>
+      <path d="M 150 242 C 150 242 110 217 110 189 C 110 173 122 164 134 164 C 143 164 148 169 150 175 C 152 169 157 164 166 164 C 178 164 190 173 190 189 C 190 217 150 242 150 242 Z" fill="#141414"/>
+      <path d="M 121 189 C 121 179 127 174 134 174" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+    <!-- Left Figure Classical Profile Silhouette (facing right) -->
+    <g>
+      <path d="M 32 420 L 32 346 C 48 336 64 328 76 322 C 78 310 76 296 71 284 C 65 268 62 252 67 236 C 72 220 86 211 102 214 C 115 216 123 226 124 239 C 125 246 126 250 132 259 C 134 262 132 265 127 266 C 128 270 129 272 126 274 C 129 277 128 281 125 282 C 126 289 124 295 117 297 C 111 299 104 299 100 303 C 100 313 105 325 116 336 C 126 346 132 366 134 394 L 134 420 Z" fill="#141414"/>
+      <path d="M 76 234 C 86 223 102 222 114 229" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M 88 326 C 98 338 108 358 112 396" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+    <!-- Right Figure Classical Profile Silhouette (facing left, flowing hair) -->
+    <g>
+      <path d="M 268 420 L 268 346 C 252 336 238 328 226 321 C 234 307 240 290 241 272 C 242 250 236 230 222 219 C 209 210 192 213 182 225 C 177 232 176 240 175 247 C 173 252 169 257 167 260 C 165 263 168 265 172 267 C 171 270 170 272 173 275 C 170 278 171 282 174 283 C 174 290 177 296 183 298 C 189 300 196 300 200 304 C 200 314 195 326 184 337 C 174 347 168 366 166 394 L 166 420 Z" fill="#141414"/>
+      <path d="M 218 230 C 231 242 234 266 227 290 C 223 304 217 316 213 326" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M 206 236 C 218 248 220 270 214 292" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M 212 326 C 202 338 192 358 188 396" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+    <!-- Clean Scalloped Cloud Arc at Base (echoing reference image) -->
+    <g fill="#FFFFFF" stroke="#141414" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M 102 420 C 102 406 116 398 128 403 C 134 390 166 390 172 403 C 184 398 198 406 198 420 Z"/>
+    </g>
+  </g>
+</svg>

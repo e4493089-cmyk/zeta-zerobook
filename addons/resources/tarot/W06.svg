@@ -1,1 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130" fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(31 28) scale(1.05)"><line x1="0" y1="-6" x2="0" y2="6.5" stroke="#56516B" stroke-width="1.45"/><line x1="-2.6" y1="-5.8" x2="2.6" y2="-5.8" stroke="#56516B" stroke-width="1.3"/><line x1="-2.4" y1="6.4" x2="2.4" y2="6.4" stroke="#56516B" stroke-width="1.3"/><path d="M-1.9 -6.2 Q-1.1 -9.2 0 -9.4 Q1.1 -9.2 1.9 -6.2 Q1 -7.4 0 -7.4 Q-1 -7.4 -1.9 -6.2 Z" fill="#C4AF85"/></g><g transform="translate(69 28) scale(1.05)"><line x1="0" y1="-6" x2="0" y2="6.5" stroke="#56516B" stroke-width="1.45"/><line x1="-2.6" y1="-5.8" x2="2.6" y2="-5.8" stroke="#56516B" stroke-width="1.3"/><line x1="-2.4" y1="6.4" x2="2.4" y2="6.4" stroke="#56516B" stroke-width="1.3"/><path d="M-1.9 -6.2 Q-1.1 -9.2 0 -9.4 Q1.1 -9.2 1.9 -6.2 Q1 -7.4 0 -7.4 Q-1 -7.4 -1.9 -6.2 Z" fill="#C4AF85"/></g><g transform="translate(31 65) scale(1.05)"><line x1="0" y1="-6" x2="0" y2="6.5" stroke="#56516B" stroke-width="1.45"/><line x1="-2.6" y1="-5.8" x2="2.6" y2="-5.8" stroke="#56516B" stroke-width="1.3"/><line x1="-2.4" y1="6.4" x2="2.4" y2="6.4" stroke="#56516B" stroke-width="1.3"/><path d="M-1.9 -6.2 Q-1.1 -9.2 0 -9.4 Q1.1 -9.2 1.9 -6.2 Q1 -7.4 0 -7.4 Q-1 -7.4 -1.9 -6.2 Z" fill="#C4AF85"/></g><g transform="translate(69 65) scale(1.05)"><line x1="0" y1="-6" x2="0" y2="6.5" stroke="#56516B" stroke-width="1.45"/><line x1="-2.6" y1="-5.8" x2="2.6" y2="-5.8" stroke="#56516B" stroke-width="1.3"/><line x1="-2.4" y1="6.4" x2="2.4" y2="6.4" stroke="#56516B" stroke-width="1.3"/><path d="M-1.9 -6.2 Q-1.1 -9.2 0 -9.4 Q1.1 -9.2 1.9 -6.2 Q1 -7.4 0 -7.4 Q-1 -7.4 -1.9 -6.2 Z" fill="#C4AF85"/></g><g transform="translate(31 102) scale(1.05)"><line x1="0" y1="-6" x2="0" y2="6.5" stroke="#56516B" stroke-width="1.45"/><line x1="-2.6" y1="-5.8" x2="2.6" y2="-5.8" stroke="#56516B" stroke-width="1.3"/><line x1="-2.4" y1="6.4" x2="2.4" y2="6.4" stroke="#56516B" stroke-width="1.3"/><path d="M-1.9 -6.2 Q-1.1 -9.2 0 -9.4 Q1.1 -9.2 1.9 -6.2 Q1 -7.4 0 -7.4 Q-1 -7.4 -1.9 -6.2 Z" fill="#C4AF85"/></g><g transform="translate(69 102) scale(1.05)"><line x1="0" y1="-6" x2="0" y2="6.5" stroke="#56516B" stroke-width="1.45"/><line x1="-2.6" y1="-5.8" x2="2.6" y2="-5.8" stroke="#56516B" stroke-width="1.3"/><line x1="-2.4" y1="6.4" x2="2.4" y2="6.4" stroke="#56516B" stroke-width="1.3"/><path d="M-1.9 -6.2 Q-1.1 -9.2 0 -9.4 Q1.1 -9.2 1.9 -6.2 Q1 -7.4 0 -7.4 Q-1 -7.4 -1.9 -6.2 Z" fill="#C4AF85"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="SIX OF WANDS">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">VI</text>
+    <text x="150" y="463" font-size="14.0" font-weight="600" letter-spacing="2.6">SIX OF WANDS</text>
+  </g>
+  <g id="illustration-six-of-wands">
+    <path d="M 60.0 89.0 Q 61.5 94.5 67.0 96.0 Q 61.5 97.5 60.0 103.0 Q 58.5 97.5 53.0 96.0 Q 58.5 94.5 60.0 89.0 Z" fill="#141414"/>
+    <path d="M 240.0 89.0 Q 241.5 94.5 247.0 96.0 Q 241.5 97.5 240.0 103.0 Q 238.5 97.5 233.0 96.0 Q 238.5 94.5 240.0 89.0 Z" fill="#141414"/>
+    <path d="M 150.0 75.5 Q 151.4 80.6 156.5 82.0 Q 151.4 83.4 150.0 88.5 Q 148.6 83.4 143.5 82.0 Q 148.6 80.6 150.0 75.5 Z" fill="#141414"/>
+    <g transform="translate(56.0,294.0) rotate(-10)"><path d="M -3.0 -81.0 Q 0 -87.0 3.0 -81.0 L 3.9 81.0 Q 0 85.0 -3.9 81.0 Z" fill="#141414"/><line x1="0" y1="-71.0" x2="0" y2="71.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/></g>
+    <g transform="translate(86.0,286.0) rotate(-5)"><path d="M -3.0 -84.0 Q 0 -90.0 3.0 -84.0 L 3.9 84.0 Q 0 88.0 -3.9 84.0 Z" fill="#141414"/><line x1="0" y1="-74.0" x2="0" y2="74.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/></g>
+    <g transform="translate(214.0,286.0) rotate(5)"><path d="M -3.0 -84.0 Q 0 -90.0 3.0 -84.0 L 3.9 84.0 Q 0 88.0 -3.9 84.0 Z" fill="#141414"/><line x1="0" y1="-74.0" x2="0" y2="74.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/></g>
+    <g transform="translate(244.0,294.0) rotate(10)"><path d="M -3.0 -81.0 Q 0 -87.0 3.0 -81.0 L 3.9 81.0 Q 0 85.0 -3.9 81.0 Z" fill="#141414"/><line x1="0" y1="-71.0" x2="0" y2="71.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/></g>
+    <g transform="translate(188.0,292.0) rotate(2)"><path d="M -3.0 -79.0 Q 0 -85.0 3.0 -79.0 L 3.9 79.0 Q 0 83.0 -3.9 79.0 Z" fill="#141414"/><line x1="0" y1="-69.0" x2="0" y2="69.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/></g>
+    <!-- Tall 6th Victory Wand with Laurel Wreath -->
+    <g transform="translate(150.0,198.0) rotate(0)"><path d="M -3.8 -112.0 Q 0 -118.0 3.8 -112.0 L 4.9 112.0 Q 0 116.0 -4.9 112.0 Z" fill="#141414"/><line x1="0" y1="-102.0" x2="0" y2="102.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/></g>
+    <!-- Laurel Victory Wreath Crowning the 6th Wand -->
+    <g>
+      <circle cx="150" cy="120" r="24" fill="#FFFFFF" stroke="#141414" stroke-width="2.2"/>
+      <circle cx="150" cy="120" r="18" fill="none" stroke="#141414" stroke-width="3.2" stroke-dasharray="6 4"/>
+      <path d="M 142 144 L 136 164 L 146 156 M 158 144 L 164 164 L 154 156" fill="none" stroke="#141414" stroke-width="1.8"/>
+    </g>
+    <!-- Victorious Rider on Proud Horse Silhouette -->
+    <g transform="translate(150.0,344.0) scale(1.00,1.00)"><path d="M -64 48 C -66 30 -58 14 -46 8 C -30 4 -12 4 6 6 C 14 -8 22 -24 28 -36 L 28 -46 L 34 -39 L 39 -45 L 39 -34 C 48 -30 56 -22 60 -14 C 55 -10 48 -10 42 -13 C 36 -4 32 6 30 18 C 38 30 46 44 52 64 L 42 66 C 36 48 30 36 24 28 L 24 68 L 14 68 L 14 28 C 0 30 -14 30 -24 28 L -22 68 L -32 68 L -36 34 L -48 68 L -58 68 L -46 28 C -56 32 -62 40 -64 48 Z" fill="#141414"/><path d="M 14 -12 C 20 -22 26 -30 32 -36" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/></g>
+    <g>
+      <circle cx="144" cy="278" r="12" fill="#141414"/>
+      <path d="M 130 292 L 158 292 L 164 358 L 126 358 Z" fill="#141414"/>
+      <path d="M 134 274 Q 144 268 154 274" fill="none" stroke="#FFFFFF" stroke-width="1.6"/>
+      <path d="M 150 298 L 150 226" stroke="#141414" stroke-width="4.5" stroke-linecap="round"/>
+    </g>
+    <line x1="36" y1="414" x2="264" y2="414" stroke="#141414" stroke-width="2.2"/>
+  </g>
+</svg>
