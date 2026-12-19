@@ -52,6 +52,10 @@ async function check(s){
   assert(!slot.contains(app)&&findApp()?.dataset.zbRoom==="b","room isolation");
   await click();assert(vars.mode==="paused","disable");
   checkGear();await review();assert(vars.calls===1,"paused blocks review");
+  // 1.10.6: one gear icon for both add-ons, 44px touch targets, no reset button left behind.
+  assert(/open\.innerHTML=ZAE_SVG\.gear;/.test(s)&&/gear\.innerHTML=ZAE_SVG\.gear;/.test(s),"same gear icon for 응답 교정 and 제로랩");
+  assert(/button\.zb-open-refine\{[^}]*width:44px/.test(s)&&/\.zae-gear\{[^}]*width:44px;height:44px/.test(s)&&/\.zb-switches button\{[^}]*height:44px/.test(s),"44px touch targets");
+  assert(!/zb-reset|fi-sc-settings|checkIcon/.test(s),"no leftovers of the removed reset button or icon-font fallback");
   return "addon passed";
 }
 check(require("fs").readFileSync(__dirname+"/../zerobook.user.js","utf8")).then(console.log).catch(e=>{console.error(e);process.exitCode=1});
