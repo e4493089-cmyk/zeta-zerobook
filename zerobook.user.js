@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.9.31
+// @version      1.9.32
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.9.31"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.9.32"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -5513,13 +5513,13 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["안드로이드 Firefox 연결이 더 안정적으로 바뀌었어요","다른 앱을 다녀온 뒤에도 제타 대화방 연결이 끊기지 않고 자동으로 다시 붙도록 고쳤어요."],["수동 요약 저장 오류 안내가 더 정확해졌어요","TXT 자료를 먼저 받지 않았거나 대화가 바뀐 상태에서 저장을 눌렀을 때 오류 제보 기록에 원인이 정확히 남아요."]];
+    const changes=[["새 버전을 빨간 점으로 알려 드려요","채팅방 상단의 제로북 버튼에 빨간 점이 뜨면 눌러 보세요. 버전 옆 !에서 업데이트를 열 수 있어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
     }
     const ok=add("button","확인","display:block;width:100%;border:0;background:#292a36;color:white;border-radius:12px;margin:18px 0 0;padding:12px;font:inherit;font-weight:650;cursor:pointer");
-    ok.type="button";ok.onclick=()=>dialog.close();
+    ok.type="button";ok.onclick=()=>{ZBU.installed=false;paintLauncherAlert();dialog.close();};
     dialog.addEventListener("close",()=>dialog.remove(),{once:true});
     document.body.appendChild(dialog);
     try{dialog.showModal();}catch(e){dialog.remove();throw e;}
@@ -5536,7 +5536,7 @@
       const existing=seen||await get(ZBU.key,null)||await get(STORE.settings,null);
       if(editionConflict||!hostRoomId())return;
       if(document.hidden){document.addEventListener("visibilitychange",showInstalledRelease,{once:true});return;}
-      if(existing)renderReleaseNotice();
+      if(existing){renderReleaseNotice();ZBU.installed=true;if(typeof paintLauncherAlert==="function")paintLauncherAlert();}
       await set(key,ZEROBOOK_VERSION);
       releaseNoticeDone=true;
     };
@@ -5546,9 +5546,18 @@
     }catch(e){console.warn("[제로북] 업데이트 안내를 표시하지 못했어요.",e?.name);}
     finally{releaseNoticeBusy=false;}
   }
-  const ZBU={key:"zetaMemory.v2.updateNotice",gap:288e5,url:"https://raw.githubusercontent.com/e4493089-cmyk/zeta-zerobook/"+(EDITION.catalogBranch||"main")+"/"+(EDITION.id==="beta"?"zerobook-beta":"zerobook")+".user.js",latest:"",busy:0,timer:0};
+  const ZBU={key:"zetaMemory.v2.updateNotice",gap:288e5,url:"https://raw.githubusercontent.com/e4493089-cmyk/zeta-zerobook/"+(EDITION.catalogBranch||"main")+"/"+(EDITION.id==="beta"?"zerobook-beta":"zerobook")+".user.js",latest:"",unread:"",seen:"",installed:false,readKey:"zetaMemory.v2.updateRead."+EDITION.id,busy:0,timer:0};
   const zbNewer=(a,b)=>{const p=v=>String(v||"").split(".").map(n=>parseInt(n,10)||0),x=p(a),y=p(b);for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);return false;};
   const zbOpenUpdate=()=>{try{window.open(ZBU.url,"_blank","noopener");}catch(_){}};
+  function readUpdateDot(){
+    const v=ZBU.unread;
+    ZBU.installed=false;
+    if(v){
+      ZBU.unread="";ZBU.seen=v;
+      void Promise.resolve().then(()=>set(ZBU.readKey,v)).catch(()=>{ZBU.seen="";});
+    }
+    paintLauncherAlert();
+  }
   function paintUpdateBadge(){
     const w=document.getElementById("zlm-update-wrap"),v=ZBU.latest;if(!w)return;w.hidden=!v;w.removeAttribute("data-open");if(!v)return;
     w.querySelector(".zlm-update-text").textContent=w.firstChild.title="새 버전 v"+v+" 업데이트가 있어요";
@@ -5565,7 +5574,15 @@
     try{
       const r=await get(ZBU.key,null),rec=r&&typeof r==="object"?{...r}:{},t=now();
       if(!(t-Number(rec.checkedAt||0)<ZBU.gap)){rec.checkedAt=t;try{const res=await request({url:ZBU.url,headers:{Range:"bytes=0-4095"},anonymous:true,timeout:15000});const v=res.status<300&&String(res.responseText).match(/^\/\/ @version\s+(\d{1,4}\.\d{1,4}\.\d{1,4})\s*$/m)?.[1];if(v)rec.latest=v;}catch(_){}}
-      ZBU.latest=zbNewer(rec.latest,ZEROBOOK_VERSION)?String(rec.latest):"";paintUpdateBadge();
+      ZBU.latest=zbNewer(rec.latest,ZEROBOOK_VERSION)?String(rec.latest):"";
+      const seen=ZBU.latest?await get(ZBU.readKey,""):"";
+      ZBU.unread=ZBU.latest&&zbNewer(ZBU.latest,seen)&&zbNewer(ZBU.latest,ZBU.seen)?ZBU.latest:"";
+      paintUpdateBadge();
+      if(typeof paintLauncherAlert==="function"){
+        const panel=document.getElementById("zlm-overlay");
+        if(panel&&!panel.hidden&&ZBU.unread)readUpdateDot();
+        else paintLauncherAlert();
+      }
       if(ZBU.latest&&hostRoomId()&&document.body&&!(t-Number(rec.shownAt||0)<ZBU.gap)){rec.shownAt=t;zbUpdatePopup(ZBU.latest);}
       await set(ZBU.key,rec);
     }catch(_){}finally{ZBU.busy=0;}
@@ -6173,7 +6190,12 @@
   function paintLauncherAlert(button=document.getElementById("zlm-button")?.shadowRoot?.querySelector("button")){
     if(!button)return;
     const on=!!launcherAlert&&launcherAlert.roomId===hostRoomId();
-    if(on){button.dataset.alert="1";button.title="제로북 · "+launcherAlert.message;button.setAttribute("aria-label","제로북 열기 · 확인할 알림 있음");}
+    const update=typeof ZBU!=="undefined"&&(ZBU.unread?"새 버전 v"+ZBU.unread+" 있음":ZBU.installed?"업데이트 완료":"");
+    if(on||update){
+      const label=[on&&launcherAlert.message,update].filter(Boolean).join(" · ");
+      button.dataset.alert="1";button.title="제로북 · "+label;
+      button.setAttribute("aria-label","제로북 열기 · "+(update?(on?"확인할 알림 있음 · ":"")+update:"확인할 알림 있음"));
+    }
     else if(button.dataset.alert){delete button.dataset.alert;button.title="제로북";button.setAttribute("aria-label","제로북 열기");}
   }
   function setLauncherAlert(message){
@@ -7683,7 +7705,7 @@
 
   
 
-  async function openPanel() { if(inChatFrame||!hostRoomId())return; if (!document.body) return setTimeout(openPanel, 30); ensurePanel(); const ov=document.getElementById("zlm-overlay"); ov.hidden = false; clearLauncherAlert(); if(typeof paintUpdateBadge==="function")paintUpdateBadge(); await refreshPanel(); if(archiveTab==="addons"){ov.querySelector("#zlm-addon-manager")?.refreshAddons?.();} }
+  async function openPanel() { if(inChatFrame||!hostRoomId())return; if (!document.body) return setTimeout(openPanel, 30); ensurePanel(); const ov=document.getElementById("zlm-overlay"); ov.hidden = false; clearLauncherAlert(); if(typeof readUpdateDot==="function")readUpdateDot(); if(typeof paintUpdateBadge==="function")paintUpdateBadge(); await refreshPanel(); if(archiveTab==="addons"){ov.querySelector("#zlm-addon-manager")?.refreshAddons?.();} }
   function injectionWidgetData(record){
     const n=v=>Number.isFinite(v)&&v>=0?Math.floor(v):0;
     const carrier=record?.carrier,user=record?.user;

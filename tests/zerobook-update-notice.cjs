@@ -93,5 +93,31 @@ function setup(s, { version = "1.2.3", edition = { id: "stable", title: "제로�
   // The remote text is only matched for a version; it is never run or inserted.
   const check = extract(src, "async function zbUpdateCheck(");
   assert.ok(!/eval\(|new Function|innerHTML/.test(check), "remote text is never run or inserted");
+  // The launcher dot is version-specific and independent of room warnings.
+  const dots=setup(src), ctx=dots.ctx;
+  const button={dataset:{},setAttribute(k,v){this[k]=v;}};
+  ctx.document.getElementById=id=>id==="zlm-button"?{shadowRoot:{querySelector:()=>button}}:null;
+  vm.runInContext("var launcherAlert=null;"+extract(src,"function paintLauncherAlert(")+extract(src,"function readUpdateDot("),ctx);
+  await ctx.zbUpdateCheck();
+  assert.equal(button.dataset.alert,"1");
+  assert.match(button.title,/1\.2\.4/);
+  ctx.launcherAlert={roomId:"room-a",message:"warning"};
+  ctx.readUpdateDot();
+  await Promise.resolve();
+  assert.match(button.title,/warning/);
+  ctx.launcherAlert=null;ctx.paintLauncherAlert();
+  assert.equal(button.dataset.alert,undefined);
+  ctx.ZBU.seen="";
+  await ctx.zbUpdateCheck();
+  assert.equal(button.dataset.alert,undefined);
+  dots.tick(9*3600000);
+  ctx.request=async()=>({status:206,responseText:"// @version 1.2.5\n"});
+  await ctx.zbUpdateCheck();
+  assert.match(button.title,/1\.2\.5/);
+  ctx.readUpdateDot();
+  ctx.ZBU.installed=true;ctx.paintLauncherAlert();
+  assert.equal(button.dataset.alert,"1");
+  ctx.readUpdateDot();
+  assert.equal(button.dataset.alert,undefined);
   console.log("update notice passed");
 })().catch(e => { console.error(e); process.exitCode = 1; });
