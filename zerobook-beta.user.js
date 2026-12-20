@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.29
+// @version      1.10.30
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.29"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.30"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -8884,7 +8884,7 @@ bg.onclick=e=>{if(e.target===bg)bg.remove();};m.append(mh,b,mf);bg.append(m);she
 };
 const runAi=async(k,ins,o)=>{
 if(rid==="_global")throw Error("대화방에서만 생성할 수 있어요.");
-const tpl=PR[k];if(!tpl)throw Error("프롬프트 없음");
+const tpl=k==="loveDaily"&&preset.id==="official.love-it"?"오늘 {{input.date}}. {{user}}와 {{char}}의 관계({{input.relation}}) 및 제공된 서사에 맞게 커플 문답 {{input.count}}개와 {{char}}의 1인칭 비밀 일기 한 편을 작성한다. 각 질문은 두 사람이 각자 답할 수 있는 질문으로, charAnswer에는 캐릭터 본인의 대답만 쓴다. 말투 유지: {{input.keepTone}}. 길이: {{input.length}}. 중복 금지: {{input.existingQuestions}}. 추가 지침: {{input.extraGuide}}. 다음 구조의 JSON만 출력한다. {\"qa\":[{\"question\":\"질문\",\"charAnswer\":\"답변\",\"category\":\"일상\"}],\"charDiary\":{\"title\":\"제목\",\"body\":\"일기 본문\"}}":PR[k];if(!tpl)throw Error("프롬프트 없음");
 if(ui.abortCtrl)throw Object.assign(Error("busy"),{name:"AbortError"});
 const ctrl=new AbortController();ui.abortCtrl=ctrl;busy.hidden=false;busy.replaceChildren(SP(o.lbl||"AI 작성 중…"),B("sm","중단",()=>ctrl.abort()));
 try{
@@ -9456,14 +9456,626 @@ const hd=el("header",Z("head")),tt=U.titles||{};
 if(v.sub||v.tab==="settings")hd.append(icoB("뒤로",ZAE_SVG.back,()=>{if(v.sub)v.sub=null;else v.tab="home";render();}));
 hd.append(el("span",v.tab==="home"&&!v.sub?Z("brand"):Z("htitle"),v.sub?.k==="diary"?"일기 상세":tt[v.tab]||app.brand||"Love it"));
 if(people.length>1){const ps=ar(SEL(people,partner,async x=>{partner=x;setD(normD(await addonRawRead(pk(partner)),partner));v.sub=null;render();}),"상대 캐릭터");ps.className=Z("partner");hd.append(ps);}
-hd.append(icoB("설정",ZAE_SVG.gear,()=>{saveSc();v.sub=null;v.tab=v.tab==="settings"?"home":"settings";render();}),icoB("닫기",ZAE_SVG.close,closeViewer));
+hd.append(B("sm","Love It!",()=>void mountLove()));hd.append(icoB("설정",ZAE_SVG.gear,()=>{saveSc();v.sub=null;v.tab=v.tab==="settings"?"home":"settings";render();}),icoB("닫기",ZAE_SVG.close,closeViewer));
 mainEl=el("main",Z("main"));
 ({home:rHome,qa:rQa,diary:rDiary,cal:rCal,box:rBox,settings:rSet}[v.tab]||rHome)(mainEl);
 const nav=ar(el("nav",Z("nav")),"러브잇 메뉴");
 for(const [id,lb] of U.nav||[]){const b=B(Z("tab")+(v.tab===id?" on":""),"",()=>go(id));b.innerHTML=ico(id,20)+`<span>${lb}</span>`;nav.append(b);}
 phone.append(hd,mainEl,nav,busy);if(!v.sub&&v.sc[v.tab])mainEl.scrollTop=v.sc[v.tab];
 };
-viewer.append(phone);render();viewer.hidden=false;
+
+const mountLove=async()=>{
+const host=el("div"),rootUI=host.attachShadow({mode:"open"}),book=d;
+host.style.cssText="position:absolute;inset:0;border-radius:inherit;overflow:hidden";phone.style.position="relative";phone.replaceChildren(host,busy);
+rootUI.innerHTML="<style>    @font-face {\n      font-family: 'Pretendard';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Thin.woff2') format('woff2');\n      font-weight: 100;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Pretendard';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-ExtraLight.woff2') format('woff2');\n      font-weight: 200;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Pretendard';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Light.woff2') format('woff2');\n      font-weight: 300;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Pretendard';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Regular.woff2') format('woff2');\n      font-weight: 400;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Pretendard';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Medium.woff2') format('woff2');\n      font-weight: 500;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Pretendard';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-SemiBold.woff2') format('woff2');\n      font-weight: 600;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Pretendard';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Bold.woff2') format('woff2');\n      font-weight: 700;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Pretendard';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-ExtraBold.woff2') format('woff2');\n      font-weight: 800;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Pretendard';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Black.woff2') format('woff2');\n      font-weight: 900;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'PretendardVariable';\n      src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2611030106@font-variable-694/variable-694/PretendardVariable.woff2') format('woff2');\n      font-weight: 45 930;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'GowoonDodum';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2108@1.1/GowunDodum-Regular.woff') format('woff');\n      font-weight: normal;\n      font-display: swap;\n    }\n\n    :host {\n      --canvas: #F4F4F2;\n      --bg: #FFFFFF;\n      --surface: #F8F8F7;\n      --ink: #18181B;\n      --sub: #636369;\n      --muted: #A1A1AA;\n      --line: #ECECE9;\n      --pink: #F05A7E;\n      --pink-soft: #FFF0F3;\n      --font-ui: 'PretendardVariable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;\n      --font-ed: 'GowoonDodum', 'Pretendard', sans-serif;\n    }\n\n    * {\n      box-sizing: border-box;\n      margin: 0;\n      padding: 0;\n      -webkit-tap-highlight-color: transparent;\n    }\n\n    :host {\n      width: 100%;\n      height: 100%;\n      overflow: hidden;\n      background: var(--canvas);\n      color: var(--ink);\n      font-family: var(--font-ui);\n      font-size: 14px;\n      line-height: 1.6;\n      display: grid;\n      place-items: center;\n    }\n\n    /* 스크롤바 완전 숨김 */\n    .no-scroll, .app-body, .sheet-body {\n      scrollbar-width: none;\n      -ms-overflow-style: none;\n    }\n    .no-scroll::-webkit-scrollbar,\n    .app-body::-webkit-scrollbar,\n    .sheet-body::-webkit-scrollbar {\n      display: none;\n    }\n\n    .app-frame {\n      position: relative;\n      width: 390px;\n      max-width: 100vw;\n      height: 780px;\n      max-height: 94vh;\n      background: var(--bg);\n      border-radius: 28px;\n      box-shadow: 0 20px 50px rgba(24, 24, 27, 0.08);\n      border: 1px solid rgba(24, 24, 27, 0.05);\n      display: flex;\n      flex-direction: column;\n      overflow: hidden;\n    }\n\n    @media (max-width: 430px) {\n      .app-frame {\n        width: 100vw;\n        height: 100dvh;\n        max-height: 100dvh;\n        border-radius: 0;\n        box-shadow: none;\n        border: 0;\n      }\n    }\n\n    /* Header */\n    .app-header {\n      flex: none;\n      height: 58px;\n      padding: 0 22px;\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      border-bottom: 1px solid var(--line);\n      background: var(--bg);\n    }\n\n    .brand {\n      font-family: var(--font-ed);\n      font-size: 19px;\n      letter-spacing: -0.02em;\n      color: var(--ink);\n      user-select: none;\n    }\n    .brand .bang {\n      color: var(--pink);\n    }\n\n    .header-right {\n      display: flex;\n      align-items: center;\n      gap: 8px;\n    }\n\n    .dday-badge {\n      font-family: var(--font-ed);\n      font-size: 13px;\n      color: var(--ink);\n      background: var(--surface);\n      border: 1px solid var(--line);\n      padding: 3px 10px;\n      border-radius: 999px;\n      letter-spacing: 0.01em;\n    }\n\n    .icon-btn {\n      width: 32px;\n      height: 32px;\n      border: 0;\n      background: transparent;\n      color: var(--sub);\n      border-radius: 50%;\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      cursor: pointer;\n      transition: background 0.15s ease, color 0.15s ease;\n    }\n    .icon-btn:hover {\n      background: var(--surface);\n      color: var(--ink);\n    }\n\n    /* Main Scroll Body */\n    .app-body {\n      flex: 1;\n      overflow-y: auto;\n      overscroll-behavior: contain;\n      display: flex;\n      flex-direction: column;\n    }\n\n    .view {\n      display: none;\n      flex-direction: column;\n      flex: 1;\n    }\n    .view.active {\n      display: flex;\n    }\n\n    /* Common Section (단일 1px 실선만 사용) */\n    .section {\n      padding: 22px;\n    }\n    .section + .section {\n      border-top: 1px solid var(--line);\n    }\n\n    /* Buttons */\n    .btn-primary {\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      gap: 6px;\n      background: var(--ink);\n      color: #FFFFFF;\n      border: 0;\n      border-radius: 999px;\n      height: 40px;\n      padding: 0 20px;\n      font-family: var(--font-ui);\n      font-size: 13px;\n      font-weight: 500;\n      cursor: pointer;\n      transition: opacity 0.15s ease, transform 0.12s ease;\n    }\n    .btn-primary:hover {\n      opacity: 0.88;\n    }\n    .btn-primary:active {\n      transform: scale(0.98);\n    }\n\n    .btn-ghost {\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      gap: 5px;\n      background: transparent;\n      color: var(--sub);\n      border: 1px solid var(--line);\n      border-radius: 999px;\n      height: 32px;\n      padding: 0 12px;\n      font-family: var(--font-ui);\n      font-size: 12px;\n      cursor: pointer;\n      transition: background 0.15s ease, color 0.15s ease;\n    }\n    .btn-ghost:hover {\n      background: var(--surface);\n      color: var(--ink);\n    }\n\n    /* Home: Couple Profile */\n    .profile-wrap {\n      padding: 28px 22px 24px;\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      text-align: center;\n    }\n\n    .avatars-row {\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      gap: 18px;\n      margin-bottom: 14px;\n    }\n\n    .avatar-btn {\n      position: relative;\n      width: 66px;\n      height: 66px;\n      border-radius: 50%;\n      border: 1px solid var(--line);\n      background: var(--surface);\n      overflow: hidden;\n      cursor: pointer;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      color: var(--sub);\n      font-family: var(--font-ed);\n      font-size: 15px;\n      padding: 0;\n      transition: border-color 0.15s ease;\n    }\n    .avatar-btn:hover {\n      border-color: var(--ink);\n    }\n    .avatar-btn img {\n      width: 100%;\n      height: 100%;\n      object-fit: cover;\n      display: block;\n    }\n\n    .heart-between {\n      color: var(--pink);\n      display: flex;\n      align-items: center;\n      justify-content: center;\n    }\n\n    .couple-names {\n      font-family: var(--font-ed);\n      font-size: 17px;\n      color: var(--ink);\n      margin-bottom: 4px;\n    }\n\n    .start-date {\n      font-size: 12px;\n      color: var(--muted);\n      margin-bottom: 12px;\n      letter-spacing: 0.02em;\n    }\n\n    .memo-text {\n      font-family: var(--font-ed);\n      font-size: 13.5px;\n      color: var(--sub);\n      max-width: 280px;\n      word-break: keep-all;\n    }\n\n    /* Home: Mood Row */\n    .mood-row {\n      padding: 16px 22px;\n      border-top: 1px solid var(--line);\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n    }\n    .mood-label {\n      font-size: 12.5px;\n      color: var(--sub);\n    }\n    .mood-stamps {\n      display: flex;\n      align-items: center;\n      gap: 8px;\n    }\n    .stamp-btn {\n      width: 34px;\n      height: 34px;\n      border-radius: 50%;\n      border: 1px solid transparent;\n      background: transparent;\n      color: var(--muted);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      cursor: pointer;\n      transition: all 0.15s ease;\n    }\n    .stamp-btn:hover {\n      color: var(--ink);\n      background: var(--surface);\n    }\n    .stamp-btn.active {\n      color: var(--pink);\n      background: var(--pink-soft);\n      border-color: rgba(240, 90, 126, 0.25);\n    }\n\n    /* Empty State (하단 영역 중앙) */\n    .empty-area {\n      flex: 1;\n      border-top: 1px solid var(--line);\n      padding: 40px 24px;\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      justify-content: center;\n      text-align: center;\n      gap: 12px;\n      min-height: 280px;\n    }\n    .empty-icon {\n      color: var(--muted);\n      margin-bottom: 2px;\n    }\n    .empty-title {\n      font-family: var(--font-ed);\n      font-size: 15.5px;\n      color: var(--ink);\n    }\n    .empty-desc {\n      font-size: 12.5px;\n      color: var(--muted);\n      max-width: 240px;\n      word-break: keep-all;\n      margin-bottom: 6px;\n    }\n\n    /* Home: Populated Preview Cards */\n    .preview-item {\n      padding: 20px 22px;\n      border-top: 1px solid var(--line);\n      cursor: pointer;\n      transition: background 0.15s ease;\n    }\n    .preview-item:hover {\n      background: var(--surface);\n    }\n    .preview-head {\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      margin-bottom: 8px;\n    }\n    .eyebrow {\n      font-size: 12px;\n      color: var(--muted);\n      letter-spacing: 0.01em;\n    }\n    .status-pill {\n      font-size: 11px;\n      color: var(--sub);\n      border: 1px solid var(--line);\n      background: var(--bg);\n      padding: 2px 9px;\n      border-radius: 999px;\n    }\n    .status-pill.done {\n      color: var(--pink);\n      border-color: rgba(240, 90, 126, 0.28);\n      background: var(--pink-soft);\n    }\n    .preview-title {\n      font-family: var(--font-ed);\n      font-size: 15.5px;\n      color: var(--ink);\n      line-height: 1.5;\n      word-break: keep-all;\n    }\n    .preview-snippet {\n      margin-top: 6px;\n      font-size: 13px;\n      color: var(--sub);\n      display: -webkit-box;\n      -webkit-line-clamp: 2;\n      -webkit-box-orient: vertical;\n      overflow: hidden;\n    }\n\n    /* Q&A View */\n    .qna-meta-row {\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      margin-bottom: 14px;\n    }\n    .qna-meta-left {\n      display: flex;\n      align-items: center;\n      gap: 8px;\n    }\n    .text-link-btn {\n      border: 0;\n      background: transparent;\n      color: var(--sub);\n      font-family: var(--font-ui);\n      font-size: 12px;\n      text-decoration: underline;\n      text-underline-offset: 3px;\n      cursor: pointer;\n    }\n    .text-link-btn:hover {\n      color: var(--ink);\n    }\n    .qna-question {\n      font-family: var(--font-ed);\n      font-size: 19px;\n      line-height: 1.55;\n      color: var(--ink);\n      word-break: keep-all;\n    }\n\n    .speaker-row {\n      display: flex;\n      align-items: center;\n      gap: 8px;\n      margin-bottom: 10px;\n    }\n    .mini-avatar {\n      width: 24px;\n      height: 24px;\n      border-radius: 50%;\n      background: var(--surface);\n      border: 1px solid var(--line);\n      overflow: hidden;\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      font-size: 10px;\n      color: var(--sub);\n      flex: none;\n    }\n    .mini-avatar img {\n      width: 100%;\n      height: 100%;\n      object-fit: cover;\n    }\n    .speaker-name {\n      font-size: 13px;\n      font-weight: 500;\n      color: var(--ink);\n    }\n\n    .answer-box {\n      position: relative;\n      border-radius: 12px;\n    }\n    .answer-text {\n      font-size: 14px;\n      line-height: 1.75;\n      color: var(--ink);\n      white-space: pre-wrap;\n      word-break: keep-all;\n      transition: filter 0.35s ease;\n    }\n    .answer-text.blurred {\n      filter: blur(5.5px);\n      user-select: none;\n      opacity: 0.72;\n    }\n    .blur-overlay {\n      position: absolute;\n      inset: 0;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      gap: 6px;\n      font-size: 12.5px;\n      color: var(--sub);\n      background: rgba(255, 255, 255, 0.35);\n      border-radius: 10px;\n    }\n\n    .answer-textarea {\n      width: 100%;\n      min-height: 92px;\n      border: 1px solid var(--line);\n      background: var(--surface);\n      border-radius: 12px;\n      padding: 12px 14px;\n      font-family: var(--font-ui);\n      font-size: 13.5px;\n      line-height: 1.65;\n      color: var(--ink);\n      resize: none;\n      outline: none;\n      transition: border-color 0.15s ease, background 0.15s ease;\n    }\n    .answer-textarea:focus {\n      border-color: var(--ink);\n      background: var(--bg);\n    }\n    .answer-textarea::placeholder {\n      color: var(--muted);\n    }\n\n    .form-actions {\n      display: flex;\n      justify-content: flex-end;\n      margin-top: 10px;\n    }\n\n    .margin-note {\n      margin-top: 16px;\n      padding: 12px 14px;\n      background: var(--surface);\n      border-radius: 12px;\n      display: flex;\n      align-items: flex-start;\n      gap: 8px;\n      font-size: 13px;\n      color: var(--sub);\n      line-height: 1.6;\n    }\n    .margin-note .note-icon {\n      color: var(--pink);\n      margin-top: 2px;\n      flex: none;\n    }\n\n    /* Memory Toggle Row */\n    .toggle-row {\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      padding: 16px 22px;\n      border-top: 1px solid var(--line);\n    }\n    .toggle-label {\n      display: flex;\n      flex-direction: column;\n      gap: 2px;\n    }\n    .toggle-label strong {\n      font-size: 13px;\n      font-weight: 500;\n      color: var(--ink);\n    }\n    .toggle-label span {\n      font-size: 11.5px;\n      color: var(--muted);\n    }\n\n    .switch {\n      position: relative;\n      width: 40px;\n      height: 22px;\n      border-radius: 999px;\n      background: #E4E4E7;\n      border: 0;\n      cursor: pointer;\n      transition: background 0.2s ease;\n      flex: none;\n    }\n    .switch::after {\n      content: \"\";\n      position: absolute;\n      top: 2px;\n      left: 2px;\n      width: 18px;\n      height: 18px;\n      border-radius: 50%;\n      background: #FFFFFF;\n      box-shadow: 0 1px 3px rgba(0,0,0,0.12);\n      transition: transform 0.2s ease;\n    }\n    .switch[aria-checked=\"true\"] {\n      background: var(--pink);\n    }\n    .switch[aria-checked=\"true\"]::after {\n      transform: translateX(18px);\n    }\n\n    /* Segmented Control (일기 / 캘린더) */\n    .segment-wrap {\n      padding: 16px 22px 0;\n    }\n    .segment {\n      display: grid;\n      grid-template-columns: 1fr 1fr;\n      background: var(--surface);\n      border: 1px solid var(--line);\n      border-radius: 999px;\n      padding: 3px;\n    }\n    .seg-btn {\n      border: 0;\n      background: transparent;\n      height: 32px;\n      border-radius: 999px;\n      font-family: var(--font-ui);\n      font-size: 12.5px;\n      font-weight: 500;\n      color: var(--sub);\n      cursor: pointer;\n      transition: all 0.15s ease;\n    }\n    .seg-btn.active {\n      background: var(--bg);\n      color: var(--ink);\n      box-shadow: 0 1px 3px rgba(24, 24, 27, 0.06);\n    }\n\n    /* Diary View */\n    .diary-title {\n      font-family: var(--font-ed);\n      font-size: 18px;\n      color: var(--ink);\n      margin: 6px 0 14px;\n      line-height: 1.5;\n    }\n    .diary-body {\n      font-size: 14px;\n      line-height: 1.85;\n      color: var(--ink);\n      white-space: pre-wrap;\n      word-break: keep-all;\n    }\n    .empathy-row {\n      margin-top: 20px;\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n    }\n    .empathy-btn {\n      display: inline-flex;\n      align-items: center;\n      gap: 6px;\n      border: 1px solid var(--line);\n      background: var(--bg);\n      color: var(--sub);\n      height: 34px;\n      padding: 0 14px;\n      border-radius: 999px;\n      font-family: var(--font-ui);\n      font-size: 12.5px;\n      cursor: pointer;\n      transition: all 0.15s ease;\n    }\n    .empathy-btn.liked {\n      border-color: rgba(240, 90, 126, 0.3);\n      background: var(--pink-soft);\n      color: var(--pink);\n    }\n    .empathy-btn.liked svg {\n      fill: var(--pink);\n      stroke: var(--pink);\n    }\n\n    .exchange-entry {\n      padding: 18px 22px;\n      border-top: 1px solid var(--line);\n    }\n    .exchange-meta {\n      font-size: 11.5px;\n      color: var(--muted);\n      margin-bottom: 6px;\n    }\n    .exchange-text {\n      font-size: 13.5px;\n      line-height: 1.7;\n      color: var(--ink);\n      white-space: pre-wrap;\n    }\n\n    /* Calendar View */\n    .cal-head {\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      margin-bottom: 14px;\n    }\n    .cal-month {\n      font-family: var(--font-ed);\n      font-size: 16px;\n      color: var(--ink);\n    }\n    .cal-grid {\n      display: grid;\n      grid-template-columns: repeat(7, 1fr);\n      gap: 4px;\n      text-align: center;\n    }\n    .cal-dow {\n      font-size: 11px;\n      color: var(--muted);\n      padding-bottom: 8px;\n    }\n    .cal-cell {\n      height: 44px;\n      border: 0;\n      background: transparent;\n      border-radius: 10px;\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      justify-content: flex-start;\n      padding-top: 6px;\n      gap: 4px;\n      cursor: pointer;\n      color: var(--ink);\n      font-family: var(--font-ui);\n      font-size: 13px;\n      transition: background 0.15s ease;\n    }\n    .cal-cell:hover:not(.empty) {\n      background: var(--surface);\n    }\n    .cal-cell.empty {\n      cursor: default;\n    }\n    .cal-num {\n      width: 24px;\n      height: 24px;\n      border-radius: 50%;\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n    }\n    .cal-cell.selected .cal-num {\n      background: var(--ink);\n      color: #FFFFFF;\n      font-weight: 500;\n    }\n    .cal-marks {\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      gap: 3px;\n      height: 8px;\n    }\n    .mark-dot {\n      width: 4px;\n      height: 4px;\n      border-radius: 50%;\n      background: var(--ink);\n    }\n    .mark-heart {\n      color: var(--pink);\n      display: inline-flex;\n    }\n\n    .cal-legend {\n      margin-top: 12px;\n      display: flex;\n      align-items: center;\n      justify-content: flex-end;\n      gap: 12px;\n      font-size: 11px;\n      color: var(--muted);\n    }\n    .cal-legend span {\n      display: inline-flex;\n      align-items: center;\n      gap: 4px;\n    }\n\n    .day-detail-item {\n      padding: 14px 0;\n    }\n    .day-detail-item + .day-detail-item {\n      border-top: 1px solid var(--line);\n    }\n    .day-tag {\n      display: inline-block;\n      font-size: 11px;\n      color: var(--sub);\n      margin-bottom: 4px;\n    }\n    .day-tag.pink {\n      color: var(--pink);\n    }\n\n    /* Bookmarks View */\n    .filter-pills {\n      display: flex;\n      gap: 6px;\n      padding: 16px 22px 12px;\n      flex-wrap: wrap;\n    }\n    .pill-btn {\n      border: 1px solid var(--line);\n      background: var(--bg);\n      color: var(--sub);\n      height: 30px;\n      padding: 0 12px;\n      border-radius: 999px;\n      font-family: var(--font-ui);\n      font-size: 12px;\n      cursor: pointer;\n    }\n    .pill-btn.active {\n      background: var(--ink);\n      border-color: var(--ink);\n      color: #FFFFFF;\n    }\n\n    .acc-item {\n      border-top: 1px solid var(--line);\n    }\n    .acc-head {\n      width: 100%;\n      border: 0;\n      background: transparent;\n      padding: 16px 22px;\n      text-align: left;\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      gap: 12px;\n      cursor: pointer;\n    }\n    .acc-head:hover {\n      background: var(--surface);\n    }\n    .acc-title {\n      font-family: var(--font-ed);\n      font-size: 14.5px;\n      color: var(--ink);\n      margin-top: 3px;\n    }\n    .acc-body {\n      display: none;\n      padding: 0 22px 18px;\n      font-size: 13.5px;\n      line-height: 1.75;\n      color: var(--sub);\n      white-space: pre-wrap;\n    }\n    .acc-item.open .acc-body {\n      display: block;\n    }\n\n    /* Bottom Navigation (점 없이 진한 잉크색으로만 활성 표시) */\n    .app-nav {\n      flex: none;\n      height: 62px;\n      border-top: 1px solid var(--line);\n      background: var(--bg);\n      display: grid;\n      grid-template-columns: repeat(4, 1fr);\n    }\n    .nav-btn {\n      border: 0;\n      background: transparent;\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      justify-content: center;\n      gap: 4px;\n      color: var(--muted);\n      font-family: var(--font-ui);\n      font-size: 11px;\n      font-weight: 400;\n      cursor: pointer;\n      transition: color 0.15s ease;\n    }\n    .nav-btn:hover {\n      color: var(--sub);\n    }\n    .nav-btn.active {\n      color: var(--ink);\n      font-weight: 600;\n    }\n    .nav-btn.active svg {\n      stroke-width: 2;\n    }\n\n    /* Settings Bottom Sheet */\n    .sheet-backdrop {\n      position: absolute;\n      inset: 0;\n      background: rgba(24, 24, 27, 0.36);\n      display: none;\n      align-items: flex-end;\n      z-index: 50;\n    }\n    .sheet-backdrop.open {\n      display: flex;\n    }\n    .sheet {\n      width: 100%;\n      max-height: 86%;\n      background: var(--bg);\n      border-radius: 22px 22px 0 0;\n      display: flex;\n      flex-direction: column;\n      overflow: hidden;\n      animation: slideUp 0.22s ease;\n    }\n    @keyframes slideUp {\n      from { transform: translateY(24px); opacity: 0.7; }\n      to { transform: translateY(0); opacity: 1; }\n    }\n    .sheet-head {\n      padding: 18px 22px 14px;\n      border-bottom: 1px solid var(--line);\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n    }\n    .sheet-head h2 {\n      font-family: var(--font-ed);\n      font-size: 16px;\n      font-weight: 400;\n    }\n    .sheet-body {\n      flex: 1;\n      overflow-y: auto;\n      padding: 20px 22px 24px;\n      display: flex;\n      flex-direction: column;\n      gap: 18px;\n    }\n\n    .upload-grid {\n      display: grid;\n      grid-template-columns: 1fr 1fr;\n      gap: 12px;\n    }\n    .upload-card {\n      border: 1px solid var(--line);\n      border-radius: 14px;\n      padding: 14px 10px;\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      gap: 8px;\n      background: var(--surface);\n    }\n    .upload-preview {\n      width: 56px;\n      height: 56px;\n      border-radius: 50%;\n      border: 1px solid var(--line);\n      background: var(--bg);\n      overflow: hidden;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      font-family: var(--font-ed);\n      font-size: 13px;\n      color: var(--sub);\n    }\n    .upload-preview img {\n      width: 100%;\n      height: 100%;\n      object-fit: cover;\n    }\n    .upload-actions {\n      display: flex;\n      gap: 6px;\n    }\n    .mini-btn {\n      border: 1px solid var(--line);\n      background: var(--bg);\n      color: var(--ink);\n      font-size: 11px;\n      padding: 4px 8px;\n      border-radius: 999px;\n      cursor: pointer;\n    }\n    .mini-btn.muted {\n      color: var(--muted);\n    }\n\n    .field {\n      display: flex;\n      flex-direction: column;\n      gap: 6px;\n    }\n    .field label {\n      font-size: 12px;\n      color: var(--sub);\n    }\n    .field input {\n      height: 38px;\n      border: 1px solid var(--line);\n      border-radius: 10px;\n      padding: 0 12px;\n      font-family: var(--font-ui);\n      font-size: 13.5px;\n      color: var(--ink);\n      background: var(--bg);\n      outline: none;\n    }\n    .field input:focus {\n      border-color: var(--ink);\n    }\n\n    .sheet-footer {\n      display: flex;\n      flex-direction: column;\n      gap: 8px;\n      padding-top: 6px;\n    }\n    .btn-danger-ghost {\n      border: 0;\n      background: transparent;\n      color: var(--muted);\n      font-size: 12px;\n      padding: 8px;\n      cursor: pointer;\n      text-decoration: underline;\n      text-underline-offset: 3px;\n    }\n    .btn-danger-ghost:hover {\n      color: var(--pink);\n    }\n  .app-frame{width:100%;height:100%;max-height:100%;border:0;border-radius:inherit;box-shadow:none} .app-body,.sheet-body{min-height:0;overflow-wrap:anywhere} :host{display:block;min-height:0;flex:1;width:100%;height:100%;text-align:left} .margin-note:has(.empty-note){display:none}</style>  <div class=\"app-frame\" id=\"app\">\n    <!-- 상단 헤더 -->\n    <header class=\"app-header\">\n      <div class=\"brand\">Love It<span class=\"bang\">!</span></div>\n      <div class=\"header-right\">\n        <span class=\"dday-badge\" id=\"header-dday\"></span>\n        <button class=\"icon-btn\" id=\"open-settings\" aria-label=\"설정\">\n          <svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n            <circle cx=\"12\" cy=\"12\" r=\"3\"></circle>\n            <path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"></path>\n          </svg>\n        </button>\n<button class=\"icon-btn\" id=\"exit-love\" aria-label=\"닫기\" style=\"font-size:24px\">×</button></div>\n    </header>\n\n    <!-- 메인 컨텐츠 -->\n    <main class=\"app-body\">\n      <!-- 1. 홈 -->\n      <section class=\"view active\" id=\"view-home\"></section>\n      <!-- 2. 문답 -->\n      <section class=\"view\" id=\"view-qna\"></section>\n      <!-- 3. 일기 -->\n      <section class=\"view\" id=\"view-diary\"></section>\n      <!-- 4. 캘린더 -->\n      <section class=\"view\" id=\"view-calendar\"></section>\n    </main>\n\n    <!-- 하단 4탭 네비게이션 -->\n    <nav class=\"app-nav\" aria-label=\"메인 탭\">\n      <button class=\"nav-btn active\" data-tab=\"home\">\n        <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <path d=\"M3 10.5 12 3l9 7.5\"></path>\n          <path d=\"M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5\"></path>\n        </svg>\n        <span>홈</span>\n      </button>\n      <button class=\"nav-btn\" data-tab=\"qna\">\n        <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"></path>\n        </svg>\n        <span>문답</span>\n      </button>\n      <button class=\"nav-btn\" data-tab=\"diary\">\n        <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <path d=\"M4 19.5A2.5 2.5 0 0 1 6.5 17H20\"></path>\n          <path d=\"M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z\"></path>\n        </svg>\n        <span>일기</span>\n      </button>\n      <button class=\"nav-btn\" data-tab=\"calendar\">\n        <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"></rect>\n          <line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"></line>\n          <line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"></line>\n          <line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"></line>\n        </svg>\n        <span>캘린더</span>\n      </button>\n    </nav>\n\n    <!-- 설정 바텀 시트 -->\n    <div class=\"sheet-backdrop\" id=\"settings-backdrop\">\n      <div class=\"sheet\" role=\"dialog\" aria-modal=\"true\" aria-label=\"설정\">\n        <div class=\"sheet-head\">\n          <h2>프로필 및 설정</h2>\n          <button class=\"icon-btn\" id=\"close-settings\" aria-label=\"닫기\">\n            <svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n              <line x1=\"18\" y1=\"6\" x2=\"6\" y2=\"18\"></line>\n              <line x1=\"6\" y1=\"6\" x2=\"18\" y2=\"18\"></line>\n            </svg>\n          </button>\n        </div>\n        <div class=\"sheet-body\">\n          <div class=\"upload-grid\">\n            <div class=\"upload-card\">\n              <div class=\"upload-preview\" id=\"preview-char\"></div>\n              <span style=\"font-size:12px;color:var(--sub);\">캐릭터 사진</span>\n              <div class=\"upload-actions\">\n                <label class=\"mini-btn\" for=\"input-char-img\">올리기</label>\n                <button type=\"button\" class=\"mini-btn muted\" id=\"reset-char-img\">기본으로</button>\n                <input type=\"file\" id=\"input-char-img\" accept=\"image/*\" hidden />\n              </div>\n            </div>\n            <div class=\"upload-card\">\n              <div class=\"upload-preview\" id=\"preview-user\"></div>\n              <span style=\"font-size:12px;color:var(--sub);\">페르소나 사진</span>\n              <div class=\"upload-actions\">\n                <label class=\"mini-btn\" for=\"input-user-img\">올리기</label>\n                <button type=\"button\" class=\"mini-btn muted\" id=\"reset-user-img\">기본으로</button>\n                <input type=\"file\" id=\"input-user-img\" accept=\"image/*\" hidden />\n              </div>\n            </div>\n          </div>\n\n          <div class=\"field\">\n            <label for=\"input-char-name\">캐릭터 이름</label>\n            <input type=\"text\" id=\"input-char-name\" maxlength=\"20\" />\n          </div>\n          <div class=\"field\">\n            <label for=\"input-user-name\">페르소나 이름</label>\n            <input type=\"text\" id=\"input-user-name\" maxlength=\"20\" />\n          </div>\n          <div class=\"field\">\n            <label for=\"input-start-date\">처음 만난 날</label>\n            <input type=\"date\" id=\"input-start-date\" />\n          </div>\n          <div class=\"field\">\n            <label for=\"input-memo\">한 줄 메모</label>\n            <input type=\"text\" id=\"input-memo\" maxlength=\"60\" />\n          </div>\n\n          <div class=\"sheet-footer\">\n            <button type=\"button\" class=\"btn-primary\" id=\"save-settings\">저장하기</button>\n            <button type=\"button\" class=\"btn-danger-ghost\" id=\"reset-generated\">기록 관리 · 백업 · 고급 설정</button>\n          </div>\n        </div>\n      </div>\n    </div>\n  </div>";
+const by=id=>rootUI.getElementById(id);
+by("exit-love").onclick=closeViewer;
+const act=fn=>async()=>{if(ui.abortCtrl||seq!==ui.viewerSeq)return;try{await fn()}catch(e){if(e.name!=="AbortError")to(e.message||"처리 실패")}};
+const safeImg=x=>/^data:image\/(?:jpeg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(x||"")?x:"";
+const memory=(await addonRawRead("memory."+rid))||{items:[]};
+if(seq!==ui.viewerSeq||book!==d)return;
+const linked=new Set(memory.items.filter(x=>x.presetId===preset.id&&x.status==="approved"&&!x.paused).map(x=>x.loveId));
+const toggle=async(it,body)=>{
+if(!it||!body||rid==="_global"||!preset.memory?.allowed||preset.memory.kind==="private")return to("이 방에서는 본편 기억을 사용할 수 없어요.");
+const on=!linked.has(it.id);
+await _m(async tx=>{
+const key="memory."+rid,cur=(await addonRawRead(key))||{items:[]};
+cur.items=cur.items.filter(x=>x.presetId!==preset.id||x.loveId!==it.id);
+if(on)cur.items.unshift({id:uid("am"),loveId:it.id,presetId:preset.id,presetName:preset.name,kind:preset.memory.kind||"shared",status:"approved",createdAt:now(),approvedAt:now(),text:body.slice(0,220)});
+await tx.stageWrite(key,cur);tx.manifest.rooms[rid]??={bytes:0};
+});
+if(on)linked.add(it.id);else linked.delete(it.id);renderAll();
+};
+    const MOOD_ICONS = {
+      heart: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`,
+      sun: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>`,
+      paw: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="9" r="1.5"></circle><circle cx="12" cy="7" r="1.5"></circle><circle cx="17" cy="9" r="1.5"></circle><path d="M8.5 16.5c0-2.2 1.6-3.8 3.5-3.8s3.5 1.6 3.5 3.8c0 1.4-1.1 2.2-2.2 2.2-.6 0-1-.2-1.3-.2s-.7.2-1.3.2c-1.1 0-2.2-.8-2.2-2.2z"></path></svg>`,
+      sparkle: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"></path></svg>`
+    };
+
+let QUESTIONS=[],current;
+const state={activeTab:"home",mood:Object.hasOwn(MOOD_ICONS,d.loveMood)?d.loveMood:"heart",profile:{...P,memo:P.memo||"",charImg:safeImg(P.charAvatar),userImg:safeImg(P.userAvatar)},qnaIndex:0,diarySubTab:"secret",calSubTab:"calendar",calYear:+td().slice(0,4),calMonth:+td().slice(5,7)-1,selectedDate:td(),bookmarkFilter:"all",openAccordions:new Set()};
+const qaText=x=>x.question+(x.revealed?"\n"+P.userName+": "+(x.userAnswer||x.guessAnswer||"")+"\n"+P.charName+": "+x.charAnswer:"");
+function sync(){
+QUESTIONS=book.qa.map(x=>({...x,no:"No. "+String(Number(x.num)||1).padStart(3,"0"),q:x.question,marginReply:x.marginReply||x.comments?.at(-1)?.text||""}));
+current=book.qa[state.qnaIndex];
+state.qnaUserAnswer=current?.revealed?(current.userAnswer||current.guessAnswer||""):"";
+state.qnaMemoryOn=linked.has(current?.id);
+state.secretDiary=book.diary.find(x=>x.type==="char")||{title:"아직 비밀 일기가 없어요",body:"",date:td()};
+state.secretDiary={...state.secretDiary,memoryOn:linked.has(state.secretDiary.id)};
+state.exchangeEntries=book.diary.filter(x=>x.exchange).map(x=>({...x,text:x.body,reply:x.comments?.at(-1)?.text||""}));
+state.generated=!!(current||state.secretDiary.id||state.exchangeEntries.length);
+}
+    const tempSettings = { charImg: "", userImg: "" };
+
+    function esc(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function calcDday(startDateStr) {
+      const start = new Date(startDateStr + "T00:00:00");
+      const today = new Date(td()+"T00:00:00");
+      if (isNaN(start.getTime())) return "D+1";
+      const diff = Math.floor((today - start) / 86400000) + 1;
+      return diff >= 1 ? `D+${diff}` : `D${diff - 1}`;
+    }
+
+    function formatDotDate(str) {
+      return str ? esc(str).replaceAll("-", ". ") : "";
+    }
+
+    function avatarHtml(img, name, sizeClass = "mini-avatar") {
+      if (img) return `<span class="${sizeClass}"><img src="${img}" alt="${esc(name)}" /></span>`;
+      return `<span class="${sizeClass}">${esc(name.slice(0, 1))}</span>`;
+    }
+
+function getAllRecords(){
+return [...book.qa.map(x=>({...x,type:"qna",title:"Q"+x.num+" · "+x.question,body:qaText(x)})),...book.diary.map(x=>({...x,type:"diary",body:[x.body,...(x.comments||[]).map(c=>c.text)].join("\n")}))].map(x=>({...x,memoryOn:linked.has(x.id)})).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.createdAt-a.createdAt);
+}
+const generateAllContent=act(async()=>{
+const r=await ai("loveDaily",{count:G.count||5,date:td(),keepTone:G.keepTone?"예":"자유",existingQuestions:exQ(),existingAnniversaries:d.anniversaries.map(x=>x.title).join(", ")},"문답과 비밀 일기 생성 중…");
+if(seq!==ui.viewerSeq||book!==d)return;
+const qs=(isA(r.qa)?r.qa:[]).filter(x=>x?.question).slice(0,G.count||5);
+if(!qs.length||!r.charDiary?.body)throw Error("문답이나 일기가 누락됐어요. 다시 생성해 주세요.");
+const base=d.qa.length;
+d.qa.unshift(...qs.map((x,i)=>mkQa({num:base+qs.length-i,mode:"manual",category:String(x.category||"일상"),question:String(x.question),charAnswer:String(x.charAnswer||"")})));
+d.diary.unshift(mkDy({type:"char",title:String(r.charDiary.title||"비밀 일기"),body:String(r.charDiary.body)}));
+state.qnaIndex=0;await sv();renderAll();
+});
+    function renderHeader() {
+      rootUI.getElementById("header-dday").textContent = calcDday(state.profile.startDate);
+    }
+
+    function renderHome() {
+      const root = rootUI.getElementById("view-home");
+      const p = state.profile;
+      const curQ = QUESTIONS[state.qnaIndex]||{no:"",q:"문답을 생성해 주세요"};
+      const answered = Boolean(state.qnaUserAnswer);
+
+      const moodHtml = Object.entries(MOOD_ICONS).map(([key, svg]) => `
+        <button type="button" class="stamp-btn ${state.mood === key ? "active" : ""}" data-mood="${key}" aria-label="기분 ${key}">
+          ${svg}
+        </button>
+      `).join("");
+
+      const lowerHtml = !state.generated
+        ? `
+          <div class="empty-area">
+            <div class="empty-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"></path>
+              </svg>
+            </div>
+            <div class="empty-title">아직 기록이 비어 있어요</div>
+            <div class="empty-desc">현재 대화방의 서사와 관계를 바탕으로 오늘의 문답과 비밀 일기를 한 번에 생성할 수 있어요.</div>
+            <button type="button" class="btn-primary" id="btn-generate-all">전체 생성하기</button>
+          </div>
+        `
+        : `
+          <div class="preview-item" data-go-tab="qna">
+            <div class="preview-head">
+              <span class="eyebrow">오늘의 문답 · ${curQ.no}</span>
+              <span class="status-pill ${answered ? "done" : ""}">${answered ? "답변 완료" : "답변 대기"}</span>
+            </div>
+            <div class="preview-title">${esc(curQ.q)}</div>
+          </div>
+          <div class="preview-item" data-go-tab="diary">
+            <div class="preview-head">
+              <span class="eyebrow">${esc(p.charName)}의 비밀 일기 · ${formatDotDate(state.secretDiary.date)}</span>
+              <span class="status-pill">${state.secretDiary.liked ? "공감함" : "새 일기"}</span>
+            </div>
+            <div class="preview-title">${esc(state.secretDiary.title)}</div>
+            <div class="preview-snippet">${esc(state.secretDiary.body)}</div>
+          </div>
+        `;
+
+      root.innerHTML = `
+        <div class="profile-wrap">
+          <div class="avatars-row">
+            <button type="button" class="avatar-btn" data-open-settings aria-label="캐릭터 프로필 설정">
+              ${p.charImg ? `<img src="${p.charImg}" alt="${esc(p.charName)}" />` : esc(p.charName.slice(0, 1))}
+            </button>
+            <div class="heart-between" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              </svg>
+            </div>
+            <button type="button" class="avatar-btn" data-open-settings aria-label="페르소나 프로필 설정">
+              ${p.userImg ? `<img src="${p.userImg}" alt="${esc(p.userName)}" />` : esc(p.userName.slice(0, 1))}
+            </button>
+          </div>
+          <div class="couple-names">${esc(p.charName)} · ${esc(p.userName)}</div>
+          <div class="start-date">${formatDotDate(p.startDate)} ~</div>
+          <div class="memo-text">${esc(p.memo)}</div>
+        </div>
+
+        <div class="mood-row">
+          <span class="mood-label">오늘의 기분</span>
+          <div class="mood-stamps">${moodHtml}</div>
+        </div>
+
+        ${lowerHtml}${state.generated?'<button class="btn-primary" id="btn-generate-all">새 문답과 일기 생성하기</button>':""}
+      `;
+
+      root.querySelectorAll("[data-open-settings]").forEach(el => el.addEventListener("click", openSettings));
+      root.querySelectorAll("[data-mood]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          book.loveMood=state.mood = btn.dataset.mood;sv0();
+          renderAll();
+        });
+      });
+      root.querySelectorAll("[data-go-tab]").forEach(el => {
+        el.addEventListener("click", () => switchTab(el.dataset.goTab));
+      });
+      const genBtn = root.querySelector("#btn-generate-all");
+      if (genBtn) genBtn.addEventListener("click", generateAllContent);
+    }
+
+    function renderQna() {
+      const root = rootUI.getElementById("view-qna");
+if(!current){
+        root.innerHTML = `
+          <div class="empty-area" style="border-top:0;">
+            <div class="empty-title">오늘의 문답이 아직 없어요</div>
+            <div class="empty-desc">홈에서 전체 생성하기를 누르면 오늘의 질문과 답변이 채워집니다.</div>
+            <button type="button" class="btn-primary" id="qna-gen-btn">전체 생성하기</button>
+          </div>
+        `;
+        root.querySelector("#qna-gen-btn").addEventListener("click", generateAllContent);
+        return;
+      }
+
+      const p = state.profile;
+      const curQ = QUESTIONS[state.qnaIndex];
+      const answered = !!current.revealed;
+
+      root.innerHTML = `
+        <div class="section">
+          <div class="qna-meta-row">
+            <div class="qna-meta-left">
+              <span class="eyebrow">${curQ.no} · ${formatDotDate(curQ.date)}</span>
+              <button type="button" class="text-link-btn" id="btn-change-q">질문 바꾸기</button>
+            </div>
+            <button type="button" class="stamp-btn active" id="qna-mood-cycle" title="기분 도장 변경">
+              ${MOOD_ICONS[state.mood]}
+            </button>
+          </div>
+          <h1 class="qna-question">${esc(curQ.q)}</h1>
+        </div>
+
+        <div class="section">
+          <div class="speaker-row">
+            ${avatarHtml(p.charImg, p.charName)}
+            <span class="speaker-name">${esc(p.charName)}</span>
+          </div>
+          <div class="answer-box">
+            <div class="answer-text ${answered ? "" : "blurred"}">${answered?esc(curQ.charAnswer):"••••••••••••••••••••"}</div>
+            ${answered ? "" : `
+              <div class="blur-overlay">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <span>답변을 남기면 확인할 수 있어요</span>
+              </div>
+            `}
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="speaker-row">
+            ${avatarHtml(p.userImg, p.userName)}
+            <span class="speaker-name">${esc(p.userName)}</span>
+          </div>
+          ${answered
+            ? `
+              <div class="answer-text">${esc(state.qnaUserAnswer)}</div>
+              <div class="margin-note" style="display:${curQ.marginReply?"flex":"none"}">
+                <span class="note-icon">${MOOD_ICONS.heart}</span>
+                <div><strong style="font-weight:500;color:var(--ink);">${esc(p.charName)}의 여백 메모</strong><br/>${esc(curQ.marginReply)}</div>
+              </div>
+            `
+            : `
+              <textarea class="answer-textarea" id="qna-input" placeholder="${esc(p.userName)}의 답변을 적어주세요."></textarea>
+              <div class="form-actions">
+                <button type="button" class="btn-primary" id="btn-submit-qna">답변 남기기</button>
+              </div>
+            `
+          }
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-label">
+            <strong>본편에 기억시키기</strong>
+            <span>승인한 문답만 본편 대화 맥락에 반영합니다</span>
+          </div>
+          <button type="button" class="switch" id="qna-mem-toggle" role="switch" aria-checked="${state.qnaMemoryOn}"></button>
+        </div>
+      `;
+
+root.querySelector("#btn-change-q").onclick=act(async()=>{
+if(QUESTIONS.length===1){const r=await ai("qaRegenQ",{category:current.category,existingQuestions:exQ()});if(!r.question)throw Error("질문 생성 실패");book.qa.unshift(mkQa({question:String(r.question),category:current.category,mode:"manual"}));await sv()}
+else state.qnaIndex=(state.qnaIndex+1)%QUESTIONS.length;
+renderAll();
+});
+      root.querySelector("#qna-mood-cycle").addEventListener("click", () => {
+        const keys = Object.keys(MOOD_ICONS);
+        book.loveMood=state.mood = keys[(keys.indexOf(state.mood) + 1) % keys.length];
+        sv0();renderAll();
+      });
+
+      const submitBtn = root.querySelector("#btn-submit-qna");
+      if (submitBtn) {
+submitBtn.onclick=act(async()=>{
+const val=by("qna-input").value.trim();if(!val)return;
+const q=current,r=q.charAnswer?await ai("commentReply",{context:q.question+" / "+q.charAnswer,comment:val},"여백 메모 작성 중…"):await mqa(q.question,val);
+if(!q.charAnswer&&!r.charAnswer)throw Error("답변을 받지 못했어요.");
+Object.assign(q,{userAnswer:val,charAnswer:q.charAnswer||String(r.charAnswer),marginReply:String(r.reply||""),revealed:true});await sv();renderAll();
+});
+}
+by("qna-mem-toggle").onclick=act(()=>current.revealed?toggle(current,qaText(current)):to("답변을 먼저 남겨 주세요."));
+}
+
+    function renderDiary() {
+      const root = rootUI.getElementById("view-diary");
+      if (!state.secretDiary.id && state.diarySubTab==="secret" && !state.generated) {
+        root.innerHTML = `
+          <div class="empty-area" style="border-top:0;">
+            <div class="empty-title">아직 작성된 일기가 없어요</div>
+            <div class="empty-desc">전체 생성하기를 누르면 캐릭터 시점의 비밀 일기와 교환일기가 열립니다.</div>
+            <button type="button" class="btn-primary" id="diary-gen-btn">전체 생성하기</button>
+          </div>
+        `;
+        root.querySelector("#diary-gen-btn").addEventListener("click", generateAllContent);
+        return;
+      }
+
+      const p = state.profile;
+      const d = state.secretDiary;
+
+      const contentHtml = state.diarySubTab === "secret"
+        ? `
+          <div class="section">
+            <span class="eyebrow">${formatDotDate(d.date)} · ${esc(p.charName)}의 시점</span>
+            <h2 class="diary-title">${esc(d.title)}</h2>
+            <div class="diary-body">${esc(d.body)}</div>
+            <div class="empathy-row">
+              <button type="button" class="empathy-btn ${d.liked ? "liked" : ""}" id="btn-like-diary">
+                ${MOOD_ICONS.heart}
+                <span>${d.liked ? "공감 남김" : "공감 남기기"}${d.likeCount ? ` · ${d.likeCount}` : ""}</span>
+              </button>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-label">
+              <strong>본편에 기억시키기</strong>
+              <span>이 일기의 감정을 본편 대화에 반영합니다</span>
+            </div>
+            <button type="button" class="switch" id="diary-mem-toggle" role="switch" aria-checked="${d.memoryOn}"></button>
+          </div>
+        `
+        : `
+          <div class="section">
+            <div class="speaker-row">
+              ${avatarHtml(p.userImg, p.userName)}
+              <span class="speaker-name">오늘의 짧은 일기</span>
+            </div>
+            <textarea class="answer-textarea" id="exchange-input" placeholder="${esc(p.charName)}에게 남길 짧은 하루 기록을 적어주세요."></textarea>
+            <div class="form-actions">
+              <button type="button" class="btn-primary" id="btn-post-exchange">일기 남기기</button>
+            </div>
+          </div>
+          ${state.exchangeEntries.map(item => `
+            <div class="exchange-entry">
+              <div class="exchange-meta">${formatDotDate(item.date)} · ${esc(item.author)}</div>
+              <div class="exchange-text">${esc(item.text)}</div>
+              <div class="margin-note">
+                <span class="note-icon">${MOOD_ICONS.heart}</span>
+                <div><strong style="font-weight:500;color:var(--ink);">${esc(p.charName)}</strong><br/>${esc(item.reply)||'<span class="empty-note"></span>'}</div>
+              </div>
+            </div>
+          `).join("")}
+        `;
+
+      root.innerHTML = `
+        <div class="segment-wrap">
+          <div class="segment">
+            <button type="button" class="seg-btn ${state.diarySubTab === "secret" ? "active" : ""}" data-dsub="secret">${esc(p.charName)}의 비밀 일기</button>
+            <button type="button" class="seg-btn ${state.diarySubTab === "exchange" ? "active" : ""}" data-dsub="exchange">교환일기</button>
+          </div>
+        </div>
+        ${contentHtml}
+      `;
+
+      root.querySelectorAll("[data-dsub]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.diarySubTab = btn.dataset.dsub;
+          renderAll();
+        });
+      });
+
+      const likeBtn = root.querySelector("#btn-like-diary");
+      if (likeBtn) {
+        likeBtn.addEventListener("click", () => {
+          const entry=book.diary.find(x=>x.id===state.secretDiary.id);if(!entry)return;entry.liked=state.secretDiary.liked=!entry.liked;entry.likeCount=entry.liked?1:0;
+          state.secretDiary.likeCount = state.secretDiary.liked ? 1 : 0;
+          sv0();renderAll();
+        });
+      }
+
+      const memBtn = root.querySelector("#diary-mem-toggle");
+      if (memBtn) {
+memBtn.onclick=act(()=>toggle(d.id?d:null,P.charName+" · "+d.title+" "+d.body));
+}
+const post=by("btn-post-exchange");
+if(post)post.onclick=act(async()=>{
+const val=by("exchange-input").value.trim();if(!val)return;
+const r=await ai("commentReply",{context:"교환일기 답장 · "+td(),comment:val},"답장 작성 중…");
+if(!r.reply)throw Error("답장을 받지 못했어요.");
+drafts.delete("diary");book.diary.unshift(mkDy({type:"mine",exchange:true,author:P.userName,title:"교환일기 · "+P.userName,body:val,comments:[{id:uid("c"),author:P.charName,text:String(r.reply),createdAt:now()}]}));
+await sv();renderAll();
+});
+}
+    function renderCalendar() {
+      const root = rootUI.getElementById("view-calendar");
+      const records = getAllRecords();
+
+      let innerHtml = "";
+      if (state.calSubTab === "calendar") {
+        const y = state.calYear;
+        const m = state.calMonth;
+        const firstDow = new Date(y, m, 1).getDay();
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+        const cells = [];
+        for (let i = 0; i < firstDow; i++) cells.push(`<div class="cal-cell empty"></div>`);
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          const dayRecs = records.filter(r => r.date === iso);
+          const hasQna = dayRecs.some(r => r.type === "qna");
+          const hasDiary = dayRecs.some(r => r.type === "diary");
+          const isSel = state.selectedDate === iso;
+
+          cells.push(`
+            <button type="button" class="cal-cell ${isSel ? "selected" : ""}" data-date="${iso}">
+              <span class="cal-num">${d}</span>
+              <span class="cal-marks">
+                ${hasQna ? `<span class="mark-dot"></span>` : ""}
+                ${hasDiary ? `<span class="mark-heart"><svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span>` : ""}
+              </span>
+            </button>
+          `);
+        }
+
+        const selRecs = records.filter(r => r.date === state.selectedDate);
+        const detailHtml = selRecs.length
+          ? selRecs.map(r => `
+              <div class="day-detail-item">
+                <span class="day-tag ${r.type === "diary" ? "pink" : ""}">${r.type === "qna" ? "문답" : "일기"}${r.memoryOn ? " · 본편 반영" : ""}</span>
+                <div class="preview-title" style="font-size:14.5px;">${esc(r.title)}</div>
+                <div class="preview-snippet" style="-webkit-line-clamp:3;white-space:pre-wrap;">${esc(r.body)}</div>
+              </div>
+            `).join("")
+          : `<div style="padding:20px 0;font-size:13px;color:var(--muted);text-align:center;">이 날에 남겨진 기록이 없어요.</div>`;
+
+        innerHtml = `
+          <div class="section">
+            <div class="cal-head">
+              <button type="button" class="icon-btn" id="cal-prev" aria-label="이전 달">‹</button>
+              <span class="cal-month">${y}년 ${m + 1}월</span>
+              <button type="button" class="icon-btn" id="cal-next" aria-label="다음 달">›</button>
+            </div>
+            <div class="cal-grid">
+              ${["일","월","화","수","목","금","토"].map(w => `<div class="cal-dow">${w}</div>`).join("")}
+              ${cells.join("")}
+            </div>
+            <div class="cal-legend">
+              <span><i class="mark-dot"></i> 문답</span>
+              <span><i class="mark-heart"><svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></i> 일기</span>
+            </div>
+          </div>
+          <div class="section">
+            <div class="eyebrow" style="margin-bottom:4px;">${formatDotDate(state.selectedDate)}</div>
+            ${detailHtml}
+          </div>
+        `;
+      } else {
+        const filtered = records.filter(r => {
+          if (state.bookmarkFilter === "qna") return r.type === "qna";
+          if (state.bookmarkFilter === "diary") return r.type === "diary";
+          if (state.bookmarkFilter === "memory") return r.memoryOn;
+          return true;
+        });
+
+        innerHtml = `
+          <div class="filter-pills">
+            ${[["all","전체"],["qna","문답"],["diary","일기"],["memory","본편 반영"]].map(([k, label]) => `
+              <button type="button" class="pill-btn ${state.bookmarkFilter === k ? "active" : ""}" data-bfilter="${k}">${label}</button>
+            `).join("")}
+          </div>
+          ${filtered.length
+            ? filtered.map(r => {
+                const open = state.openAccordions.has(r.id);
+                return `
+                  <div class="acc-item ${open ? "open" : ""}">
+                    <button type="button" class="acc-head" data-acc="${esc(r.id)}">
+                      <div>
+                        <span class="eyebrow">${formatDotDate(r.date)} · ${r.type === "qna" ? "문답" : "일기"}${r.memoryOn ? " · 본편 반영" : ""}</span>
+                        <div class="acc-title">${esc(r.title)}</div>
+                      </div>
+                      <span style="color:var(--muted);font-size:12px;">${open ? "−" : "+"}</span>
+                    </button>
+                    <div class="acc-body">${esc(r.body)}<br/>${r.type==="qna"&&!r.revealed?'<button class="text-link-btn" data-answer-id="'+esc(r.id)+'">답변 남기기</button>':'<button class="text-link-btn" data-memory-id="'+esc(r.id)+'">'+(r.memoryOn?"본편 기억 해제":"본편에 기억시키기")+'</button>'}</div>
+                  </div>
+                `;
+              }).join("")
+            : `<div class="empty-area" style="min-height:220px;"><div class="empty-desc">표시할 책갈피 기록이 없어요.</div></div>`
+          }
+        `;
+      }
+
+      root.innerHTML = `
+        <div class="segment-wrap">
+          <div class="segment">
+            <button type="button" class="seg-btn ${state.calSubTab === "calendar" ? "active" : ""}" data-csub="calendar">달력</button>
+            <button type="button" class="seg-btn ${state.calSubTab === "bookmarks" ? "active" : ""}" data-csub="bookmarks">책갈피</button>
+          </div>
+        </div>
+        ${innerHtml}
+      `;
+
+      root.querySelectorAll("[data-csub]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.calSubTab = btn.dataset.csub;
+          renderCalendar();
+        });
+      });
+
+      const prevBtn = root.querySelector("#cal-prev");
+      const nextBtn = root.querySelector("#cal-next");
+      if (prevBtn) {
+        prevBtn.addEventListener("click", () => {
+          state.calMonth -= 1;
+          if (state.calMonth < 0) { state.calMonth = 11; state.calYear -= 1; }
+          state.selectedDate=state.calYear+"-"+String(state.calMonth+1).padStart(2,"0")+"-01";
+          renderCalendar();
+        });
+      }
+      if (nextBtn) {
+        nextBtn.addEventListener("click", () => {
+          state.calMonth += 1;
+          if (state.calMonth > 11) { state.calMonth = 0; state.calYear += 1; }
+          state.selectedDate=state.calYear+"-"+String(state.calMonth+1).padStart(2,"0")+"-01";
+          renderCalendar();
+        });
+      }
+
+      root.querySelectorAll("[data-date]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.selectedDate = btn.dataset.date;
+          renderCalendar();
+        });
+      });
+
+      root.querySelectorAll("[data-bfilter]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.bookmarkFilter = btn.dataset.bfilter;
+          renderCalendar();
+        });
+      });
+
+      root.querySelectorAll("[data-acc]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.acc;
+          if (state.openAccordions.has(id)) state.openAccordions.delete(id);
+          else state.openAccordions.add(id);
+          renderCalendar();
+        });
+      });
+    }
+
+    rootUI.addEventListener("click",e=>{
+const a=e.target.dataset?.answerId,m=e.target.dataset?.memoryId;
+if(a){const i=book.qa.findIndex(x=>x.id===a);if(i>=0){state.qnaIndex=i;renderAll();switchTab("qna")}}
+if(m){const x=getAllRecords().find(x=>x.id===m);if(x)act(()=>toggle(x,x.type==="qna"?x.body:x.title+" "+x.body))()}
+});
+function switchTab(tab) {
+      state.activeTab = tab;
+      rootUI.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      rootUI.getElementById(`view-${tab}`).classList.add("active");
+      rootUI.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      rootUI.querySelector(".app-body").scrollTop = 0;
+    }
+
+    function renderSettingsPreviews() {
+      const cPrev = rootUI.getElementById("preview-char");
+      const uPrev = rootUI.getElementById("preview-user");
+      const cName = rootUI.getElementById("input-char-name").value || state.profile.charName;
+      const uName = rootUI.getElementById("input-user-name").value || state.profile.userName;
+      cPrev.innerHTML = tempSettings.charImg ? `<img src="${tempSettings.charImg}" alt="캐릭터" />` : esc(cName.slice(0, 1));
+      uPrev.innerHTML = tempSettings.userImg ? `<img src="${tempSettings.userImg}" alt="페르소나" />` : esc(uName.slice(0, 1));
+    }
+
+    function openSettings() {
+      tempSettings.charImg = state.profile.charImg;
+      tempSettings.userImg = state.profile.userImg;
+      rootUI.getElementById("input-char-name").value = state.profile.charName;
+      rootUI.getElementById("input-user-name").value = state.profile.userName;
+      rootUI.getElementById("input-start-date").value = state.profile.startDate;
+      rootUI.getElementById("input-memo").value = state.profile.memo;
+      renderSettingsPreviews();
+      rootUI.getElementById("settings-backdrop").classList.add("open");
+    }
+
+    function closeSettings() {
+      rootUI.getElementById("settings-backdrop").classList.remove("open");
+    }
+
+function bindImageUpload(id,key){
+by(id).onclick=e=>{e.preventDefault();pickImg(512,x=>{tempSettings[key]=x;renderSettingsPreviews()})}
+}
+const drafts=new Map();
+rootUI.addEventListener("input",e=>{if(e.target.id==="qna-input")drafts.set(current.id,e.target.value);if(e.target.id==="exchange-input")drafts.set("diary",e.target.value)});
+function renderAll(){
+sync();renderHeader();renderHome();renderQna();renderDiary();renderCalendar();
+if(by("qna-input"))by("qna-input").value=drafts.get(current.id)||"";
+if(by("exchange-input"))by("exchange-input").value=drafts.get("diary")||"";
+}
+
+    // 이벤트 바인딩
+    rootUI.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+    rootUI.getElementById("open-settings").addEventListener("click", openSettings);
+    rootUI.getElementById("close-settings").addEventListener("click", closeSettings);
+    rootUI.getElementById("settings-backdrop").addEventListener("click", e => {
+      if (e.target.id === "settings-backdrop") closeSettings();
+    });
+
+    bindImageUpload("input-char-img", "charImg");
+    bindImageUpload("input-user-img", "userImg");
+
+    rootUI.getElementById("reset-char-img").addEventListener("click", () => {
+      tempSettings.charImg = "";
+      renderSettingsPreviews();
+    });
+    rootUI.getElementById("reset-user-img").addEventListener("click", () => {
+      tempSettings.userImg = "";
+      renderSettingsPreviews();
+    });
+
+by("save-settings").onclick=act(async()=>{
+Object.assign(P,{charName:by("input-char-name").value.trim()||partner,userName:by("input-user-name").value.trim()||"나",charAvatar:tempSettings.charImg,userAvatar:tempSettings.userImg,startDate:by("input-start-date").value||td(),memo:by("input-memo").value.trim()});
+Object.assign(state.profile,P,tempSettings);await sv();closeSettings();renderAll();
+});
+by("reset-generated").onclick=()=>{v.tab="settings";v.sub=null;render()};
+renderAll();
+};
+viewer.append(phone);applyTh();await mountLove();if(seq===ui.viewerSeq)viewer.hidden=false;
+
 }
 function closeViewer(){
 cancelGeneration(false);viewer.hidden=true;viewer.className="zae-viewer";viewer.onclick=null;ui.activePreset=null;ui.menuOpen=false;++ui.viewerSeq;
