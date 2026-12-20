@@ -101,6 +101,16 @@ class FakeEl {
       }
     }
   }
+  get firstChild() { return this.children[0] || null; }
+  insertBefore(node, ref) {
+    if (node === ref) return node;
+    this.children = this.children.filter(x => x !== node);
+    const index = ref ? this.children.indexOf(ref) : this.children.length;
+    assert.ok(index >= 0);
+    this.children.splice(index, 0, node);
+    node.parentNode = this;
+    return node;
+  }
   replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
   setAttribute(k, v) { this.attributes[k] = String(v); if (k === "id") this.id = String(v); }
   getAttribute(k) { return this.attributes[k] ?? null; }
@@ -370,7 +380,7 @@ const flush = () => new Promise(r => setTimeout(r, 20));
   assert.ok(mAfterOff.zerolab.enabledIds.includes("user.cafe-receipt"), "turning Zero Lab OFF must preserve enabledIds");
 
   // Open viewer & verify sandbox iframe + room switch cleanup
-  const openBtn = modalHost.querySelectorAll(".zae-btn").find(b => b.textContent === "열기");
+  const openBtn = modalHost.querySelector(".zae-open");
   await openBtn.click();
   await flush();
   assert.equal(ctx.__getAddonInst().isViewerOpen(), true, "clicking 열기 must open viewer");
@@ -696,6 +706,30 @@ const flush = () => new Promise(r => setTimeout(r, 20));
   }
   // 1.10.13: the manager keeps one height across tabs so the tab row does not move.
   assert.ok(/\.zae-mgr\{width:min\(600px,100%\);height:min\(84dvh,620px\)/.test(betaSrc) && !/\.zae-mgr\{[^}]*max-height/.test(betaSrc), "manager window has a fixed height");
+  currentRoom = "room-sort-test";
+  for (const name of ["alpha", "beta", "gamma"])
+    await ctx.installUserPreset({...userCafePreset, id:"user."+name, name}, "테스트");
+  await inst.openModal();
+  await myTabBtn.click();
+  await flush();
+  const rows = () => inst.host.querySelectorAll(".zae-item");
+  const order = () => rows().map(el => el.querySelector(".zae-open").getAttribute("aria-label"));
+  const original = order();
+  assert.ok(original.length >= 3);
+  const last = original.at(-1), second = original[1];
+  await rows().at(-1).querySelector(".zae-fav").click();
+  assert.equal(order()[0], last);
+  await rows()[2].querySelector(".zae-fav").click();
+  assert.deepEqual(order().slice(0,2), [second,last]);
+  const oldFirst = rows()[0];
+  await inst.openModal();
+  await flush();
+  assert.notEqual(rows()[0],oldFirst);
+  assert.deepEqual(order().slice(0,2), [second,last]);
+  await rows()[1].querySelector(".zae-fav").click();
+  assert.deepEqual(order(), [second,...original.filter(x=>x!==second)]);
+  await rows()[0].querySelector(".zae-fav").click();
+  assert.deepEqual(order(), original);
   console.log("PASS addon panel mount, rollback safety, user preset, beta.5-beta.11 lifecycle and viewer tests");
 })().catch(e => {
   console.error(e);

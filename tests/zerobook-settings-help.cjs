@@ -42,7 +42,7 @@ assert.ok(/data-action="cloud-help"[^>]*>\$\{zlmIcon\("help"\)\}<\/button>/.test
 assert.ok(src.includes("#zlm-overlay .zlm-summary-title{display:inline-flex"), "title and ? stay on one line");
 
 // 4. Google Drive guide: clicks inside the shadow root must not close it; the script is copied, not linked.
-const modal = (src.match(/function openCloudHelpModal\(\)\{[\s\S]*?\n  \}\n/) || [""])[0];
+const modal = (src.match(/function openHelpModal\(guide\)\{[\s\S]*?\n  \}\n/) || [""])[0];
 assert.ok(modal, "openCloudHelpModal exists");
 assert.ok(modal.includes("e.composedPath()[0]===layer") && !modal.includes("e.target===layer"), "only a backdrop click closes the guide");
 assert.ok(modal.includes('"백업 코드 복사"') && !modal.includes("백업 코드 보기"), "backup code is copied, not opened");
