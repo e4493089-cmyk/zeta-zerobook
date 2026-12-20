@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.38
+// @version      1.10.39
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.38"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.39"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -1483,6 +1483,9 @@
     if(thinking)config.thinkingConfig={thinkingLevel:thinking.toUpperCase()};
     const reqPayload={contents:[{role:"user",parts:[{text:userText}]}],generationConfig:config};
     if(sys&&!gemma)reqPayload.systemInstruction={parts:[{text:sys}]};
+    if(!vertex&&!gemma&&options.purpose==="addon"&&options.communityLoose===true){
+      reqPayload.safetySettings=["HARM_CATEGORY_HARASSMENT","HARM_CATEGORY_HATE_SPEECH","HARM_CATEGORY_SEXUALLY_EXPLICIT","HARM_CATEGORY_DANGEROUS_CONTENT"].map(category=>({category,threshold:"BLOCK_NONE"}));
+    }
     const res=await request({method:"POST",url:(vertex?"https://aiplatform.googleapis.com/v1/publishers/google/models/":"https://generativelanguage.googleapis.com/v1beta/models/")+encodeURIComponent(model)+":generateContent",headers:{"x-goog-api-key":key,"Content-Type":"application/json"},data:JSON.stringify(reqPayload),timeout:180000,signal:options.signal});
     if(res.status<200||res.status>=300){
       let providerStatus="unknown";try{const v=JSON.parse(res.responseText)?.error?.status;if(DIAG_ENUMS.providerStatus.includes(v))providerStatus=v;}catch(_){}
@@ -8910,7 +8913,7 @@ const ref=addonRefOnce(col.refs);
 const fill=s=>String(s||"").replace(/\{\{([^{}]+)\}\}/g,(_,x)=>{const q=x.trim();return q==="user"?o.u:q==="char"?o.c:q==="targets"?o.tg:q.startsWith("ref.")?ref(q.slice(4)):q.startsWith("input.")?String(ins[q.slice(6)]??""):"";});
 const base=isTA&&o.arcana?(o.scope==="none"?"":Object.keys(col.refs).map(key=>"{{ref."+key+"}}").join("\n")):preset.id!=="official.couple-tarot"?preset.prompt.user:
 k==="reading"||k==="recommendSpread"?"":(k==="followup"?"[대상] {{targets}}\n":"")+"[인물·관계]\n{{ref.people}}";
-const out=parseModelJson(await askAI((base?fill(base)+"\n\n[요청]\n":"")+fill(tpl),true,"",{systemPrompt:ADDON_FIXED_SAFETY+"\n"+fill(o.boardSystem||preset.prompt.system),temperature:preset.prompt?.temperature||.85,purpose:"addon",signal:ctrl.signal}));
+const out=parseModelJson(await askAI((base?fill(base)+"\n\n[요청]\n":"")+fill(tpl),true,"",{systemPrompt:ADDON_FIXED_SAFETY+"\n"+fill(o.boardSystem||preset.prompt.system),communityLoose:preset.id==="official.community-reaction"&&o.communityLoose===true,temperature:preset.prompt?.temperature||.85,purpose:"addon",signal:ctrl.signal}));
 if(!out||typeof out!=="object")throw fmtE("AI 응답 형식 오류");return out;
 }catch(e){if(e?.name!=="AbortError")zbNotify({feature:preset.name||"제로랩",message:addonErrorMessage(e),cause:e,retry:o.retry});throw e;}
 finally{if(ui.abortCtrl===ctrl){ui.abortCtrl=null;busy.hidden=true;}}
@@ -10283,7 +10286,7 @@ return {...b,...r,cfg:{...b.cfg,...r.cfg},posts:ps};
 };
 let bd=normB(await addonRawRead(pk("board")));if(seq!==ui.viewerSeq)return;
 const G=()=>bd.cfg,sv=async()=>{const k=pk("board");await addonRawWrite(k,bd);await regAppKey(k);},sr=async()=>{await sv();render();},S=(o,k)=>x=>{o[k]=x;void sv();},lkT=o=>async()=>{o.liked=!o.liked;o.likes+=o.liked?1:-1;await sr();};
-const ai=(k,ins={},lbl="독자 반응 생성 중…",retry)=>runAi(k,{workTitle:bd.workTitle,...G(),tone:G().tone?.trim()||U.vibes?.find(x=>x[0]===G().vibe)?.[1]||"자연스러운 반말",allowDebate:G().allowDebate?"허용":"자제",allowReplies:G().allowReplies?"생성":"생략",...ins},{...(officialBoard&&Object.hasOwn(boardPrompts,k)?{boardPrompt:boardPrompts[k],boardSystem}:{}),u:"{{user}}",c:people[0]||"{{char}}",tg:"",scope:G().refScope,cut:0,strip:1,lbl,retry});
+const ai=(k,ins={},lbl="독자 반응 생성 중…",retry)=>runAi(k,{workTitle:bd.workTitle,...G(),tone:G().tone?.trim()||U.vibes?.find(x=>x[0]===G().vibe)?.[1]||"자연스러운 반말",allowDebate:G().allowDebate?"허용":"자제",allowReplies:G().allowReplies?"생성":"생략",...ins},{...(officialBoard&&Object.hasOwn(boardPrompts,k)?{boardPrompt:boardPrompts[k],boardSystem,communityLoose:G().communityLoose!==false}:{}),u:"{{user}}",c:people[0]||"{{char}}",tg:"",scope:G().refScope,cut:0,strip:1,lbl,retry});
 const mkC=(o,pid=null,n=1)=>({id:uid("c"),anonNum:Math.max(1,Number(o?.anonNum)||n),isAuthor:!!o?.isAuthor,isMine:!!o?.isMine,parentId:pid,text:String(o?.text||"").trim(),likes:Math.max(0,Number(o?.likes)||0),liked:false,timeLabel:String(o?.timeLabel||"방금"),createdAt:now()});
 const boardText=x=>String(x??"").trim().replace(/^\[(?:감상|분석|주접|잡담|반응)\]\s*/,"").replace(/[ \t]+/g," ");
 const boardKey=x=>boardText(x).toLowerCase().replace(/[\s!?.,~…]+/g,"");
@@ -10345,7 +10348,7 @@ const chooseCount=n=>{c.postCount=n;ci.value=n==="auto"?"":String(n);void sv();f
 const ci=IN("직접",c.postCount==="auto"?"":String(c.postCount),x=>{if(x)chooseCount(Math.max(1,Math.min(20,Math.floor(Number(x)||6))));},"number");ci.min=1;ci.max=20;ci.style.width="66px";
 for(const n of [...(officialBoard?["auto"]:[]),...(U.counts||[3,6,10,15])])cr.append(B(Z("chip")+(c.postCount===n?" on":""),n==="auto"?"자동":n+"개",()=>chooseCount(n)));
 cr.append(ci);
-b.append(fld("작품명",R(wi,B("soft sm","자동 생성",async()=>{const r=await ai("genWorkTitle",{},"작품명 생성 중…");if(r.workTitle)bd.workTitle=wi.value=String(r.workTitle);await sr();to("작품명 적용 완료");}))),ck("다크모드",bd.dark,x=>{bd.dark=x;shell.classList.toggle("dark",x);void sv();}),fld("게시글 개수",cr),...(officialBoard?[fld("커뮤니티 말투",TA("예) 친한 독자들끼리 가볍게 반말로",c.tone??U.vibes?.find(x=>x[0]===c.vibe)?.[1]??"",S(c,"tone")))]:[sF("커뮤니티 분위기","vibe",U.vibes),sF("게시글 분량","postLength",U.lengths),sF("댓글 개수","commentCount",U.commentCounts),R(fx(sF("욕설 강도","swearLevel",U.levels)),fx(sF("주접 강도","hypeLevel",U.levels))),R(fx(sF("과몰입 강도","immerseLevel",U.levels)),fx(sF("분석 비중","analysisWeight",U.levels))),ck("논쟁 및 비판 허용",c.allowDebate,S(c,"allowDebate")),ck("대댓글 생성",c.allowReplies,S(c,"allowReplies"))]),sF("참고 대화 범위","refScope",U.refScopes),fld("과거 떡밥에 반응 (선택)",IN("재조명할 과거 사건이나 떡밥",c.focusEvent,S(c,"focusEvent"))),fld("추가 지침",TA("원하는 반응 방향…",c.extraGuide,S(c,"extraGuide"))),D("fld","제로북 본편 기억 반영: OFF (커뮤니티 글·망상은 실제 서사 기억에 자동 편입되지 않아요)"));
+b.append(fld("작품명",R(wi,B("soft sm","자동 생성",async()=>{const r=await ai("genWorkTitle",{},"작품명 생성 중…");if(r.workTitle)bd.workTitle=wi.value=String(r.workTitle);await sr();to("작품명 적용 완료");}))),ck("다크모드",bd.dark,x=>{bd.dark=x;shell.classList.toggle("dark",x);void sv();}),fld("게시글 개수",cr),...(officialBoard?[ck("안전 검사 느슨하게 (Gemini 직접 연결)",c.communityLoose!==false,S(c,"communityLoose")),fld("커뮤니티 말투",TA("예) 친한 독자들끼리 가볍게 반말로",c.tone??U.vibes?.find(x=>x[0]===c.vibe)?.[1]??"",S(c,"tone")))]:[sF("커뮤니티 분위기","vibe",U.vibes),sF("게시글 분량","postLength",U.lengths),sF("댓글 개수","commentCount",U.commentCounts),R(fx(sF("욕설 강도","swearLevel",U.levels)),fx(sF("주접 강도","hypeLevel",U.levels))),R(fx(sF("과몰입 강도","immerseLevel",U.levels)),fx(sF("분석 비중","analysisWeight",U.levels))),ck("논쟁 및 비판 허용",c.allowDebate,S(c,"allowDebate")),ck("대댓글 생성",c.allowReplies,S(c,"allowReplies"))]),sF("참고 대화 범위","refScope",U.refScopes),fld("과거 떡밥에 반응 (선택)",IN("재조명할 과거 사건이나 떡밥",c.focusEvent,S(c,"focusEvent"))),fld("추가 지침",TA("원하는 반응 방향…",c.extraGuide,S(c,"extraGuide"))),D("fld","제로북 본편 기억 반영: OFF (커뮤니티 글·망상은 실제 서사 기억에 자동 편입되지 않아요)"));
 },async()=>{await sr();},"완료");
 };
 const render=()=>{
