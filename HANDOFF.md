@@ -1,5 +1,23 @@
 # 제로북 공동 작업 기록
 
+## 2026-12-20 · beta 1.10.20 API 직접 연결 추가: Claude API, OpenAI API, ChatGPT 구독 로그인 (Claude)
+
+- 기준 `beta` `2cc9ad7`(1.10.19). 사용자 요청: 다른 스크립트처럼 OpenRouter·Vertex를 거치지 않는 직접 연결(Claude, OpenAI, 구독 중인 ChatGPT). Gemini는 기존 'Gemini API'가 이미 직접 연결이라 변경 없음
+- **구현** (`zerobook.user.js`)
+  - 공통: `API_PROVIDERS`/`API_KEY_FIELDS`로 공급자 목록을 한곳에 모음(설정 정리, 키 확인, 저장 비교, 폼 스냅샷). `@connect`에 `api.anthropic.com`, `api.openai.com`, `auth.openai.com` 추가. 진단 열거값(provider/api/finishReason/action)과 진단 모델 이름 허용 패턴 확장. `openRouterError`에 이름 인자를 줘 세 공급자가 같은 HTTP 안내를 씀. `providerUsageRow`가 `input_tokens`/`output_tokens` 형식도 셈
+  - `askClaude`: `POST /v1/messages`, `anthropic-version: 2023-06-01`, temperature·thinking 미전송(최신 모델에서 400). Fable 5.1/5.2·Opus 5/5.5·Sonnet 5.5는 거절 시 서버 측 대체 모델(`server-side-fallback-2026-07-01`, `fallbacks:"default"`). `stop_reason` `refusal`은 안전 정책 거부(자동 재시도 중지), `max_tokens`는 분할. 연결 시험처럼 짧은 요청은 `max_tokens` 2048 바닥·effort low. 기본 모델 `claude-opus-5-5`, 목록에 Fable 5.2·Sonnet 5.5·Haiku 5.5
+  - `askOpenAI`: Chat Completions, `max_completion_tokens`, JSON 모드는 `response_format`, temperature 미전송. 목록 GPT-5·GPT-5 mini·GPT-4.1 + 직접 입력
+  - ChatGPT 구독: OpenAI 'Sign in with ChatGPT'(로컬 에이전트용 OAuth + PKCE). 로그인 → 승인 → 열리지 않는 `http://127.0.0.1:1455/…` 주소를 붙여 넣어 완료. state·PKCE·ID 토큰 서명(JWKS RS256)·nonce·aud·`chatgpt.tokens.use.direct` 범위 확인. 토큰은 API 키와 같은 `zetaMemory.v2.secrets`의 `chatgptAuth`에 저장, 만료 2분 전 새로 고침(동시 요청은 한 번만), 새로 고침 실패 시 로그인 해제. 요청은 `/v1/responses`(store:false, 스트림 응답을 끝까지 받아 파싱). 로그인 뒤 `/v1/models`의 표시 목록으로 모델 목록을 채움(`zetaMemory.v2.chatgptModels`). 로그아웃은 refresh 토큰 폐기 요청 후 삭제
+  - 설정 화면: 서비스에 'Claude API (유료)', 'OpenAI API (유료)', 'ChatGPT 구독 로그인' 추가. ChatGPT는 키 칸 대신 로그인/로그아웃/주소 붙여넣기/연결 완료
+- 크기 한도: 사용자 결정으로 24%→27%(+25.99%)
+- 검증: 새 테스트 `tests/zerobook-api-providers.cjs`(요청 모양·헤더·대체 모델·거절/길이/HTTP 오류·OpenAI JSON 모드·로그인 URL과 PKCE·잘못된 주소/state·위조 ID 토큰 3종·범위 없음·모델 목록 걸러내기·토큰 새로 고침 1회·죽은 토큰 해제·사용 한도·로그아웃 폐기·저장 비교에서 ChatGPT 표시값이 키로 저장되지 않음). `node tests/run-all.cjs` 30/30. 설정 'API 연결' 부분만 떼어 브라우저에서 공급자 전환·ChatGPT 로그인 단계 표시 확인. **실제 Claude/OpenAI 키, 실제 ChatGPT 로그인으로는 미확인**
+- 남은 것 / 주의
+  - ChatGPT 구독 연결은 OpenAI 미리보기 기능으로 보임. 정책·주소가 바뀌거나 개인 스크립트가 막힐 수 있음. 실제 로그인으로 꼭 확인 필요
+  - 모바일에서는 127.0.0.1 주소 복사가 번거로울 수 있음
+  - 요약 프로필(`memoryApiProfile`)은 Claude/GPT 모델을 모르는 모델로 보고 보수적 크기(30,000자)로 나눔. 실제 사용 후 키울지 결정
+  - OpenAI 호환 주소 직접 입력(DeepSeek 등)은 이번에 넣지 않음
+  - 안정판(`main`)에는 넣지 않음
+
 ## 2026-12-20 · beta 1.10.19 업데이트 알림(채팅방 상단 팝업, 패널 버전 옆 빨간 "!") (Claude)
 
 - 기준 `beta` `f4c9b92`(1.10.18). 사용자 요청: 새 버전이 있으면 하루 3번 정도, 제타 채팅방에 들어가면 상단에 작은 팝업으로 알리고 제로북 패널에는 버전 옆 빨간 느낌표만 두고, 마우스를 올리거나 누르면 업데이트가 있다고 알려줌

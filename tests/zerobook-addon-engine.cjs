@@ -18,8 +18,9 @@ const deltaPct = (deltaBytes / 922149) * 100;
 // §12.2 makes +8% a goal, not a limit. beta.6 raised the runaway-growth guard to 20% (+17.4%),
 // and 1.10.11–1.10.13 added three interactive Zero Lab apps (couple-journal, community-board,
 // tarot-app) at ~+23%; this guard catches runaway growth and HANDOFF tracks the measured size.
+// 1.10.20 added direct Claude, OpenAI and ChatGPT-subscription connections (~+26%); the user raised the guard to 27%.
 console.log(`core size vs v1.9.17: +${deltaPct.toFixed(2)}% (${deltaBytes} bytes)`);
-assert.ok(deltaPct < 24, `Unexpected core size bloat: ${deltaPct.toFixed(2)}% (${deltaBytes} bytes)`);
+assert.ok(deltaPct < 27, `Unexpected core size bloat: ${deltaPct.toFixed(2)}% (${deltaBytes} bytes)`);
 
 // Build isolated VM harness for engine functions
 const gmStore = new Map();
