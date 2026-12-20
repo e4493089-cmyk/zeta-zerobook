@@ -8159,9 +8159,9 @@ zerolab:"제로랩",community:"말풍선",sumone:"하트 말풍선",loveit:"러�
 diary:"책",letter:"편지 봉투",custom:"반짝임",coffee:"커피",music:"음표",palette:"팔레트",feather:"깃털"
 });
 const ZEROLAB_OFFICIAL_SUMMARY=Object.freeze([
-{id:"official.community-reaction",name:"커뮤니티 반응",description:"웹소설 최신화에 대한 익명 여성 커뮤니티 독자 반응",iconKey:"community",genres:["common","romance","modern","fantasy"],version:"3.1.1"},
-{id:"official.couple-tarot",name:"커플 타로 · 운세",description:"78장 카드 셔플·부채꼴 선택·3D 공개, 6종 스프레드, 카드 도감과 기록을 담은 타로 앱",iconKey:"tarot",genres:["common","romance","modern","fantasy"],version:"3.0.1"},
-{id:"official.love-it",name:"러브잇",description:"커플 문답, 다이어리, 캘린더, 추억 보관함을 담은 감성 커플 앱",iconKey:"loveit",genres:["common","romance","modern","fantasy","romance-fantasy"],version:"1.1.1"}
+{id:"official.community-reaction",name:"커뮤니티 반응",description:"웹소설 최신화에 대한 익명 여성 커뮤니티 독자 반응",iconKey:"community",genres:["common","romance","modern","fantasy"],version:"3.2.0"},
+{id:"official.couple-tarot",name:"커플 타로 · 운세",description:"오늘의 연애운과 상대의 속마음, 두 사람의 관계를 카드로 살펴보세요.",iconKey:"tarot",genres:["common","romance","modern","fantasy"],version:"3.1.0"},
+{id:"official.love-it",name:"러브잇",description:"커플 문답, 다이어리, 캘린더, 추억 보관함을 담은 감성 커플 앱",iconKey:"loveit",genres:["common","romance","modern","fantasy","romance-fantasy"],version:"1.2.0"}
 ]);
 const ZEROLAB_OFFICIAL_ICON_MAP=Object.freeze({"official.community-reaction":"community","official.sumone":"sumone","official.love-it":"loveit","official.secret-diary":"diary","official.unsent-letter":"letter","official.relationship-recap":"recap","official.couple-tarot":"tarot"});
 function ensureZeroLabState(m){
@@ -8872,9 +8872,10 @@ const chime=()=>{if(C().vib)navigator.vibrate?.(16);if(!C().sfx)return;try{const
 const shuf=(arr,useRev)=>{const a=arr.slice(),b=new Uint32Array(2);for(let i=a.length-1;i>0;i--){crypto.getRandomValues(b);const j=b[0]%(i+1);[a[i],a[j]]=[a[j],a[i]];}return a.map(c=>{crypto.getRandomValues(b);return {id:c.id,reversed:useRev?(b[1]%2===1):false};});};
 const spById=id=>SPRS.find(s=>s.id===id)||SPRS[1]||SPRS[0],spPos=(sp,vi)=>sp.variants?.[vi]||sp.positions||[];
 const ai=(k,ins={},lbl="해석 중…",retry)=>runAi(k,{style:STYS.find(x=>x.id===C().style)?.label||C().style,length:C().length,extraGuide:C().extraGuide,...ins},{u:"{{user}}",c:ins.target||C().defTarget||"{{char}}",tg:ins.target||C().defTarget,tgs:[ins.target,ins.target2].filter(Boolean),scope:C().refScope,lbl,retry});
-const v={tab:"home",sub:null,catId:CATS[0]?.id||"mind",dexSuit:"all",dexSrch:"",dexFav:false,dexDrawn:false,dexLim:18,hSrch:"",hChar:"all",hCat:"all",hFav:false,hSort:"new",shufBusy:false,swapIdx:-1,auxCnt:1,fuText:""};
+const v={tab:"home",sub:null,catId:"mind",dexSuit:"all",dexSrch:"",dexFav:false,dexDrawn:false,dexLim:18,hSrch:"",hChar:"all",hCat:"all",hFav:false,hSort:"new",shufBusy:false,swapIdx:-1,auxCnt:1,fuText:""};
 let mainEl=null,shufTmr=0;
-const startFlow=(o={})=>{td0.draft={step:"cat",catId:o.catId||v.catId,question:o.question||"",target:o.target||C().defTarget||people[0]||"상대방",target2:o.target2||people[1]||"",relation:o.relation||C().relation||"서로 알아가는 사이",spreadId:o.spreadId||C().defSpread||"three",varIdx:0,deckOrder:[],picked:[],revealed:[],shuffled:false,...o};v.tab="draw";v.sub=null;void sr();};
+const startFlow=(o={})=>{td0.draft={step:"cat",catId:o.catId||v.catId,question:o.question||"",target:o.target||C().defTarget||people[0]||"상대방",target2:o.target2||"",relation:o.relation||C().relation||"서로 알아가는 사이",spreadId:o.spreadId||C().defSpread||"three",varIdx:0,deckOrder:[],picked:[],revealed:[],shuffled:false,...o};v.tab="draw";v.sub=null;void sr();};
+const fold=(label,...nodes)=>{const d=el("details",Z("fold"));d.append(el("summary","",label),...nodes);return d;};
 const rdCard=rd=>{const c=D("card");c.style.cursor="pointer";c.append(R(ST(rd.question),SP(rd.date)),P("guide",`${rd.target} · ${rd.spreadName}`),P("one-line",rd.oneLine));c.onclick=()=>{v.tab="hist";v.sub={k:"reading",id:rd.id};render();};return c;};
 const zoomCard=(c,rev)=>{
 let r0=!!rev;
@@ -8893,7 +8894,7 @@ rd.oneLine=String(r.oneLine||"");const rcs=isA(r.cards)?r.cards:[];
 rd.cards.forEach((c,i)=>{const rc=rcs.find(x=>Number(x.index)===i)||rcs[i]||{};c.kw=isA(rc.keywords)?rc.keywords.slice(0,5):c.kw;c.basic=String(rc.basic||c.basic||"");c.reading=String(rc.reading||"");});
 rd.sections=isA(r.sections)?r.sections.filter(x=>x?.title&&x?.body):[];rd.finalMessage=String(r.finalMessage||"");rd.suggestions=isA(r.followUps)?r.followUps.slice(0,3):[];
 if(!isRe){td0.readings.unshift(rd);for(const c of rd.cards)td0.counts[c.id]=(td0.counts[c.id]||0)+1;td0.draft=null;}
-v.tab="hist";v.sub={k:"reading",id:rd.id};await sr();to(isRe?"재생성 완료":"저장 완료");
+v.dailyLog=false;v.tab="hist";v.sub={k:"reading",id:rd.id};await sr();to(isRe?"재생성 완료":"저장 완료");
 };
 const runDaily=async()=>{
 const dt=curDate(),tg=C().defTarget||people[0]||"상대방",dk=dt+"::"+tg;
@@ -8904,17 +8905,14 @@ td0.daily[dk]={date:dt,target:tg,card:{id:c.id,num:c.num,ko:c.ko,en:c.en,reverse
 td0.counts[c.id]=(td0.counts[c.id]||0)+1;v.sub={k:"daily",key:dk};await sr();
 };
 const rHome=m=>{
-const hr=D("hero"),fn=D("hero-fan"),bc=BK(),tg=C().defTarget||people[0]||"상대방",dk=curDate()+"::"+tg,dy=td0.daily[dk],dc=D("card"),rr=D("chips"),tg2=D("chips");
-hr.append(D("orbit"),D("stars"));
+const hr=D("hero"),fn=D("hero-fan"),bc=BK(),tg=C().defTarget||people[0]||"상대방",dk=curDate()+"::"+tg,dy=td0.daily[dk];
 for(const cl of ["c1","c2","c3"]){const c=D("hero-c "+cl+bc);if(backUri)c.append(IM0(backUri));fn.append(c);}
-hr.append(fn,D("pill-char",`${tg} · ${C().relation}`),P("hero-sub",L.heroSub),el("h2",Z("hero-h"),L.heroH),B("pri",L.start,()=>startFlow({step:"cat"})));
-dc.append(R(ST(L.dailyT),SP(curDate())),dy?P("one-line",`${dy.card.ko}(${dy.card.reversed?"역":"정"}) · ${dy.oneLine}`):P("guide",L.dailyDesc),mt(B("soft sm",dy?L.dailyView:L.dailyPick,()=>dy?(v.sub={k:"daily",key:dk},render()):void runDaily().catch(()=>{}))));
-m.append(hr,dc);
+hr.append(fn,el("h2",Z("hero-h"),"오늘의 연애운"),P("guide",tg+" · "+curDate()),B("pri",dy?"오늘의 카드 보기":"오늘의 카드 뽑기",()=>dy?(v.sub={k:"daily",key:dk},render()):void runDaily().catch(()=>{})));
+m.append(hr);
 if(td0.draft?.picked?.length){const rc=D("card");rc.append(ST(L.resumeT),P("guide",`${td0.draft.question} (${td0.draft.picked.length}장)`),mt(B("pri sm",L.resumeB,()=>{v.tab="draw";render();})));m.append(rc);}
-for(const [lb,cid,q,sp] of U.recs||[])rr.append(B(Z("chip"),lb,()=>startFlow({step:cid==="custom"?"cat":"spread",catId:cid,question:q,spreadId:sp})));
-for(const ct of CATS)tg2.append(B(Z("chip"),ct.label,()=>startFlow({step:"cat",catId:ct.id})));
-m.append(D("sec-t",L.recT),rr,D("sec-t",L.topT),tg2);
-for(const [t,arr] of [[L.recentT,td0.readings.slice(0,2)],[L.favT,td0.readings.filter(r=>r.fav).slice(0,1)]])if(arr.length){m.append(D("sec-t",t),...arr.map(rdCard));}
+const topics=D("topics");
+for(const [id,t] of [["mind","상대의 속마음"],["relation","우리의 관계"],["crush","썸과 짝사랑"],["reunion","이별과 재회"]])topics.append(B(Z("qitem"),t,()=>{if(!td0.draft?.picked?.length||confirm("뽑던 카드를 지우고 새로 시작할까요?"))startFlow({catId:id});}));
+m.append(D("sec-t","무엇이 궁금한가요?"),topics);
 };
 const rDraw=m=>{
 if(!td0.draft)startFlow({step:"cat"});
@@ -8923,14 +8921,18 @@ if(dr.step==="cat"){
 const cc=D("card"),pOpts=[...new Set([...people,dr.target].filter(Boolean))];
 cc.append(ST(L.charT),SEL(pOpts.length?pOpts:[dr.target],dr.target,S(dr,"target")),mt(IN(L.charPh,"",x=>{if(x.trim()){dr.target=x.trim();void sv();}}),6),mt(IN(L.relPh,dr.relation,S(dr,"relation")),6));
 if(dr.catId==="triangle")cc.append(mt(IN(L.t2Ph,dr.target2,S(dr,"target2")),6));
-m.append(cc,CH([...CATS.map(c=>[c.id,c.label]),["custom","직접 질문"]],dr.catId,x=>{dr.catId=x;void sr();}));
+const person=fold(dr.target+" · "+dr.relation,cc);
+person.ontoggle=()=>person.firstChild.textContent=dr.target+" · "+dr.relation;
+person.open=dr.catId==="triangle";
+m.append(person,mb(ar(SEL([...CATS.map(c=>[c.id,c.label]),["custom","직접 질문"]],dr.catId,x=>{dr.catId=x;dr.question="";dr.target2="";void sr();}),"연애 주제")));
 if(dr.catId==="custom"){
 const box=D("card");box.append(ST(L.cqT),TA(L.cqPh,dr.question,S(dr,"question")),mt(R(B("soft sm",L.aiSp,async()=>{if(!dr.question.trim()){to("질문 입력 필요");return;}try{const r=await ai("recommendSpread",{question:dr.question},"추천 중…");if(r.spreadId&&SPRS.some(s=>s.id===r.spreadId))dr.spreadId=r.spreadId;to(r.reason||"추천 적용");dr.step="spread";await sr();}catch(_){}}),B("pri sm",L.goSp,()=>{if(!dr.question.trim()){to("질문 입력 필요");return;}dr.step="spread";void sr();}))));
 m.append(box);
 }else{
 const cat=CATS.find(c=>c.id===dr.catId)||CATS[0],ql=D("card");
-for(const q of cat.qs){const b=el("button",Z("qitem"),q);b.type="button";b.onclick=()=>{dr.question=q;dr.spreadId=cat.spread||C().defSpread||"three";dr.step="spread";void sr();};ql.append(b);}
-m.append(ql);
+const more=fold("다른 질문 보기");
+for(const [i,q] of cat.qs.entries()){const b=el("button",Z("qitem"),q);b.type="button";b.onclick=()=>{dr.question=q;dr.spreadId=cat.spread||C().defSpread||"three";dr.step="spread";void sr();};(i<3?ql:more).append(b);}
+m.append(ql);if(cat.qs.length>3)m.append(more);
 }
 return;
 }
@@ -8941,8 +8943,11 @@ const bt=el("button",Z("sp-card")+(dr.spreadId===s.id?" on":""),""),pv=D("sp-pre
 for(const [x,y,rot] of s.dots||[]){const d1=D("sp-dot"+(rot?" rot":""));d1.style.left=x+"%";d1.style.top=y+"%";pv.append(d1);}
 info.append(ST(`${s.name} · ${s.count}장`),P("guide",s.desc));bt.append(pv,info);bt.onclick=()=>{dr.spreadId=s.id;dr.varIdx=0;void sr();};g.append(bt);
 }
-m.append(D("qbanner",dr.question||L.qDef),mt(g));
-if(sp.variants?.length)m.append(D("sec-t",L.varT),CH(sp.variants.map((a,i)=>[i,a.join(" / ")]),dr.varIdx,x=>{dr.varIdx=x;void sr();}));
+const options=fold("카드 배열 변경 · "+sp.name,mt(g));
+const sample=D("sample");
+if(preset.styles.css.includes(".zta-sample"))for(let i=0;i<need;i++){const item=D("");if(backUri)item.append(IM0(backUri));item.append(SP(pos[i]||String(i+1)));sample.append(item);}
+m.append(D("qbanner",dr.question||L.qDef),sample,options);
+if(sp.variants?.length)options.append(D("sec-t",L.varT),CH(sp.variants.map((a,i)=>[i,a.join(" / ")]),dr.varIdx,x=>{dr.varIdx=x;void sr();}));
 m.append(mt(R(B("","이전",()=>{dr.step="cat";void sr();}),fx(B("pri",L.toShuf,()=>{dr.deckOrder=shuf(DECK,C().useReversed);dr.picked=[];dr.revealed=[];dr.shuffled=false;dr.step="shuffle";void sr();})))));
 return;
 }
@@ -8984,14 +8989,14 @@ if(dr.step==="reveal"){
 const st=D("stage"),revSet=new Set(dr.revealed),allRev=revSet.size>=dr.picked.length,gr=D(sp.id==="celtic"?"celtic":"rev-grid"+(need===1?" c1":need===3?" c3":""));
 dr.picked.forEach((dIdx,i)=>{
 const e=dr.deckOrder[dIdx],c=BYID.get(e?.id);if(!c)return;
-const isR=revSet.has(i),wr=D("flip-wrap"+(sp.id==="celtic"?` ${Z("cc-"+(i+1))}`:"")),box=D("flip-box"+(isR?" flipped":"")),inn=D("flip-in"),bk=D("face face-back"+bc),fr=D("face face-front");
+const isR=revSet.has(i),wr=D("flip-wrap"+(sp.id==="celtic"?` ${Z("cc-"+(i+1))}`:"")),box=D("flip-box"+(isR?" flipped":"")+(v.flip===i||v.flip==="all"?" zta-flipped-once":"")),inn=D("flip-in"),bk=D("face face-back"+bc),fr=D("face face-front");
 if(backUri)bk.append(IM0(backUri));if(isR)mImg(fr,c,e.reversed);
 inn.append(bk,fr);box.append(inn);wr.append(box,el("span",Z("cpos"),`${i+1}. ${pos[i]||""}`));
 if(isR){const nm=el("span",Z("cname"),c.ko);nm.append(el("span",Z("dir")+(e.reversed?" rev":""),e.reversed?"역방향":"정방향"));wr.append(nm);}
-wr.onclick=()=>{if(!isR){dr.revealed.push(i);chime();void sr();}else zoomCard(c,e.reversed);};
+wr.onclick=()=>{if(!isR){v.flip=i;dr.revealed.push(i);chime();void sr();}else zoomCard(c,e.reversed);};
 gr.append(wr);
 });
-const acts=R();if(!allRev)acts.append(B("soft sm",L.revAllB,()=>{dr.revealed=dr.picked.map((_,i)=>i);chime();void sr();}));
+v.flip=null;const acts=R();if(!allRev)acts.append(B("soft sm",L.revAllB,()=>{v.flip="all";dr.revealed=dr.picked.map((_,i)=>i);chime();void sr();}));
 const goR=B("pri",L.aiRdB,()=>{
 const cards=dr.picked.map((dIdx,i)=>{const e=dr.deckOrder[dIdx],c=BYID.get(e.id);return {id:c.id,num:c.num,ko:c.ko,en:c.en,up:c.up,rev:c.rev,reversed:e.reversed,pos:pos[i]||`${i+1}`,kw:(e.reversed?c.revKw:c.upKw)||[],basic:c.base||"",reading:""};});
 void runRd({id:uid("tr"),date:curDate(),createdAt:now(),catId:dr.catId,question:dr.question,target:dr.target,target2:dr.target2,relation:dr.relation,spreadId:sp.id,spreadName:sp.name,positions:pos,cards,oneLine:"",sections:[],finalMessage:"",followUps:[],suggestions:[],fav:false},false).catch(()=>{});
@@ -9000,25 +9005,25 @@ st.append(D("qbanner",dr.question),P("guide",allRev?L.revAllG:L.revOneG),gr,acts
 }
 };
 const rReading=(m,rd)=>{
-const top=D("card"),favB=icoB("즐겨찾기",ico(rd.fav?"starF":"star",18),async()=>{rd.fav=!rd.fav;await sr();}),strip=D("chips");
+const top=D("card"),favB=icoB("즐겨찾기",ico(rd.fav?"starF":"star",18),async()=>{rd.fav=!rd.fav;await sr();});
 if(rd.fav)favB.style.color="var(--ta-acc)";
-rd.cards.forEach((c,i)=>strip.append(B(Z("chip"),`${i+1}.${c.ko}(${c.reversed?"역":"정"})`,()=>{const e=m.querySelector(`[data-ci="${i}"]`);if(e){e.open=true;e.scrollIntoView({behavior:"smooth",block:"center"});}})));
-top.append(R(ST(`${rd.target}${rd.target2?" · "+rd.target2:""} · ${rd.spreadName}`),SP(rd.date),favB),el("h3",Z("summary-q"),rd.question),P("one-line",rd.oneLine),mt(strip),mt(R(B("sm","복사",()=>cp(`[${rd.question}]\n${rd.oneLine}\n\n${rd.cards.map((c,i)=>`${i+1}.${c.pos}-${c.ko}(${c.reversed?"역":"정"}): ${c.reading}`).join("\n")}\n\n${rd.finalMessage}`)),B("sm","이미지",()=>savePng(rd)),B("soft sm","재해석",()=>void runRd(rd,true).catch(()=>{})),B("sm","다시 뽑기",()=>startFlow({step:"shuffle",catId:rd.catId,question:rd.question,target:rd.target,target2:rd.target2,relation:rd.relation,spreadId:rd.spreadId})),B("sm danger","삭제",async()=>{if(!confirm("삭제할까요?"))return;td0.readings=td0.readings.filter(x=>x.id!==rd.id);v.sub=null;await sr();}))));
-m.append(top,D("sec-t",L.indT));
+top.append(R(ST(`${rd.target}${rd.target2?" · "+rd.target2:""} · ${rd.spreadName}`),SP(rd.date),favB),el("h3",Z("summary-q"),rd.question),P("one-line",rd.oneLine));if(rd.finalMessage)top.append(P("prose",rd.finalMessage));
+top.append(fold("저장 및 관리",R(B("sm","복사",()=>cp(`[${rd.question}]\n${rd.oneLine}\n\n${rd.cards.map((c,i)=>`${i+1}.${c.pos}-${c.ko}(${c.reversed?"역":"정"}): ${c.reading}`).join("\n")}\n\n${rd.finalMessage}`)),B("sm","이미지",()=>savePng(rd)),B("soft sm","재해석",()=>void runRd(rd,true).catch(()=>{})),B("sm","다시 뽑기",()=>startFlow({step:"shuffle",catId:rd.catId,question:rd.question,target:rd.target,target2:rd.target2,relation:rd.relation,spreadId:rd.spreadId})),B("sm danger","삭제",async()=>{if(!confirm("삭제할까요?"))return;td0.readings=td0.readings.filter(x=>x.id!==rd.id);v.sub=null;await sr();}))));
+m.append(top);
 rd.cards.forEach((c,i)=>{
 const det=el("details",Z("det-card")),sum=el("summary"),th=D("mini-thumb"),cf=BYID.get(c.id)||c,meta=D(""),kws=D("kws");
-det.dataset.ci=String(i);if(i<3)det.open=true;mImg(th,cf,c.reversed);th.onclick=ev=>{ev.preventDefault();zoomCard(cf,c.reversed);};
-meta.append(ST(`${i+1}. ${c.ko} (${c.en})`),el("span",Z("dir")+(c.reversed?" rev":""),c.reversed?"역방향":"정방향"),D("cpos",c.pos));
+mImg(th,cf,c.reversed);th.onclick=ev=>{ev.preventDefault();zoomCard(cf,c.reversed);};
+meta.append(ST(`${i+1}. ${c.ko}`),el("span",Z("dir")+(c.reversed?" rev":""),c.reversed?"역방향":"정방향"),D("cpos",c.pos));
 sum.append(th,meta);for(const k of c.kw||[])kws.append(el("span",Z("kw"),k));
 det.append(sum,kws,P("guide",c.basic||""),P("prose",c.reading||""));m.append(det);
 });
-if(rd.sections?.length||rd.finalMessage){
-const syn=D("card");syn.append(ST(L.synT));
+if(rd.sections?.length){
+const syn=fold(L.synT);
 for(const s of rd.sections||[])syn.append(D("sub-t",s.title),P("prose",s.body));
-if(rd.finalMessage)syn.append(D("sub-t",L.finT),P("prose",rd.finalMessage));
+
 m.append(syn);
 }
-const fu=D("card");fu.append(ST(L.fuT));
+const fu=fold(L.fuT);fu.open=!!(v.fuText||rd.followUps?.length);
 if(rd.suggestions?.length){const sg=D("chips");for(const q of rd.suggestions)sg.append(B(Z("chip"),q,()=>{v.fuText=q;render();}));fu.append(mt(sg));}
 fu.append(mt(IN(L.fuPh,v.fuText,x=>v.fuText=x)),mt(R(fx(SEL(U.auxOpts||[],v.auxCnt,x=>v.auxCnt=Number(x))),B("pri sm","질문",async()=>{
 if(!v.fuText.trim()){to("질문 입력 필요");return;}
@@ -9053,8 +9058,8 @@ if(v.sub?.k==="daily"){
 const dy=td0.daily[v.sub.key];if(!dy)v.sub=null;else{
 const card=D("card"),imW=D("face-front"),kws=D("kws");imW.style.cssText="width:140px;aspect-ratio:2/3.35;margin:0 auto 10px;border-radius:11px;overflow:hidden;border:1px solid var(--ta-acc)";
 mImg(imW,BYID.get(dy.card.id)||dy.card,dy.card.reversed);for(const k of dy.keywords||[])kws.append(el("span",Z("kw"),k));
-card.append(R(ST(`${L.dailyT} · ${dy.date}`),SP(dy.target)),imW,ST(`${dy.card.ko} (${dy.card.reversed?"역방향":"정방향"})`),kws,P("one-line",dy.oneLine));
-[dy.flow,dy.advice,dy.caution].forEach((tx,i)=>card.append(D("sub-t",(L.dailyL||[])[i]||""),P("prose",tx||"")));
+card.append(imW,ST(dy.card.ko+" · "+dy.target),P("one-line",dy.oneLine));
+card.append(P("prose",dy.flow),fold("오늘의 조언",kws,P("prose",dy.advice),P("prose",dy.caution)));
 m.append(card);return;
 }
 }
@@ -9155,7 +9160,8 @@ shell.append(hd);
 if(!post){
 if(v.srchOpen){const sb=D("searchbar");sb.append(fx(IN("제목·내용·댓글 검색",v.srch,x=>{v.srch=x;render();})),B("sm","닫기",()=>{v.srchOpen=false;v.srch="";render();}));shell.append(sb);}
 const bn=D("banner"),bt=D("btop"),ba=D("bact");bt.append(el("span",Z("work"),bd.workTitle),el("span",Z("ep"),"최신화"));bn.append(bt);
-bn.append(IN("과거 떡밥에 반응 (선택 · 예: 1화 반지 사건)",G().focusEvent,S(G(),"focusEvent")));
+const focus=el("details",Z("focus"));focus.open=!!G().focusEvent;
+focus.append(el("summary","","반응할 장면 지정"),IN("예: 1화 반지 사건",G().focusEvent,S(G(),"focusEvent")));bn.append(focus);
 ba.append(iB("pri sm","spark",bd.posts.length?"반응 추가":"반응 생성",()=>genReactions().catch(()=>{})),iB("soft sm","plus","글쓰기",openWrite));
 bn.append(ba);shell.append(bn);
 const tb=D("tabs");for(const [id,lb] of U.tabs||[])tb.append(B(Z("tab")+(v.tab===id?" on":""),lb,()=>{v.tab=id;v.listScroll=0;render();}));
@@ -9313,13 +9319,13 @@ const rHome=m=>{
 const h=D("hero"+(P.bgImage?" has-bg":""));if(P.bgImage)h.style.backgroundImage=`url("${P.bgImage}")`;
 const avs=D("avatars"),mid=el("span",Z("heart-mid"));mid.innerHTML=ico("heartF",20);avs.append(av(P.userAvatar),mid,av(P.charAvatar));
 const dn=dd(P.startDate);
-h.append(avs,D("names",`${P.userName} · ${P.charName}`),D("dday-big",dn!==null&&dn>=0?`함께한 지 ${dn+1}일`:`${P.relation||"우리의 기록"}`),D("dday-sub",P.startDate?`${P.relation||"커플"} · ${dl(P.startDate)}`:P.relation||"연인"));
+h.append(avs,D("names",`${P.userName} · ${P.charName}`),D("dday-big",dn!==null&&dn>=0?`함께한 지 ${dn+1}일`:`${P.relation||"우리의 기록"}`),D("dday-sub",P.startDate||P.relation||"연인"));
 m.append(h);
 const na=nextAnni();
 if(na){const s=sec(m,"다가오는 기념일"),ac=D("anni-card");ac.append(D("",`${na.title} (${na.date})`),el("span",Z("anni-d"),na.left===0?"D-DAY":`D-${na.left}`));ac.onclick=()=>{v.day=na.date;v.ym=v.day.slice(0,7);go("cal");};s.append(ac);}
-const qs=sec(m,"오늘의 질문"),qc=C();
+const qs=sec(m,"오늘의 질문"),qc=C();qc.classList.add(Z("today"));
 if(d.qa[0])qc.append(BG(d.qa[0].category),el("div",Z("hq"),d.qa[0].question));
-else qc.append(el("div",Z("hq"),"아직 질문이 없어요. 눌러서 문답을 시작해 보세요."));
+else qc.append(el("div",Z("hq"),"첫 문답 시작하기"));
 qc.style.cursor="pointer";qc.onclick=()=>go("qa");qs.append(qc);
 const ms=sec(m,"오늘의 기분"),mr=D("mood-row"),uM=d.diary.find(x=>x.type==="mine"||x.type==="together")?.mood||"평온",cM=d.diary.find(x=>x.type==="char"||x.type==="exchange")?.mood||"평온";
 for(const [aS,nm,md] of [[P.userAvatar,P.userName,uM],[P.charAvatar,P.charName,cM]]){const it=D("mood-it"),tx=D("mood-tx");tx.append(SP(nm),ST(md));it.append(av(aS,true),tx);mr.append(it);}
@@ -9334,7 +9340,7 @@ const fb=B(empty?"pri":"soft","",()=>genFullApp().catch(()=>{})),fc=empty?C(ST("
 fb.innerHTML=ico("spark",15)+" 전체 생성";fb.style.width="100%";m.append(fc);
 };
 const rQa=m=>{
-m.append(mb(R(fx(IN("문답 검색",v.qSrch,sv2("qSrch"))),B("pri sm","문답 생성",qaGen))),CH(["전체","미답변",...CT.filter(x=>x!=="랜덤")],v.qCat,sv2("qCat")));
+m.append(mb(R(fx(IN("문답 검색",v.qSrch,sv2("qSrch"))),B("pri sm","문답 생성",qaGen))),ar(SEL(["전체","미답변",...CT.filter(x=>x!=="랜덤")],v.qCat,sv2("qCat")),"문답 분류"));
 const list=f2(d.qa.filter(q=>v.qCat==="미답변"?!q.revealed:v.qCat==="전체"||q.category===v.qCat),v.qSrch);
 if(!list.length){m.append(EM(v.qCat==="미답변"?"미답변 문답이 없어요.":"문답이 없어요. '문답 생성'을 눌러 보세요."));return;}
 for(const q of list.slice(0,v.qLim)){

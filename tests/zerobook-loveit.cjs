@@ -38,10 +38,10 @@ vm.runInContext(block[0], ctx);
 
 const sha256 = str => crypto.createHash("sha256").update(str, "utf8").digest("hex");
 
-// 1. Validate official.love-it v1.1.1 preset, CSS, icon, and declarative app spec
+// 1. Validate official.love-it v1.2.0 preset, CSS, icon, and declarative app spec
 const presetRaw = fs.readFileSync(path.join(root, "addons/love-it/preset.json"), "utf8");
 const preset = JSON.parse(presetRaw);
-assert.equal(preset.version, "1.1.1", "official.love-it must be v1.1.1");
+assert.equal(preset.version, "1.2.0", "official.love-it must be v1.2.0");
 const res = ctx.validateAddonPreset(preset, true);
 assert.equal(res.ok, true, `official.love-it failed validation: ${res.errors.join("; ")}`);
 assert.equal(ctx.validateAddonCss(preset.styles.css), null, "love-it styles.css must pass validateAddonCss");
@@ -107,7 +107,7 @@ assert.ok(!src.includes("새 커플 문답 만들기"), "L-6: Q&A create button 
 const catalog = JSON.parse(fs.readFileSync(path.join(root, "addons/catalog.json"), "utf8"));
 const entry = catalog.presets.find(p => p.id === "official.love-it");
 assert.ok(entry, "catalog must include official.love-it");
-assert.equal(entry.version, "1.1.1");
+assert.equal(entry.version, "1.2.0");
 assert.equal(entry.sha256, sha256(presetRaw), "catalog sha256 must match addons/love-it/preset.json");
 assert.equal(catalog.icons.loveit.sha256, sha256(iconRaw), "catalog loveit icon sha256 must match loveit.svg");
 assert.equal(catalog.presets.some(p => p.id === "official.sumone"), false, "removed official.sumone must not reappear");
@@ -116,7 +116,7 @@ assert.equal(catalog.presets.some(p => p.id === "official.sumone"), false, "remo
 assert.equal(vm.runInContext("ADDON_MEMORY_INJECTION_ENABLED", ctx), false, "ADDON_MEMORY_INJECTION_ENABLED must remain false");
 assert.ok(src.includes("async function openPhoneAppViewer(preset,seq)"), "zerobook.user.js must include openPhoneAppViewer");
 assert.ok(betaSrc.includes("async function openPhoneAppViewer(preset,seq)"), "zerobook-beta.user.js must include openPhoneAppViewer");
-assert.ok(betaSrc.includes('version:"1.1.1"'), "ZEROLAB_OFFICIAL_SUMMARY must advertise love-it 1.1.1");
+assert.ok(betaSrc.includes('version:"1.2.0"'), "ZEROLAB_OFFICIAL_SUMMARY must advertise love-it 1.2.0");
 assert.ok(src.includes("rCfg?.appKeys"), "deleteRoomAddonData must clean up room appKeys");
 assert.ok(src.includes('viewer.className="zae-viewer";viewer.onclick=null'), "closeViewer must reset phone app viewer host classes and click handler");
 
