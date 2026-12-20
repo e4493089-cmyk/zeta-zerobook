@@ -133,7 +133,7 @@
   for(const e of ["ui-action-start","ui-action-end","ui-action-error","ui-action-blocked","summary-task-start","summary-task-stage","summary-task-wait","summary-task-end","summary-eligibility","archive-page-start","archive-page-end","archive-read-start","archive-read-end","archive-save-start","archive-save-end","archive-error","initial-part-stage","import-part-stage","manual-result-stage","api-transport-start","api-transport-end","report-probe"])DIAG_EVENTS.add(e);
   for(const k of ["taskNumber","actionNumber","step","stageElapsedMs","page","pageCount","pendingRpTurns","targetTurns","updateCount","resultCardCount","jsonChars","fileBytes","timeoutMs","userNoteChars","activeTaskAgeMs","activeActionAgeMs","activeTaskStep","remainingParts"])DIAG_NUMERIC.add(k);
   for(const k of ["taskActive","actionActive","hasMore","initialComplete","hasDraft","hasNarrative","force","hasApiKey","autoReview","uiBusy","archiveQueued","fullRead","requestStarted","requestSettled","reportFullTrace"])DIAG_BOOLEAN.add(k);
-  DIAG_ENUMS.action=["api-help","api-paste","gpt-paste","gpt-login","gpt-finish","gpt-logout","copy-echo-original","close","refresh","save-user-note","save-status","open-legacy-ooc","collect-dialogue","draft-compare","batch-toggle","batch-all","batch-none","batch-apply","batch-delete","find-similar","merge-similar","new-spine","new-episode","new-record","record-edit","record-source","knowledge-save","build-story-records","apply-story-records","save-engine","analyze-lore","redo-narrative","reconcile-engine","generate-engine","manual-engine","text-packet","manual-packet","export-full-prompt","text-paste","manual-import","choose-result-file","save-text-build","apply-engine","discard-engine","export-bookmarks","export-chat","pin-bookmark","choose-chat-import","continue-chat-import","cancel-chat-import","cancel-initial","collect-full","collect-past","restore-carrier","copy-carrier-original","save-memory","summarize","delete-room","save-main","test-ai","new-card","edit-card","card-source","card-review","merge-exact","view-memory-revision","restore-memory-revision","compress-segments","save-card","delete-card","organize-cards","compress-cards","import-cards","memory-diag-check","memory-diag-report","memory-diag-clear","semantic-save","semantic-build","semantic-clear","cloud-save","cloud-upload","cloud-list","cloud-restore","storage-idb","storage-gm","storage-legacy","carry-room","backup","backup-room","restore","recover","chat-file-selected","result-file-selected","backup-file-selected","auto-summary","summary-review-save","summary-review-discard","summary-review-retry","cancel-aux-story","cancel-aux-lore","unknown"];
+  DIAG_ENUMS.action=["summary-review-accept","api-help","api-paste","gpt-paste","gpt-login","gpt-finish","gpt-logout","copy-echo-original","close","refresh","save-user-note","save-status","open-legacy-ooc","collect-dialogue","draft-compare","batch-toggle","batch-all","batch-none","batch-apply","batch-delete","find-similar","merge-similar","new-spine","new-episode","new-record","record-edit","record-source","knowledge-save","build-story-records","apply-story-records","save-engine","analyze-lore","redo-narrative","reconcile-engine","generate-engine","manual-engine","text-packet","manual-packet","export-full-prompt","text-paste","manual-import","choose-result-file","save-text-build","apply-engine","discard-engine","export-bookmarks","export-chat","pin-bookmark","choose-chat-import","continue-chat-import","cancel-chat-import","cancel-initial","collect-full","collect-past","restore-carrier","copy-carrier-original","save-memory","summarize","delete-room","save-main","test-ai","new-card","edit-card","card-source","card-review","merge-exact","view-memory-revision","restore-memory-revision","compress-segments","save-card","delete-card","organize-cards","compress-cards","import-cards","memory-diag-check","memory-diag-report","memory-diag-clear","semantic-save","semantic-build","semantic-clear","cloud-save","cloud-upload","cloud-list","cloud-restore","storage-idb","storage-gm","storage-legacy","carry-room","backup","backup-room","restore","recover","chat-file-selected","result-file-selected","backup-file-selected","auto-summary","summary-review-save","summary-review-discard","summary-review-retry","cancel-aux-story","cancel-aux-lore","unknown"];
   DIAG_ENUMS.taskStage=["queue","collect","conditions","verify-source","api-wait","validate","verify-after","draft-save","apply-source","apply-save","review-ready","complete","initial-prepare","initial-api","initial-validate","initial-verify","initial-save","import-read","import-api","import-validate","import-save","manual-parse","manual-review","manual-save","archive-read","archive-save","request","response","body","probe","unknown"];
   DIAG_ENUMS.activeActionStage=DIAG_ENUMS.taskStage.slice();
   DIAG_ENUMS.outcome=["running","returned","success","error","blocked","idle","review","saved","manual-draft","stale-draft","busy","ready","cancelled","not-ready","unknown"];
@@ -6354,6 +6354,7 @@
       const area=mgEl("textarea");area.value=r.raw;area.style.minHeight="110px";area.setAttribute("aria-label","검토할 AI 결과");item.append(area);
       const actions=mgEl("div","zlm-actions");
       if(r.scope!=="response")actions.append(mgButton("AI 재검토","summary-review-retry",r.id),mgButton("새 기억으로 저장 (주입 OFF)","summary-review-save",r.id));
+      else if(/너무 짧아요/.test(r.reason))actions.append(mgButton("그래도 저장","summary-review-accept",r.id));
       if(r.originalRaw&&r.originalRaw!==r.raw){const before=mgEl("details","zlm-compact-details");before.append(mgEl("summary","","처음 AI 응답"),mgEl("pre","zlm-record-text",r.originalRaw));item.append(before);}
       actions.append(mgButton("검토 항목 폐기","summary-review-discard",r.id));item.append(actions);list.append(item);
     }
@@ -6419,6 +6420,28 @@
     }
     const stamp=now();room.summaryReviews=normalizeSummaryReviews(room.summaryReviews.map(x=>x.id===entry.id?{...x,raw:"",originalRaw:"",refs:[],deleted:true,updatedAt:stamp}:x));room.updatedAt=stamp;await saveState(state,discard?"검토 항목 폐기":"검토 기억 수동 저장");
     status(discard?"검토 항목을 폐기했습니다.":"새 기억 저장 완료 · 주입 OFF");
+  }
+  // A short summary held by the quality check: the user may still accept it. Only the narrative is saved;
+  // note updates from the same response are skipped, and the previous summary stays in the history.
+  async function acceptHeldSummary(id,reviewId,raw){
+    if(id!==hostRoomId())throw Error("대화방 변경");
+    await reconcileArchive(id,true);
+    const state=await getState(),room=state.rooms[id],entry=pendingSummaryReviews(room).find(x=>x.id===reviewId);
+    if(!entry||entry.scope!=="response"||!/너무 짧아요/.test(entry.reason)||id!==hostRoomId())throw Error("저장할 수 있는 보류 요약이 아니에요.");
+    if(room.initialBuild||room.importBuild||entry.importId||room.archiveDraft)throw Error("기억 만들기·파일 분류·검토 대기 초안을 끝낸 뒤 저장하세요.");
+    const n=room.narrative,max=narrativeTarget(await getSettings());
+    if(!entry.refs.length)throw Error("보류 요약의 출처 정보가 없어요.");
+    narrativePrefix(room,[...n.refs,...entry.refs]);
+    const value=parseNarrativeResult(raw,entry.refs,max,false);
+    if(!value.segment)throw Error("구간 요약(segment)이 필요해요.");
+    if(!confirm("이 요약("+value.summary.length+"자)으로 교체할까요?\n서사 요약만 저장하고 기억 노트 변경은 건너뛰어요. 이전 요약은 '요약 이력'에서 복원할 수 있어요."))return;
+    const draft={format:"narrative-api",memoryVersion:0,memoryIds:[],raw,refs:[...entry.refs],baseText:n.text,baseRefs:[...n.refs],baseVersion:n.updatedAt,max,createdAt:now(),stale:false};
+    room.archiveDraft=draft;room.updatedAt=now();await saveState(state,"보류 요약 수동 저장 준비");
+    try{await commitArchiveDraft(id,raw,false,null,0);}
+    catch(e){const s=await getState(),r=s.rooms[id];if(r?.archiveDraft?.createdAt===draft.createdAt){r.archiveDraft=null;r.updatedAt=now();await saveState(s,"보류 요약 저장 실패 · 초안 정리");}throw e;}
+    const s2=await getState(),r2=s2.rooms[id],stamp=now();
+    if(r2){r2.summaryReviews=normalizeSummaryReviews((r2.summaryReviews||[]).map(x=>x.id===entry.id?{...x,raw:"",originalRaw:"",refs:[],deleted:true,updatedAt:stamp}:x));r2.updatedAt=stamp;await saveState(s2,"보류 요약 저장 완료");}
+    status("보류된 요약을 저장했어요 · "+value.summary.length+"자");
   }
   function updateBatchControls(){
     const root=document.getElementById("zlm-batch-controls");if(!root)return;
@@ -10905,11 +10928,11 @@ if(root)await initAddonEngine(root);
     room.updatedAt=now();await saveState(state,"AI 응답 검토 보관");
   }
   // A conservative plausibility check, not a semantic proof or a quota.
-  // Short histories and intentionally small budgets remain unrestricted.
+  // Short histories and intentionally small budgets remain unrestricted. A held result can still be saved by hand.
   function narrativeQuality(summary,baseChars,baseRefsCount,newRefsCount,max){
     const chars=String(summary||"").trim().length,coverage=baseRefsCount+newRefsCount;
-    const historyFloor=coverage>=20&&max>=1000?Math.min(900,Math.floor(max*.15),Math.floor(coverage*5)):0;
-    const shrinkFloor=baseChars>=300&&coverage>=30?Math.min(Math.floor(baseChars*.65),Math.floor(max*.6)):0;
+    const historyFloor=coverage>=20&&max>=1000?Math.min(900,Math.floor(max*.15),Math.floor(coverage*3)):0;
+    const shrinkFloor=baseChars>=300&&coverage>=30?Math.min(Math.floor(baseChars*.5),Math.floor(max*.6)):0;
     const floor=Math.max(historyFloor,shrinkFloor);
     return {summaryChars:chars,baseChars,baseRefsCount,sourceRefCount:newRefsCount,maxChars:max,summaryFloor:floor,qualitySuspect:chars<floor};
   }
@@ -11442,6 +11465,7 @@ if(root)await initAddonEngine(root);
       else if(action==="rename-room"){await renameCurrentRoom();}
       else if(action==="cancel-aux-story"||action==="cancel-aux-lore"){await archiveSerial(()=>discardAuxBuild(hostRoomId(),action==="cancel-aux-story"?"story":"lore"));}
       else if(action==="summary-review-retry"){await archiveSerial(()=>retrySummaryReview(hostRoomId(),button.dataset.cardId,button.closest("[data-review-id]")?.querySelector("textarea")?.value||""));}
+      else if(action==="summary-review-accept"){await archiveSerial(()=>acceptHeldSummary(hostRoomId(),button.dataset.cardId,button.closest("[data-review-id]")?.querySelector("textarea")?.value||""));}
       else if(action==="summary-review-save"||action==="summary-review-discard"){const discard=action==="summary-review-discard";if(discard&&!confirm("이 검토 항목만 폐기할까요?"))return;await archiveSerial(()=>resolveSummaryReview(hostRoomId(),button.dataset.cardId,button.closest("[data-review-id]")?.querySelector("textarea")?.value||"",discard));}
       else if(action==="save-user-note"){if(await saveUserNote())status("유저노트를 저장했습니다.");return;}
       else if(action==="save-status"){if(await saveStatusSettings())status("상태창 설정을 저장했습니다.");return;}
