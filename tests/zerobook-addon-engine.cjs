@@ -19,8 +19,9 @@ const deltaPct = (deltaBytes / 922149) * 100;
 // and 1.10.11–1.10.13 added three interactive Zero Lab apps (couple-journal, community-board,
 // tarot-app) at ~+23%; this guard catches runaway growth and HANDOFF tracks the measured size.
 // 1.10.20 added direct Claude, OpenAI and ChatGPT-subscription connections (~+26%); the user raised the guard to 27%.
+// 1.10.26 added the injection cycle setting (~+0.35%); the user raised the guard to 28%.
 console.log(`core size vs v1.9.17: +${deltaPct.toFixed(2)}% (${deltaBytes} bytes)`);
-assert.ok(deltaPct < 27, `Unexpected core size bloat: ${deltaPct.toFixed(2)}% (${deltaBytes} bytes)`);
+assert.ok(deltaPct < 28, `Unexpected core size bloat: ${deltaPct.toFixed(2)}% (${deltaBytes} bytes)`);
 
 // Build isolated VM harness for engine functions
 const gmStore = new Map();
