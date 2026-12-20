@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.24
+// @version      1.10.25
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.24"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.25"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -8003,6 +8003,10 @@ const names=new Set(),turns=room?.turns?.length?room.turns:archiveTurns(room?.ar
 for(const t of turns.slice(-40))for(const m of String(t.ai||"").matchAll(/^@([^:\n]{1,40}):/gm)){const n=m[1].trim();if(n&&!/^(서술|지문|나레이션|내레이션)$/.test(n))names.add(n);}
 return [...names];
 }
+function addonRefOnce(refs){
+const seen=new Set();
+return id=>{const text=refs[id];if(!text||seen.has(text))return "";seen.add(text);return text;};
+}
 function collectAddonReferences(preset,room,targets=[],opts={}){
 const disabled=new Set(opts.disabledRefs||[]),records=opts.pastRecords||[];
 const hasPerspective=(preset.references||[]).some(r=>!disabled.has(r.id)&&r.perspective==="target"),primaryTarget=targets[0]||"";
@@ -8834,17 +8838,22 @@ bg.onclick=e=>{if(e.target===bg)bg.remove();};m.append(mh,b,mf);bg.append(m);she
 const runAi=async(k,ins,o)=>{
 if(rid==="_global")throw Error("대화방에서만 생성할 수 있어요.");
 const tpl=PR[k];if(!tpl)throw Error("프롬프트 없음");
+if(ui.abortCtrl)throw Object.assign(Error("busy"),{name:"AbortError"});
+const ctrl=new AbortController();ui.abortCtrl=ctrl;busy.hidden=false;busy.replaceChildren(SP(o.lbl||"AI 작성 중…"),B("sm","중단",()=>ctrl.abort()));
+try{
 const rm0=(await getState()).rooms?.[rid],rmUse=o.cut>0&&isA(rm0?.turns)?{...rm0,turns:rm0.turns.slice(0,o.cut)}:rm0;
+if(ctrl.signal.aborted)throw ctrl.signal.reason||Object.assign(Error(),{name:"AbortError"});
 const dis=new Set(o.scope==="recent"?["narrative","cards","people"]:o.scope==="narrative"?["recent"]:[]);
 const col=collectAddonReferences(preset,rmUse,o.tgs||[],{disabledRefs:dis,pastRecords:[]});
 if(o.strip)for(const rk of Object.keys(col.refs))col.refs[rk]=String(col.refs[rk]||"").replace(/```InfoBox[\s\S]*?```/gi,"").replace(/\[OOC[^\]]*\]|\(OOC[^)]*\)|<!--[\s\S]*?-->/gi,"").trim();
-const fill=s=>String(s||"").replace(/\{\{([^{}]+)\}\}/g,(_,x)=>{const q=x.trim();return q==="user"?o.u:q==="char"?o.c:q==="targets"?o.tg:q.startsWith("ref.")?col.refs[q.slice(4)]||"":q.startsWith("input.")?String(ins[q.slice(6)]??""):"";});
-const ctrl=new AbortController();ui.abortCtrl=ctrl;busy.hidden=false;busy.replaceChildren(SP(o.lbl||"AI 작성 중…"),B("sm","중단",()=>ctrl.abort()));
-try{
-const out=parseModelJson(await askAI(fill(preset.prompt.user)+"\n\n[요청]\n"+fill(tpl),true,"",{systemPrompt:ADDON_FIXED_SAFETY+"\n"+fill(preset.prompt.system),temperature:preset.prompt?.temperature||.85,purpose:"addon",signal:ctrl.signal}));
+const ref=addonRefOnce(col.refs);
+const fill=s=>String(s||"").replace(/\{\{([^{}]+)\}\}/g,(_,x)=>{const q=x.trim();return q==="user"?o.u:q==="char"?o.c:q==="targets"?o.tg:q.startsWith("ref.")?ref(q.slice(4)):q.startsWith("input.")?String(ins[q.slice(6)]??""):"";});
+const base=preset.id!=="official.couple-tarot"?preset.prompt.user:
+k==="reading"||k==="recommendSpread"?"":(k==="followup"?"[대상] {{targets}}\n":"")+"[인물·관계]\n{{ref.people}}";
+const out=parseModelJson(await askAI((base?fill(base)+"\n\n[요청]\n":"")+fill(tpl),true,"",{systemPrompt:ADDON_FIXED_SAFETY+"\n"+fill(preset.prompt.system),temperature:preset.prompt?.temperature||.85,purpose:"addon",signal:ctrl.signal}));
 if(!out||typeof out!=="object")throw fmtE("AI 응답 형식 오류");return out;
 }catch(e){if(e?.name!=="AbortError")zbNotify({feature:preset.name||"제로랩",message:addonErrorMessage(e),cause:e,retry:o.retry});throw e;}
-finally{ui.abortCtrl=null;busy.hidden=true;}
+finally{if(ui.abortCtrl===ctrl){ui.abortCtrl=null;busy.hidden=true;}}
 };
 if(isTA){
 const CATS=app.categories||[],SPRS=app.spreads||[],STYS=app.styles||[],BTH=app.backThemes||[],L=U.s||{},P=(c,x)=>el("p",Z(c),x);
@@ -9545,13 +9554,13 @@ if(act.type==="generate"||act.type==="regenerate")await requestGeneration(preset
 }
 // Build the request text. Only the optional advanced preview ever shows it.
 function buildAddonPrompt(preset,room,targets,inputs,disabledRefs,stateSnap,drawSnap){
-const col=collectAddonReferences(preset,room,targets,{disabledRefs,pastRecords:ui.records});
+const col=collectAddonReferences(preset,room,targets,{disabledRefs,pastRecords:ui.records}),ref=addonRefOnce(col.refs);
 const fill=txt=>String(txt||"").replace(/\{\{([^{}]+)\}\}/g,(_,expr)=>{
 const k=expr.trim();
 if(k==="targets")return targets.join(", ");
 if(k==="user")return "사용자";
 if(k==="char")return targets[0]||room?.roomName||"캐릭터";
-if(k.startsWith("ref."))return col.refs[k.slice(4)]||"";
+if(k.startsWith("ref."))return ref(k.slice(4));
 if(k.startsWith("state."))return String(stateSnap[k.slice(6)]??"");
 if(k.startsWith("input."))return String(inputs[k.slice(6)]??stateSnap[k.slice(6)]??"");
 if(k.startsWith("draw."))return JSON.stringify(drawSnap[k.slice(5)]||[]);
