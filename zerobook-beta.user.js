@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.41
+// @version      1.10.42
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.41"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.42"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -5496,6 +5496,49 @@
 
   let lastRoom = null;
   // Update notice: remote @version only, checked 8h apart; room popup ≤3/day; red "!" by panel version.
+  // Keep release notes separate from remote update checks and room backups.
+  let releaseNoticeBusy=false,releaseNoticeDone=false;
+  function renderReleaseNotice(){
+    const dialog=document.createElement("dialog");
+    dialog.id="zlm-release-notes";
+    dialog.setAttribute("aria-labelledby","zlm-release-heading");
+    dialog.style.cssText="position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(430px,92vw);max-height:82vh;max-height:82dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #e5e7eb;border-radius:16px;padding:20px 22px;background:#f3f4f6!important;opacity:1!important;color:#20212a;box-shadow:0 15px 55px #10182830;font:14px/1.55 system-ui,sans-serif;text-align:left;word-break:keep-all;overflow-wrap:anywhere";
+    const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
+    add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
+    add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
+    const changes=[["요약을 맡길 AI가 늘었어요","설정 → API 연결에서 Claude API, OpenAI API, ChatGPT 구독 로그인도 고를 수 있어요."],["기억을 몇 턴마다 보낼지 골라요","내가 말하고 AI가 답하면 1턴이에요. 설정 → 주입 설정에서 매 턴 또는 3·5·10·15·20턴마다 보낼 수 있어요. 그사이엔 로어북에 적은 단어가 나오면 관련 설정만 보내요."],["구글 드라이브에 자동으로 저장해요","설정 → 데이터 관리에서 구글 드라이브를 연결하고 자동 백업을 켜세요. 요약이 끝날 때마다 방별로 최근 백업 3개를 남겨요."],["플러그인을 쓰는 방도 기억을 보낼 수 있어요","그림이나 상태창 같은 결과물을 그대로 둘 수 있으면 기억을 붙여요. 지워질 위험이 있으면 그 답변은 건너뛰어요."],["민감한 장면도 줄거리를 챙겨요","자세한 묘사는 줄이고 누가 어떤 선택을 했는지, 둘 사이가 어떻게 달라졌는지 정리하도록 AI에 부탁해요."],["요약이 거절돼도 바로 다시 할 수 있어요","서사 → 지금 요약하기를 누르세요. 자동 요약을 켜 뒀다면 다음 대화가 끝나면 다시 시도해요."]];
+    for(const [title,detail] of changes){
+      add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
+      add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
+    }
+    const ok=add("button","확인","display:block;width:100%;border:0;background:#292a36;color:white;border-radius:12px;margin:18px 0 0;padding:12px;font:inherit;font-weight:650;cursor:pointer");
+    ok.type="button";ok.onclick=()=>dialog.close();
+    dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+    document.body.appendChild(dialog);
+    try{dialog.showModal();}catch(e){dialog.remove();throw e;}
+  }
+  async function showInstalledRelease(){
+    if(editionConflict||inChatFrame||releaseNoticeDone||releaseNoticeBusy||!hostRoomId())return;
+    if(!document.body){document.addEventListener("DOMContentLoaded",showInstalledRelease,{once:true});return;}
+    if(document.hidden){document.addEventListener("visibilitychange",showInstalledRelease,{once:true});return;}
+    releaseNoticeBusy=true;
+    const key="zetaMemory.v2.installedRelease.beta";
+    const run=async()=>{
+      const seen=await get(key,"");
+      if(seen&&!zbNewer(ZEROBOOK_VERSION,seen)){releaseNoticeDone=true;return;}
+      const existing=seen||await get(ZBU.key,null)||await get(STORE.settings,null);
+      if(editionConflict||!hostRoomId())return;
+      if(document.hidden){document.addEventListener("visibilitychange",showInstalledRelease,{once:true});return;}
+      if(existing)renderReleaseNotice();
+      await set(key,ZEROBOOK_VERSION);
+      releaseNoticeDone=true;
+    };
+    try{
+      if(globalThis.navigator?.locks?.request)await requestBookLock(navigator.locks,key,{mode:"exclusive"},run);
+      else await run();
+    }catch(e){console.warn("[제로북] 업데이트 안내를 표시하지 못했어요.",e?.name);}
+    finally{releaseNoticeBusy=false;}
+  }
   const ZBU={key:"zetaMemory.v2.updateNotice",gap:288e5,url:"https://raw.githubusercontent.com/e4493089-cmyk/zeta-zerobook/"+(EDITION.catalogBranch||"main")+"/"+(EDITION.id==="beta"?"zerobook-beta":"zerobook")+".user.js",latest:"",busy:0,timer:0};
   const zbNewer=(a,b)=>{const p=v=>String(v||"").split(".").map(n=>parseInt(n,10)||0),x=p(a),y=p(b);for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);return false;};
   const zbOpenUpdate=()=>{try{window.open(ZBU.url,"_blank","noopener");}catch(_){}};
@@ -5528,7 +5571,7 @@
     if(!roomId){lastRoom=null;return;}
     if(roomId===lastRoom)return;
     lastRoom = roomId;runtimeDiag("room-entered",{roomKnown:true,frameCount:chatFrames().length});
-    void zbUpdateCheck();
+    void showInstalledRelease().finally(()=>{void zbUpdateCheck();});
     if(typeof syncZeroLabToolbarOnBoot==="function")void syncZeroLabToolbarOnBoot();
     setTimeout(() => { if (roomId === roomIdFromUrl() && !parentActionBusy) importDomTurns(roomId).catch(e=>runtimeDiag("room-load-error",{reason:diagReason(e),kind:"visible"})); }, 1200);
     try{const entry=await getState();scheduleArchiveRefresh(roomId,archiveEntryNeedsFull(entry.rooms[roomId]));}catch(e){runtimeDiag("room-load-error",{reason:diagReason(e)});reportFallbackButton(true);}

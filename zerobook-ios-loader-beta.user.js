@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta · iOS 로더
 // @namespace    https://zeta-ai.io/zerobook-ios-loader-beta
-// @version      1.2.0
+// @version      1.2.1
 // @description  제로북 iOS 호환 로더 (Userscripts 격리 영역 릴레이 / Stay 직접 접근).
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/v*/index.html
@@ -26,6 +26,9 @@
 // @connect      openrouter.ai
 // @connect      generativelanguage.googleapis.com
 // @connect      aiplatform.googleapis.com
+// @connect      api.anthropic.com
+// @connect      api.openai.com
+// @connect      auth.openai.com
 // @connect      script.google.com
 // @connect      script.googleusercontent.com
 // @connect      *.workers.dev
