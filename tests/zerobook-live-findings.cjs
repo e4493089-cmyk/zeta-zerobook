@@ -525,12 +525,13 @@ console.log("asset carrier passed");
 
 // v1.9.26: two reports (fictional data only).
 (async () => {
-  // A. A safety refusal pauses automatic summaries for the room; a manual run still goes through.
+  // Only identical pending story turns are held after a refusal.
   const code = block("  const summaryBackoff=new Map();", "async function maybeGenerateArchiveDraft(");
   let calls = 0, refuse = true, now = 1_000_000;
-  const room = { archiveLedger: { verifiedAt: 1 } };
+  const rows = [{role:"user",id:"u1",text:"첫 질문",hash:"a"},{role:"ai",id:"a1",text:"답변",hash:"b"}];
+  const room = { archiveLedger: { verifiedAt: 1, rows } };
   const make = Function("getState", "hostRoomId", "generateVerifiedSummary", "diagReason", "requestBookLock", "Date",
-    code + ";return maybeGenerateArchiveDraft");
+    extract("function archiveTurns(") + extract("function hashText(") + extract("function isOoc(") + "const getSettings=async()=>({});" + code + ";return maybeGenerateArchiveDraft");
   const fakeDate = { now: () => now };
   const draft = make(async () => ({ rooms: { r1: room } }), () => "r1",
     async () => { calls++; if (refuse) throw Object.assign(Error("Gemini 안전 정책으로 응답 거부 (PROHIBITED_CONTENT)"), { zlmReason: "content-blocked" }); return { kind: "draft" }; },
@@ -541,10 +542,21 @@ console.log("asset carrier passed");
   assert.equal(paused.kind, "paused", "automatic retry is paused after a refusal");
   assert.ok(/안전 정책/.test(paused.message), "the pause names the refusal");
   assert.equal(calls, 1, "no API call while paused");
+  now += 3600000;
+  assert.equal((await draft("r1",room)).kind,"paused","time alone cannot repeat a refusal");
+  rows.push({role:"user",id:"u2",text:"/ooc note",hash:"c"},{role:"ai",id:"a2",text:"ok",hash:"d"});
+  rows.push({role:"user",id:"u3",text:"다음 질문",hash:"e"});
+  assert.equal((await draft("r1",room)).kind,"paused","ignore OOC and incomplete turns");
+  rows.push({role:"ai",id:"a3",text:"답변",hash:"f"});
+  await assert.rejects(draft("r1",room),/안전 정책/);
+  assert.equal(calls,2,"new turn retries immediately");
+  assert.equal((await draft("r1",room)).kind,"paused");
+  rows.at(-1).hash="changed";
+  await assert.rejects(draft("r1",room),/안전 정책/);
+  assert.equal(calls,3,"edited answer retries immediately");
   refuse = false;
   assert.equal((await draft("r1", room, true)).kind, "draft", "a manual run bypasses the pause");
-  now += 30 * 60000 + 1;
-  assert.equal((await draft("r1", room)).kind, "draft", "the pause ends after 30 minutes");
+  assert.equal((await draft("r1",room)).kind,"draft","success clears the refusal");
   // Timeouts keep their short pause.
   const t = make(async () => ({ rooms: { r1: room } }), () => "r1",
     async () => { throw Object.assign(Error("Gemini API HTTP 503"), { zlmReason: "http-503" }); },
