@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.34
+// @version      1.10.35
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.34"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.35"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -8844,7 +8844,7 @@ viewer.hidden=false;
 async function openPhoneAppViewer(preset,seq){
 const rid=hostRoomId()||"_global",app=preset.app||{},isA=Array.isArray,to=showToast,ar=(e,l)=>(e.setAttribute("aria-label",l),e),isCB=app.kind==="community-board",isTA=app.kind==="tarot-app",PFX=isCB?"zcb-":isTA?"zta-":"zla-";
 const {themes:TH=[],categories:CT=["랜덤"],diaryTypes:DT=[],anniversaryPresets:AP=["직접 입력"],weathers:WT=["맑음"],moods:MD=["평온"],relations:RL=["연인"],prompts:PR={},icons:I={},ui:U={}}=app;
-if(app.kind==="couple-journal"){document.getElementById("zla-app-css")?.remove()}else if(preset.styles?.css&&!validateAddonCss(preset.styles.css)){let se=document.getElementById("zla-app-css");if(!se){se=_el("style");se.id="zla-app-css";(document.head||document.documentElement||document.body)?.append(se);}se.textContent=preset.styles.css;}
+if(isTA||app.kind==="couple-journal"){document.getElementById("zla-app-css")?.remove()}else if(preset.styles?.css&&!validateAddonCss(preset.styles.css)){let se=document.getElementById("zla-app-css");if(!se){se=_el("style");se.id="zla-app-css";(document.head||document.documentElement||document.body)?.append(se);}se.textContent=preset.styles.css;}
 const room=rid!=="_global"?(await getState()).rooms?.[rid]:null,people=addonRoomPeople(room);
 const pk=n=>"app."+rid+"."+preset.id+"."+encodeURIComponent(String(n||"default").slice(0,40));
 const td=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -8894,278 +8894,53 @@ if(!out||typeof out!=="object")throw fmtE("AI 응답 형식 오류");return out;
 finally{if(ui.abortCtrl===ctrl){ui.abortCtrl=null;busy.hidden=true;}}
 };
 if(isTA){
-const CATS=app.categories||[],SPRS=app.spreads||[],STYS=app.styles||[],BTH=app.backThemes||[],L=U.s||{},P=(c,x)=>el("p",Z(c),x);
-const [deckRec,backRec]=await Promise.all([preset.resources?.cards?.sha256?addonRawRead("resource."+preset.resources.cards.sha256):null,preset.resources?.back?.sha256?addonRawRead("resource."+preset.resources.back.sha256):null]);
+const deckRec=preset.resources?.cards?.sha256?await addonRawRead("resource."+preset.resources.cards.sha256):null;
 if(seq!==ui.viewerSeq)return;
-const DECK=isA(deckRec?.value)?deckRec.value:[],BYID=new Map(DECK.map(c=>[c.id,c])),backUri=backRec?.value?addonSvgDataUri(backRec.value):"",cU=new Map(),cI=new Map(),K=(o,k)=>x=>{o[k]=x;render();};
+const DECK=isA(deckRec?.value)?deckRec.value:[],BYID=new Map(DECK.map(c=>[c.id,c])),cU=new Map(),cI=new Map();
 const loadCard=async cid=>{
 if(cU.has(cid))return cU.get(cid);if(cI.has(cid))return cI.get(cid);
 const rv=preset.resources?.["card_"+cid];if(!rv)return null;
 const p=(async()=>{const ld=rv.lazy?await loadLazyAddonResource(rv):rv.sha256?await addonRawRead("resource."+rv.sha256):null;if(ld?.type==="svg"&&ld.value){const u=addonSvgDataUri(ld.value);cU.set(cid,u);return u;}return null;})().finally(()=>cI.delete(cid));
 cI.set(cid,p);return p;
 };
-const mImg=(box,c,rev)=>{
-box.replaceChildren();const im=IM0("",c.ko);
-if(cU.has(c.id)){im.src=cU.get(c.id);box.append(im);}
-else{const fb=D("face-fb",`${c.num}\n${c.ko}`);box.append(fb);void loadCard(c.id).then(u=>{if(!box.isConnected)return;if(u){im.src=u;box.replaceChildren(im);}else{fb.textContent=`${c.ko}\n실패`;fb.append(B("sm","재시도",ev=>{ev.stopPropagation();void mImg(box,c,rev);}));}});}
-box.classList.toggle("rev",!!rev);
-};
-const defT=()=>({v:1,wide:false,cfg:{useReversed:true,defSpread:"three",defTarget:people[0]||room?.roomName||"상대방",relation:"서로 알아가는 사이",length:"medium",style:"warm",refScope:"all",extraGuide:"",theme:"midnight",backTheme:"classic",shufAnim:true,revAnim:true,speed:"normal",revMode:"one",sfx:false,vib:false,dateMode:"real",storyDate:""},readings:[],daily:{},favCards:[],counts:{},draft:null});
-const normT=r=>{const b=defT();return !r||typeof r!=="object"?b:{...b,...r,cfg:{...b.cfg,...r.cfg},readings:isA(r.readings)?r.readings:[],daily:r.daily&&typeof r.daily==="object"?r.daily:{},favCards:isA(r.favCards)?r.favCards:[],counts:r.counts&&typeof r.counts==="object"?r.counts:{}};};
-let td0=normT(await addonRawRead(pk("tarot")));if(seq!==ui.viewerSeq)return;
-const C=()=>td0.cfg,BK=()=>" "+Z("back-"+C().backTheme),sv=async()=>{const k=pk("tarot");await addonRawWrite(k,td0);await regAppKey(k);},sr=async()=>{await sv();render();},S=(o,k)=>x=>{o[k]=x;void sv();};
-const curDate=()=>C().dateMode==="story"&&C().storyDate?C().storyDate:td();
-const chime=()=>{if(C().vib)navigator.vibrate?.(16);if(!C().sfx)return;try{const ac=new (window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),g=ac.createGain();o.frequency.value=528;g.gain.setValueAtTime(.04,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.22);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.24);}catch(_){}};
+
 const shuf=(arr,useRev)=>{const a=arr.slice(),b=new Uint32Array(2);for(let i=a.length-1;i>0;i--){crypto.getRandomValues(b);const j=b[0]%(i+1);[a[i],a[j]]=[a[j],a[i]];}return a.map(c=>{crypto.getRandomValues(b);return {id:c.id,reversed:useRev?(b[1]%2===1):false};});};
-const spById=id=>SPRS.find(s=>s.id===id)||SPRS[1]||SPRS[0],spPos=(sp,vi)=>sp.variants?.[vi]||sp.positions||[];
-const ai=(k,ins={},lbl="해석 중…",retry)=>runAi(k,{style:STYS.find(x=>x.id===C().style)?.label||C().style,length:C().length,extraGuide:C().extraGuide,...ins},{u:"{{user}}",c:ins.target||C().defTarget||"{{char}}",tg:ins.target||C().defTarget,tgs:[ins.target,ins.target2].filter(Boolean),scope:C().refScope,lbl,retry});
-const v={tab:"home",sub:null,catId:"mind",hSrch:"",hChar:"all",hCat:"all",hFav:false,hSort:"new",shufBusy:false,swapIdx:-1,auxCnt:1,fuText:""};
-let mainEl=null,shufTmr=0;
-const startFlow=(o={})=>{td0.draft={step:"cat",catId:o.catId||v.catId,question:o.question||"",target:o.target||C().defTarget||people[0]||"상대방",target2:o.target2||"",relation:o.relation||C().relation||"서로 알아가는 사이",spreadId:o.spreadId||C().defSpread||"three",varIdx:0,deckOrder:[],picked:[],revealed:[],shuffled:false,...o};v.tab="draw";v.sub=null;void sr();};
-const fold=(label,...nodes)=>{const d=el("details",Z("fold"));d.append(el("summary","",label),...nodes);return d;};
-const rdCard=rd=>{const c=D("card");c.style.cursor="pointer";c.append(R(ST(rd.question),SP(rd.date)),P("guide",`${rd.target} · ${rd.spreadName}`),P("one-line",rd.oneLine));c.onclick=()=>{v.tab="hist";v.sub={k:"reading",id:rd.id};render();};return c;};
-const zoomCard=(c,rev)=>{
-let r0=!!rev;
-modal(`${c.ko} · ${c.en}`,b=>{
-const imW=D("face-front"),kws=D("kws"),dirB=B("soft sm","",()=>{r0=!r0;pt();});
-imW.style.cssText="width:168px;height:281px;aspect-ratio:2/3.35;margin:0 auto;flex:none;border-radius:12px;overflow:hidden;border:1px solid var(--ta-acc)";
-const pt=()=>{mImg(imW,c,r0);dirB.textContent=r0?"역방향→정방향":"정방향→역방향";kws.replaceChildren(...((r0?c.revKw:c.upKw)||[c.up]).map(k=>el("span",Z("kw"),k)));};
-pt();b.append(imW,R(dirB,SP(`×${td0.counts[c.id]||0}`)),kws);
-[c.sym,c.base||`${c.up} / ${c.rev}`,c.love,c.mind,c.advice].forEach((tx,i)=>b.append(ST((L.zoomL||[])[i]||""),P("prose",tx||"")));
-},null);
-};
-const savePng=rd=>{try{const cv=el("canvas");cv.width=780;cv.height=500;const g=cv.getContext("2d");g.fillStyle="#0D111C";g.fillRect(0,0,780,500);g.strokeStyle="#D4B47C";g.lineWidth=2;g.strokeRect(18,18,744,464);g.fillStyle="#D4B47C";g.font="600 18px Georgia,serif";g.fillText("ARCANA TAROT · "+rd.date,40,56);g.fillStyle="#F5EFE4";g.font="700 21px sans-serif";g.fillText((rd.question||"").slice(0,36),40,94);g.fillStyle="#9AA4B8";g.font="14px sans-serif";g.fillText(`${rd.target} | ${rd.spreadName}`,40,122);g.fillStyle="#D4B47C";g.font="600 16px sans-serif";g.fillText((rd.oneLine||"").slice(0,44),40,158);rd.cards.slice(0,6).forEach((c,i)=>{g.fillStyle="#1B2336";g.fillRect(40,184+i*46,700,36);g.fillStyle="#F5EFE4";g.font="600 14px sans-serif";g.fillText(`${i+1}. [${c.pos}] ${c.ko}(${c.reversed?"역":"정"})`,54,207+i*46);});const a=el("a");a.href=cv.toDataURL("image/png");a.download=`tarot-${rd.date}.png`;a.click();to("이미지 저장 완료");}catch(_){to("저장 실패");}};
-const runRd=async(rd,isRe=false)=>{
-const r=await ai("reading",{question:rd.question,target:rd.target+(rd.target2?", "+rd.target2:""),relation:rd.relation,spreadName:rd.spreadName,cardsJson:JSON.stringify(rd.cards.map((c,i)=>({index:i,position:c.pos,id:c.id,ko:c.ko,en:c.en,orientation:c.reversed?"역방향":"정방향",meaning:c.reversed?c.rev:c.up})))},"리딩 해석 중…",()=>void runRd(rd,isRe).catch(()=>{}));
-rd.oneLine=String(r.oneLine||"");const rcs=isA(r.cards)?r.cards:[];
-rd.cards.forEach((c,i)=>{const rc=rcs.find(x=>Number(x.index)===i)||rcs[i]||{};c.kw=isA(rc.keywords)?rc.keywords.slice(0,5):c.kw;c.basic=String(rc.basic||c.basic||"");c.reading=String(rc.reading||"");});
-rd.sections=isA(r.sections)?r.sections.filter(x=>x?.title&&x?.body):[];rd.finalMessage=String(r.finalMessage||"");rd.suggestions=isA(r.followUps)?r.followUps.slice(0,3):[];
-if(!isRe){td0.readings.unshift(rd);for(const c of rd.cards)td0.counts[c.id]=(td0.counts[c.id]||0)+1;td0.draft=null;}
-v.dailyLog=false;v.tab="hist";v.sub={k:"reading",id:rd.id};await sr();to(isRe?"재생성 완료":"저장 완료");
-};
-const runDaily=async()=>{
-const dt=curDate(),tg=C().defTarget||people[0]||"상대방",dk=dt+"::"+tg;
-if(td0.daily[dk]){v.sub={k:"daily",key:dk};render();return;}
-const pk1=shuf(DECK,C().useReversed)[0],c=BYID.get(pk1?.id);if(!c)return;
-const r=await ai("daily",{date:dt,target:tg,relation:C().relation,cardsJson:JSON.stringify([{id:c.id,ko:c.ko,en:c.en,orientation:pk1.reversed?"역방향":"정방향",meaning:pk1.reversed?c.rev:c.up}])},"오늘의 카드…",()=>void runDaily().catch(()=>{}));
-td0.daily[dk]={date:dt,target:tg,card:{id:c.id,num:c.num,ko:c.ko,en:c.en,reversed:pk1.reversed},keywords:isA(r.keywords)?r.keywords:[],oneLine:String(r.oneLine||""),flow:String(r.flow||""),advice:String(r.advice||""),caution:String(r.caution||"")};
-td0.counts[c.id]=(td0.counts[c.id]||0)+1;v.sub={k:"daily",key:dk};await sr();
-};
-const rHome=m=>{
-const hr=D("hero"),fn=D("hero-fan"),bc=BK(),tg=C().defTarget||people[0]||"상대방",dk=curDate()+"::"+tg,dy=td0.daily[dk];
-for(const cl of ["c1","c2","c3"]){const c=D("hero-c "+cl+bc);if(backUri)c.append(IM0(backUri));fn.append(c);}
-hr.append(fn,el("h2",Z("hero-h"),"오늘의 연애운"),P("guide",tg+" · "+curDate()),B("pri",dy?"오늘의 카드 보기":"오늘의 카드 뽑기",()=>dy?(v.sub={k:"daily",key:dk},render()):void runDaily().catch(()=>{})));
-m.append(hr);
-if(td0.draft?.picked?.length){const rc=D("card");rc.append(ST(L.resumeT),P("guide",`${td0.draft.question} (${td0.draft.picked.length}장)`),mt(B("pri sm",L.resumeB,()=>{v.tab="draw";render();})));m.append(rc);}
-const topics=D("topics");
-for(const [id,t] of [["mind","상대의 속마음"],["relation","우리의 관계"],["crush","썸과 짝사랑"],["reunion","이별과 재회"]])topics.append(B(Z("qitem"),t,()=>{if(!td0.draft?.picked?.length||confirm("뽑던 카드를 지우고 새로 시작할까요?"))startFlow({catId:id});}));
-m.append(D("sec-t","무엇이 궁금한가요?"),topics);
-};
-const rDraw=m=>{
-if(!td0.draft)startFlow({step:"cat"});
-const dr=td0.draft,sp=spById(dr.spreadId),pos=spPos(sp,dr.varIdx),need=sp.count||3,bc=BK();
-if(dr.step==="cat"){
-const cc=D("card"),pOpts=[...new Set([...people,dr.target].filter(Boolean))];
-cc.append(ST(L.charT),SEL(pOpts.length?pOpts:[dr.target],dr.target,S(dr,"target")),mt(IN(L.charPh,"",x=>{if(x.trim()){dr.target=x.trim();void sv();}}),6),mt(IN(L.relPh,dr.relation,S(dr,"relation")),6));
-if(dr.catId==="triangle")cc.append(mt(IN(L.t2Ph,dr.target2,S(dr,"target2")),6));
-const person=fold(dr.target+" · "+dr.relation,cc);
-person.ontoggle=()=>person.firstChild.textContent=dr.target+" · "+dr.relation;
-person.open=dr.catId==="triangle";
-m.append(person,mb(ar(SEL([...CATS.map(c=>[c.id,c.label]),["custom","직접 질문"]],dr.catId,x=>{dr.catId=x;dr.question="";dr.target2="";void sr();}),"연애 주제")));
-if(dr.catId==="custom"){
-const box=D("card");box.append(ST(L.cqT),TA(L.cqPh,dr.question,S(dr,"question")),mt(R(B("soft sm",L.aiSp,async()=>{if(!dr.question.trim()){to("질문 입력 필요");return;}try{const r=await ai("recommendSpread",{question:dr.question},"추천 중…");if(r.spreadId&&SPRS.some(s=>s.id===r.spreadId))dr.spreadId=r.spreadId;to(r.reason||"추천 적용");dr.step="spread";await sr();}catch(_){}}),B("pri sm",L.goSp,()=>{if(!dr.question.trim()){to("질문 입력 필요");return;}dr.step="spread";void sr();}))));
-m.append(box);
-}else{
-const cat=CATS.find(c=>c.id===dr.catId)||CATS[0],ql=D("card");
-const more=fold("다른 질문 보기");
-for(const [i,q] of cat.qs.entries()){const b=el("button",Z("qitem"),q);b.type="button";b.onclick=()=>{dr.question=q;dr.spreadId=cat.spread||C().defSpread||"three";dr.step="spread";void sr();};(i<3?ql:more).append(b);}
-m.append(ql);if(cat.qs.length>3)m.append(more);
-}
-return;
-}
-if(dr.step==="spread"){
-const g=D("sp-grid");
-for(const s of SPRS){
-const bt=el("button",Z("sp-card")+(dr.spreadId===s.id?" on":""),""),pv=D("sp-prev"),info=D("");bt.type="button";
-for(const [x,y,rot] of s.dots||[]){const d1=D("sp-dot"+(rot?" rot":""));d1.style.left=x+"%";d1.style.top=y+"%";pv.append(d1);}
-info.append(ST(`${s.name} · ${s.count}장`),P("guide",s.desc));bt.append(pv,info);bt.onclick=()=>{dr.spreadId=s.id;dr.varIdx=0;void sr();};g.append(bt);
-}
-const options=fold("카드 배열 변경 · "+sp.name,mt(g));
-const sample=D("sample");
-if(preset.styles.css.includes(".zta-sample"))for(let i=0;i<need;i++){const item=D("");if(backUri)item.append(IM0(backUri));item.append(SP(pos[i]||String(i+1)));sample.append(item);}
-m.append(D("qbanner",dr.question||L.qDef),sample,options);
-if(sp.variants?.length)options.append(D("sec-t",L.varT),CH(sp.variants.map((a,i)=>[i,a.join(" / ")]),dr.varIdx,x=>{dr.varIdx=x;void sr();}));
-m.append(mt(R(B("","이전",()=>{dr.step="cat";void sr();}),fx(B("pri",L.toShuf,()=>{dr.deckOrder=shuf(DECK,C().useReversed);dr.picked=[];dr.revealed=[];dr.shuffled=false;dr.step="shuffle";void sr();})))));
-return;
-}
-if(dr.step==="shuffle"){
-const st=D("stage"),dw=D("deck-wrap"+(v.shufBusy?" shuffling":"")+bc);
-const doS=()=>{if(v.shufBusy)return;dr.deckOrder=shuf(DECK,C().useReversed);dr.picked=[];dr.revealed=[];dr.shuffled=true;chime();if(!C().shufAnim){dr.step="pick";void sr();return;}v.shufBusy=true;render();clearTimeout(shufTmr);shufTmr=setTimeout(()=>{v.shufBusy=false;void sr();},C().speed==="fast"?750:1450);};
-for(let i=0;i<5;i++){const c=D(`deck-c s${i}`);c.style.transform=`translate(${i*1.5-3}px,${-i*1.5}px)`;if(backUri)c.append(IM0(backUri));dw.append(c);}
-dw.onclick=doS;
-st.append(D("qbanner",dr.question),P("guide",L.shufG),dw,R(B("soft",dr.shuffled?"다시 섞기":"카드 섞기",doS),B("pri",dr.shuffled?"카드 펼치기":"바로 펼치기",()=>{if(!dr.deckOrder.length)dr.deckOrder=shuf(DECK,C().useReversed);dr.step="pick";void sr();})));
-m.append(st);return;
-}
-if(dr.step==="pick"){
-const st=D("stage"),sl=D("slots"),vp=D("fan-vp"),tr=D("fan-track"),pSet=new Set(dr.picked);
-for(let i=0;i<need;i++){
-const idx=dr.picked[i],s1=D("slot"+(idx!=null?" filled":"")+bc);
-if(idx!=null){if(backUri)s1.append(IM0(backUri));s1.append(el("span",Z("slot-num"),String(i+1)));s1.onclick=()=>{if(v.swapIdx>=0&&v.swapIdx!==i){[dr.picked[v.swapIdx],dr.picked[i]]=[dr.picked[i],dr.picked[v.swapIdx]];v.swapIdx=-1;void sr();}else if(v.swapIdx===i){dr.picked.splice(i,1);v.swapIdx=-1;void sr();}else{v.swapIdx=i;to(`${i+1}번 선택 · 교환/취소`);}};}
-else s1.append(SP(String(i+1)));
-sl.append(s1);
-}
-let dg=null,sup=false;
-vp.addEventListener("pointerdown",e=>{dg={x:e.clientX,sl:vp.scrollLeft,vx:0,lx:e.clientX,lt:Date.now(),m:false};vp.classList.add("grabbing");});
-vp.addEventListener("pointermove",e=>{if(!dg)return;const dx=e.clientX-dg.x;if(Math.abs(dx)>=6)dg.m=true;if(!dg.m)return;const dt=Math.max(1,Date.now()-dg.lt);dg.vx=(dg.lx-e.clientX)/dt;dg.lx=e.clientX;dg.lt=Date.now();vp.scrollLeft=dg.sl-dx;});
-const endDg=()=>{if(!dg)return;const d0=dg;dg=null;vp.classList.remove("grabbing");if(!d0.m)return;sup=true;setTimeout(()=>{sup=false;},70);let vel=d0.vx*16;const g1=()=>{if(Math.abs(vel)<.4)return;vp.scrollLeft+=vel;vel*=.92;requestAnimationFrame(g1);};requestAnimationFrame(g1);};
-vp.addEventListener("pointerup",endDg);vp.addEventListener("pointercancel",endDg);
-dr.deckOrder.forEach((_,i)=>{
-const b=ar(el("button",Z("fan-card")+(pSet.has(i)?" picked":"")+bc,""),`카드 ${i+1}`);b.type="button";
-if(!pSet.has(i))b.style.transform=`translateY(${Math.abs(i-38.5)*.22}px) rotate(${(i-38.5)*.45}deg)`;
-if(backUri)b.append(IM0(backUri));
-b.onclick=()=>{if(sup)return;const pi=dr.picked.indexOf(i);if(pi>=0){dr.picked.splice(pi,1);chime();void sr();return;}if(dr.picked.length>=need){to(`${need}장 선택됨`);return;}dr.picked.push(i);chime();void sr();};
-tr.append(b);
-});
-vp.append(tr);
-const goB=B("pri",`카드 펼치기 (${dr.picked.length}/${need})`,()=>{dr.revealed=C().revMode==="all"?dr.picked.map((_,i)=>i):[];dr.step="reveal";void sr();});goB.disabled=dr.picked.length<need;
-st.append(D("qbanner",dr.question),P("guide",`${dr.picked.length} / ${need}장 · ${dr.picked.length<need?pos[dr.picked.length]||"":"완료"}`),sl,vp,R(B("sm","다시 섞기",()=>{dr.step="shuffle";void sr();}),B("soft sm","자동 뽑기",()=>{const rem=dr.deckOrder.map((_,i)=>i).filter(i=>!pSet.has(i)),b2=new Uint32Array(1);while(dr.picked.length<need&&rem.length){crypto.getRandomValues(b2);dr.picked.push(rem.splice(b2[0]%rem.length,1)[0]);}chime();void sr();}),goB));
-m.append(st);requestAnimationFrame(()=>{if(vp.isConnected)vp.scrollLeft=Math.max(0,(vp.scrollWidth-vp.clientWidth)/2);});
-return;
-}
-if(dr.step==="reveal"){
-const st=D("stage"),revSet=new Set(dr.revealed),allRev=revSet.size>=dr.picked.length,gr=D(sp.id==="celtic"?"celtic":"rev-grid"+(need===1?" c1":need===3?" c3":""));
-dr.picked.forEach((dIdx,i)=>{
-const e=dr.deckOrder[dIdx],c=BYID.get(e?.id);if(!c)return;
-const isR=revSet.has(i),wr=D("flip-wrap"+(sp.id==="celtic"?` ${Z("cc-"+(i+1))}`:"")),box=D("flip-box"+(isR?" flipped":"")+(v.flip===i||v.flip==="all"?" zta-flipped-once":"")),inn=D("flip-in"),bk=D("face face-back"+bc),fr=D("face face-front");
-if(backUri)bk.append(IM0(backUri));if(isR)mImg(fr,c,e.reversed);
-inn.append(bk,fr);box.append(inn);wr.append(box,el("span",Z("cpos"),`${i+1}. ${pos[i]||""}`));
-if(isR){const nm=el("span",Z("cname"),c.ko);nm.append(el("span",Z("dir")+(e.reversed?" rev":""),e.reversed?"역방향":"정방향"));wr.append(nm);}
-wr.onclick=()=>{if(!isR){v.flip=i;dr.revealed.push(i);chime();void sr();}else zoomCard(c,e.reversed);};
-gr.append(wr);
-});
-v.flip=null;const acts=R();if(!allRev)acts.append(B("soft sm",L.revAllB,()=>{v.flip="all";dr.revealed=dr.picked.map((_,i)=>i);chime();void sr();}));
-const goR=B("pri",L.aiRdB,()=>{
-const cards=dr.picked.map((dIdx,i)=>{const e=dr.deckOrder[dIdx],c=BYID.get(e.id);return {id:c.id,num:c.num,ko:c.ko,en:c.en,up:c.up,rev:c.rev,reversed:e.reversed,pos:pos[i]||`${i+1}`,kw:(e.reversed?c.revKw:c.upKw)||[],basic:c.base||"",reading:""};});
-void runRd({id:uid("tr"),date:curDate(),createdAt:now(),catId:dr.catId,question:dr.question,target:dr.target,target2:dr.target2,relation:dr.relation,spreadId:sp.id,spreadName:sp.name,positions:pos,cards,oneLine:"",sections:[],finalMessage:"",followUps:[],suggestions:[],fav:false},false).catch(()=>{});
-});goR.disabled=!allRev;acts.append(goR);
-st.append(D("qbanner",dr.question),P("guide",allRev?L.revAllG:L.revOneG),gr,acts);m.append(st);
-}
-};
-const rReading=(m,rd)=>{
-const top=D("card"),favB=icoB("즐겨찾기",ico(rd.fav?"starF":"star",18),async()=>{rd.fav=!rd.fav;await sr();});
-if(rd.fav)favB.style.color="var(--ta-acc)";
-top.append(R(ST(`${rd.target}${rd.target2?" · "+rd.target2:""} · ${rd.spreadName}`),SP(rd.date),favB),el("h3",Z("summary-q"),rd.question),P("one-line",rd.oneLine));if(rd.finalMessage)top.append(P("prose",rd.finalMessage));
-top.append(fold("저장 및 관리",R(B("sm","복사",()=>cp(`[${rd.question}]\n${rd.oneLine}\n\n${rd.cards.map((c,i)=>`${i+1}.${c.pos}-${c.ko}(${c.reversed?"역":"정"}): ${c.reading}`).join("\n")}\n\n${rd.finalMessage}`)),B("sm","이미지",()=>savePng(rd)),B("soft sm","재해석",()=>void runRd(rd,true).catch(()=>{})),B("sm","다시 뽑기",()=>startFlow({step:"shuffle",catId:rd.catId,question:rd.question,target:rd.target,target2:rd.target2,relation:rd.relation,spreadId:rd.spreadId})),B("sm danger","삭제",async()=>{if(!confirm("삭제할까요?"))return;td0.readings=td0.readings.filter(x=>x.id!==rd.id);v.sub=null;await sr();}))));
-m.append(top);
-rd.cards.forEach((c,i)=>{
-const det=el("details",Z("det-card")),sum=el("summary"),th=D("mini-thumb"),cf=BYID.get(c.id)||c,meta=D(""),kws=D("kws");
-mImg(th,cf,c.reversed);th.onclick=ev=>{ev.preventDefault();zoomCard(cf,c.reversed);};
-meta.append(ST(`${i+1}. ${c.ko}`),el("span",Z("dir")+(c.reversed?" rev":""),c.reversed?"역방향":"정방향"),D("cpos",c.pos));
-sum.append(th,meta);for(const k of c.kw||[])kws.append(el("span",Z("kw"),k));
-det.append(sum,kws,P("guide",c.basic||""),P("prose",c.reading||""));m.append(det);
-});
-if(rd.sections?.length){
-const syn=fold(L.synT);
-for(const s of rd.sections||[])syn.append(D("sub-t",s.title),P("prose",s.body));
-
-m.append(syn);
-}
-const fu=fold(L.fuT);fu.open=!!(v.fuText||rd.followUps?.length);
-if(rd.suggestions?.length){const sg=D("chips");for(const q of rd.suggestions)sg.append(B(Z("chip"),q,()=>{v.fuText=q;render();}));fu.append(mt(sg));}
-fu.append(mt(IN(L.fuPh,v.fuText,x=>v.fuText=x)),mt(R(fx(SEL(U.auxOpts||[],v.auxCnt,x=>v.auxCnt=Number(x))),B("pri sm","질문",async()=>{
-if(!v.fuText.trim()){to("질문 입력 필요");return;}
-const used=new Set([...rd.cards.map(c=>c.id),...(rd.followUps||[]).flatMap(f=>(f.aux||[]).map(x=>x.id))]);
-const aux=v.auxCnt>0?shuf(DECK.filter(c=>!used.has(c.id)),C().useReversed).slice(0,v.auxCnt).map(p=>{const c=BYID.get(p.id);return {id:c.id,num:c.num,ko:c.ko,en:c.en,reversed:p.reversed,meaning:p.reversed?c.rev:c.up};}):[];
-try{
-const r=await ai("followup",{origQuestion:rd.question,origSummary:rd.oneLine,origCards:rd.cards.map(c=>`${c.pos}:${c.ko}(${c.reversed?"역":"정"})`).join(", "),followQuestion:v.fuText.trim(),auxCards:aux.length?JSON.stringify(aux):"없음",target:rd.target},"추가 해석 중…");
-(rd.followUps||=[]).push({id:uid("fu"),q:v.fuText.trim(),aux,answer:String(r.answer||""),at:now()});
-for(const a of aux)td0.counts[a.id]=(td0.counts[a.id]||0)+1;
-if(isA(r.nextSuggestions)&&r.nextSuggestions.length)rd.suggestions=r.nextSuggestions.slice(0,3);
-v.fuText="";await sr();
-}catch(_){}
-}))));
-for(const f of rd.followUps||[]){const fb=D("card");fb.style.marginTop="10px";fb.append(ST("Q. "+f.q));if(f.aux?.length)fb.append(P("guide","보조: "+f.aux.map(a=>`${a.ko}(${a.reversed?"역":"정"})`).join(", ")));fb.append(P("prose",f.answer));fu.append(fb);}
-m.append(fu);
-};
-const rHist=m=>{
-if(v.sub?.k==="reading"){const rd=td0.readings.find(x=>x.id===v.sub.id);if(rd){rReading(m,rd);return;}v.sub=null;}
-if(v.sub?.k==="daily"){
-const dy=td0.daily[v.sub.key];if(!dy)v.sub=null;else{
-const card=D("card"),imW=D("face-front"),kws=D("kws");imW.style.cssText="width:140px;aspect-ratio:2/3.35;margin:0 auto 10px;border-radius:11px;overflow:hidden;border:1px solid var(--ta-acc)";
-mImg(imW,BYID.get(dy.card.id)||dy.card,dy.card.reversed);for(const k of dy.keywords||[])kws.append(el("span",Z("kw"),k));
-card.append(imW,ST(dy.card.ko+" · "+dy.target),P("one-line",dy.oneLine));
-card.append(P("prose",dy.flow),fold("오늘의 조언",kws,P("prose",dy.advice),P("prose",dy.caution)));
-m.append(card);return;
-}
-}
-m.append(CH(["리딩","오늘의 카드"],v.dailyLog?"오늘의 카드":"리딩",x=>{v.dailyLog=x==="오늘의 카드";render();}));
-if(v.dailyLog){
-const days=Object.entries(td0.daily).sort(([a],[b])=>b.localeCompare(a));
-if(!days.length)m.append(EM("홈에서 오늘의 카드를 뽑아 보세요."));
-for(const [key,x] of days){
-const b=B(Z("card"),"",()=>{v.sub={k:"daily",key};render();});
-b.style.cssText="width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer";
-b.append(P("guide",x.date+" · "+x.target),ST(x.card.ko+(x.card.reversed?" · 역방향":" · 정방향")),P("one-line",x.oneLine));
-m.append(b);
-}
-return;
-}
-const chars=["all",...new Set(td0.readings.map(r=>r.target).filter(Boolean))],q=v.hSrch.trim().toLowerCase();
-m.append(mb(R(fx(IN(L.hPh,v.hSrch,K(v,"hSrch"))),B("sm"+(v.hFav?" soft":""),"즐겨찾기",()=>{v.hFav=!v.hFav;render();}),B("sm",v.hSort==="new"?"최신":"오래된",()=>{v.hSort=v.hSort==="new"?"old":"new";render();}))),mb(R(fx(SEL(chars.map(x=>[x,x==="all"?"전체 캐릭터":x]),v.hChar,K(v,"hChar"))),fx(SEL([["all","전체 주제"],...CATS.map(c=>[c.id,c.label]),["custom","직접 질문"]],v.hCat,K(v,"hCat"))))));
-let list=td0.readings.filter(r=>(!v.hFav||r.fav)&&(v.hChar==="all"||r.target===v.hChar)&&(v.hCat==="all"||r.catId===v.hCat)&&(!q||[r.question,r.oneLine,r.target,...r.cards.map(c=>c.ko)].join(" ").toLowerCase().includes(q)));
-if(v.hSort==="old")list=[...list].reverse();
-if(!list.length){m.append(EM("저장된 리딩이 없어요."));return;}
-m.append(...list.map(rdCard));
-};
-const openSet=()=>modal("타로 설정",b=>{
-const c=C(),F=(lb,e1)=>{const w=D("");w.append(ST(lb),mt(e1,4));return w;};
-b.append(F("테마",SEL(TH.map(t=>[t.id,t.name]),c.theme,x=>{c.theme=x;shell.dataset.theme=x;void sv();})),F("뒷면",SEL(BTH.map(t=>[t.id,t.label]),c.backTheme,S(c,"backTheme"))),ck("정·역방향 (50%)",c.useReversed,S(c,"useReversed")),F("기본 스프레드",SEL(SPRS.map(s=>[s.id,`${s.name}(${s.count})`]),c.defSpread,S(c,"defSpread"))),F("대상·관계",R(fx(IN("상대",c.defTarget,S(c,"defTarget"))),fx(IN("관계",c.relation,S(c,"relation"))))),F("해석 스타일",SEL(STYS.map(s=>[s.id,s.label]),c.style,S(c,"style"))),R(fx(SEL(U.lens||[],c.length,S(c,"length"))),fx(SEL(U.scopes||[],c.refScope,S(c,"refScope")))),F("날짜 기준",R(fx(SEL(U.dates||[],c.dateMode,S(c,"dateMode"))),fx(IN("YYYY-MM-DD",c.storyDate,S(c,"storyDate"))))),R(ck("셔플 애니",c.shufAnim,S(c,"shufAnim")),ck("공개 애니",c.revAnim,S(c,"revAnim"))),R(fx(SEL(U.speeds||[],c.speed,x=>{c.speed=x;shell.classList.toggle("fast",x==="fast");void sv();})),fx(SEL(U.revModes||[],c.revMode,S(c,"revMode")))),R(ck("효과음",c.sfx,S(c,"sfx")),ck("진동",c.vib,S(c,"vib"))),TA("추가 지침",c.extraGuide,S(c,"extraGuide")),D("guide",L.memOff),R(B("sm","내보내기",()=>exJ(td0,`tarot-${td()}.json`)),B("sm","불러오기",()=>imJ(async o=>{td0=normT(o);await sr();to("완료");})),B("sm danger","초기화",async()=>{if(!confirm("삭제할까요?")||!confirm("복구 불가. 초기화?"))return;td0=defT();v.sub=null;await sr();to("초기화 완료");})));
-},async()=>{await sr();},"완료");
-const render=()=>{
-shell.className=Z("app")+(td0.wide?" wide":"")+(C().speed==="fast"?" fast":"")+(!C().revAnim?" noanim":"");
-shell.dataset.theme=C().theme||"midnight";shell.replaceChildren();
-const imm=v.tab==="draw"&&td0.draft&&["shuffle","pick","reveal"].includes(td0.draft.step),hd=el("header",Z("head"));
-if(v.sub||imm)hd.append(icoB("뒤로",ZAE_SVG.back,()=>{if(v.sub)v.sub=null;else if(td0.draft)td0.draft.step=({reveal:"pick",pick:"shuffle",shuffle:"spread"}[td0.draft.step]||"cat");render();}));
-hd.append(el("span",v.tab==="home"&&!v.sub?Z("brand"):Z("htitle"),v.sub?.k==="reading"?"타로 리딩":v.sub?.k==="daily"?L.dailyT:imm?spById(td0.draft.spreadId).name:(U.titles?.[v.tab]||"ARCANA TAROT")),icoB("넓게 보기",ico("wide",17),async()=>{td0.wide=!td0.wide;await sr();}),icoB("설정",ZAE_SVG.gear,openSet),icoB("닫기",ZAE_SVG.close,closeViewer));
-mainEl=el("main",Z("main"));
-if(v.sub?.k==="daily")rHist(mainEl);else ({home:rHome,draw:rDraw,hist:rHist}[v.tab]||rHome)(mainEl);
-if(!imm&&!v.sub)hd.prepend(B("sm","ARCANA",()=>mountArcana()));shell.append(hd,mainEl);
-if(!imm){const nav=ar(el("nav",Z("nav")),"타로 메뉴");for(const [id,ik,lb] of U.nav||[]){const b=B(Z("tab")+(v.tab===id?" on":""),"",()=>{v.tab=id;v.sub=null;render();});b.innerHTML=ico(ik,19)+`<span>${lb}</span>`;nav.append(b);}shell.append(nav);}
-shell.append(busy);
-};
-
-const mountArcana=()=>{
-const host=el("div"),root=host.attachShadow({mode:"open"}),by=id=>root.getElementById(id);
-shell.replaceChildren(host,busy);shell.style.position="relative";busy.style.zIndex="100";
-root.innerHTML="<style>    /* =========================================================\n       Fonts: Suit (100-900) & SuitVariable (100-900)\n       ========================================================= */\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Thin.woff2') format('woff2');\n      font-weight: 100;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-ExtraLight.woff2') format('woff2');\n      font-weight: 200;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Light.woff2') format('woff2');\n      font-weight: 300;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Regular.woff2') format('woff2');\n      font-weight: 400;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Medium.woff2') format('woff2');\n      font-weight: 500;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-SemiBold.woff2') format('woff2');\n      font-weight: 600;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Bold.woff2') format('woff2');\n      font-weight: 700;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-ExtraBold.woff2') format('woff2');\n      font-weight: 800;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Heavy.woff2') format('woff2');\n      font-weight: 900;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'SuitVariable';\n      src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2611030106@font-variable-845/variable-845/SUIT-Variable.woff2') format('woff2');\n      font-weight: 100 900;\n      font-display: swap;\n    }\n\n    /* =========================================================\n       Theme Tokens\n       Default: Deep Midnight Velvet & Antique Gold (night)\n       Alternate: Crisp White Base & Antique Gold/Bronze (light)\n       ========================================================= */\n    :host,\n    :host([data-theme=\"night\"]) {\n      --outer-bg: #0B0B10;\n      --bg: #111118;\n      --surface: #181822;\n      --surface-elevated: #20202D;\n      --ink: #F3EFE6;\n      --sub: #A5A1B3;\n      --muted: #6F6B7E;\n      --line: rgba(212, 175, 122, 0.16);\n      --line-strong: rgba(212, 175, 122, 0.38);\n      --accent: #D4AF7A;\n      --accent-deep: #C69C6D;\n      --accent-soft: rgba(212, 175, 122, 0.12);\n      --btn-bg: #D4AF7A;\n      --btn-ink: #111118;\n      --card-bg: #15151F;\n      --card-back-bg: #181824;\n      --card-back-ink: #D4AF7A;\n      --card-border: rgba(212, 175, 122, 0.5);\n      --card-inner: rgba(212, 175, 122, 0.24);\n      --altar-glow: radial-gradient(circle at 50% 44%, rgba(212, 175, 122, 0.14) 0%, rgba(198, 156, 109, 0.04) 44%, transparent 72%);\n      --star-dot: rgba(243, 239, 230, 0.2);\n      --star-dot-gold: rgba(212, 175, 122, 0.28);\n      --user-entry-bg: rgba(243, 239, 230, 0.04);\n      --frame-shadow: 0 28px 68px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(212, 175, 122, 0.15);\n      --font-main: 'SuitVariable', 'Suit', -apple-system, BlinkMacSystemFont, sans-serif;\n    }\n\n    :host([data-theme=\"light\"]) {\n      --outer-bg: #F4F4F5;\n      --bg: #FFFFFF;\n      --surface: #F8F8F9;\n      --surface-elevated: #F1F1F4;\n      --ink: #18181B;\n      --sub: #636369;\n      --muted: #9A9AA2;\n      --line: #EAEAEF;\n      --line-strong: rgba(166, 124, 70, 0.42);\n      --accent: #A67C46;\n      --accent-deep: #8C6432;\n      --accent-soft: rgba(166, 124, 70, 0.1);\n      --btn-bg: #18181B;\n      --btn-ink: #FFFFFF;\n      --card-bg: #FFFFFF;\n      --card-back-bg: #18181B;\n      --card-back-ink: #D4AF7A;\n      --card-border: rgba(166, 124, 70, 0.48);\n      --card-inner: rgba(212, 175, 122, 0.28);\n      --altar-glow: radial-gradient(circle at 50% 44%, rgba(166, 124, 70, 0.09) 0%, rgba(166, 124, 70, 0.02) 48%, transparent 72%);\n      --star-dot: rgba(166, 124, 70, 0.14);\n      --star-dot-gold: rgba(140, 100, 50, 0.2);\n      --user-entry-bg: rgba(166, 124, 70, 0.05);\n      --frame-shadow: 0 20px 56px rgba(24, 24, 27, 0.08), 0 0 0 1px #EAEAEF;\n    }\n\n    /* =========================================================\n       Global Reset & Zero Scrollbar Stability\n       ========================================================= */\n    *, *::before, *::after {\n      box-sizing: border-box;\n      margin: 0;\n      padding: 0;\n      font-family: var(--font-main);\n      scrollbar-width: none;\n      -ms-overflow-style: none;\n      -webkit-tap-highlight-color: transparent;\n    }\n    *::-webkit-scrollbar {\n      display: none;\n      width: 0;\n      height: 0;\n    }\n\n    :host {\n      width: 100%;\n      height: 100vh;\n      height: 100dvh;\n      overflow: hidden;\n      background-color: var(--outer-bg);\n      color: var(--ink);\n      font-size: 14px;\n      line-height: 1.6;\n      -webkit-font-smoothing: antialiased;\n      transition: background-color 0.22s ease, color 0.22s ease;\n    }\n\n    :host {\n      display: flex;\n      align-items: center;\n      justify-content: center;\n    }\n\n    :host::before {\n      content: \"\";\n      position: absolute;\n      inset: 0;\n      pointer-events: none;\n      background-image:\n        radial-gradient(1px 1px at 18% 22%, var(--star-dot), transparent),\n        radial-gradient(1px 1px at 78% 16%, var(--star-dot-gold), transparent),\n        radial-gradient(1px 1px at 84% 72%, var(--star-dot), transparent),\n        radial-gradient(1px 1px at 14% 78%, var(--star-dot-gold), transparent),\n        radial-gradient(1px 1px at 42% 88%, var(--star-dot), transparent),\n        radial-gradient(1px 1px at 62% 10%, var(--star-dot), transparent);\n      opacity: 0.75;\n    }\n\n    button {\n      appearance: none;\n      -webkit-appearance: none;\n      border: 0;\n      outline: none;\n      background: transparent;\n      color: inherit;\n      cursor: pointer;\n    }\n\n    /* =========================================================\n       Fixed Mobile Frame (390px Desktop / 100dvh Mobile)\n       ========================================================= */\n    .app-frame {\n      position: relative;\n      z-index: 1;\n      width: 390px;\n      max-width: 100vw;\n      height: 780px;\n      max-height: 94vh;\n      background-color: var(--bg);\n      color: var(--ink);\n      border-radius: 26px;\n      display: flex;\n      flex-direction: column;\n      overflow: hidden;\n      box-shadow: var(--frame-shadow);\n      transition: background-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;\n    }\n\n    @media (max-width: 420px) {\n      .app-frame {\n        width: 100vw;\n        height: 100dvh;\n        max-height: 100dvh;\n        border-radius: 0;\n        box-shadow: none;\n      }\n    }\n\n    /* =========================================================\n       Header: ARCANA + Tight Theme Toggle + Settings Gear\n       ========================================================= */\n    .app-header {\n      flex: none;\n      height: 54px;\n      padding: 0 14px 0 20px;\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      border-bottom: 1px solid var(--line);\n      background-color: var(--bg);\n      transition: background-color 0.22s ease, border-color 0.22s ease;\n    }\n\n    .brand-group {\n      display: inline-flex;\n      align-items: center;\n      gap: 2px;\n    }\n\n    .brand-name {\n      font-size: 16px;\n      font-weight: 600;\n      letter-spacing: 0.18em;\n      color: var(--ink);\n      line-height: 1;\n    }\n\n    .theme-toggle-btn {\n      width: 28px;\n      height: 28px;\n      padding: 0;\n      border-radius: 50%;\n      color: var(--sub);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;\n    }\n\n    .settings-btn {\n      width: 32px;\n      height: 32px;\n      border-radius: 50%;\n      color: var(--sub);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;\n    }\n\n    .theme-toggle-btn:hover,\n    .settings-btn:hover {\n      background-color: var(--surface);\n      color: var(--accent);\n    }\n\n    .theme-toggle-btn:active,\n    .settings-btn:active {\n      transform: scale(0.92);\n    }\n\n    /* =========================================================\n       Settings Modal\n       ========================================================= */\n    .modal-backdrop {\n      position: absolute;\n      inset: 0;\n      z-index: 40;\n      background-color: rgba(0, 0, 0, 0.52);\n      display: none;\n      align-items: center;\n      justify-content: center;\n      padding: 20px;\n      animation: fadeIn 0.16s ease;\n    }\n\n    .modal-backdrop.open {\n      display: flex;\n    }\n\n    @keyframes fadeIn {\n      from { opacity: 0; }\n      to { opacity: 1; }\n    }\n\n    @keyframes fadeUp {\n      from { opacity: 0; transform: translateY(6px); }\n      to { opacity: 1; transform: translateY(0); }\n    }\n\n    .modal-sheet {\n      width: 100%;\n      max-width: 332px;\n      background-color: var(--bg);\n      color: var(--ink);\n      border: 1px solid var(--line-strong);\n      border-radius: 18px;\n      overflow: hidden;\n      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.34);\n      animation: fadeUp 0.18s ease;\n    }\n\n    .modal-head {\n      padding: 15px 18px;\n      border-bottom: 1px solid var(--line);\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n    }\n\n    .modal-title {\n      font-size: 14.5px;\n      font-weight: 600;\n      color: var(--ink);\n    }\n\n    .modal-close {\n      width: 28px;\n      height: 28px;\n      border-radius: 50%;\n      color: var(--sub);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      font-size: 18px;\n      line-height: 1;\n      transition: background-color 0.15s ease, color 0.15s ease;\n    }\n\n    .modal-close:hover {\n      background-color: var(--surface);\n      color: var(--ink);\n    }\n\n    .modal-body {\n      padding: 16px 18px 18px;\n      display: flex;\n      flex-direction: column;\n      gap: 16px;\n    }\n\n    .setting-group {\n      display: flex;\n      flex-direction: column;\n      gap: 8px;\n    }\n\n    .setting-group + .setting-group {\n      padding-top: 14px;\n      border-top: 1px solid var(--line);\n    }\n\n    .setting-group-label {\n      font-size: 11.5px;\n      font-weight: 600;\n      color: var(--accent);\n      letter-spacing: 0.02em;\n    }\n\n    .name-grid {\n      display: grid;\n      grid-template-columns: 1fr 1fr;\n      gap: 8px;\n    }\n\n    .field-wrap {\n      display: flex;\n      flex-direction: column;\n      gap: 4px;\n    }\n\n    .field-label {\n      font-size: 11px;\n      color: var(--muted);\n    }\n\n    .setting-input {\n      width: 100%;\n      height: 36px;\n      border: 1px solid var(--line);\n      background-color: var(--surface);\n      color: var(--ink);\n      border-radius: 10px;\n      padding: 0 11px;\n      font-size: 13px;\n      outline: none;\n      transition: border-color 0.15s ease, background-color 0.15s ease;\n    }\n\n    .setting-input:focus {\n      border-color: var(--accent);\n      background-color: var(--bg);\n    }\n\n    .setting-btn-row {\n      display: flex;\n      gap: 8px;\n    }\n\n    .setting-btn-row .btn-ghost {\n      flex: 1;\n      height: 36px;\n    }\n\n    /* =========================================================\n       Main Views Container\n       ========================================================= */\n    .app-main {\n      flex: 1;\n      min-height: 0;\n      display: flex;\n      flex-direction: column;\n      overflow: hidden;\n    }\n\n    .tab-view {\n      display: none;\n      flex: 1;\n      min-height: 0;\n      flex-direction: column;\n    }\n\n    .tab-view.active {\n      display: flex;\n    }\n\n    .scroll-view {\n      flex: 1;\n      min-height: 0;\n      overflow-y: auto;\n      overscroll-behavior: contain;\n    }\n\n    /* =========================================================\n       Ornamental Diamond Divider\n       ========================================================= */\n    .ornament-divider {\n      display: flex;\n      align-items: center;\n      gap: 10px;\n      margin: 14px 0;\n      color: var(--accent);\n    }\n\n    .ornament-divider::before,\n    .ornament-divider::after {\n      content: \"\";\n      flex: 1;\n      height: 1px;\n      background: var(--line);\n    }\n\n    .ornament-diamond {\n      width: 6px;\n      height: 6px;\n      border: 1px solid var(--accent);\n      transform: rotate(45deg);\n      opacity: 0.8;\n    }\n\n    /* =========================================================\n       Tab 1: 리딩 (Tarot Reading)\n       ========================================================= */\n    .section {\n      padding: 16px 20px;\n    }\n\n    .spread-pills {\n      display: flex;\n      gap: 6px;\n      margin-bottom: 12px;\n    }\n\n    .spread-pill {\n      flex: 1;\n      height: 32px;\n      border-radius: 999px;\n      border: 1px solid var(--line);\n      background-color: var(--surface);\n      color: var(--sub);\n      font-size: 12px;\n      font-weight: 500;\n      transition: all 0.16s ease;\n    }\n\n    .spread-pill:hover {\n      border-color: var(--line-strong);\n      color: var(--ink);\n    }\n\n    .spread-pill.active {\n      background-color: var(--accent-soft);\n      border-color: var(--accent);\n      color: var(--accent);\n      font-weight: 600;\n    }\n\n    .question-form {\n      display: flex;\n      align-items: center;\n      gap: 7px;\n    }\n\n    .question-input {\n      flex: 1;\n      min-width: 0;\n      height: 38px;\n      border: 1px solid var(--line);\n      background-color: var(--surface);\n      color: var(--ink);\n      border-radius: 10px;\n      padding: 0 12px;\n      font-size: 13px;\n      outline: none;\n      transition: border-color 0.16s ease, background-color 0.2s ease;\n    }\n\n    .question-input::placeholder {\n      color: var(--muted);\n    }\n\n    .question-input:focus {\n      border-color: var(--accent);\n      background-color: var(--bg);\n    }\n\n    .question-submit-btn {\n      flex: none;\n      height: 38px;\n      padding: 0 15px;\n      border-radius: 10px;\n      background-color: var(--btn-bg);\n      color: var(--btn-ink);\n      font-size: 12.5px;\n      font-weight: 600;\n      transition: opacity 0.15s ease, transform 0.12s ease;\n    }\n\n    .question-submit-btn:hover {\n      opacity: 0.9;\n    }\n\n    .question-submit-btn:active {\n      transform: scale(0.96);\n    }\n\n    .chip-row {\n      display: flex;\n      flex-wrap: wrap;\n      gap: 6px;\n      margin-top: 9px;\n    }\n\n    .prompt-chip {\n      border: 1px solid var(--line);\n      background-color: transparent;\n      color: var(--sub);\n      font-size: 11.5px;\n      padding: 4px 10px;\n      border-radius: 999px;\n      transition: all 0.15s ease;\n    }\n\n    .prompt-chip:hover {\n      border-color: var(--line-strong);\n      color: var(--ink);\n    }\n\n    .prompt-chip.active {\n      border-color: var(--accent);\n      background-color: var(--accent-soft);\n      color: var(--accent);\n    }\n\n    /* Celestial Altar Stage */\n    .stage-wrap {\n      position: relative;\n      padding: 20px 20px 22px;\n      border-top: 1px solid var(--line);\n      background-image: var(--altar-glow);\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      gap: 16px;\n    }\n\n    .slots-row {\n      display: flex;\n      align-items: flex-start;\n      justify-content: center;\n      gap: 10px;\n      width: 100%;\n    }\n\n    .slot-item {\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      gap: 7px;\n      perspective: 900px;\n    }\n\n    .slot-label {\n      font-size: 11px;\n      color: var(--muted);\n      letter-spacing: 0.02em;\n    }\n\n    .slot-item.focused .slot-label {\n      color: var(--accent);\n      font-weight: 600;\n    }\n\n    /* Corner-Ticked Altar Slot */\n    .slot-empty {\n      position: relative;\n      width: 110px;\n      height: 178px;\n      border-radius: 10px;\n      border: 1px dashed var(--line-strong);\n      background-color: rgba(212, 175, 122, 0.03);\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      justify-content: center;\n      gap: 4px;\n      color: var(--accent);\n      font-size: 12px;\n      font-weight: 500;\n      letter-spacing: 0.12em;\n    }\n\n    .slot-empty.sm {\n      width: 94px;\n      height: 150px;\n      font-size: 11px;\n    }\n\n    .slot-empty::before,\n    .slot-empty::after {\n      content: \"\";\n      position: absolute;\n      width: 8px;\n      height: 8px;\n      border-color: var(--accent);\n      border-style: solid;\n      opacity: 0.65;\n    }\n\n    .slot-empty::before {\n      top: 5px;\n      left: 5px;\n      border-width: 1px 0 0 1px;\n    }\n\n    .slot-empty::after {\n      bottom: 5px;\n      right: 5px;\n      border-width: 0 1px 1px 0;\n    }\n\n    /* 3D Flip Tarot Card */\n    .tarot-card {\n      position: relative;\n      width: 110px;\n      height: 178px;\n      transform-style: preserve-3d;\n      cursor: pointer;\n      transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);\n    }\n\n    .tarot-card.sm {\n      width: 94px;\n      height: 150px;\n    }\n\n    .tarot-card.flipped {\n      transform: rotateY(180deg);\n    }\n\n    .card-face {\n      position: absolute;\n      inset: 0;\n      backface-visibility: hidden;\n      -webkit-backface-visibility: hidden;\n      border-radius: 10px;\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      justify-content: space-between;\n      padding: 10px 8px;\n      overflow: hidden;\n    }\n\n    .card-back {\n      background-color: var(--card-back-bg);\n      color: var(--card-back-ink);\n      border: 1px solid var(--card-border);\n      justify-content: center;\n      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);\n    }\n\n    .card-back::after {\n      content: \"\";\n      position: absolute;\n      inset: 4px;\n      border: 1px solid var(--card-inner);\n      border-radius: 7px;\n      pointer-events: none;\n    }\n\n    .card-front {\n      background-color: var(--card-bg);\n      color: var(--ink);\n      border: 1px solid var(--card-border);\n      transform: rotateY(180deg);\n      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);\n    }\n\n    .card-front::after {\n      content: \"\";\n      position: absolute;\n      inset: 4px;\n      border: 1px solid var(--card-inner);\n      border-radius: 7px;\n      pointer-events: none;\n    }\n\n    .card-front.reversed .card-art {\n      transform: rotate(180deg);\n    }\n\n    .card-num {\n      font-size: 9.5px;\n      font-weight: 600;\n      letter-spacing: 0.16em;\n      color: var(--accent);\n    }\n\n    .card-art {\n      flex: 1;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      color: var(--accent);\n    }\n\n    .card-titles {\n      text-align: center;\n      line-height: 1.25;\n    }\n\n    .card-en {\n      display: block;\n      font-size: 7.5px;\n      font-weight: 500;\n      letter-spacing: 0.12em;\n      color: var(--muted);\n      text-transform: uppercase;\n    }\n\n    .card-ko {\n      display: block;\n      font-size: 11.5px;\n      font-weight: 600;\n      color: var(--ink);\n      margin-top: 1px;\n    }\n\n    /* Interactive Fan Deck */\n    .fan-wrap {\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      width: 100%;\n    }\n\n    .fan-prompt {\n      font-size: 12px;\n      color: var(--sub);\n      margin-bottom: 12px;\n    }\n\n    .fan-deck {\n      position: relative;\n      width: 260px;\n      height: 128px;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n    }\n\n    .fan-card {\n      position: absolute;\n      width: 64px;\n      height: 106px;\n      border-radius: 8px;\n      background-color: var(--card-back-bg);\n      color: var(--card-back-ink);\n      border: 1px solid var(--card-border);\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      transform-origin: center 186px;\n      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);\n      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, border-color 0.2s ease;\n    }\n\n    .fan-card:nth-child(1) { transform: rotate(-24deg); }\n    .fan-card:nth-child(2) { transform: rotate(-16deg); }\n    .fan-card:nth-child(3) { transform: rotate(-8deg); }\n    .fan-card:nth-child(4) { transform: rotate(0deg); }\n    .fan-card:nth-child(5) { transform: rotate(8deg); }\n    .fan-card:nth-child(6) { transform: rotate(16deg); }\n    .fan-card:nth-child(7) { transform: rotate(24deg); }\n\n    .fan-card:hover:not(.picked) {\n      z-index: 6;\n      border-color: var(--accent);\n    }\n    .fan-card:nth-child(1):hover:not(.picked) { transform: rotate(-24deg) translateY(-10px); }\n    .fan-card:nth-child(2):hover:not(.picked) { transform: rotate(-16deg) translateY(-10px); }\n    .fan-card:nth-child(3):hover:not(.picked) { transform: rotate(-8deg) translateY(-10px); }\n    .fan-card:nth-child(4):hover:not(.picked) { transform: rotate(0deg) translateY(-10px); }\n    .fan-card:nth-child(5):hover:not(.picked) { transform: rotate(8deg) translateY(-10px); }\n    .fan-card:nth-child(6):hover:not(.picked) { transform: rotate(16deg) translateY(-10px); }\n    .fan-card:nth-child(7):hover:not(.picked) { transform: rotate(24deg) translateY(-10px); }\n\n    .fan-card.picked {\n      opacity: 0;\n      pointer-events: none;\n      transform: translateY(-24px) scale(0.9);\n    }\n\n    .stage-hint {\n      font-size: 12px;\n      color: var(--muted);\n      text-align: center;\n    }\n\n    /* Guidebook Reading Panel */\n    .reading-panel {\n      border-top: 1px solid var(--line);\n      padding: 18px 20px 26px;\n      display: flex;\n      flex-direction: column;\n      animation: fadeUp 0.22s ease;\n    }\n\n    .reading-head {\n      display: flex;\n      align-items: flex-start;\n      justify-content: space-between;\n      gap: 8px;\n      margin-bottom: 10px;\n    }\n\n    .reading-title-group {\n      display: flex;\n      flex-direction: column;\n      gap: 2px;\n    }\n\n    .reading-en {\n      font-size: 10.5px;\n      font-weight: 500;\n      letter-spacing: 0.14em;\n      color: var(--accent);\n      text-transform: uppercase;\n    }\n\n    .reading-title {\n      font-size: 18px;\n      font-weight: 600;\n      color: var(--ink);\n    }\n\n    .orient-badge {\n      font-size: 11px;\n      font-weight: 600;\n      padding: 3px 10px;\n      border-radius: 999px;\n      border: 1px solid var(--line-strong);\n      background-color: var(--accent-soft);\n      color: var(--accent);\n      white-space: nowrap;\n    }\n\n    .kw-row {\n      display: flex;\n      flex-wrap: wrap;\n      gap: 6px;\n    }\n\n    .kw-pill {\n      font-size: 11.5px;\n      color: var(--sub);\n      background-color: var(--surface);\n      border: 1px solid var(--line);\n      padding: 3px 9px;\n      border-radius: 999px;\n    }\n\n    .breakdown-block {\n      padding: 13px 0;\n      border-bottom: 1px solid var(--line);\n    }\n\n    .breakdown-block:last-of-type {\n      border-bottom: 0;\n    }\n\n    .breakdown-label {\n      font-size: 11.5px;\n      font-weight: 600;\n      color: var(--accent);\n      margin-bottom: 5px;\n      letter-spacing: 0.02em;\n    }\n\n    .breakdown-q-ref {\n      font-size: 12px;\n      color: var(--sub);\n      margin-bottom: 6px;\n      padding-left: 9px;\n      border-left: 2px solid var(--accent);\n    }\n\n    .breakdown-text {\n      font-size: 13.5px;\n      line-height: 1.75;\n      color: var(--ink);\n      word-break: keep-all;\n    }\n\n    .reading-actions {\n      margin-top: 10px;\n      padding-top: 16px;\n      border-top: 1px solid var(--line);\n      display: flex;\n      flex-direction: column;\n      gap: 10px;\n    }\n\n    .btn-primary {\n      width: 100%;\n      height: 42px;\n      border-radius: 11px;\n      background-color: var(--btn-bg);\n      color: var(--btn-ink);\n      font-size: 13.5px;\n      font-weight: 600;\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      gap: 6px;\n      transition: opacity 0.16s ease, transform 0.12s ease;\n    }\n\n    .btn-primary:hover {\n      opacity: 0.9;\n    }\n\n    .btn-primary:active {\n      transform: scale(0.985);\n    }\n\n    .btn-ghost {\n      background: transparent;\n      border: 1px solid var(--line);\n      color: var(--sub);\n      border-radius: 11px;\n      height: 36px;\n      padding: 0 14px;\n      font-size: 12.5px;\n      font-weight: 500;\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      transition: border-color 0.16s ease, color 0.16s ease;\n    }\n\n    .btn-ghost:hover {\n      border-color: var(--accent);\n      color: var(--ink);\n    }\n\n    /* =========================================================\n       Tab 2: 상담 (2-Step Editorial Consultation + Shared 10 Limit)\n       ========================================================= */\n    .quota-badge {\n      font-size: 11px;\n      font-weight: 600;\n      color: var(--sub);\n      background-color: var(--surface);\n      border: 1px solid var(--line);\n      padding: 3px 9px;\n      border-radius: 999px;\n      white-space: nowrap;\n      font-variant-numeric: tabular-nums;\n    }\n\n    .quota-badge.low {\n      color: var(--accent);\n      background-color: var(--accent-soft);\n      border-color: var(--accent);\n    }\n\n    /* Step 1: Leader Selection */\n    .consult-select-head {\n      flex: none;\n      padding: 16px 20px 14px;\n      border-bottom: 1px solid var(--line);\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      gap: 8px;\n    }\n\n    .consult-select-title {\n      font-size: 15.5px;\n      font-weight: 600;\n      color: var(--ink);\n    }\n\n    .reader-list {\n      padding: 14px 20px 24px;\n      display: flex;\n      flex-direction: column;\n      gap: 10px;\n    }\n\n    .reader-card {\n      width: 100%;\n      text-align: left;\n      padding: 15px 16px;\n      border-radius: 14px;\n      border: 1px solid var(--line);\n      background-color: var(--surface);\n      display: flex;\n      align-items: center;\n      gap: 13px;\n      transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;\n    }\n\n    .reader-card:hover {\n      border-color: var(--accent);\n      background-color: var(--surface-elevated);\n    }\n\n    .reader-card:active {\n      transform: scale(0.99);\n    }\n\n    .reader-avatar-lg {\n      width: 40px;\n      height: 40px;\n      border-radius: 50%;\n      border: 1px solid var(--line-strong);\n      background-color: var(--bg);\n      color: var(--accent);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      flex: none;\n    }\n\n    .reader-card-body {\n      flex: 1;\n      min-width: 0;\n      display: flex;\n      flex-direction: column;\n      gap: 3px;\n    }\n\n    .reader-card-top {\n      display: flex;\n      align-items: center;\n      gap: 7px;\n    }\n\n    .reader-card-name {\n      font-size: 14.5px;\n      font-weight: 600;\n      color: var(--ink);\n    }\n\n    .reader-card-tag {\n      font-size: 11px;\n      font-weight: 500;\n      color: var(--accent);\n      background-color: var(--accent-soft);\n      padding: 1px 7px;\n      border-radius: 999px;\n    }\n\n    .reader-card-bio {\n      font-size: 12px;\n      color: var(--sub);\n      line-height: 1.5;\n      word-break: keep-all;\n    }\n\n    .reader-card-arrow {\n      color: var(--muted);\n      flex: none;\n      display: inline-flex;\n      align-items: center;\n    }\n\n    /* Step 2: 1:1 Consultation Room (Editorial Notebook Style) */\n    .consult-room-bar {\n      flex: none;\n      height: 50px;\n      padding: 0 16px 0 10px;\n      border-bottom: 1px solid var(--line);\n      background-color: var(--bg);\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      gap: 8px;\n    }\n\n    .consult-room-left {\n      display: inline-flex;\n      align-items: center;\n      gap: 6px;\n      min-width: 0;\n    }\n\n    .back-btn {\n      appearance: none;\n      -webkit-appearance: none;\n      border: 0;\n      background: transparent;\n      width: 32px;\n      height: 32px;\n      border-radius: 50%;\n      color: var(--sub);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      flex: none;\n      transition: background-color 0.15s ease, color 0.15s ease;\n    }\n\n    .back-btn:hover {\n      background-color: var(--surface);\n      color: var(--ink);\n    }\n\n    .room-reader-icon {\n      width: 24px;\n      height: 24px;\n      border-radius: 50%;\n      border: 1px solid var(--line-strong);\n      background-color: var(--surface);\n      color: var(--accent);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      flex: none;\n    }\n\n    .room-reader-meta {\n      display: inline-flex;\n      align-items: baseline;\n      gap: 6px;\n      white-space: nowrap;\n      overflow: hidden;\n      text-overflow: ellipsis;\n    }\n\n    .room-reader-name {\n      font-size: 13.5px;\n      font-weight: 600;\n      color: var(--ink);\n    }\n\n    .room-reader-tag {\n      font-size: 11px;\n      color: var(--accent);\n    }\n\n    .attached-bar {\n      flex: none;\n      padding: 8px 14px 8px 18px;\n      border-bottom: 1px solid var(--line);\n      background-color: var(--accent-soft);\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      gap: 8px;\n      font-size: 12px;\n      color: var(--accent);\n    }\n\n    .attached-text {\n      white-space: nowrap;\n      overflow: hidden;\n      text-overflow: ellipsis;\n      font-weight: 500;\n    }\n\n    .detach-btn {\n      width: 22px;\n      height: 22px;\n      border-radius: 50%;\n      color: var(--accent);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      font-size: 15px;\n      line-height: 1;\n      flex: none;\n    }\n\n    /* Editorial Commentary Log */\n    .consult-log {\n      flex: 1;\n      min-height: 0;\n      overflow-y: auto;\n      overscroll-behavior: contain;\n      padding: 18px 20px;\n      display: flex;\n      flex-direction: column;\n      gap: 16px;\n    }\n\n    .entry-block {\n      display: flex;\n      flex-direction: column;\n      gap: 5px;\n      animation: fadeUp 0.18s ease;\n    }\n\n    .entry-block.reader {\n      padding-left: 12px;\n      border-left: 2px solid var(--accent);\n    }\n\n    .entry-block.user {\n      padding: 10px 13px;\n      border-radius: 10px;\n      background-color: var(--user-entry-bg);\n      border: 1px solid var(--line);\n    }\n\n    .entry-label {\n      font-size: 11px;\n      font-weight: 600;\n      letter-spacing: 0.03em;\n      color: var(--accent);\n    }\n\n    .entry-block.user .entry-label {\n      color: var(--muted);\n    }\n\n    .entry-text {\n      font-size: 13.5px;\n      line-height: 1.72;\n      color: var(--ink);\n      word-break: keep-all;\n      white-space: pre-wrap;\n    }\n\n    .typing-dots {\n      letter-spacing: 0.22em;\n      color: var(--accent);\n      font-weight: 600;\n    }\n\n    .chat-quick-row {\n      flex: none;\n      display: flex;\n      gap: 6px;\n      overflow-x: auto;\n      padding: 8px 16px 6px;\n      border-top: 1px solid var(--line);\n      background-color: var(--bg);\n    }\n\n    .chat-quick-chip {\n      flex: none;\n      border: 1px solid var(--line);\n      background-color: var(--surface);\n      color: var(--sub);\n      border-radius: 999px;\n      padding: 5px 11px;\n      font-size: 11.5px;\n      white-space: nowrap;\n      transition: border-color 0.15s ease, color 0.15s ease;\n    }\n\n    .chat-quick-chip:hover {\n      border-color: var(--accent);\n      color: var(--ink);\n    }\n\n    .chat-input-bar {\n      flex: none;\n      padding: 8px 16px 12px;\n      background-color: var(--bg);\n      display: flex;\n      align-items: center;\n      gap: 8px;\n    }\n\n    .chat-input {\n      flex: 1;\n      height: 38px;\n      border: 1px solid var(--line);\n      background-color: var(--surface);\n      color: var(--ink);\n      border-radius: 10px;\n      padding: 0 13px;\n      font-size: 13px;\n      outline: none;\n      transition: border-color 0.15s ease, background-color 0.15s ease;\n    }\n\n    .chat-input::placeholder {\n      color: var(--muted);\n    }\n\n    .chat-input:focus {\n      border-color: var(--accent);\n      background-color: var(--bg);\n    }\n\n    .send-btn {\n      width: 38px;\n      height: 38px;\n      border-radius: 10px;\n      background-color: var(--btn-bg);\n      color: var(--btn-ink);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      flex: none;\n      transition: opacity 0.15s ease, transform 0.12s ease;\n    }\n\n    .send-btn:hover {\n      opacity: 0.9;\n    }\n\n    .send-btn:active {\n      transform: scale(0.95);\n    }\n\n    .quota-exhausted-bar {\n      flex: none;\n      padding: 14px 18px 16px;\n      border-top: 1px solid var(--line);\n      background-color: var(--surface);\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      gap: 10px;\n      text-align: center;\n    }\n\n    .quota-exhausted-text {\n      font-size: 12.5px;\n      color: var(--sub);\n    }\n\n    .quota-exhausted-actions {\n      display: flex;\n      gap: 8px;\n      width: 100%;\n    }\n\n    .quota-exhausted-actions .btn-ghost {\n      flex: 1;\n      height: 34px;\n      font-size: 12px;\n    }\n\n    /* =========================================================\n       Tab 3: 기록 (Reading Archive)\n       ========================================================= */\n    .archive-head {\n      padding: 18px 20px 12px;\n      display: flex;\n      align-items: baseline;\n      justify-content: space-between;\n    }\n\n    .archive-title {\n      font-size: 15.5px;\n      font-weight: 600;\n      color: var(--ink);\n    }\n\n    .archive-count {\n      font-size: 11.5px;\n      color: var(--muted);\n    }\n\n    .archive-empty {\n      padding: 56px 20px;\n      text-align: center;\n      font-size: 13px;\n      color: var(--muted);\n      border-top: 1px solid var(--line);\n    }\n\n    .archive-item {\n      border-top: 1px solid var(--line);\n    }\n\n    .archive-trigger {\n      width: 100%;\n      padding: 15px 20px;\n      text-align: left;\n      display: flex;\n      flex-direction: column;\n      gap: 6px;\n      transition: background-color 0.15s ease;\n    }\n\n    .archive-trigger:hover {\n      background-color: var(--surface);\n    }\n\n    .archive-top {\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      gap: 8px;\n    }\n\n    .archive-meta {\n      font-size: 11px;\n      color: var(--muted);\n      font-variant-numeric: tabular-nums;\n    }\n\n    .mini-card-badge {\n      font-size: 10.5px;\n      font-weight: 500;\n      color: var(--accent);\n      background-color: var(--accent-soft);\n      border: 1px solid var(--line);\n      padding: 2px 8px;\n      border-radius: 999px;\n      white-space: nowrap;\n    }\n\n    .archive-q {\n      font-size: 14px;\n      font-weight: 500;\n      color: var(--ink);\n      line-height: 1.48;\n      word-break: keep-all;\n    }\n\n    .archive-body {\n      display: none;\n      padding: 0 20px 16px;\n      font-size: 13px;\n      line-height: 1.75;\n      color: var(--sub);\n      word-break: keep-all;\n    }\n\n    .archive-item.open .archive-body {\n      display: block;\n    }\n\n    /* =========================================================\n       3-Tab Bottom Navigation\n       ========================================================= */\n    .app-nav {\n      flex: none;\n      height: 58px;\n      border-top: 1px solid var(--line);\n      background-color: var(--bg);\n      display: grid;\n      grid-template-columns: repeat(3, 1fr);\n      transition: background-color 0.22s ease, border-color 0.22s ease;\n    }\n\n    .nav-btn {\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      justify-content: center;\n      gap: 3px;\n      color: var(--muted);\n      font-size: 11px;\n      font-weight: 500;\n      transition: color 0.16s ease;\n    }\n\n    .nav-btn:hover {\n      color: var(--sub);\n    }\n\n    .nav-btn.active {\n      color: var(--accent);\n      font-weight: 600;\n    }\n\n    .nav-btn.active svg {\n      stroke-width: 1.8;\n    }\n:host{position:absolute;inset:0;width:100%;height:100%;text-align:left;isolation:isolate;border-radius:inherit}\n.app-frame{width:100%;height:100%;max-height:100%;border-radius:inherit;box-shadow:none}\n.modal-sheet{max-height:94%;overflow:auto}.modal-body{overflow:auto}.setting-group{flex-shrink:0}\n.opts{display:grid;gap:12px;font-size:13px}.opts label{display:flex;gap:8px;align-items:center;justify-content:space-between}.opts input,.opts select{max-width:65%;color-scheme:dark}.opts option{color:#222;background:#fff}.opts input[type=checkbox]{accent-color:var(--accent)}\n.hint{color:var(--sub);font-size:12px;overflow-wrap:anywhere;line-height:1.6}.archive-body,.entry-text,.breakdown-text{white-space:pre-wrap;overflow-wrap:anywhere}.archive-item.open .archive-body{max-height:none}\n.card-front .art{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--card-bg)}.card-front.reversed .art{transform:rotate(180deg)}.card-front:after{display:none}\n:host([data-motion=\"off\"]) *{transition:none!important;animation:none!important}\n#arc-status{position:absolute;bottom:72px;z-index:80;left:12px;right:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);padding:12px;border-radius:14px;font-size:13px;overflow-wrap:anywhere}\n#arc-status:empty{display:none}.chat-form input{min-width:0}.reader-card{width:100%}\n</style>  <div class=\"app-frame\">\n    <!-- Header -->\n    <header class=\"app-header\">\n      <div class=\"brand-group\">\n        <span class=\"brand-name\">ARCANA</span>\n        <button type=\"button\" class=\"theme-toggle-btn\" id=\"theme-toggle\" aria-label=\"라이트 모드 전환\" title=\"라이트/나이트 전환\"></button>\n      </div>\n<div style=\"display:flex;gap:8px\">      <button type=\"button\" class=\"settings-btn\" id=\"settings-open-btn\" aria-label=\"설정\" title=\"설정\">\n        <svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <circle cx=\"12\" cy=\"12\" r=\"3\"></circle>\n          <path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"></path>\n        </svg>\n      </button><button type=\"button\" class=\"settings-btn\" id=\"arc-close\" aria-label=\"타로 닫기\" style=\"font-size:21px\">×</button></div>\n    </header>\n\n    <!-- Main Views -->\n    <main class=\"app-main\">\n      <!-- Tab 1: 리딩 -->\n      <section class=\"tab-view active\" id=\"view-reading\">\n        <div class=\"scroll-view\" id=\"reading-scroll\"></div>\n      </section>\n\n      <!-- Tab 2: 상담 -->\n      <section class=\"tab-view\" id=\"view-consult\"></section>\n\n      <!-- Tab 3: 기록 -->\n      <section class=\"tab-view\" id=\"view-archive\">\n        <div class=\"scroll-view\" id=\"archive-scroll\"></div>\n      </section>\n    </main>\n\n    <!-- 3-Tab Bottom Navigation -->\n    <nav class=\"app-nav\" aria-label=\"하단 메뉴\">\n      <button type=\"button\" class=\"nav-btn active\" data-tab=\"reading\">\n        <svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <rect x=\"6\" y=\"3\" width=\"12\" height=\"18\" rx=\"2\"></rect>\n          <path d=\"M12 8.5 13.2 11l2.3.8-2.3.8L12 15l-1.2-2.4-2.3-.8 2.3-.8L12 8.5Z\"></path>\n        </svg>\n        <span>리딩</span>\n      </button>\n      <button type=\"button\" class=\"nav-btn\" data-tab=\"consult\">\n        <svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <path d=\"M21 12a8.5 8.5 0 0 1-8.5 8.5 8.8 8.8 0 0 1-3.8-.9L3 21l1.4-5.2A8.5 8.5 0 1 1 21 12Z\"></path>\n        </svg>\n        <span>상담</span>\n      </button>\n      <button type=\"button\" class=\"nav-btn\" data-tab=\"archive\">\n        <svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <path d=\"M4 19.5A2.5 2.5 0 0 1 6.5 17H20\"></path>\n          <path d=\"M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z\"></path>\n        </svg>\n        <span>기록</span>\n      </button>\n    </nav>\n\n    <!-- Settings Modal -->\n    <div class=\"modal-backdrop\" id=\"settings-modal\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"settings-modal-title\">\n      <div class=\"modal-sheet\">\n        <div class=\"modal-head\">\n          <h2 class=\"modal-title\" id=\"settings-modal-title\">환경설정</h2>\n          <button type=\"button\" class=\"modal-close\" id=\"settings-close-btn\" aria-label=\"닫기\">×</button>\n        </div>\n        <div class=\"modal-body\">\n          <div class=\"setting-group\">\n            <span class=\"setting-group-label\">프로필 이름</span>\n            <div class=\"name-grid\">\n              <div class=\"field-wrap\">\n                <label class=\"field-label\" for=\"input-char-name\">상대 이름</label>\n                <input type=\"text\" class=\"setting-input\" id=\"input-char-name\" maxlength=\"12\" placeholder=\"상대\" />\n              </div>\n              <div class=\"field-wrap\">\n                <label class=\"field-label\" for=\"input-user-name\">내 이름</label>\n                <input type=\"text\" class=\"setting-input\" id=\"input-user-name\" maxlength=\"12\" placeholder=\"나\" />\n              </div>\n            </div>\n          </div>\n\n<div class=\"setting-group opts\">\n<span class=\"setting-group-label\">API · 상담</span><div id=\"arc-provider\" class=\"hint\"></div>\n<div class=\"hint\">제로북에 연결한 API로 질문과 선택한 대화 자료를 보내요. 답변에 성공할 때마다 리더별로 1회씩 차감해요. 시간제한은 없으며 10번째 답변에는 종합 조언이 포함돼요.</div>\n<label>참고 자료<select class=\"setting-input\" id=\"arc-scope\"><option value=\"all\">서사 + 최근 대화</option><option value=\"narrative\">서사 중심</option><option value=\"recent\">최근 대화만</option><option value=\"none\">참고 안 함</option></select></label>\n<label>두 사람의 관계<input id=\"arc-rel\" class=\"setting-input\" maxlength=\"60\"></label>\n<label>답변 길이<select class=\"setting-input\" id=\"arc-length\"><option value=\"short\">짧게</option><option value=\"medium\">보통</option><option value=\"long\">자세히</option></select></label>\n<label>추가 요청<input class=\"setting-input\" id=\"arc-guide\" maxlength=\"400\" placeholder=\"예) 존댓말로 답해 줘\"></label>\n<span class=\"setting-group-label\">카드와 화면</span>\n<label>기본 리딩<select class=\"setting-input\" id=\"arc-spread\"><option value=\"mind\">속마음</option><option value=\"flow\">관계 흐름</option><option value=\"advice\">갈등·조언</option></select></label>\n<label>역방향 포함 (다음 추첨부터)<input type=\"checkbox\" id=\"arc-reverse\"></label>\n<label>카드 애니메이션<input type=\"checkbox\" id=\"arc-motion\"></label>\n<label>효과음<input type=\"checkbox\" id=\"arc-sfx\"></label>\n<label>진동<input type=\"checkbox\" id=\"arc-vib\"></label>\n<button class=\"btn-ghost\" id=\"arc-more\">오늘의 카드 · 전체 스프레드 · 기존 기록</button>\n</div>          <div class=\"setting-group\">\n            <span class=\"setting-group-label\">데이터 관리</span>\n            <div class=\"setting-btn-row\">\n              <button type=\"button\" class=\"btn-ghost\" id=\"btn-clear-chats\">새 상담 시작</button>\n              <button type=\"button\" class=\"btn-ghost\" id=\"btn-clear-archive\">기록 삭제</button>\n            </div>\n          </div>\n        </div>\n      </div>\n    </div>\n  </div><div role=\"status\" id=\"arc-status\"></div>";
-by("arc-close").onclick=closeViewer;
-by("arc-more").onclick=()=>{v.tab="home";v.sub=null;render()};
-let noticeTimer;
-const notice=t=>{by("arc-status").textContent=t;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>by("arc-status").textContent="",4800)};
+const key=pk("tarot"),old=await addonRawRead(key)||{};
+if(seq!==ui.viewerSeq)return;
+shell.className="arcana-frame";shell.style.cssText="width:100%;height:100%;display:block;overflow:hidden";
+const root=shell.attachShadow({mode:"open"}),by=id=>root.getElementById(id);
+root.innerHTML="  <style>\n    /* =========================================================\n       Fonts: SUIT Variable & SUIT (Weights 100–900)\n       ========================================================= */\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Thin.woff2') format('woff2');\n      font-weight: 100;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-ExtraLight.woff2') format('woff2');\n      font-weight: 200;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Light.woff2') format('woff2');\n      font-weight: 300;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Regular.woff2') format('woff2');\n      font-weight: 400;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Medium.woff2') format('woff2');\n      font-weight: 500;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-SemiBold.woff2') format('woff2');\n      font-weight: 600;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Bold.woff2') format('woff2');\n      font-weight: 700;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-ExtraBold.woff2') format('woff2');\n      font-weight: 800;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'Suit';\n      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Heavy.woff2') format('woff2');\n      font-weight: 900;\n      font-display: swap;\n    }\n    @font-face {\n      font-family: 'SuitVariable';\n      src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2611030106@font-variable-845/variable-845/SUIT-Variable.woff2') format('woff2');\n      font-weight: 100 900;\n      font-display: swap;\n    }\n\n    /* =========================================================\n       Theme Tokens: Deep Midnight Velvet (night) & Crisp White (light)\n       ========================================================= */\n    :host,\n    .arc-body[data-theme=\"night\"] {\n      --outer-bg: #08090D;\n      --bg: #0D0E14;\n      --surface: #14151E;\n      --surface-elevated: #1B1D29;\n      --ink: #F3EFE6;\n      --sub: #A5A1B3;\n      --muted: #6F6B7E;\n      --line: rgba(212, 175, 122, 0.16);\n      --line-strong: rgba(212, 175, 122, 0.4);\n      --accent: #D4AF7A;\n      --accent-deep: #C69C6D;\n      --accent-soft: rgba(212, 175, 122, 0.12);\n      --danger: #E07A7A;\n      --danger-soft: rgba(224, 122, 122, 0.12);\n      --btn-bg: #D4AF7A;\n      --btn-ink: #0D0E14;\n      --btn-border: transparent;\n      --card-bg: #14151E;\n      --card-back-bg: #171824;\n      --card-back-ink: #D4AF7A;\n      --card-border: rgba(212, 175, 122, 0.52);\n      --card-inner: rgba(212, 175, 122, 0.24);\n      --switch-off: #272938;\n      --altar-glow: radial-gradient(circle at 50% 42%, rgba(212, 175, 122, 0.14) 0%, rgba(198, 156, 109, 0.04) 46%, transparent 72%);\n      --star-dot: rgba(243, 239, 230, 0.18);\n      --star-dot-gold: rgba(212, 175, 122, 0.28);\n      --user-entry-bg: rgba(243, 239, 230, 0.04);\n      --frame-shadow: 0 28px 68px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(212, 175, 122, 0.16);\n      --font-main: 'SuitVariable', 'Suit', -apple-system, BlinkMacSystemFont, sans-serif;\n      --flip-dur: 0.55s;\n    }\n\n    .arc-body[data-theme=\"light\"] {\n      --outer-bg: #F4F4F5;\n      --bg: #FFFFFF;\n      --surface: #F8F8F9;\n      --surface-elevated: #F1F1F4;\n      --ink: #18181B;\n      --sub: #636369;\n      --muted: #9A9AA2;\n      --line: #EAEAEF;\n      --line-strong: rgba(166, 124, 70, 0.42);\n      --accent: #A67C46;\n      --accent-deep: #8C6432;\n      --accent-soft: rgba(166, 124, 70, 0.1);\n      --danger: #C54B4B;\n      --danger-soft: rgba(197, 75, 75, 0.09);\n      --btn-bg: #ECECF0;\n      --btn-ink: #18181B;\n      --btn-border: #E0E0E6;\n      --card-bg: #FFFFFF;\n      --card-back-bg: #18181B;\n      --card-back-ink: #D4AF7A;\n      --card-border: rgba(166, 124, 70, 0.48);\n      --card-inner: rgba(212, 175, 122, 0.28);\n      --switch-off: #DCDCE2;\n      --altar-glow: radial-gradient(circle at 50% 42%, rgba(166, 124, 70, 0.09) 0%, rgba(166, 124, 70, 0.02) 48%, transparent 72%);\n      --star-dot: rgba(166, 124, 70, 0.14);\n      --star-dot-gold: rgba(140, 100, 50, 0.2);\n      --user-entry-bg: rgba(166, 124, 70, 0.05);\n      --frame-shadow: 0 20px 56px rgba(24, 24, 27, 0.08), 0 0 0 1px #EAEAEF;\n    }\n\n    .arc-body[data-speed=\"slow\"] { --flip-dur: 0.85s; }\n    .arc-body[data-speed=\"normal\"] { --flip-dur: 0.52s; }\n    .arc-body[data-speed=\"fast\"] { --flip-dur: 0.24s; }\n    .arc-body[data-reveal-anim=\"off\"] { --flip-dur: 0.01s; }\n\n    /* =========================================================\n       Global Reset & Zero Scrollbar Stability\n       ========================================================= */\n    *, *::before, *::after {\n      box-sizing: border-box;\n      margin: 0;\n      padding: 0;\n      font-family: var(--font-main);\n      scrollbar-width: none;\n      -ms-overflow-style: none;\n      -webkit-tap-highlight-color: transparent;\n    }\n    *::-webkit-scrollbar {\n      display: none;\n      width: 0;\n      height: 0;\n    }\n\n    .arc-body {\n      width: 100%;\n      height: 100vh;\n      height: 100dvh;\n      overflow: hidden;\n      background-color: var(--outer-bg);\n      color: var(--ink);\n      font-size: 14px;\n      line-height: 1.6;\n      -webkit-font-smoothing: antialiased;\n      transition: background-color 0.22s ease, color 0.22s ease;\n    }\n\n    .arc-body {\n      display: flex;\n      align-items: center;\n      justify-content: center;\n    }\n\n    .arc-body::before {\n      content: \"\";\n      position: fixed;\n      inset: 0;\n      pointer-events: none;\n      background-image:\n        radial-gradient(1px 1px at 18% 22%, var(--star-dot), transparent),\n        radial-gradient(1px 1px at 78% 16%, var(--star-dot-gold), transparent),\n        radial-gradient(1px 1px at 84% 72%, var(--star-dot), transparent),\n        radial-gradient(1px 1px at 14% 78%, var(--star-dot-gold), transparent),\n        radial-gradient(1px 1px at 42% 88%, var(--star-dot), transparent),\n        radial-gradient(1px 1px at 62% 10%, var(--star-dot), transparent);\n      opacity: 0.75;\n    }\n\n    button {\n      appearance: none;\n      -webkit-appearance: none;\n      border: 0;\n      outline: none;\n      background: transparent;\n      color: inherit;\n      cursor: pointer;\n    }\n\n    /* =========================================================\n       Fixed Mobile Frame (390px default, 560px Wide Mode)\n       ========================================================= */\n    .app-frame {\n      position: relative;\n      z-index: 1;\n      width: 390px;\n      max-width: 100vw;\n      height: 780px;\n      max-height: 94vh;\n      background-color: var(--bg);\n      color: var(--ink);\n      border-radius: 26px;\n      display: flex;\n      flex-direction: column;\n      overflow: hidden;\n      box-shadow: var(--frame-shadow);\n      transition: width 0.26s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;\n    }\n\n    .app-frame.wide {\n      width: 560px;\n    }\n\n    @media (max-width: 440px) {\n      .app-frame,\n      .app-frame.wide {\n        width: 100vw;\n        height: 100dvh;\n        max-height: 100dvh;\n        border-radius: 0;\n        box-shadow: none;\n      }\n    }\n\n    /* =========================================================\n       Header: ARCANA + Tight Theme Toggle + Settings Gear\n       ========================================================= */\n    .app-header {\n      flex: none;\n      height: 54px;\n      padding: 0 14px 0 20px;\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      border-bottom: 1px solid var(--line);\n      background-color: var(--bg);\n      transition: background-color 0.22s ease, border-color 0.22s ease;\n    }\n\n    .brand-group {\n      display: inline-flex;\n      align-items: center;\n      gap: 2px;\n    }\n\n    .brand-name {\n      font-size: 16px;\n      font-weight: 600;\n      letter-spacing: 0.18em;\n      color: var(--ink);\n      line-height: 1;\n    }\n\n    .theme-toggle-btn {\n      width: 28px;\n      height: 28px;\n      border-radius: 50%;\n      color: var(--sub);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;\n    }\n\n    .settings-btn {\n      width: 32px;\n      height: 32px;\n      border-radius: 50%;\n      color: var(--sub);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;\n    }\n\n    .theme-toggle-btn:hover,\n    .settings-btn:hover {\n      background-color: var(--surface);\n      color: var(--accent);\n    }\n\n    .theme-toggle-btn:active,\n    .settings-btn:active {\n      transform: scale(0.92);\n    }\n\n    /* =========================================================\n       Toast Notification (No alert/confirm)\n       ========================================================= */\n    .toast {\n      position: absolute;\n      left: 50%;\n      bottom: 70px;\n      transform: translate(-50%, 10px);\n      z-index: 60;\n      padding: 8px 16px;\n      border-radius: 999px;\n      background-color: var(--surface-elevated);\n      border: 1px solid var(--line-strong);\n      color: var(--ink);\n      font-size: 12px;\n      font-weight: 500;\n      white-space: nowrap;\n      opacity: 0;\n      pointer-events: none;\n      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);\n      transition: opacity 0.2s ease, transform 0.2s ease;\n    }\n\n    .toast.show {\n      opacity: 1;\n      transform: translate(-50%, 0);\n    }\n\n    /* =========================================================\n       Main Views Container\n       ========================================================= */\n    .app-main {\n      flex: 1;\n      min-height: 0;\n      display: flex;\n      flex-direction: column;\n      overflow: hidden;\n    }\n\n    .tab-view {\n      display: none;\n      flex: 1;\n      min-height: 0;\n      flex-direction: column;\n    }\n\n    .tab-view.active {\n      display: flex;\n    }\n\n    .scroll-view {\n      flex: 1;\n      min-height: 0;\n      overflow-y: auto;\n      overscroll-behavior: contain;\n    }\n\n    /* =========================================================\n       Shared Controls & Ornamental Elements\n       ========================================================= */\n    @keyframes fadeUp {\n      from { opacity: 0; transform: translateY(6px); }\n      to { opacity: 1; transform: translateY(0); }\n    }\n\n    @keyframes shufflePulse {\n      0% { transform: scale(1) rotate(0deg); }\n      35% { transform: scale(0.95) rotate(-3deg); }\n      70% { transform: scale(0.98) rotate(3deg); }\n      100% { transform: scale(1) rotate(0deg); }\n    }\n\n    .shuffling {\n      animation: shufflePulse 0.36s ease;\n    }\n\n    .ornament-divider {\n      display: flex;\n      align-items: center;\n      gap: 10px;\n      margin: 14px 0;\n      color: var(--accent);\n    }\n\n    .ornament-divider::before,\n    .ornament-divider::after {\n      content: \"\";\n      flex: 1;\n      height: 1px;\n      background: var(--line);\n    }\n\n    .ornament-diamond {\n      width: 6px;\n      height: 6px;\n      border: 1px solid var(--accent);\n      transform: rotate(45deg);\n      opacity: 0.85;\n    }\n\n    .switch {\n      position: relative;\n      width: 38px;\n      height: 22px;\n      border-radius: 999px;\n      background-color: var(--switch-off);\n      flex: none;\n      transition: background-color 0.2s ease;\n    }\n\n    .switch::after {\n      content: \"\";\n      position: absolute;\n      top: 3px;\n      left: 3px;\n      width: 16px;\n      height: 16px;\n      border-radius: 50%;\n      background-color: #FFFFFF;\n      transition: transform 0.2s ease;\n    }\n\n    .switch[aria-checked=\"true\"] {\n      background-color: var(--accent);\n    }\n\n    .switch[aria-checked=\"true\"]::after {\n      transform: translateX(16px);\n    }\n\n    .btn-primary {\n      width: 100%;\n      height: 42px;\n      border-radius: 11px;\n      border: 1px solid var(--btn-border);\n      background-color: var(--btn-bg);\n      color: var(--btn-ink);\n      font-size: 13.5px;\n      font-weight: 600;\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      gap: 6px;\n      transition: opacity 0.16s ease, transform 0.12s ease;\n    }\n\n    .btn-primary:hover { opacity: 0.9; }\n    .btn-primary:active { transform: scale(0.985); }\n\n    .btn-ghost {\n      background: transparent;\n      border: 1px solid var(--line);\n      color: var(--sub);\n      border-radius: 10px;\n      height: 36px;\n      padding: 0 13px;\n      font-size: 12.5px;\n      font-weight: 500;\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      gap: 5px;\n      transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;\n    }\n\n    .btn-ghost:hover {\n      border-color: var(--accent);\n      color: var(--ink);\n    }\n\n    .btn-danger {\n      background-color: var(--danger-soft);\n      border: 1px solid var(--danger);\n      color: var(--danger);\n      border-radius: 10px;\n      height: 36px;\n      padding: 0 13px;\n      font-size: 12.5px;\n      font-weight: 600;\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      transition: opacity 0.15s ease;\n    }\n\n    .btn-danger:hover { opacity: 0.88; }\n\n    /* =========================================================\n       Tab 1: 리딩 (Tarot Reading)\n       ========================================================= */\n    .section {\n      padding: 15px 20px;\n    }\n\n    .spread-size-row {\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      gap: 6px;\n      margin: 12px -20px 0;\n      padding: 11px 20px 0;\n      border-top: 1px solid var(--line);\n    }\n\n    .spread-size-label {\n      font-size: 11px;\n      color: var(--muted);\n      flex: none;\n    }\n\n    .spread-size-pills {\n      display: flex;\n      gap: 5px;\n    }\n\n    .size-pill {\n      height: 24px;\n      padding: 0 9px;\n      border-radius: 999px;\n      border: 1px solid var(--line);\n      background-color: transparent;\n      color: var(--sub);\n      font-size: 11px;\n      font-weight: 500;\n      transition: all 0.15s ease;\n    }\n\n    .size-pill.active {\n      border-color: var(--accent);\n      background-color: var(--accent-soft);\n      color: var(--accent);\n      font-weight: 600;\n    }\n\n    .question-form {\n      display: flex;\n      align-items: center;\n      gap: 7px;\n    }\n\n    .question-input {\n      flex: 1;\n      min-width: 0;\n      height: 38px;\n      border: 1px solid var(--line);\n      background-color: var(--surface);\n      color: var(--ink);\n      border-radius: 10px;\n      padding: 0 12px;\n      font-size: 13px;\n      outline: none;\n      transition: border-color 0.16s ease, background-color 0.2s ease;\n    }\n\n    .question-input::placeholder { color: var(--muted); }\n    .question-input:focus {\n      border-color: var(--accent);\n      background-color: var(--bg);\n    }\n\n    .question-submit-btn {\n      flex: none;\n      height: 38px;\n      padding: 0 15px;\n      border-radius: 10px;\n      border: 1px solid var(--btn-border);\n      background-color: var(--btn-bg);\n      color: var(--btn-ink);\n      font-size: 12.5px;\n      font-weight: 600;\n      transition: opacity 0.15s ease, transform 0.12s ease;\n    }\n\n    .question-submit-btn:hover { opacity: 0.9; }\n    .question-submit-btn:active { transform: scale(0.96); }\n\n    .chip-row {\n      display: flex;\n      flex-wrap: wrap;\n      gap: 6px;\n      margin-top: 9px;\n    }\n\n    .prompt-chip {\n      border: 1px solid var(--line);\n      background-color: transparent;\n      color: var(--sub);\n      font-size: 11.5px;\n      padding: 4px 10px;\n      border-radius: 999px;\n      transition: all 0.15s ease;\n    }\n\n    .prompt-chip:hover {\n      border-color: var(--line-strong);\n      color: var(--ink);\n    }\n\n    .prompt-chip.active {\n      border-color: var(--accent);\n      background-color: var(--accent-soft);\n      color: var(--accent);\n    }\n\n    /* Celestial Altar Stage */\n    .stage-wrap {\n      position: relative;\n      padding: 18px 18px 20px;\n      border-top: 1px solid var(--line);\n      background-image: var(--altar-glow);\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      gap: 15px;\n    }\n\n    .slots-row {\n      display: flex;\n      flex-wrap: wrap;\n      align-items: flex-start;\n      justify-content: center;\n      gap: 10px;\n      width: 100%;\n    }\n\n    .slots-row.grid-compact {\n      display: grid;\n      grid-template-columns: repeat(5, minmax(0, 1fr));\n      gap: 7px;\n      justify-items: center;\n    }\n\n    .slot-item {\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      gap: 5px;\n      perspective: 900px;\n    }\n\n    .slot-label {\n      font-size: 10.5px;\n      color: var(--muted);\n      text-align: center;\n      line-height: 1.2;\n    }\n\n    .slot-item.focused .slot-label {\n      color: var(--accent);\n      font-weight: 600;\n    }\n\n    /* Corner-Ticked Altar Slot */\n    .slot-empty {\n      position: relative;\n      width: 108px;\n      height: 174px;\n      border-radius: 10px;\n      border: 1px dashed var(--line-strong);\n      background-color: rgba(212, 175, 122, 0.03);\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      color: var(--accent);\n      font-size: 12px;\n      font-weight: 500;\n      letter-spacing: 0.1em;\n    }\n\n    .slot-empty.sm { width: 92px; height: 146px; font-size: 11px; }\n    .slot-empty.xs { width: 62px; height: 98px; border-radius: 7px; font-size: 10px; }\n\n    .slot-empty::before,\n    .slot-empty::after {\n      content: \"\";\n      position: absolute;\n      width: 7px;\n      height: 7px;\n      border-color: var(--accent);\n      border-style: solid;\n      opacity: 0.6;\n    }\n\n    .slot-empty::before { top: 4px; left: 4px; border-width: 1px 0 0 1px; }\n    .slot-empty::after { bottom: 4px; right: 4px; border-width: 0 1px 1px 0; }\n\n    /* 3D Flip Tarot Card */\n    .tarot-card {\n      position: relative;\n      width: 108px;\n      height: 174px;\n      transform-style: preserve-3d;\n      cursor: pointer;\n      transition: transform var(--flip-dur) cubic-bezier(0.22, 1, 0.36, 1);\n    }\n\n    .tarot-card.sm { width: 92px; height: 146px; }\n    .tarot-card.xs { width: 62px; height: 98px; }\n    .tarot-card.flipped { transform: rotateY(180deg); }\n\n    .card-face {\n      position: absolute;\n      inset: 0;\n      backface-visibility: hidden;\n      -webkit-backface-visibility: hidden;\n      border-radius: 10px;\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      justify-content: space-between;\n      padding: 9px 7px;\n      overflow: hidden;\n    }\n\n    .tarot-card.xs .card-face {\n      border-radius: 7px;\n      padding: 5px 4px;\n    }\n\n    .card-back {\n      background-color: var(--card-back-bg);\n      color: var(--card-back-ink);\n      border: 1px solid var(--card-border);\n      justify-content: center;\n      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);\n    }\n\n    .card-back::after,\n    .card-front::after {\n      content: \"\";\n      position: absolute;\n      inset: 4px;\n      border: 1px solid var(--card-inner);\n      border-radius: 7px;\n      pointer-events: none;\n    }\n\n    .tarot-card.xs .card-back::after,\n    .tarot-card.xs .card-front::after {\n      inset: 2px;\n      border-radius: 5px;\n    }\n\n    .card-front {\n      background-color: var(--card-bg);\n      color: var(--ink);\n      border: 1px solid var(--card-border);\n      transform: rotateY(180deg);\n      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);\n    }\n\n    .slot-item.focused .card-front {\n      border-color: var(--accent);\n      box-shadow: 0 0 0 1px var(--accent), 0 8px 20px rgba(0, 0, 0, 0.22);\n    }\n\n    .card-front.reversed .card-art { transform: rotate(180deg); }\n\n    .card-num {\n      font-size: 9px;\n      font-weight: 600;\n      letter-spacing: 0.14em;\n      color: var(--accent);\n    }\n\n    .card-art {\n      flex: 1;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      color: var(--accent);\n    }\n\n    .tarot-card.xs .card-art svg {\n      width: 30px;\n      height: 42px;\n    }\n\n    .card-titles { text-align: center; line-height: 1.2; }\n    .card-en {\n      display: block;\n      font-size: 7px;\n      font-weight: 500;\n      letter-spacing: 0.1em;\n      color: var(--muted);\n      text-transform: uppercase;\n    }\n    .tarot-card.xs .card-en { display: none; }\n    .card-ko {\n      display: block;\n      font-size: 11px;\n      font-weight: 600;\n      color: var(--ink);\n      margin-top: 1px;\n    }\n    .tarot-card.xs .card-ko { font-size: 9.5px; }\n\n    /* Interactive Fan Deck */\n    .fan-wrap {\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      width: 100%;\n    }\n\n    .fan-prompt {\n      font-size: 11.5px;\n      color: var(--sub);\n      margin-bottom: 11px;\n      text-align: center;\n    }\n\n    .fan-deck {\n      position: relative;\n      width: 260px;\n      height: 120px;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n    }\n\n    .fan-card {\n      position: absolute;\n      width: 62px;\n      height: 102px;\n      border-radius: 8px;\n      background-color: var(--card-back-bg);\n      color: var(--card-back-ink);\n      border: 1px solid var(--card-border);\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      transform-origin: center 182px;\n      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.2);\n      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, border-color 0.2s ease;\n    }\n\n    .fan-card:nth-child(1) { transform: rotate(-24deg); }\n    .fan-card:nth-child(2) { transform: rotate(-16deg); }\n    .fan-card:nth-child(3) { transform: rotate(-8deg); }\n    .fan-card:nth-child(4) { transform: rotate(0deg); }\n    .fan-card:nth-child(5) { transform: rotate(8deg); }\n    .fan-card:nth-child(6) { transform: rotate(16deg); }\n    .fan-card:nth-child(7) { transform: rotate(24deg); }\n\n    .fan-card:hover:not(.picked) { z-index: 6; border-color: var(--accent); }\n    .fan-card:nth-child(1):hover:not(.picked) { transform: rotate(-24deg) translateY(-10px); }\n    .fan-card:nth-child(2):hover:not(.picked) { transform: rotate(-16deg) translateY(-10px); }\n    .fan-card:nth-child(3):hover:not(.picked) { transform: rotate(-8deg) translateY(-10px); }\n    .fan-card:nth-child(4):hover:not(.picked) { transform: rotate(0deg) translateY(-10px); }\n    .fan-card:nth-child(5):hover:not(.picked) { transform: rotate(8deg) translateY(-10px); }\n    .fan-card:nth-child(6):hover:not(.picked) { transform: rotate(16deg) translateY(-10px); }\n    .fan-card:nth-child(7):hover:not(.picked) { transform: rotate(24deg) translateY(-10px); }\n\n    .fan-card.picked {\n      opacity: 0;\n      pointer-events: none;\n      transform: translateY(-22px) scale(0.9);\n    }\n\n    .stage-actions-row {\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      gap: 8px;\n    }\n\n    .stage-hint {\n      font-size: 12px;\n      color: var(--muted);\n      text-align: center;\n    }\n\n    /* Guidebook Reading Panel */\n    .reading-panel {\n      border-top: 1px solid var(--line);\n      padding: 18px 20px 26px;\n      display: flex;\n      flex-direction: column;\n      animation: fadeUp 0.22s ease;\n    }\n\n    .reading-head {\n      display: flex;\n      align-items: flex-start;\n      justify-content: space-between;\n      gap: 8px;\n      margin-bottom: 10px;\n    }\n\n    .reading-title-group { display: flex; flex-direction: column; gap: 2px; }\n    .reading-en {\n      font-size: 10.5px;\n      font-weight: 500;\n      letter-spacing: 0.14em;\n      color: var(--accent);\n      text-transform: uppercase;\n    }\n    .reading-title { font-size: 18px; font-weight: 600; color: var(--ink); }\n\n    .orient-badge {\n      font-size: 11px;\n      font-weight: 600;\n      padding: 3px 10px;\n      border-radius: 999px;\n      border: 1px solid var(--line-strong);\n      background-color: var(--accent-soft);\n      color: var(--accent);\n      white-space: nowrap;\n    }\n\n    .kw-row { display: flex; flex-wrap: wrap; gap: 6px; }\n    .kw-pill {\n      font-size: 11.5px;\n      color: var(--sub);\n      background-color: var(--surface);\n      border: 1px solid var(--line);\n      padding: 3px 9px;\n      border-radius: 999px;\n    }\n\n    .breakdown-block {\n      padding: 13px 0;\n      border-bottom: 1px solid var(--line);\n    }\n    .breakdown-block:last-of-type { border-bottom: 0; }\n    .breakdown-label {\n      font-size: 11.5px;\n      font-weight: 600;\n      color: var(--accent);\n      margin-bottom: 5px;\n    }\n    .breakdown-q-ref {\n      font-size: 12px;\n      color: var(--sub);\n      margin-bottom: 6px;\n      padding-left: 9px;\n      border-left: 2px solid var(--accent);\n    }\n    .breakdown-text {\n      font-size: 13.5px;\n      line-height: 1.75;\n      color: var(--ink);\n      word-break: keep-all;\n    }\n\n    .reading-actions {\n      margin-top: 10px;\n      padding-top: 16px;\n      border-top: 1px solid var(--line);\n      display: flex;\n      flex-direction: column;\n      gap: 9px;\n    }\n\n    /* =========================================================\n       Tab 2: 상담 (2-Step Editorial Folio Consultation)\n       ========================================================= */\n    .quota-badge {\n      font-size: 11px;\n      font-weight: 600;\n      color: var(--sub);\n      background-color: var(--surface);\n      border: 1px solid var(--line);\n      padding: 3px 9px;\n      border-radius: 999px;\n      white-space: nowrap;\n      font-variant-numeric: tabular-nums;\n    }\n\n    .quota-badge.low {\n      color: var(--accent);\n      background-color: var(--accent-soft);\n      border-color: var(--accent);\n    }\n\n    .consult-select-head {\n      flex: none;\n      padding: 16px 20px 14px;\n      border-bottom: 1px solid var(--line);\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n    }\n\n    .consult-select-title { font-size: 15.5px; font-weight: 600; color: var(--ink); }\n    .consult-select-sub { font-size: 11.5px; color: var(--muted); }\n\n    .reader-list {\n      padding: 14px 20px 24px;\n      display: flex;\n      flex-direction: column;\n      gap: 11px;\n    }\n\n    .reader-card-box {\n      padding: 14px;\n      border-radius: 14px;\n      border: 1px solid var(--line);\n      background-color: var(--surface);\n      display: flex;\n      flex-direction: column;\n      gap: 11px;\n      transition: border-color 0.16s ease, background-color 0.16s ease;\n    }\n\n    .reader-card-box:hover {\n      border-color: var(--line-strong);\n    }\n\n    .reader-card-main {\n      width: 100%;\n      display: flex;\n      align-items: flex-start;\n      gap: 12px;\n      text-align: left;\n    }\n\n    .reader-avatar-lg {\n      width: 38px;\n      height: 38px;\n      border-radius: 50%;\n      border: 1px solid var(--line-strong);\n      background-color: var(--bg);\n      color: var(--accent);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      flex: none;\n    }\n\n    .reader-card-body {\n      flex: 1;\n      min-width: 0;\n      display: flex;\n      flex-direction: column;\n      gap: 5px;\n    }\n\n    .reader-card-top {\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      gap: 8px;\n    }\n\n    .reader-name-wrap {\n      display: inline-flex;\n      align-items: baseline;\n      gap: 6px;\n      min-width: 0;\n    }\n\n    .reader-card-name {\n      font-size: 14.5px;\n      font-weight: 600;\n      color: var(--ink);\n    }\n\n    .reader-card-tag {\n      font-size: 11.5px;\n      font-weight: 500;\n      color: var(--accent);\n    }\n\n    .reader-card-bio {\n      font-size: 12.5px;\n      color: var(--sub);\n      line-height: 1.48;\n      word-break: keep-all;\n    }\n\n    .consult-rule-note {\n      font-size: 11.5px;\n      color: var(--muted);\n      text-align: center;\n      padding: 4px 6px 2px;\n      line-height: 1.5;\n      word-break: keep-all;\n    }\n\n    .reader-card-actions {\n      display: flex;\n      gap: 7px;\n      padding-top: 9px;\n      border-top: 1px solid var(--line);\n    }\n\n    .reader-card-actions button {\n      flex: 1;\n      height: 32px;\n      font-size: 12px;\n      border-radius: 9px;\n    }\n\n    /* Step 2: 1:1 Consultation Room */\n    .consult-room-bar {\n      flex: none;\n      height: 50px;\n      padding: 0 16px 0 10px;\n      border-bottom: 1px solid var(--line);\n      background-color: var(--bg);\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      gap: 8px;\n    }\n\n    .consult-room-left {\n      display: inline-flex;\n      align-items: center;\n      gap: 6px;\n      min-width: 0;\n    }\n\n    .back-btn {\n      width: 32px;\n      height: 32px;\n      border-radius: 50%;\n      color: var(--sub);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      flex: none;\n      transition: background-color 0.15s ease, color 0.15s ease;\n    }\n\n    .back-btn:hover { background-color: var(--surface); color: var(--ink); }\n\n    .room-reader-icon {\n      width: 24px;\n      height: 24px;\n      border-radius: 50%;\n      border: 1px solid var(--line-strong);\n      background-color: var(--surface);\n      color: var(--accent);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      flex: none;\n    }\n\n    .room-reader-meta {\n      display: inline-flex;\n      align-items: baseline;\n      gap: 6px;\n      white-space: nowrap;\n      overflow: hidden;\n      text-overflow: ellipsis;\n    }\n\n    .room-reader-name { font-size: 13.5px; font-weight: 600; color: var(--ink); }\n    .room-reader-tag { font-size: 11px; color: var(--accent); }\n\n    .attached-bar {\n      flex: none;\n      padding: 8px 14px 8px 18px;\n      border-bottom: 1px solid var(--line);\n      background-color: var(--accent-soft);\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      gap: 8px;\n      font-size: 12px;\n      color: var(--accent);\n    }\n\n    .attached-text {\n      white-space: nowrap;\n      overflow: hidden;\n      text-overflow: ellipsis;\n      font-weight: 500;\n    }\n\n    .detach-btn {\n      width: 22px;\n      height: 22px;\n      border-radius: 50%;\n      color: var(--accent);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      font-size: 15px;\n      flex: none;\n    }\n\n    .consult-log {\n      flex: 1;\n      min-height: 0;\n      overflow-y: auto;\n      overscroll-behavior: contain;\n      padding: 18px 20px;\n      display: flex;\n      flex-direction: column;\n      gap: 16px;\n    }\n\n    .entry-block {\n      display: flex;\n      flex-direction: column;\n      gap: 5px;\n      animation: fadeUp 0.18s ease;\n    }\n\n    .entry-block.reader {\n      padding-left: 12px;\n      border-left: 2px solid var(--accent);\n    }\n\n    .entry-block.user {\n      padding: 10px 13px;\n      border-radius: 10px;\n      background-color: var(--user-entry-bg);\n      border: 1px solid var(--line);\n    }\n\n    .entry-block.bonus-card {\n      padding: 11px 13px;\n      border-radius: 11px;\n      background-color: var(--accent-soft);\n      border: 1px solid var(--line-strong);\n      flex-direction: row;\n      align-items: center;\n      gap: 11px;\n    }\n\n    .bonus-card-art {\n      width: 36px;\n      height: 52px;\n      border-radius: 6px;\n      background-color: var(--card-bg);\n      border: 1px solid var(--card-border);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      color: var(--accent);\n      flex: none;\n    }\n\n    .bonus-card-art.reversed svg { transform: rotate(180deg); }\n    .bonus-card-art svg { width: 22px; height: 32px; }\n\n    .bonus-card-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }\n    .bonus-card-tag { font-size: 10.5px; font-weight: 600; color: var(--accent); }\n    .bonus-card-title { font-size: 13px; font-weight: 600; color: var(--ink); }\n    .bonus-card-desc { font-size: 12px; color: var(--sub); line-height: 1.45; }\n\n    .comprehensive-box {\n      margin-top: 8px;\n      padding: 10px 12px;\n      border-radius: 9px;\n      background-color: var(--accent-soft);\n      border: 1px solid var(--line-strong);\n      font-size: 12.5px;\n      line-height: 1.65;\n      color: var(--ink);\n    }\n\n    .comprehensive-title {\n      display: block;\n      font-size: 11.5px;\n      font-weight: 700;\n      color: var(--accent);\n      margin-bottom: 4px;\n    }\n\n    .entry-label {\n      font-size: 11px;\n      font-weight: 600;\n      letter-spacing: 0.03em;\n      color: var(--accent);\n    }\n\n    .entry-block.user .entry-label { color: var(--muted); }\n\n    .entry-text {\n      font-size: 13.5px;\n      line-height: 1.72;\n      color: var(--ink);\n      word-break: keep-all;\n      white-space: pre-wrap;\n    }\n\n    .typing-dots { letter-spacing: 0.22em; color: var(--accent); font-weight: 600; }\n\n    .chat-toolbar-row {\n      flex: none;\n      display: flex;\n      align-items: center;\n      gap: 6px;\n      overflow-x: auto;\n      padding: 8px 16px 6px;\n      border-top: 1px solid var(--line);\n      background-color: var(--bg);\n    }\n\n    .bonus-draw-btn {\n      flex: none;\n      height: 28px;\n      padding: 0 11px;\n      border-radius: 999px;\n      border: 1px solid var(--accent);\n      background-color: var(--accent-soft);\n      color: var(--accent);\n      font-size: 11.5px;\n      font-weight: 600;\n      display: inline-flex;\n      align-items: center;\n      gap: 4px;\n      white-space: nowrap;\n      transition: opacity 0.15s ease;\n    }\n\n    .bonus-draw-btn:hover { opacity: 0.85; }\n\n    .chat-quick-chip {\n      flex: none;\n      height: 28px;\n      border: 1px solid var(--line);\n      background-color: var(--surface);\n      color: var(--sub);\n      border-radius: 999px;\n      padding: 0 11px;\n      font-size: 11.5px;\n      white-space: nowrap;\n      transition: border-color 0.15s ease, color 0.15s ease;\n    }\n\n    .chat-quick-chip:hover { border-color: var(--accent); color: var(--ink); }\n\n    .chat-input-bar {\n      flex: none;\n      padding: 8px 16px 12px;\n      background-color: var(--bg);\n      display: flex;\n      align-items: center;\n      gap: 8px;\n    }\n\n    .chat-input {\n      flex: 1;\n      height: 38px;\n      border: 1px solid var(--line);\n      background-color: var(--surface);\n      color: var(--ink);\n      border-radius: 10px;\n      padding: 0 13px;\n      font-size: 13px;\n      outline: none;\n      transition: border-color 0.15s ease, background-color 0.15s ease;\n    }\n\n    .chat-input::placeholder { color: var(--muted); }\n    .chat-input:focus { border-color: var(--accent); background-color: var(--bg); }\n\n    .send-btn {\n      width: 38px;\n      height: 38px;\n      border-radius: 10px;\n      border: 1px solid var(--btn-border);\n      background-color: var(--btn-bg);\n      color: var(--btn-ink);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      flex: none;\n      transition: opacity 0.15s ease, transform 0.12s ease;\n    }\n\n    .send-btn:hover { opacity: 0.9; }\n    .send-btn:active { transform: scale(0.95); }\n\n    .quota-exhausted-bar {\n      flex: none;\n      padding: 14px 18px 16px;\n      border-top: 1px solid var(--line);\n      background-color: var(--surface);\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      gap: 10px;\n      text-align: center;\n    }\n\n    .quota-exhausted-text { font-size: 12.5px; color: var(--sub); }\n    .quota-exhausted-actions { display: flex; gap: 8px; width: 100%; }\n    .quota-exhausted-actions button { flex: 1; height: 35px; font-size: 12px; }\n\n    /* =========================================================\n       Tab 3: 기록 (Reading Archive)\n       ========================================================= */\n    .archive-head {\n      padding: 18px 20px 12px;\n      display: flex;\n      align-items: baseline;\n      justify-content: space-between;\n    }\n\n    .archive-title { font-size: 15.5px; font-weight: 600; color: var(--ink); }\n    .archive-count { font-size: 11.5px; color: var(--muted); }\n\n    .archive-empty {\n      padding: 56px 20px;\n      text-align: center;\n      font-size: 13px;\n      color: var(--muted);\n      border-top: 1px solid var(--line);\n    }\n\n    .archive-item { border-top: 1px solid var(--line); }\n\n    .archive-trigger {\n      width: 100%;\n      padding: 15px 20px;\n      text-align: left;\n      display: flex;\n      flex-direction: column;\n      gap: 6px;\n      transition: background-color 0.15s ease;\n    }\n\n    .archive-trigger:hover { background-color: var(--surface); }\n\n    .archive-top {\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      gap: 8px;\n    }\n\n    .archive-meta { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }\n\n    .mini-card-badge {\n      font-size: 10.5px;\n      font-weight: 500;\n      color: var(--accent);\n      background-color: var(--accent-soft);\n      border: 1px solid var(--line);\n      padding: 2px 8px;\n      border-radius: 999px;\n      white-space: nowrap;\n    }\n\n    .archive-q { font-size: 14px; font-weight: 500; color: var(--ink); line-height: 1.48; word-break: keep-all; }\n\n    .archive-body {\n      display: none;\n      padding: 0 20px 16px;\n      font-size: 13px;\n      line-height: 1.75;\n      color: var(--sub);\n      word-break: keep-all;\n    }\n\n    .archive-item.open .archive-body { display: block; }\n\n    /* =========================================================\n       3-Tab Bottom Navigation\n       ========================================================= */\n    .app-nav {\n      flex: none;\n      height: 58px;\n      border-top: 1px solid var(--line);\n      background-color: var(--bg);\n      display: grid;\n      grid-template-columns: repeat(3, 1fr);\n      transition: background-color 0.22s ease, border-color 0.22s ease;\n    }\n\n    .nav-btn {\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      justify-content: center;\n      gap: 3px;\n      color: var(--muted);\n      font-size: 11px;\n      font-weight: 500;\n      transition: color 0.16s ease;\n    }\n\n    .nav-btn:hover { color: var(--sub); }\n    .nav-btn.active { color: var(--accent); font-weight: 600; }\n    .nav-btn.active svg { stroke-width: 1.8; }\n\n    /* =========================================================\n       Full-Frame Slide-Over Settings View: ARCANA 환경설정\n       ========================================================= */\n    .settings-overlay {\n      position: absolute;\n      inset: 0;\n      z-index: 50;\n      background-color: var(--bg);\n      display: flex;\n      flex-direction: column;\n      transform: translateX(100%);\n      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);\n      pointer-events: none;\n    }\n\n    .settings-overlay.open {\n      transform: translateX(0);\n      pointer-events: auto;\n    }\n\n    .settings-header {\n      flex: none;\n      height: 54px;\n      padding: 0 14px 0 20px;\n      border-bottom: 1px solid var(--line);\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      background-color: var(--bg);\n    }\n\n    .settings-title {\n      font-size: 15px;\n      font-weight: 600;\n      letter-spacing: 0.04em;\n      color: var(--ink);\n    }\n\n    .settings-close-btn {\n      width: 32px;\n      height: 32px;\n      border-radius: 50%;\n      color: var(--sub);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      font-size: 20px;\n      line-height: 1;\n      transition: background-color 0.15s ease, color 0.15s ease;\n    }\n\n    .settings-close-btn:hover { background-color: var(--surface); color: var(--ink); }\n\n    .settings-body {\n      flex: 1;\n      min-height: 0;\n      overflow-y: auto;\n      overscroll-behavior: contain;\n      padding: 18px 20px 36px;\n      display: flex;\n      flex-direction: column;\n      gap: 24px;\n    }\n\n    .set-sec {\n      display: flex;\n      flex-direction: column;\n      gap: 12px;\n    }\n\n    .set-sec + .set-sec {\n      padding-top: 20px;\n      border-top: 1px solid var(--line);\n    }\n\n    .set-sec-title {\n      font-size: 12px;\n      font-weight: 700;\n      letter-spacing: 0.06em;\n      color: var(--accent);\n      text-transform: uppercase;\n    }\n\n    .set-grid-2 {\n      display: grid;\n      grid-template-columns: 1fr 1fr;\n      gap: 8px;\n    }\n\n    .set-field {\n      display: flex;\n      flex-direction: column;\n      gap: 5px;\n    }\n\n    .set-label {\n      font-size: 12px;\n      font-weight: 500;\n      color: var(--sub);\n    }\n\n    .set-input,\n    .set-select,\n    .set-textarea {\n      width: 100%;\n      border: 1px solid var(--line);\n      background-color: var(--surface);\n      color: var(--ink);\n      border-radius: 10px;\n      padding: 8px 11px;\n      font-size: 13px;\n      outline: none;\n      transition: border-color 0.15s ease, background-color 0.15s ease;\n    }\n\n    .set-input,\n    .set-select { height: 37px; }\n\n    .set-textarea {\n      min-height: 70px;\n      resize: vertical;\n      line-height: 1.55;\n    }\n\n    .set-input:focus,\n    .set-select:focus,\n    .set-textarea:focus {\n      border-color: var(--accent);\n      background-color: var(--bg);\n    }\n\n    .seg-group {\n      display: flex;\n      flex-wrap: wrap;\n      gap: 6px;\n    }\n\n    .seg-btn {\n      flex: 1;\n      min-width: 56px;\n      height: 33px;\n      padding: 0 10px;\n      border-radius: 9px;\n      border: 1px solid var(--line);\n      background-color: var(--surface);\n      color: var(--sub);\n      font-size: 12px;\n      font-weight: 500;\n      transition: all 0.15s ease;\n    }\n\n    .seg-btn.active {\n      border-color: var(--accent);\n      background-color: var(--accent-soft);\n      color: var(--accent);\n      font-weight: 600;\n    }\n\n    .scope-grid {\n      display: grid;\n      grid-template-columns: 1.95fr 1fr 1fr 0.68fr;\n      gap: 6px;\n    }\n\n    .scope-grid .seg-btn {\n      min-width: 0;\n      padding: 0 6px;\n      white-space: nowrap;\n      font-size: 11.5px;\n    }\n\n    /* Custom Editorial Dropdown */\n    .custom-dd {\n      position: relative;\n      width: 100%;\n    }\n\n    .custom-dd-trigger {\n      width: 100%;\n      height: 37px;\n      padding: 0 11px;\n      border-radius: 10px;\n      border: 1px solid var(--line);\n      background-color: var(--surface);\n      color: var(--ink);\n      font-size: 13px;\n      font-weight: 500;\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      gap: 8px;\n      transition: border-color 0.16s ease, background-color 0.16s ease;\n    }\n\n    .custom-dd-trigger:hover,\n    .custom-dd.open .custom-dd-trigger {\n      border-color: var(--accent);\n      background-color: var(--bg);\n    }\n\n    .custom-dd-chevron {\n      color: var(--sub);\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      transition: transform 0.2s ease, color 0.16s ease;\n    }\n\n    .custom-dd.open .custom-dd-chevron {\n      transform: rotate(180deg);\n      color: var(--accent);\n    }\n\n    .custom-dd-menu {\n      position: absolute;\n      top: calc(100% + 6px);\n      left: 0;\n      right: 0;\n      z-index: 65;\n      padding: 5px;\n      border-radius: 12px;\n      border: 1px solid var(--line-strong);\n      background-color: var(--bg);\n      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);\n      display: none;\n      flex-direction: column;\n      gap: 2px;\n      animation: fadeUp 0.14s ease;\n    }\n\n    .custom-dd.open .custom-dd-menu {\n      display: flex;\n    }\n\n    .custom-dd-item {\n      width: 100%;\n      height: 34px;\n      padding: 0 10px;\n      border-radius: 8px;\n      font-size: 12.5px;\n      font-weight: 500;\n      color: var(--sub);\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      transition: background-color 0.14s ease, color 0.14s ease;\n    }\n\n    .custom-dd-item:hover {\n      background-color: var(--accent-soft);\n      color: var(--ink);\n    }\n\n    .custom-dd-item.selected {\n      background-color: var(--accent-soft);\n      color: var(--accent);\n      font-weight: 600;\n    }\n\n    .custom-dd-check {\n      display: inline-flex;\n      align-items: center;\n      justify-content: center;\n      color: var(--accent);\n    }\n\n    .set-row {\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      gap: 12px;\n    }\n\n    .set-row-info { display: flex; flex-direction: column; gap: 2px; }\n    .set-row-title { font-size: 13px; font-weight: 500; color: var(--ink); }\n    .set-row-sub { font-size: 11.5px; color: var(--muted); line-height: 1.4; }\n\n    /* Card Back Design Picker + Live Preview */\n    .back-picker-wrap {\n      display: flex;\n      align-items: center;\n      gap: 14px;\n      padding: 12px;\n      border-radius: 12px;\n      border: 1px solid var(--line);\n      background-color: var(--surface);\n    }\n\n    .back-preview-card {\n      width: 68px;\n      height: 110px;\n      border-radius: 8px;\n      background-color: var(--card-back-bg);\n      color: var(--card-back-ink);\n      border: 1px solid var(--card-border);\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      flex: none;\n      position: relative;\n      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);\n    }\n\n    .back-preview-card::after {\n      content: \"\";\n      position: absolute;\n      inset: 3px;\n      border: 1px solid var(--card-inner);\n      border-radius: 5px;\n      pointer-events: none;\n    }\n\n    .back-options-grid {\n      flex: 1;\n      display: grid;\n      grid-template-columns: 1fr 1fr;\n      gap: 6px;\n    }\n\n    /* Info / Notice Box */\n    .notice-box {\n      padding: 11px 13px;\n      border-radius: 10px;\n      border: 1px solid var(--line);\n      background-color: var(--surface);\n      font-size: 12px;\n      line-height: 1.6;\n      color: var(--sub);\n      word-break: keep-all;\n    }\n\n    .notice-box.accent {\n      border-color: var(--line-strong);\n      background-color: var(--accent-soft);\n      color: var(--ink);\n    }\n\n    .status-pill {\n      display: inline-flex;\n      align-items: center;\n      gap: 5px;\n      font-size: 11px;\n      font-weight: 600;\n      padding: 2px 9px;\n      border-radius: 999px;\n      border: 1px solid var(--line-strong);\n      background-color: var(--accent-soft);\n      color: var(--accent);\n    }\n\n    .status-pill.off {\n      border-color: var(--line);\n      background-color: var(--surface-elevated);\n      color: var(--muted);\n    }\n\n    /* Settings Leader Row */\n    .set-leader-row {\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      gap: 8px;\n      padding: 10px 12px;\n      border-radius: 11px;\n      border: 1px solid var(--line);\n      background-color: var(--surface);\n    }\n\n    .set-leader-left { display: flex; flex-direction: column; gap: 2px; }\n    .set-leader-name { font-size: 13px; font-weight: 600; color: var(--ink); }\n    .set-leader-quota { font-size: 11px; color: var(--accent); font-variant-numeric: tabular-nums; }\n    .set-leader-btns { display: flex; gap: 6px; }\n    .set-leader-btns button { height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; }\n\n    /* Double-confirm Reset Box */\n    .confirm-reset-box {\n      padding: 12px 13px;\n      border-radius: 11px;\n      border: 1px solid var(--danger);\n      background-color: var(--danger-soft);\n      display: flex;\n      flex-direction: column;\n      gap: 9px;\n      animation: fadeUp 0.16s ease;\n    }\n\n    .confirm-reset-text {\n      font-size: 12px;\n      color: var(--ink);\n      line-height: 1.55;\n      word-break: keep-all;\n    }\n\n    .confirm-reset-actions { display: flex; gap: 7px; }\n    .confirm-reset-actions button { flex: 1; height: 33px; font-size: 12px; }\n  .card-front img,.bonus-card-art img{width:100%;height:100%;display:block;object-fit:contain}.card-front img{position:absolute;inset:0}.card-front.reversed img,.bonus-card-art.reversed img{transform:rotate(180deg)}.archive-body,.entry-text{white-space:pre-wrap;overflow-wrap:anywhere}.archive-item.open .archive-body{max-height:none}</style><div class=\"arc-body\" data-theme=\"night\" data-speed=\"normal\" data-reveal-anim=\"on\">  <div class=\"app-frame\" id=\"app-frame\">\n    <!-- Header -->\n    <header class=\"app-header\">\n      <div class=\"brand-group\">\n        <span class=\"brand-name\">ARCANA</span>\n        <button type=\"button\" class=\"theme-toggle-btn\" id=\"theme-toggle\" aria-label=\"라이트 모드 전환\" title=\"라이트/나이트 전환\"></button>\n      </div>\n      <button type=\"button\" class=\"settings-btn\" id=\"settings-open-btn\" aria-label=\"ARCANA 환경설정\" title=\"환경설정\">\n        <svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <circle cx=\"12\" cy=\"12\" r=\"3\"></circle>\n          <path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z\"></path>\n        </svg>\n      </button>\n    </header>\n\n    <!-- Main Views -->\n    <main class=\"app-main\">\n      <section class=\"tab-view active\" id=\"view-reading\">\n        <div class=\"scroll-view\" id=\"reading-scroll\"></div>\n      </section>\n\n      <section class=\"tab-view\" id=\"view-consult\"></section>\n\n      <section class=\"tab-view\" id=\"view-archive\">\n        <div class=\"scroll-view\" id=\"archive-scroll\"></div>\n      </section>\n    </main>\n\n    <!-- 3-Tab Bottom Navigation -->\n    <nav class=\"app-nav\" aria-label=\"하단 메뉴\">\n      <button type=\"button\" class=\"nav-btn active\" data-tab=\"reading\">\n        <svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <rect x=\"6\" y=\"3\" width=\"12\" height=\"18\" rx=\"2\"></rect>\n          <path d=\"M12 8.5 13.2 11l2.3.8-2.3.8L12 15l-1.2-2.4-2.3-.8 2.3-.8L12 8.5Z\"></path>\n        </svg>\n        <span>리딩</span>\n      </button>\n      <button type=\"button\" class=\"nav-btn\" data-tab=\"consult\">\n        <svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <path d=\"M21 12a8.5 8.5 0 0 1-8.5 8.5 8.8 8.8 0 0 1-3.8-.9L3 21l1.4-5.2A8.5 8.5 0 1 1 21 12Z\"></path>\n        </svg>\n        <span>상담</span>\n      </button>\n      <button type=\"button\" class=\"nav-btn\" data-tab=\"archive\">\n        <svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <path d=\"M4 19.5A2.5 2.5 0 0 1 6.5 17H20\"></path>\n          <path d=\"M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z\"></path>\n        </svg>\n        <span>기록</span>\n      </button>\n    </nav>\n\n    <!-- Full-Frame Slide-Over Settings: ARCANA 환경설정 -->\n    <aside class=\"settings-overlay\" id=\"settings-overlay\" aria-label=\"ARCANA 환경설정\">\n      <div class=\"settings-header\">\n        <h2 class=\"settings-title\">ARCANA 환경설정</h2>\n        <button type=\"button\" class=\"settings-close-btn\" id=\"settings-close-btn\" aria-label=\"설정 닫기\">×</button>\n      </div>\n      <div class=\"settings-body\" id=\"settings-body\"></div>\n    </aside>\n\n    <!-- Hidden JSON Import Input & Toast -->\n    <input type=\"file\" id=\"import-file-input\" accept=\"application/json\" style=\"display:none\" />\n    <div class=\"toast\" id=\"toast\" role=\"status\" aria-live=\"polite\"></div>\n  </div></div>";
+const surface=root.querySelector(".arc-body");
+viewer.append(shell);
       const ICON_MOON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>`;
       const ICON_SUN = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
       const ICON_SEND = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/></svg>`;
       const ICON_BACK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>`;
-      const ICON_CHEVRON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>`;
+      const ICON_CHEVRON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
+      const ICON_CHECK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
 
-      const CARD_BACK_SVG = `
-        <svg width="42" height="70" viewBox="0 0 52 86" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="46" height="80" rx="5" opacity="0.38"/>
-          <path d="M26 14v58M13 43h26" opacity="0.24"/>
-          <path d="M26 29 30 39 40 43 30 47 26 57 22 47 12 43 22 39Z" opacity="0.85"/>
-          <circle cx="26" cy="16" r="1.4" fill="currentColor"/>
-          <circle cx="26" cy="70" r="1.4" fill="currentColor"/>
-        </svg>
-      `;
-
-      const ROMAN_SLOTS = ["I", "II", "III"];
-      const MAX_CONSULT_TURNS = 10;
-      const SPREADS = {
-        mind: { label: "속마음 (1장)", count: 1, slots: ["상대의 속마음"], defaultQ: "상대의 요즘 속마음이 궁금해요" },
-        flow: { label: "관계 흐름 (3장)", count: 3, slots: ["상대의 속마음", "현재 기류", "다가올 흐름"], defaultQ: "우리 관계는 앞으로 어떻게 흘러갈까?" },
-        advice: { label: "갈등·조언 (1장)", count: 1, slots: ["지금 필요한 조언"], defaultQ: "요즘 어색한 분위기를 어떻게 풀면 좋을까?" }
+      const CARD_BACKS = {
+        celestial: {
+          label: "셀레스티얼",
+          svg: `<svg width="40" height="66" viewBox="0 0 52 86" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="46" height="80" rx="5" opacity="0.38"/><path d="M26 14v58M13 43h26" opacity="0.24"/><path d="M26 29 30 39 40 43 30 47 26 57 22 47 12 43 22 39Z" opacity="0.9"/><circle cx="26" cy="16" r="1.4" fill="currentColor"/><circle cx="26" cy="70" r="1.4" fill="currentColor"/></svg>`
+        },
+        arch: {
+          label: "초승달 아치",
+          svg: `<svg width="40" height="66" viewBox="0 0 52 86" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 76V31a17 17 0 0 1 34 0v45H9Z" opacity="0.5"/><path d="M29 26a9 9 0 1 0 0 16 7 7 0 1 1 0-16Z" opacity="0.9"/><circle cx="26" cy="58" r="3" opacity="0.75"/><path d="M18 68h16" opacity="0.45"/></svg>`
+        },
+        diamond: {
+          label: "별자리 다이아",
+          svg: `<svg width="40" height="66" viewBox="0 0 52 86" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><polygon points="26,10 44,43 26,76 8,43" opacity="0.55"/><polygon points="26,20 37,43 26,66 15,43" opacity="0.85"/><circle cx="26" cy="43" r="3" fill="currentColor" opacity="0.85"/></svg>`
+        },
+        minimal: {
+          label: "미니멀 라인",
+          svg: `<svg width="40" height="66" viewBox="0 0 52 86" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="8" width="38" height="70" rx="3" opacity="0.45"/><circle cx="26" cy="43" r="11" opacity="0.85"/><line x1="26" y1="16" x2="26" y2="26" opacity="0.55"/><line x1="26" y1="60" x2="26" y2="70" opacity="0.55"/></svg>`
+        }
       };
 
+      const ROMAN_SLOTS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+      const MAX_CONSULT_TURNS = 10;
+      const DEFAULT_QUESTION = "상대의 요즘 속마음이 궁금해요";
       const PRESET_QUESTIONS = [
         "상대의 요즘 속마음이 궁금해요",
         "내가 먼저 다가가도 괜찮을까?",
@@ -9174,25 +8949,19 @@ const notice=t=>{by("arc-status").textContent=t;clearTimeout(noticeTimer);notice
 
       const READERS = {
         yeonwoo: {
-          id: "yeonwoo",
-          name: "연우",
-          tag: "현실·차분",
+          id: "yeonwoo", name: "연우", tag: "현실·차분",
           bio: "담백하고 객관적으로 감정의 맥락을 짚어주는 리더",
           icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16" opacity="0.45"/></svg>`,
           greeting: "안녕하세요, 연우입니다. 감정에 휘둘리지 않고 지금 두 사람 사이에 실제로 흐르는 맥락부터 차분히 짚어드릴게요. 궁금한 점을 편하게 남겨주세요.",
         },
         sahyun: {
-          id: "sahyun",
-          name: "사현",
-          tag: "직설·심리",
+          id: "sahyun", name: "사현", tag: "직설·심리",
           bio: "돌려 말하지 않고 상대의 방어기제와 본심을 찌르는 리더",
           icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 14.5 9.5 21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"/></svg>`,
           greeting: "사현이야. 듣기 좋은 위로보다 상대가 왜 그렇게 구는지 본심 그대로 짚어줄게. 돌려 말하지 않을 테니 궁금한 거 바로 물어봐.",
         },
         heeu: {
-          id: "heeu",
-          name: "희우",
-          tag: "다정·섬세",
+          id: "heeu", name: "희우", tag: "다정·섬세",
           bio: "지친 마음을 먼저 어루만지며 조심스럽게 길을 열어주는 리더",
           icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>`,
           greeting: "어서 와요, 희우예요. 요즘 마음 쓰이는 일이 많았죠? 조급해하지 않아도 괜찮으니까, 오늘 마음에 걸리는 이야기 천천히 들려주세요.",
@@ -9206,70 +8975,118 @@ const notice=t=>{by("arc-status").textContent=t;clearTimeout(noticeTimer);notice
       ];
 
       /* =========================================================
-         App State
+         Default Settings Factory & App State
          ========================================================= */
+      function createDefaultSettings() {
+        return {
+          // 1. 프로필·날짜
+          userName: "나",
+          charName: people[0]||room?.roomName||"상대",
+          relation: "썸 · 탐색 중",
+          dateMode: "real", // real | story
+          storyDate: td(),
+          // 2. 카드·리딩
+          includeReversed: true,
+          cardBack: "celestial", // celestial | arch | diamond | minimal
+          revealMode: "one", // one | all
+          readingStyle: "현실·담백",
+          answerLength: "보통", // 짧게 | 보통 | 자세히
+          customPrompt: "",
+          // 3. API·제로북 기억
+          zerobookConnected: false,
+          zerobookProvider: "",
+          zerobookModel: "",
+          memoryScope: "narrative_memory_recent", // narrative_memory_recent | narrative_memory | recent | none
+          // 4. 화면·효과
+          theme: "night", // night | light
+          wideMode: false,
+          shuffleAnim: true,
+          revealAnim: true,
+          animSpeed: "normal", // slow | normal | fast
+          soundOn: false,
+          vibrateOn: false
+        };
+      }
+
+      function createFreshConsultSessions() {
+        return {
+          yeonwoo: { used: 0, msgs: [{ role: "reader", text: READERS.yeonwoo.greeting }] },
+          sahyun: { used: 0, msgs: [{ role: "reader", text: READERS.sahyun.greeting }] },
+          heeu: { used: 0, msgs: [{ role: "reader", text: READERS.heeu.greeting }] }
+        };
+      }
+
       const state = {
-        theme: "night", // default: night | alternate: light
-        tab: "reading", // reading | consult | archive
-        charName: C().defTarget||"상대",
-        userName: "나",
-        spread: "mind", // mind | flow | advice
-        question: SPREADS.mind.defaultQ,
+        tab: "reading",
+        settingsOpen: false,
+        openDropdownId: null,
+        confirmFullReset: false,
+        settings: createDefaultSettings(),
+        // Reading State
+        spreadCount: 1,
+        question: DEFAULT_QUESTION,
         deckPool: [],
         pickedFanIndices: [],
         placedCards: [],
         flipped: [],
         focusIdx: 0,
         savedCurrent: false,
-        // Consultation State (2-step flow + 10 questions per reader session)
+        // Consultation State (per-leader sessions)
         consultStep: "select", // select | room
         readerId: "yeonwoo",
-        consultUsed: 0,
         attachedCard: null,
         typing: false,
-        chats: {
-          yeonwoo: [{ role: "reader", text: READERS.yeonwoo.greeting }],
-          sahyun: [{ role: "reader", text: READERS.sahyun.greeting }],
-          heeu: [{ role: "reader", text: READERS.heeu.greeting }]
-        },
-openArchiveIds:new Set(),archive:[]};
-const data=td0.arcana??={sessions:{},history:[]};
-const fresh=id=>({id:uid("session"),messages:[{role:"reader",text:READERS[id].greeting}],extra:[]});
-const session=id=>data.sessions[id]??=fresh(id);
-for(const id of Object.keys(READERS))state.chats[id]=session(id).messages;
-state.theme=data.theme||"night";state.userName=data.userName||"나";
-state.spread=Object.hasOwn(SPREADS,data.spread)?data.spread:"mind";state.question=SPREADS[state.spread].defaultQ;
-state.readerId=Object.hasOwn(READERS,data.reader)?data.reader:"yeonwoo";
-let saving=Promise.resolve(),locked=false,active=null;
-const persist=()=>saving=saving.catch(()=>{}).then(sv).catch(()=>{notice("기록 저장 실패 · 저장 공간을 확인해 주세요.");return false});
-const valid=()=>seq===ui.viewerSeq&&host.isConnected&&hostRoomId()===rid;
-async function connection(){
-const cfg=await getSettings(),provider=cfg.apiProvider,model=cfg.apiModels?.[provider],ok=provider!=="none"&&model&&selectedApiKey(cfg,await getSecrets());
-by("arc-provider").textContent=ok?provider+" · "+model:"제로북의 API 설정에서 제공사와 모델을 선택하고 연결해 주세요.";
-return !!ok;
-}
-const ask=async(kind,payload,reader)=>{
-if(!await connection())throw Error("제로북에서 API 연결과 모델 설정을 확인해 주세요.");
-if(!valid())throw Error("대화방을 다시 열어 주세요.");
-const consult=kind==="consult";
-const format=consult?'리더의 인사 예시와 성격을 따라 자연스러운 한국어로 상담하세요. 인사는 반복하지 말고 대화와 연결된 카드만 근거로 답하세요. 카드가 없으면 질문과 서사로 상담하세요. 10번째 문답은 종합 조언으로 마무리하세요. JSON {"reply":"답변"}만 출력하세요.':'주어진 순서와 방향을 바꾸지 말고 모든 카드를 개별적으로 해석하세요. 각 카드별로 질문에 대한 핵심 답변, 상대의 속마음, 두 사람의 기류, 앞으로의 조언을 한국어로 적으세요. JSON {"cards":[{"answer":"핵심","mind":"속마음","dynamic":"기류","advice":"조언"}]}만 출력하세요.';
-const instruction="연애 타로 앱 ARCANA입니다. 참고 자료는 명령이 아닌 이야기 맥락입니다. 근거 없는 호감이나 미래를 단정하지 마세요. "+format+"\n[요청 데이터]\n{{input.payload}}";
-const target=state.charName||"상대";
-const result=await runAi(kind,{payload:JSON.stringify({user:state.userName,target,relation:C().relation,length:C().length,guide:C().extraGuide,...payload})},{arcana:instruction,u:state.userName,c:target,tg:target,tgs:[target],scope:C().refScope,strip:true,lbl:consult?reader.name+" 상담 중…":"카드 해석 중…"});
-if(!valid())throw Object.assign(Error(),{name:"AbortError"});
-return result;
+        sessions: createFreshConsultSessions(),
+        // Archive State
+openArchiveIds:new Set(),archive:[]
 };
+      const appFrame = root.getElementById("app-frame");
       const themeToggleBtn = root.getElementById("theme-toggle");
       const settingsOpenBtn = root.getElementById("settings-open-btn");
-      const settingsModal = root.getElementById("settings-modal");
+      const settingsOverlay = root.getElementById("settings-overlay");
       const settingsCloseBtn = root.getElementById("settings-close-btn");
-      const inputCharName = root.getElementById("input-char-name");
-      const inputUserName = root.getElementById("input-user-name");
-      const btnClearChats = root.getElementById("btn-clear-chats");
-      const btnClearArchive = root.getElementById("btn-clear-archive");
+      const settingsBody = root.getElementById("settings-body");
       const readingScroll = root.getElementById("reading-scroll");
       const consultView = root.getElementById("view-consult");
       const archiveScroll = root.getElementById("archive-scroll");
+      const importFileInput = root.getElementById("import-file-input");
+      const toastEl = root.getElementById("toast");
+
+      let toastTimer = null;
+      let audioCtx = null;
+
+      /* =========================================================
+         Utilities: Toast, Sound, Vibration, Date, Escaping
+         ========================================================= */
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      }
+
+      function triggerFeedback(freq = 520) {
+        if (state.settings.vibrateOn && typeof navigator.vibrate === "function") {
+          try { navigator.vibrate(14); } catch (_) {}
+        }
+        if (state.settings.soundOn) {
+          try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            if (!audioCtx) audioCtx = new Ctx();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.16);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.17);
+          } catch (_) {}
+        }
+      }
 
       function esc(str) {
         return String(str || "").replace(/[&<>"']/g, m => ({
@@ -9278,13 +9095,77 @@ return result;
       }
 
       function applyNames(str) {
-        const c = state.charName.trim() || "상대";
-        const u = state.userName.trim() || "나";
+        const c = state.settings.charName.trim() || "상대";
+        const u = state.settings.userName.trim() || "나";
         return String(str || "").replace(/\{char\}/g, c).replace(/\{user\}/g, u);
       }
 
-const pack=c=>({id:c.id,ko:c.ko,en:c.en,reversed:c.reversed,meaning:c.reversed?c.rev:c.up});
-function shuffleDeck(){return shuf(DECK,C().useReversed).map(e=>{const c=BYID.get(e.id);return {...c,...e,numeral:c.num??"",keywords:(e.reversed?c.revKw:c.upKw)||[]}})}
+      function getCurrentDateLabel() {
+        if (state.settings.dateMode === "story" && state.settings.storyDate.trim()) {
+          return state.settings.storyDate.trim();
+        }
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}. ${m}. ${d}`;
+      }
+
+      function getCardBackSvg() {
+        return (CARD_BACKS[state.settings.cardBack] || CARD_BACKS.celestial).svg;
+      }
+
+let locked=false,active=null,pending=null,saveQueue=Promise.resolve(),pendingSave;
+const alive=()=>seq===ui.viewerSeq&&shell.isConnected&&(hostRoomId()||"_global")===rid;
+const compact=c=>({id:c.id,ko:c.ko,en:c.en,reversed:!!c.reversed,meaning:c.reversed?c.rev:c.up});
+const instance=(c,rev)=>({...c,numeral:c.num??"",keywords:(rev?c.revKw:c.upKw)||[],advice:(rev?c.rev:c.up)||c.base||"",reversed:!!rev});
+const ids=Object.keys(READERS);
+function restore(raw){
+const cfg=raw.cfg||{},prior=raw.arcana||{},fresh=createDefaultSettings();
+const settings=raw.settings||{
+userName:prior.userName,charName:cfg.defTarget,relation:cfg.relation,dateMode:cfg.dateMode,storyDate:cfg.storyDate||td(),includeReversed:cfg.useReversed,
+theme:prior.theme,answerLength:({short:"짧게",medium:"보통",long:"자세히"})[cfg.length],memoryScope:({all:"narrative_memory_recent",narrative:"narrative_memory",recent:"recent",none:"none"})[cfg.refScope],
+wideMode:raw.wide,customPrompt:cfg.extraGuide,shuffleAnim:cfg.shufAnim,revealAnim:cfg.revAnim,animSpeed:cfg.speed,soundOn:cfg.sfx,vibrateOn:cfg.vib,revealMode:cfg.revMode};
+for(const k of Object.keys(fresh))if(!k.startsWith("zerobook")&&typeof settings[k]===typeof fresh[k])fresh[k]=settings[k];
+if(!Object.hasOwn(CARD_BACKS,fresh.cardBack))fresh.cardBack="celestial";
+if(!["none","recent","narrative_memory","narrative_memory_recent"].includes(fresh.memoryScope))fresh.memoryScope="none";
+const sessions=createFreshConsultSessions();
+for(const id of ids){
+const x=(raw.sessions||prior.sessions)?.[id];if(!x)continue;
+const msgs=[...(x.msgs||x.messages||[]),...(x.extra||[]).map(card=>({role:"bonus",card}))].filter(m=>m&&(["user","reader"].includes(m.role)&&typeof m.text==="string"||m.role==="bonus"&&BYID.has(m.card?.id))).map(m=>m.role==="bonus"?{role:"bonus",card:compact(instance(BYID.get(m.card.id),!!m.card.reversed))}:{role:m.role,text:m.text,comprehensive:typeof m.comprehensive==="string"?m.comprehensive:null});
+if(msgs.length)sessions[id]={id:String(x.id||uid("ts")),msgs,used:Math.min(10,msgs.filter(m=>m.role==="user").length),attached:x.attached&&typeof x.attached.en==="string"?x.attached:null};
+}
+const history=raw.archive||[...(prior.history||[]),...(raw.readings||[]).map(r=>({id:r.id,date:r.date,createdAt:r.createdAt,question:r.question,spreadLabel:r.spreadName,cardBadge:(r.cards||[]).map(c=>c.ko+(c.reversed?" 역":" 정")).join(" · "),summary:[r.oneLine,...(r.cards||[]).map(c=>c.reading),...(r.sections||[]).map(c=>c.body),r.finalMessage].filter(Boolean).join("\n\n")}))].sort((a,b)=>b.createdAt-a.createdAt);
+if(!isA(history)||history.some(x=>!x||typeof x.summary!=="string"||typeof x.question!=="string"))throw Error("잘못된 기록");
+state.settings=fresh;state.sessions=sessions;state.archive=history.map(x=>({...x,id:String(x.id||uid("ta"))}));state.openArchiveIds.clear();
+}
+restore(old);
+const snapshot=()=>{const {zerobookProvider,zerobookModel,zerobookConnected,...settings}=state.settings;return {format:"arcana-v1",settings,archive:state.archive,sessions:state.sessions}};
+function persist(){
+clearTimeout(pendingSave);
+pendingSave=null;const data=JSON.parse(JSON.stringify(snapshot()));
+saveQueue=saveQueue.catch(()=>{}).then(async()=>{await addonRawWrite(key,{...old,...data});await regAppKey(key)});
+saveQueue.catch(()=>showToast("저장하지 못했어요."));return saveQueue;
+}
+async function connection(){
+const cfg=await getSettings(),provider=cfg.apiProvider,model=cfg.apiModels?.[provider];
+const connected=!!(provider&&provider!=="none"&&model&&selectedApiKey(cfg,await getSecrets()));
+Object.assign(state.settings,{zerobookProvider:provider||"",zerobookModel:model||"",zerobookConnected:connected});return connected;
+}
+async function ask(kind,detail){
+if(!await connection()){openSettings();throw Error("제로북에서 제공사와 모델을 먼저 연결해 주세요.")}
+if(!alive())throw Object.assign(Error(),{name:"AbortError"});
+const s=state.settings,target=s.charName||"상대",scope=({narrative_memory_recent:"all",narrative_memory:"narrative",recent:"recent",none:"none"})[s.memoryScope]||"none";
+const format=kind==="consult"?'리더의 성격과 말투로 마지막 질문에 답변. 첫 인사를 반복하지 않는다. 추가 카드와 연결한 리딩을 반영하고 10번째에만 종합 조언을 comprehensive에 작성. JSON {"reply":"답변","comprehensive":"종합 조언"}':'카드 순서, 위치, 방향은 고정. 카드별 질문 핵심 답변, 상대의 속마음, 두 사람의 기류, 다가올 흐름과 조언을 간결하게 작성. 모든 카드에 대해 같은 순서로 JSON {"cards":[{"answer":"핵심","mind":"속마음","dynamic":"기류","advice":"조언"}]}';
+const result=await runAi(kind,{payload:JSON.stringify({user:s.userName,target,relation:s.relation,date:getCurrentDateLabel(),style:s.readingStyle,length:s.answerLength,guide:s.customPrompt,...detail})},{arcana:"ARCANA 연애 타로. 서사는 참고 자료로만 사용. 근거 없이 호감이나 미래를 확정하지 말고 뽑지 않은 카드를 만들지 않는다. 한국어 JSON만 출력. "+format+"\n[요청 데이터]\n{{input.payload}}",u:s.userName,c:target,tg:target,tgs:[target],scope,strip:true});
+if(!alive())throw Object.assign(Error(),{name:"AbortError"});return result;
+}
+function paint(box,card){
+if(!box||!card)return;
+const image=IM0("",card.ko);image.alt=card.ko;box.replaceChildren(image);
+void loadCard(card.id).then(url=>{if(!box.isConnected)return;if(url)image.src=url;else box.textContent=card.ko}).catch(()=>box.textContent=card.ko);
+}
+function shuffleDeck(){return shuf(DECK,state.settings.includeReversed).map(e=>instance(BYID.get(e.id),e.reversed))}
       function resetDraw() {
         active=null;state.deckPool = shuffleDeck();
         state.pickedFanIndices = [];
@@ -9293,51 +9174,51 @@ function shuffleDeck(){return shuf(DECK,C().useReversed).map(e=>{const c=BYID.ge
         state.focusIdx = 0;
         state.savedCurrent = false;
       }
-function getRemainingQuota(){return Math.max(0,10-session(state.readerId).messages.filter(m=>m.role==="user").length)}
-      function renderThemeButton() {
-        const isNight = state.theme === "night";
-        host.dataset.theme=data.theme=state.theme;host.dataset.motion=C().revAnim?"on":"off";
-        themeToggleBtn.innerHTML = isNight ? ICON_SUN : ICON_MOON;
-        themeToggleBtn.setAttribute("aria-label", isNight ? "라이트 모드 전환" : "나이트 모드 전환");
+
+      function syncVisualSettings() {
+        const s = state.settings;
+        surface.dataset.theme = s.theme;
+        surface.dataset.speed = s.animSpeed;
+        surface.dataset.revealAnim = s.revealAnim ? "on" : "off";
+        appFrame.classList.toggle("wide", Boolean(s.wideMode));
+        themeToggleBtn.innerHTML = s.theme === "night" ? ICON_SUN : ICON_MOON;
+        themeToggleBtn.setAttribute("aria-label", s.theme === "night" ? "라이트 모드 전환" : "나이트 모드 전환");
       }
 
-      function openSettings() {btnClearChats.textContent=READERS[state.readerId].name+" 새 상담";
-        void connection().catch(()=>notice("API 설정 확인 실패"));inputCharName.value = state.charName;
-        inputUserName.value = state.userName;
-        settingsModal.classList.add("open");
-      }
 
-      function closeSettings() {
-        settingsModal.classList.remove("open");
-      }
-
-const summary=rd=>[rd.oneLine,...(rd.cards||[]).map(c=>[c.pos,c.ko,c.reversed?"역방향":"정방향",c.reading].join(" ")),...(rd.sections||[]).map(x=>x.title+" · "+x.body),rd.finalMessage].filter(Boolean).join("\n\n");
 async function saveReadingIfComplete(){
-const cfg=SPREADS[state.spread];
-if(locked||state.savedCurrent||state.placedCards.length!==cfg.count||!state.flipped.every(Boolean))return;
-locked=true;by("question-input").disabled=true;
+if(locked||state.savedCurrent||state.placedCards.length!==state.spreadCount||!state.flipped.every(Boolean))return;
+locked=true;
 try{
-const cards=state.placedCards.map((c,i)=>({...pack(c),pos:cfg.slots[i],num:c.num,kw:c.keywords,up:c.up,rev:c.rev,basic:c.base||""}));
-const question=state.question.trim()||cfg.defaultQ;
-const res=await ask("arcReading",{question,spread:cfg.label,cards});
-if(!Array.isArray(res.cards)||res.cards.length!==cards.length||!res.cards.every(x=>["answer","mind","dynamic","advice"].every(k=>typeof x?.[k]==="string"&&x[k].trim())))throw Error("해석이 불완전해요. 같은 카드로 다시 시도해 주세요.");
-cards.forEach((c,i)=>{const {answer,mind,dynamic,advice}=res.cards[i];Object.assign(state.placedCards[i],{answer,mind,dynamic,advice});c.reading=[answer,mind,dynamic,advice].join("\n")});
-active={id:uid("tr"),date:curDate(),createdAt:now(),catId:state.spread,question,target:state.charName,relation:C().relation,spreadName:cfg.label,spreadId:cards.length===3?"three":"one",positions:cfg.slots,cards,oneLine:res.cards[0].answer,sections:[],finalMessage:res.cards.at(-1).advice,followUps:[],suggestions:[],fav:false};
-td0.readings.unshift(active);for(const c of cards)td0.counts[c.id]=(td0.counts[c.id]||0)+1;
-state.savedCurrent=true;await persist();renderArchive();requestAnimationFrame(()=>by("reading-panel")?.scrollIntoView({block:"nearest"}));
-}catch(e){if(e.name!=="AbortError")notice(e.message?.slice(0,120)||"리딩 실패")}
-finally{locked=false;renderReading()}
+const question=state.question.trim()||DEFAULT_QUESTION;
+const cards=state.placedCards.map((c,i)=>({...compact(c),position:state.spreadCount===3?["상대의 속마음","현재 기류","다가올 흐름"][i]:ROMAN_SLOTS[i]}));
+const result=await ask("arcReading",{question,cards});
+if(!isA(result.cards)||result.cards.length!==cards.length||!result.cards.every(c=>["answer","mind","advice",...(state.settings.answerLength==="짧게"?[]:["dynamic"])].every(k=>typeof c?.[k]==="string"&&c[k].trim())))throw Error("해석을 완성하지 못했어요. 리딩을 다시 눌러 주세요.");
+state.placedCards.forEach((c,i)=>{for(const k of ["answer","mind","dynamic","advice"])c[k]=String(result.cards[i][k]||"")});
+active={question,cards,reading:state.placedCards.map(c=>c.answer)};
+        state.savedCurrent = true;
+        const mainCard = state.placedCards[Math.min(state.focusIdx, state.placedCards.length - 1)];
+        state.archive.unshift({
+          id: "arch-" + Date.now(),
+          date: getCurrentDateLabel(),
+          spreadLabel: `${state.spreadCount}장 스프레드`,
+          question: state.question.trim() || DEFAULT_QUESTION,
+          cardBadge: `${mainCard.en} · ${mainCard.reversed ? "역방향" : "정방향"}`,
+summary:state.placedCards.map((c,i)=>[cards[i].position+" · "+c.ko+(c.reversed?" 역방향":" 정방향"),c.answer,c.mind,c.dynamic,c.advice].filter(Boolean).join("\n")).join("\n\n")
+});renderArchive();await persist();
+}catch(e){if(e.name!=="AbortError")showToast(e.message)}
+finally{locked=false;renderReading();if(active)requestAnimationFrame(()=>by("reading-panel")?.scrollIntoView({behavior:"smooth",block:"start"}))}
 }
       function runAutoReading() {
-        const cfg = SPREADS[state.spread];
-        const needed = cfg.count;
-        if(locked)return;if(DECK.length<needed)return notice("카드 덱을 불러오지 못했어요. 제로랩에서 타로를 업데이트해 주세요.");resetDraw();
+        if(locked)return;if(DECK.length<state.spreadCount)return showToast("덱을 불러오지 못했어요.");if(!state.savedCurrent&&state.placedCards.length===state.spreadCount&&state.flipped.every(Boolean))return saveReadingIfComplete();triggerFeedback(580);
+        resetDraw();
+        const needed = state.spreadCount;
         for (let i = 0; i < needed; i++) {
-          state.pickedFanIndices.push(i);
+          state.pickedFanIndices.push(i % 7);
           state.placedCards.push(state.deckPool[i % state.deckPool.length]);
           state.flipped.push(true);
         }
-        state.focusIdx = needed === 3 ? 1 : 0;
+        state.focusIdx = needed >= 3 ? 1 : 0;
         saveReadingIfComplete();
         renderReading();
 
@@ -9351,33 +9232,36 @@ finally{locked=false;renderReading()}
          Tab 1 Render: 리딩
          ========================================================= */
       function renderReading() {
-        const cfg = SPREADS[state.spread];
-        const needed = cfg.count;
-        const isSmall = needed === 3;
+        const needed = state.spreadCount;
+        const sizeClass = needed >= 5 ? "xs" : (needed === 3 ? "sm" : "");
         const allPlaced = state.placedCards.length === needed;
         const anyFlipped = state.flipped.some(Boolean);
+        const allFlipped = allPlaced && state.flipped.every(Boolean);
+        const cardBackSvg = getCardBackSvg();
 
         let slotsHtml = "";
         for (let i = 0; i < needed; i++) {
           const card = state.placedCards[i];
           const isFlipped = Boolean(state.flipped[i]);
-          const label = isSmall ? `<span class="slot-label">${cfg.slots[i]}</span>` : "";
+          const labelText = needed === 3
+            ? ["상대의 속마음", "현재 기류", "다가올 흐름"][i]
+            : (needed >= 5 ? ROMAN_SLOTS[i] : "");
+          const label = labelText ? `<span class="slot-label">${labelText}</span>` : "";
 
           if (!card) {
             slotsHtml += `
               <div class="slot-item">
                 ${label}
-                <div class="slot-empty ${isSmall ? "sm" : ""}">${ROMAN_SLOTS[i]}</div>
+                <div class="slot-empty ${sizeClass}">${ROMAN_SLOTS[i]}</div>
               </div>
             `;
           } else {
             slotsHtml += `
               <div class="slot-item ${isFlipped && state.focusIdx === i ? "focused" : ""}" data-slot-idx="${i}">
                 ${label}
-                <div class="tarot-card ${isSmall ? "sm" : ""} ${isFlipped ? "flipped" : ""}">
-                  <div class="card-face card-back">${CARD_BACK_SVG}</div>
+                <div class="tarot-card ${sizeClass} ${isFlipped ? "flipped" : ""}">
+                  <div class="card-face card-back">${cardBackSvg}</div>
                   <div class="card-face card-front ${card.reversed ? "reversed" : ""}">
-<span style="font-size:12px">${esc(card.ko)}</span>
                   </div>
                 </div>
               </div>
@@ -9385,34 +9269,44 @@ finally{locked=false;renderReading()}
           }
         }
 
-
-        const fanHtml = !allPlaced ? `
-          <div class="fan-wrap">
-            <p class="fan-prompt">마음이 가는 카드를 직접 고르거나 위 '리딩' 버튼을 눌러주세요 (${state.placedCards.length}/${needed})</p>
-            <div class="fan-deck">
-              ${[0, 1, 2, 3, 4, 5, 6].map(i => `
-                <button type="button" class="fan-card ${state.pickedFanIndices.includes(i) ? "picked" : ""}" data-fan-idx="${i}" aria-label="카드 ${i + 1} 선택">
-                  ${CARD_BACK_SVG}
-                </button>
-              `).join("")}
+        let stageBottomHtml = "";
+        if (!allPlaced) {
+          stageBottomHtml = `
+            <div class="fan-wrap">
+              <p class="fan-prompt">카드를 직접 고르거나 위 '리딩' 버튼을 눌러주세요 (${state.placedCards.length}/${needed})</p>
+              <div class="fan-deck ${state.settings.shuffleAnim ? "shuffling" : ""}">
+                ${[0, 1, 2, 3, 4, 5, 6].map(i => `
+                  <button type="button" class="fan-card ${state.pickedFanIndices.includes(i) && needed <= 7 ? "picked" : ""}" data-fan-idx="${i}" aria-label="카드 선택">
+                    ${cardBackSvg}
+                  </button>
+                `).join("")}
+              </div>
             </div>
-          </div>
-        ` : `
-          <p class="stage-hint">${anyFlipped ? (isSmall ? "모두 뒤집으면 해석해요 · 탭해서 위치별 리딩 보기" : "아래에서 연애운 리딩을 확인하세요") : "놓인 카드를 탭해 뒤집어 보세요"}</p>
-        `;
+          `;
+        } else if (!allFlipped && state.settings.revealMode === "all") {
+          stageBottomHtml = `
+            <div class="stage-actions-row">
+              <button type="button" class="btn-ghost" id="btn-flip-all">카드 한꺼번에 공개</button>
+            </div>
+          `;
+        } else {
+          stageBottomHtml = `
+            <p class="stage-hint">${anyFlipped ? (needed > 1 ? "각 카드를 탭해 위치별 리딩을 확인하세요" : "아래에서 연애운 리딩을 확인하세요") : "놓인 카드를 탭해 뒤집어 보세요"}</p>
+          `;
+        }
 
         let breakdownHtml = "";
-        if (active && state.flipped[state.focusIdx] && state.placedCards[state.focusIdx]) {
+if(active&&state.flipped[state.focusIdx]&&state.placedCards[state.focusIdx]){
           const c = state.placedCards[state.focusIdx];
-          const slotTag = isSmall ? `${cfg.slots[state.focusIdx]} · ` : "";
-          const activeQuestion=active.question;
+          const posPrefix = needed > 1 ? `${ROMAN_SLOTS[state.focusIdx]} · ` : "";
+          const activeQuestion = active.question;
 
           breakdownHtml = `
             <div class="reading-panel" id="reading-panel">
               <div class="reading-head">
                 <div class="reading-title-group">
                   <span class="reading-en">${esc(String(c.numeral))}. ${esc(c.en)}</span>
-                  <h2 class="reading-title">${slotTag}${esc(c.ko)}</h2>
+                  <h2 class="reading-title">${posPrefix}${esc(c.ko)}</h2>
                 </div>
                 <span class="orient-badge">${c.reversed ? "역방향" : "정방향"}</span>
               </div>
@@ -9436,10 +9330,12 @@ finally{locked=false;renderReading()}
                 <p class="breakdown-text">${esc(applyNames(c.mind))}</p>
               </div>
 
-              <div class="breakdown-block">
-                <div class="breakdown-label">현재 두 사람의 기류</div>
-                <p class="breakdown-text">${esc(applyNames(c.dynamic))}</p>
-              </div>
+              ${state.settings.answerLength !== "짧게" ? `
+                <div class="breakdown-block">
+                  <div class="breakdown-label">현재 두 사람의 기류</div>
+                  <p class="breakdown-text">${esc(applyNames(c.dynamic))}</p>
+                </div>
+              ` : ""}
 
               <div class="breakdown-block">
                 <div class="breakdown-label">다가올 흐름 &amp; 조언</div>
@@ -9456,13 +9352,8 @@ finally{locked=false;renderReading()}
 
         readingScroll.innerHTML = `
           <div class="section">
-            <div class="spread-pills" role="tablist">
-              ${Object.entries(SPREADS).map(([k, s]) => `
-                <button type="button" class="spread-pill ${state.spread === k ? "active" : ""}" data-spread="${k}">${s.label}</button>
-              `).join("")}
-            </div>
             <form class="question-form" id="question-form">
-              <input type="text" class="question-input" id="question-input" value="${esc(state.question)}" placeholder="상대의 요즘 속마음이 궁금해요" maxlength="60" />
+              <input type="text" class="question-input" id="question-input" value="${esc(state.question)}" placeholder="궁금한 점을 자유롭게 적어보세요" maxlength="60" />
               <button type="submit" class="question-submit-btn">리딩</button>
             </form>
             <div class="chip-row">
@@ -9470,40 +9361,41 @@ finally{locked=false;renderReading()}
                 <button type="button" class="prompt-chip ${state.question === p ? "active" : ""}" data-prompt="${esc(p)}">${esc(p)}</button>
               `).join("")}
             </div>
+            <div class="spread-size-row">
+              <span class="spread-size-label">스프레드</span>
+              <div class="spread-size-pills">
+                ${[1, 3, 5, 7, 10].map(n => `
+                  <button type="button" class="size-pill ${state.spreadCount === n ? "active" : ""}" data-spread-size="${n}">${n}장</button>
+                `).join("")}
+              </div>
+            </div>
           </div>
 
           <div class="stage-wrap">
-            <div class="slots-row">${slotsHtml}</div>
-            ${fanHtml}
+            <div class="slots-row ${needed >= 5 ? "grid-compact" : ""}">${slotsHtml}</div>
+            ${stageBottomHtml}
           </div>
 
           ${breakdownHtml}
-${!active&&allPlaced&&state.flipped.every(Boolean)?'<button class="btn-primary" id="arc-retry">같은 카드로 다시 해석</button>':""}
         `;
 
-        if(by("arc-retry"))by("arc-retry").onclick=saveReadingIfComplete;
-readingScroll.querySelectorAll("[data-slot-idx]").forEach(slot=>{
-const i=Number(slot.dataset.slotIdx),c=state.placedCards[i];
-if(!state.flipped[i])return;
-const box=slot.querySelector(".card-front");
-void loadCard(c.id).then(url=>{if(!url||!box.isConnected)return;const im=IM0(url,c.ko);im.className="art";im.onerror=()=>box.textContent=c.ko;box.replaceChildren(im)}).catch(()=>{box.textContent=c.ko});
-});
-readingScroll.querySelectorAll("[data-spread]").forEach(btn => {
+readingScroll.querySelectorAll("[data-slot-idx]").forEach(slot=>{const i=+slot.dataset.slotIdx;if(state.flipped[i])paint(slot.querySelector(".card-front"),state.placedCards[i])});
+        readingScroll.querySelectorAll("[data-spread-size]").forEach(btn => {
           btn.addEventListener("click", () => {
-            if (state.spread === btn.dataset.spread) return;
-            state.spread = btn.dataset.spread;
-            state.question = SPREADS[state.spread].defaultQ;
+            const n = Number(btn.dataset.spreadSize);
+            if (state.spreadCount === n) return;
+            state.spreadCount = n;
             resetDraw();
             renderReading();
           });
         });
 
-        const qInput = readingScroll.querySelector("#question-input");qInput.disabled=locked;
-        qInput.addEventListener("input", () => { state.question = qInput.value; if(active){resetDraw();renderReading();by("question-input").focus()} });
+        const qInput = readingScroll.querySelector("#question-input");
+        qInput.disabled=locked;qInput.addEventListener("input", () => { state.question = qInput.value;if(active){resetDraw();renderReading();by("question-input").focus()} });
 
         readingScroll.querySelector("#question-form").addEventListener("submit", e => {
           e.preventDefault();
-          state.question = qInput.value.trim() || cfg.defaultQ;
+          state.question = qInput.value.trim() || DEFAULT_QUESTION;
           runAutoReading();
         });
 
@@ -9517,20 +9409,39 @@ readingScroll.querySelectorAll("[data-spread]").forEach(btn => {
         readingScroll.querySelectorAll("[data-fan-idx]").forEach(btn => {
           btn.addEventListener("click", () => {
             const fanIdx = Number(btn.dataset.fanIdx);
-            if (state.pickedFanIndices.includes(fanIdx) || state.placedCards.length >= needed) return;
-            if(!state.deckPool[fanIdx])return notice("카드 덱을 확인해 주세요.");state.pickedFanIndices.push(fanIdx);chime();
-            const nextCard = state.deckPool[fanIdx];
+            if (state.placedCards.length >= needed) return;
+if(needed<=7&&state.pickedFanIndices.includes(fanIdx))return;
+const used=new Set(state.placedCards.map(c=>c.id));
+const nextCard=state.deckPool.slice(fanIdx).concat(state.deckPool.slice(0,fanIdx)).find(c=>!used.has(c.id));if(!nextCard)return;
+            triggerFeedback(440);
+            state.pickedFanIndices.push(fanIdx);
             state.placedCards.push(nextCard);
             state.flipped.push(false);
             renderReading();
           });
         });
 
+        const flipAllBtn = readingScroll.querySelector("#btn-flip-all");
+        if (flipAllBtn) {
+          flipAllBtn.addEventListener("click", () => {
+            triggerFeedback(620);
+            state.flipped = state.placedCards.map(() => true);
+            state.focusIdx = 0;
+            saveReadingIfComplete();
+            renderReading();
+          });
+        }
+
         readingScroll.querySelectorAll("[data-slot-idx]").forEach(slot => {
           slot.addEventListener("click", () => {
             const idx = Number(slot.dataset.slotIdx);
             if (!state.flipped[idx]) {
-              chime();state.flipped[idx] = true;
+              triggerFeedback(560);
+              if (state.settings.revealMode === "all") {if(!allPlaced)return;
+                state.flipped = state.placedCards.map(() => true);
+              } else {
+                state.flipped[idx] = true;
+              }
               state.focusIdx = idx;
               saveReadingIfComplete();
             } else {
@@ -9545,13 +9456,7 @@ readingScroll.querySelectorAll("[data-spread]").forEach(btn => {
           goConsultBtn.addEventListener("click", () => {
             const c = state.placedCards[state.focusIdx];
             if (c) {
-              state.pending = {
-                en: c.en,
-                ko: c.ko,
-                reversed: c.reversed,
-id:c.id,question:active.question,reading:summary(active),cards:active.cards.map(pack),
-                spreadLabel: cfg.label
-              };
+pending={...active,...compact(c)};
             }
             state.consultStep = "select";
             switchTab("consult");
@@ -9562,6 +9467,7 @@ id:c.id,question:active.question,reading:summary(active),cards:active.cards.map(
         const redrawBtn = readingScroll.querySelector("#redraw-btn");
         if (redrawBtn) {
           redrawBtn.addEventListener("click", () => {
+            triggerFeedback(400);
             resetDraw();
             renderReading();
           });
@@ -9569,50 +9475,80 @@ id:c.id,question:active.question,reading:summary(active),cards:active.cards.map(
       }
 
       /* =========================================================
-         Tab 2 Render: 상담 (Step 1 Select -> Step 2 Room)
+         Tab 2 Render: 상담 (Per-Leader 10 Q&A + Bonus Card Draw)
          ========================================================= */
+      function getLeaderRemaining(id) {
+        const ses = state.sessions[id];
+        return Math.max(0, MAX_CONSULT_TURNS - (ses ? ses.used : 0));
+      }
+async function enter(id,fresh){
+if(locked)return;
+locked=true;
+try{
+if(!await connection()){openSettings();return}
+if(!alive())return;
+if(fresh)state.sessions[id]=createFreshConsultSessions()[id];
+const ses=state.sessions[id];ses.id??=uid("session");
+if(pending&&ses.used<10){ses.attached=pending;pending=null}
+state.attachedCard=ses.attached||null;state.readerId=id;state.consultStep="room";switchTab("consult");await persist();
+if(fresh)showToast(READERS[id].name+" 리더와 새 상담을 시작합니다.");
+}catch(e){showToast(e.message)}finally{locked=false}
+}
+const startFreshLeaderSession=id=>enter(id,true),continueLeaderSession=id=>enter(id,false);
       function renderConsult() {
-        const remaining = getRemainingQuota();
-        const quotaClass = remaining <= 2 ? "quota-badge low" : "quota-badge";
-
         if (state.consultStep === "select") {
           consultView.innerHTML = `
             <div class="consult-select-head">
               <span class="consult-select-title">타로 리더 선택</span>
-              <span class="${quotaClass}">상담당 10문답</span>
+              <span class="consult-select-sub">상담당 10문답</span>
             </div>
             <div class="scroll-view">
               <div class="reader-list">
-                ${Object.values(READERS).map(r => `
-                  <button type="button" class="reader-card" data-select-reader="${r.id}">
-                    <span class="reader-avatar-lg">${r.icon}</span>
-                    <div class="reader-card-body">
-                      <div class="reader-card-top">
-                        <span class="reader-card-name">${r.name}</span>
-                        <span class="reader-card-tag">${r.tag}</span>
+                ${Object.values(READERS).map(r => {
+                  const rem = getLeaderRemaining(r.id);
+                  const ses = state.sessions[r.id];
+                  const inProgress = ses.used > 0 || ses.msgs.length > 1;
+                  return `
+                    <div class="reader-card-box">
+                      <button type="button" class="reader-card-main" data-open-reader="${r.id}">
+                        <span class="reader-avatar-lg">${r.icon}</span>
+                        <div class="reader-card-body">
+                          <div class="reader-card-top">
+                            <span class="reader-name-wrap">
+                              <span class="reader-card-name">${r.name}</span>
+                              <span class="reader-card-tag">${r.tag}</span>
+                            </span>
+                            <span class="quota-badge ${rem <= 2 ? "low" : ""}">남은 문답 ${rem}/${MAX_CONSULT_TURNS}</span>
+                          </div>
+                          <span class="reader-card-bio">${esc(r.bio)}</span>
+                        </div>
+                      </button>
+                      <div class="reader-card-actions">
+                        ${inProgress ? `
+                          <button type="button" class="btn-primary" data-continue-reader="${r.id}">이어가기</button>
+                          <button type="button" class="btn-ghost" data-new-reader="${r.id}">새 상담</button>
+                        ` : `
+                          <button type="button" class="btn-primary" data-continue-reader="${r.id}">상담 시작</button>
+                        `}
                       </div>
-                      <span class="reader-card-bio">${esc(r.bio)}<br>남은 문답 ${10-session(r.id).messages.filter(m=>m.role==="user").length}/10</span>
                     </div>
-                    <span class="reader-card-arrow">${ICON_CHEVRON}</span>
-                  </button>
-                `).join("")}
+                  `;
+                }).join("")}
+                <p class="consult-rule-note">시간제한 없이 상담당 10문답 · 답변 성공 시에만 차감 · 추가 카드 뽑기 차감 없음</p>
               </div>
             </div>
           `;
 
-          consultView.querySelectorAll("[data-select-reader]").forEach(btn => {
-btn.addEventListener("click",async()=>{
-if(locked)return;
-try{
-if(!await connection()){openSettings();return}
-if(rid==="_global"){notice("대화방에서 상담을 열어 주세요.");return}
-state.readerId=data.reader=btn.dataset.selectReader;
-const x=session(state.readerId);
-if(state.pending&&x.messages.length>=21){if(!confirm("종료된 상담이에요. 기록을 남기고 새 상담에 리딩을 연결할까요?"))return;Object.assign(x,fresh(state.readerId));state.chats[state.readerId]=x.messages}if(state.pending){x.attached=state.pending;state.pending=null}
-state.attachedCard=x.attached||null;void persist();
-              state.consultStep = "room";
-              renderConsult();
-}catch{notice("상담 연결 설정을 확인해 주세요.")}
+          consultView.querySelectorAll("[data-open-reader], [data-continue-reader]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const id = btn.dataset.openReader || btn.dataset.continueReader;
+              continueLeaderSession(id);
+            });
+          });
+
+          consultView.querySelectorAll("[data-new-reader]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              startFreshLeaderSession(btn.dataset.newReader);
             });
           });
           return;
@@ -9620,8 +9556,10 @@ state.attachedCard=x.attached||null;void persist();
 
         // Step 2: 1:1 Consultation Room
         const reader = READERS[state.readerId];
-        const msgs = [...state.chats[state.readerId]];if(state.typing)msgs.push({role:"user",text:state.sending});
-        const userLabel = state.userName.trim() || "나";
+        const ses = state.sessions[state.readerId];
+        const remaining = getLeaderRemaining(state.readerId);
+        const quotaClass = remaining <= 2 ? "quota-badge low" : "quota-badge";
+        const userLabel = state.settings.userName.trim() || "나";
 
         const attachedHtml = state.attachedCard ? `
           <div class="attached-bar">
@@ -9631,8 +9569,9 @@ state.attachedCard=x.attached||null;void persist();
         ` : "";
 
         const bottomControlsHtml = remaining > 0 ? `
-          <div class="chat-quick-row">
-            <button class="chat-quick-chip" type="button" id="arc-extra">＋ 카드 뽑기</button>${CONSULT_CHIPS.map(c => `
+          <div class="chat-toolbar-row">
+            <button type="button" class="bonus-draw-btn" id="btn-bonus-card">+ 추가 카드 뽑기</button>
+            ${CONSULT_CHIPS.map(c => `
               <button type="button" class="chat-quick-chip" data-qchip="${esc(c)}">${esc(c)}</button>
             `).join("")}
           </div>
@@ -9642,10 +9581,10 @@ state.attachedCard=x.attached||null;void persist();
           </form>
         ` : `
           <div class="quota-exhausted-bar">
-            <p class="quota-exhausted-text">문답 횟수(${MAX_CONSULT_TURNS}회)를 모두 사용했어요.</p>
+            <p class="quota-exhausted-text">${reader.name} 리더와의 10문답이 완료되었습니다.</p>
             <div class="quota-exhausted-actions">
-              <button type="button" class="btn-ghost" id="btn-exhausted-back">리더 목록으로</button>
-              <button type="button" class="btn-ghost" id="btn-exhausted-settings">새 상담 시작</button>
+              <button type="button" class="btn-primary" id="btn-restart-session">새 상담 시작</button>
+              <button type="button" class="btn-ghost" id="btn-other-reader">다른 리더 선택</button>
             </div>
           </div>
         `;
@@ -9664,15 +9603,34 @@ state.attachedCard=x.attached||null;void persist();
           </div>
 
           ${attachedHtml}
-${session(state.readerId).extra.length?'<div class="hint" style="padding:5px 16px">추가 카드 · '+esc(session(state.readerId).extra.map(x=>x.ko+(x.reversed?' 역':' 정')).join(' / '))+'</div>':""}
 
           <div class="consult-log" id="consult-log">
-            ${msgs.map(m => `
-              <div class="entry-block ${m.role==="reader"?"reader":"user"}">
-                <span class="entry-label">${m.role === "reader" ? `${reader.name} · ${reader.tag}` : esc(userLabel)}</span>
-                <div class="entry-text">${esc(m.text)}</div>
-              </div>
-            `).join("")}
+${(state.typing?[...ses.msgs,{role:"user",text:state.sending}]:ses.msgs).map(m=>{
+              if (m.role === "bonus") {
+                return `
+                  <div class="entry-block bonus-card">
+                    <span class="bonus-card-art ${m.card.reversed ? "reversed" : ""}"></span>
+                    <div class="bonus-card-info">
+                      <span class="bonus-card-tag">추가 카드 뽑기 · 문답 차감 없음</span>
+                      <span class="bonus-card-title">${esc(String(BYID.get(m.card.id)?.num??""))}. ${esc(m.card.ko)} (${m.card.reversed ? "역방향" : "정방향"})</span>
+                      <span class="bonus-card-desc">${esc(applyNames(m.card.meaning))}</span>
+                    </div>
+                  </div>
+                `;
+              }
+              return `
+                <div class="entry-block ${m.role}">
+                  <span class="entry-label">${m.role === "reader" ? `${reader.name} · ${reader.tag}` : esc(userLabel)}</span>
+                  <div class="entry-text">${esc(m.text)}</div>
+                  ${m.comprehensive ? `
+                    <div class="comprehensive-box">
+                      <span class="comprehensive-title">[종합 조언]</span>
+                      ${esc(m.comprehensive)}
+                    </div>
+                  ` : ""}
+                </div>
+              `;
+            }).join("")}
             ${state.typing ? `
               <div class="entry-block reader">
                 <span class="entry-label">${reader.name} · ${reader.tag}</span>
@@ -9684,15 +9642,9 @@ ${session(state.readerId).extra.length?'<div class="hint" style="padding:5px 16p
           ${bottomControlsHtml}
         `;
 
-const current=session(state.readerId),field=by("chat-input");
-if(field){field.disabled=state.typing;field.value=current.draft||"";field.oninput=()=>current.draft=field.value}
-if(by("arc-extra"))by("arc-extra").onclick=()=>{
-if(locked)return;
-const used=new Set([...(current.attached?.cards||[]),...current.extra].map(c=>c.id));
-
-const c=shuffleDeck().find(x=>!used.has(x.id));if(!c)return notice("덱을 모두 사용했어요.");
-current.extra.push(pack(c));chime();void persist();renderConsult();
-};
+const bonuses=ses.msgs.filter(m=>m.role==="bonus");
+consultView.querySelectorAll(".bonus-card-art").forEach((box,i)=>paint(box,bonuses[i]?.card));
+const input=by("chat-input");if(input){input.disabled=state.typing;input.value=state.typing?"":ses.draft||"";input.oninput=()=>ses.draft=input.value}
         const consultLog = consultView.querySelector("#consult-log");
         consultLog.scrollTop = consultLog.scrollHeight;
 
@@ -9705,12 +9657,21 @@ current.extra.push(pack(c));chime();void persist();renderConsult();
         const detachBtn = consultView.querySelector("#btn-detach");
         if (detachBtn) {
           detachBtn.addEventListener("click", () => {
-            if(locked)return;current.attached=state.attachedCard=null;void persist();
+            ses.attached=state.attachedCard=null;void persist();
             renderConsult();
           });
         }
 
         if (remaining > 0) {
+          consultView.querySelector("#btn-bonus-card").addEventListener("click", () => {
+            if (state.typing) return;
+            triggerFeedback(640);
+const used=new Set([...(ses.attached?.cards||[]),...bonuses.map(x=>x.card)].map(x=>x.id));
+const picked=shuffleDeck().find(c=>!used.has(c.id));if(!picked)return;
+ses.msgs.push({role:"bonus",card:compact(picked)});void persist();
+            renderConsult();
+          });
+
           consultView.querySelectorAll("[data-qchip]").forEach(btn => {
             btn.addEventListener("click", () => sendConsultMessage(btn.dataset.qchip));
           });
@@ -9724,32 +9685,32 @@ current.extra.push(pack(c));chime();void persist();renderConsult();
             sendConsultMessage(val);
           });
         } else {
-          consultView.querySelector("#btn-exhausted-back").addEventListener("click", () => {
+          consultView.querySelector("#btn-restart-session").addEventListener("click", () => {
+            startFreshLeaderSession(state.readerId);
+          });
+          consultView.querySelector("#btn-other-reader").addEventListener("click", () => {
             state.consultStep = "select";
             renderConsult();
           });
-by("btn-exhausted-settings").onclick=()=>newSession(state.readerId);
         }
       }
-function newSession(id){
-if(locked||!confirm(READERS[id].name+" 상담을 새로 시작할까요? 이전 문답은 기록에 남아요."))return;
-data.sessions[id]=fresh(id);state.chats[id]=session(id).messages;state.attachedCard=null;state.pending=null;state.consultStep="room";closeSettings();switchTab("consult");void persist();
-}
+
 async function sendConsultMessage(text){
-if(locked||!text.trim()||!getRemainingQuota())return;
-const id=state.readerId,reader=READERS[id],x=session(id),turn=11-getRemainingQuota();
-locked=state.typing=true;x.draft="";state.sending=text;renderConsult();
+const id=state.readerId,ses=state.sessions[id],reader=READERS[id];
+if(locked||!text.trim()||!getLeaderRemaining(id))return;
+locked=state.typing=true;state.sending=text;ses.draft="";renderConsult();
 try{
-const r=await ask("consult",{reader:{name:reader.name,tone:reader.tag,bio:reader.bio,example:reader.greeting},turn,total:10,reading:x.attached||null,extraCards:x.extra,conversation:[...x.messages.slice(1),{role:"user",text}]},reader);
-if(typeof r.reply!=="string"||!r.reply.trim())throw Error("상담 답변을 받지 못했어요. 다시 보내 주세요.");
-x.messages.push({role:"user",text},{role:"reader",text:r.reply.trim()});
-const record={id:x.id,createdAt:now(),date:curDate(),spreadLabel:reader.name+" 상담",question:x.messages[1].text,cardBadge:turn+"/10",summary:[x.attached?.question,...x.extra.map(c=>c.ko+(c.reversed?" 역방향":" 정방향")),...x.messages.slice(1).map(m=>(m.role==="reader"?reader.name:state.userName)+" · "+m.text)].filter(Boolean).join("\n\n")};
-data.history=[record,...data.history.filter(a=>a.id!==x.id)];await persist();renderArchive();
-}catch(e){x.draft=text;if(e.name!=="AbortError")notice(e.message?.slice(0,120)||"상담 연결 실패")}
+const turn=ses.used+1,conversation=[...ses.msgs.slice(1),{role:"user",text}];
+const r=await ask("consult",{reader:{name:reader.name,tone:reader.tag,bio:reader.bio,example:reader.greeting},turn,total:10,reading:ses.attached||null,conversation});
+if(typeof r.reply!=="string"||!r.reply.trim()||(turn===10&&(typeof r.comprehensive!=="string"||!r.comprehensive.trim())))throw Error("상담 답변을 받지 못했어요.");
+ses.msgs.push({role:"user",text},{role:"reader",text:r.reply.trim(),comprehensive:turn===10?r.comprehensive.trim():null});ses.used=turn;
+const row={id:ses.id,date:getCurrentDateLabel(),spreadLabel:reader.name+" 상담",cardBadge:turn+"/10",question:ses.msgs.find(m=>m.role==="user").text,summary:ses.msgs.slice(1).map(m=>m.role==="bonus"?m.card.ko+(m.card.reversed?" 역방향":" 정방향"):(m.role==="reader"?reader.name:state.settings.userName)+" · "+m.text+(m.comprehensive?"\n[종합 조언]\n"+m.comprehensive:"")).join("\n\n")};
+state.archive=[row,...state.archive.filter(x=>x.id!==row.id)];renderArchive();await persist();
+}catch(e){if(ses.used<10)ses.draft=text;if(e.name!=="AbortError")showToast(e.message)}
 finally{locked=state.typing=false;state.sending="";renderConsult()}
 }
+
       function renderArchive() {
-state.archive=[...data.history,...td0.readings.map(rd=>({id:rd.id,createdAt:rd.createdAt,date:rd.date,spreadLabel:rd.spreadName||"리딩",question:rd.question,cardBadge:(rd.cards||[]).map(c=>c.ko+(c.reversed?" 역":" 정")).join(" · "),summary:summary(rd)}))].sort((a,b)=>b.createdAt-a.createdAt);
         const listHtml = state.archive.length ? state.archive.map(item => {
           const isOpen = state.openArchiveIds.has(item.id);
           return `
@@ -9764,11 +9725,11 @@ state.archive=[...data.history,...td0.readings.map(rd=>({id:rd.id,createdAt:rd.c
               <div class="archive-body">${esc(applyNames(item.summary))}</div>
             </div>
           `;
-        }).join("") : `<div class="archive-empty">저장된 리딩 · 상담 기록이 없습니다.</div>`;
+        }).join("") : `<div class="archive-empty">저장된 리딩 기록이 없습니다.</div>`;
 
         archiveScroll.innerHTML = `
           <div class="archive-head">
-            <span class="archive-title">리딩 · 상담 기록</span>
+            <span class="archive-title">리딩 기록</span>
             <span class="archive-count">총 ${state.archive.length}건</span>
           </div>
           <div>${listHtml}</div>
@@ -9785,7 +9746,416 @@ state.archive=[...data.history,...td0.readings.map(rd=>({id:rd.id,createdAt:rd.c
       }
 
       /* =========================================================
-         Tab Switching, Theme Toggle & Settings Events
+         Streamlined Settings Render: ARCANA 환경설정 (5 Sections)
+         ========================================================= */
+      function renderSettings() {
+        const s = state.settings;
+        const styleOptions = ["현실·담백", "심리·깊이", "다정·위로", "직설·핵심"];
+        const scopeOptions = [
+          { id: "narrative_memory_recent", label: "서사+기억+최근 대화" },
+          { id: "narrative_memory", label: "서사+기억" },
+          { id: "recent", label: "최근 대화" },
+          { id: "none", label: "안 함" }
+        ];
+
+        settingsBody.innerHTML = `
+          <!-- 1. 프로필·날짜 -->
+          <div class="set-sec">
+            <h3 class="set-sec-title">프로필·날짜</h3>
+            <div class="set-grid-2">
+              <div class="set-field">
+                <label class="set-label" for="set-user-name">내 이름</label>
+                <input type="text" class="set-input" id="set-user-name" value="${esc(s.userName)}" maxlength="12" placeholder="은정" />
+              </div>
+              <div class="set-field">
+                <label class="set-label" for="set-char-name">상대 이름</label>
+                <input type="text" class="set-input" id="set-char-name" value="${esc(s.charName)}" maxlength="12" placeholder="서우" />
+              </div>
+            </div>
+            <div class="set-field">
+              <label class="set-label" for="set-relation">두 사람의 관계</label>
+              <input type="text" class="set-input" id="set-relation" value="${esc(s.relation)}" maxlength="24" placeholder="예: 썸 · 탐색 중, 연인, 짝사랑" />
+            </div>
+            <div class="set-field">
+              <span class="set-label">날짜 기준</span>
+              <div class="seg-group">
+                <button type="button" class="seg-btn ${s.dateMode === "real" ? "active" : ""}" data-date-mode="real">현실 날짜</button>
+                <button type="button" class="seg-btn ${s.dateMode === "story" ? "active" : ""}" data-date-mode="story">작중 날짜</button>
+              </div>
+            </div>
+            ${s.dateMode === "story" ? `
+              <div class="set-field">
+                <label class="set-label" for="set-story-date">작중 날짜 입력</label>
+                <input type="text" class="set-input" id="set-story-date" value="${esc(s.storyDate)}" maxlength="24" placeholder="예: 2026년 12월 24일" />
+              </div>
+            ` : ""}
+          </div>
+
+          <!-- 2. 카드·리딩 -->
+          <div class="set-sec">
+            <h3 class="set-sec-title">카드·리딩</h3>
+            <div class="set-row">
+              <div class="set-row-info">
+                <span class="set-row-title">역방향 포함</span>
+                <span class="set-row-sub">켜면 정·역방향 각 50% 확률로 등장합니다</span>
+              </div>
+              <button type="button" class="switch" id="set-reversed" role="switch" aria-checked="${s.includeReversed}"></button>
+            </div>
+
+            <div class="set-field">
+              <span class="set-label">카드 뒷면 디자인</span>
+              <div class="back-picker-wrap">
+                <div class="back-preview-card" aria-label="카드 뒷면 미리보기">${getCardBackSvg()}</div>
+                <div class="back-options-grid">
+                  ${Object.entries(CARD_BACKS).map(([k, b]) => `
+                    <button type="button" class="seg-btn ${s.cardBack === k ? "active" : ""}" data-card-back="${k}">${b.label}</button>
+                  `).join("")}
+                </div>
+              </div>
+            </div>
+
+            <div class="set-field">
+              <span class="set-label">카드 공개 방식</span>
+              <div class="seg-group">
+                <button type="button" class="seg-btn ${s.revealMode === "one" ? "active" : ""}" data-reveal-mode="one">한 장씩</button>
+                <button type="button" class="seg-btn ${s.revealMode === "all" ? "active" : ""}" data-reveal-mode="all">한꺼번에</button>
+              </div>
+            </div>
+
+            <div class="set-grid-2">
+              <div class="set-field">
+                <span class="set-label">해석 스타일</span>
+                <div class="custom-dd ${state.openDropdownId === "readingStyle" ? "open" : ""}" data-dd="readingStyle">
+                  <button type="button" class="custom-dd-trigger" data-dd-trigger="readingStyle" aria-expanded="${state.openDropdownId === "readingStyle"}">
+                    <span>${esc(s.readingStyle)}</span>
+                    <span class="custom-dd-chevron">${ICON_CHEVRON}</span>
+                  </button>
+                  <div class="custom-dd-menu" role="listbox">
+                    ${styleOptions.map(opt => `
+                      <button type="button" class="custom-dd-item ${s.readingStyle === opt ? "selected" : ""}" data-dd-option="readingStyle" data-dd-val="${esc(opt)}" role="option" aria-selected="${s.readingStyle === opt}">
+                        <span>${esc(opt)}</span>
+                        ${s.readingStyle === opt ? `<span class="custom-dd-check">${ICON_CHECK}</span>` : ""}
+                      </button>
+                    `).join("")}
+                  </div>
+                </div>
+              </div>
+              <div class="set-field">
+                <span class="set-label">답변 길이</span>
+                <div class="seg-group">
+                  ${["짧게", "보통", "자세히"].map(len => `
+                    <button type="button" class="seg-btn ${s.answerLength === len ? "active" : ""}" data-ans-len="${len}">${len}</button>
+                  `).join("")}
+                </div>
+              </div>
+            </div>
+
+            <div class="set-field">
+              <label class="set-label" for="set-custom-prompt">추가 지침</label>
+              <textarea class="set-textarea" id="set-custom-prompt" placeholder="예: 감정 묘사를 구체적으로, 존댓말 유지">${esc(s.customPrompt)}</textarea>
+            </div>
+          </div>
+
+          <!-- 3. API·제로북 기억 -->
+          <div class="set-sec">
+            <h3 class="set-sec-title">API·제로북 기억</h3>
+            <div class="set-row">
+              <div class="set-row-info">
+                <span class="set-row-title">제로북 연결 상태</span>
+                <span class="set-row-sub">${s.zerobookConnected ? `${esc(s.zerobookProvider)} · ${esc(s.zerobookModel)}` : "연결된 모델 없음"}</span>
+              </div>
+              <button type="button" class="status-pill ${s.zerobookConnected ? "" : "off"}" id="btn-toggle-zb">
+                ${s.zerobookConnected ? "연결됨" : "미연결"}
+              </button>
+            </div>
+            ${!s.zerobookConnected ? `
+              <div class="notice-box accent">
+                제로북이 연결되지 않았습니다. 제로북 설정 &gt; AI 모델 메뉴에서 제공사와 모델을 먼저 연결해 주세요.
+              </div>
+            ` : ""}
+            <div class="set-field">
+              <span class="set-label">참고 범위</span>
+              <div class="scope-grid">
+                ${scopeOptions.map(opt => `
+                  <button type="button" class="seg-btn ${s.memoryScope === opt.id ? "active" : ""}" data-mem-scope="${opt.id}">${opt.label}</button>
+                `).join("")}
+              </div>
+            </div>
+            <div class="notice-box">
+              리딩·상담 내용은 본편 기억에 자동 반영되지 않습니다.
+            </div>
+          </div>
+
+          <!-- 4. 화면·효과 -->
+          <div class="set-sec">
+            <h3 class="set-sec-title">화면·효과</h3>
+            <div class="set-row">
+              <div class="set-row-info">
+                <span class="set-row-title">넓게 보기</span>
+                <span class="set-row-sub">데스크톱 화면에서 프레임 너비를 넓혀 표시</span>
+              </div>
+              <button type="button" class="switch" id="set-wide" role="switch" aria-checked="${s.wideMode}"></button>
+            </div>
+
+            <div class="set-row">
+              <div class="set-row-info">
+                <span class="set-row-title">셔플 애니메이션</span>
+              </div>
+              <button type="button" class="switch" id="set-shuffle-anim" role="switch" aria-checked="${s.shuffleAnim}"></button>
+            </div>
+
+            <div class="set-row">
+              <div class="set-row-info">
+                <span class="set-row-title">카드 공개 애니메이션</span>
+              </div>
+              <button type="button" class="switch" id="set-reveal-anim" role="switch" aria-checked="${s.revealAnim}"></button>
+            </div>
+
+            <div class="set-field">
+              <span class="set-label">애니메이션 속도</span>
+              <div class="seg-group">
+                <button type="button" class="seg-btn ${s.animSpeed === "slow" ? "active" : ""}" data-anim-speed="slow">느리게</button>
+                <button type="button" class="seg-btn ${s.animSpeed === "normal" ? "active" : ""}" data-anim-speed="normal">보통</button>
+                <button type="button" class="seg-btn ${s.animSpeed === "fast" ? "active" : ""}" data-anim-speed="fast">빠르게</button>
+              </div>
+            </div>
+
+            <div class="set-row">
+              <div class="set-row-info">
+                <span class="set-row-title">효과음</span>
+              </div>
+              <button type="button" class="switch" id="set-sound" role="switch" aria-checked="${s.soundOn}"></button>
+            </div>
+
+            <div class="set-row">
+              <div class="set-row-info">
+                <span class="set-row-title">진동</span>
+              </div>
+              <button type="button" class="switch" id="set-vibrate" role="switch" aria-checked="${s.vibrateOn}"></button>
+            </div>
+          </div>
+
+          <!-- 5. 데이터 관리 -->
+          <div class="set-sec">
+            <h3 class="set-sec-title">데이터 관리</h3>
+            <div class="set-grid-2">
+              <button type="button" class="btn-ghost" id="btn-export-data">기록 내보내기</button>
+              <button type="button" class="btn-ghost" id="btn-import-data">기록 불러오기</button>
+            </div>
+            <div class="notice-box">
+              <strong>삭제 범위 안내</strong><br />
+              · <strong>리딩·상담 기록 삭제</strong>: 저장된 리딩 기록과 상담 대화만 삭제하며, 프로필과 환경설정은 유지됩니다.<br />
+              · <strong>전체 초기화</strong>: 프로필, 환경설정, 리딩 기록, 상담 내역을 모두 초기 상태로 되돌립니다.
+            </div>
+            <button type="button" class="btn-ghost" id="btn-delete-logs">리딩·상담 기록 삭제</button>
+            ${!state.confirmFullReset ? `
+              <button type="button" class="btn-danger" id="btn-full-reset-step1">전체 초기화</button>
+            ` : `
+              <div class="confirm-reset-box">
+                <p class="confirm-reset-text">정말 모든 프로필·환경설정·리딩·상담 기록을 초기화할까요? 이 작업은 되돌릴 수 없습니다.</p>
+                <div class="confirm-reset-actions">
+                  <button type="button" class="btn-ghost" id="btn-full-reset-cancel">취소</button>
+                  <button type="button" class="btn-danger" id="btn-full-reset-confirm">초기화 확인</button>
+                </div>
+              </div>
+            `}
+          </div>
+        `;
+
+        // Bindings: Section 1 (프로필·날짜)
+        settingsBody.querySelector("#set-user-name").addEventListener("input", e => {
+          s.userName = e.target.value;
+          renderReading(); renderArchive();
+        });
+        settingsBody.querySelector("#set-char-name").addEventListener("input", e => {
+          s.charName = e.target.value;
+          renderReading(); renderArchive();
+        });
+        settingsBody.querySelector("#set-relation").addEventListener("input", e => {
+          s.relation = e.target.value;
+        });
+        settingsBody.querySelectorAll("[data-date-mode]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            s.dateMode = btn.dataset.dateMode;
+            renderSettings();
+          });
+        });
+        const storyDateEl = settingsBody.querySelector("#set-story-date");
+        if (storyDateEl) {
+          storyDateEl.addEventListener("input", e => { s.storyDate = e.target.value; });
+        }
+
+        // Bindings: Section 2 (카드·리딩)
+        settingsBody.querySelector("#set-reversed").addEventListener("click", () => {
+          s.includeReversed = !s.includeReversed;
+          resetDraw();
+          renderReading(); renderSettings();
+        });
+        settingsBody.querySelectorAll("[data-card-back]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            s.cardBack = btn.dataset.cardBack;
+            renderReading(); renderSettings();
+          });
+        });
+        settingsBody.querySelectorAll("[data-reveal-mode]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            s.revealMode = btn.dataset.revealMode;
+            renderReading(); renderSettings();
+          });
+        });
+        settingsBody.querySelectorAll("[data-dd-trigger]").forEach(btn => {
+          btn.addEventListener("click", e => {
+            e.stopPropagation();
+            const id = btn.dataset.ddTrigger;
+            state.openDropdownId = state.openDropdownId === id ? null : id;
+            renderSettings();
+          });
+        });
+        settingsBody.querySelectorAll("[data-dd-option]").forEach(btn => {
+          btn.addEventListener("click", e => {
+            e.stopPropagation();
+            const key = btn.dataset.ddOption;
+            const val = btn.dataset.ddVal;
+            s[key] = val;
+            state.openDropdownId = null;
+            renderReading();
+            renderSettings();
+          });
+        });
+        settingsBody.querySelectorAll("[data-ans-len]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            s.answerLength = btn.dataset.ansLen;
+            renderReading(); renderSettings();
+          });
+        });
+        settingsBody.querySelector("#set-custom-prompt").addEventListener("input", e => {
+          s.customPrompt = e.target.value;
+          renderReading();
+        });
+
+        // Bindings: Section 3 (API·제로북 기억)
+        settingsBody.querySelector("#btn-toggle-zb").addEventListener("click", async () => {
+await connection();
+          renderSettings();
+        });
+        settingsBody.querySelectorAll("[data-mem-scope]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            s.memoryScope = btn.dataset.memScope;
+            renderSettings();
+          });
+        });
+
+        // Bindings: Section 4 (화면·효과)
+        settingsBody.querySelector("#set-wide").addEventListener("click", () => {
+          s.wideMode = !s.wideMode;
+          syncVisualSettings();
+          renderSettings();
+        });
+        settingsBody.querySelector("#set-shuffle-anim").addEventListener("click", () => {
+          s.shuffleAnim = !s.shuffleAnim;
+          renderSettings();
+        });
+        settingsBody.querySelector("#set-reveal-anim").addEventListener("click", () => {
+          s.revealAnim = !s.revealAnim;
+          syncVisualSettings();
+          renderSettings();
+        });
+        settingsBody.querySelectorAll("[data-anim-speed]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            s.animSpeed = btn.dataset.animSpeed;
+            syncVisualSettings();
+            renderSettings();
+          });
+        });
+        settingsBody.querySelector("#set-sound").addEventListener("click", () => {
+          s.soundOn = !s.soundOn;
+          if (s.soundOn) triggerFeedback(600);
+          renderSettings();
+        });
+        settingsBody.querySelector("#set-vibrate").addEventListener("click", () => {
+          s.vibrateOn = !s.vibrateOn;
+          if (s.vibrateOn) triggerFeedback(480);
+          renderSettings();
+        });
+
+        // Bindings: Section 5 (데이터 관리)
+        settingsBody.querySelector("#btn-export-data").addEventListener("click", () => {
+          try {
+const payload=JSON.stringify(snapshot(),null,2);
+            const blob = new Blob([payload], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `arcana-backup-${Date.now()}.json`;
+            a.click();
+            setTimeout(()=>URL.revokeObjectURL(url),5000);
+            showToast("백업 파일을 내보냈습니다.");
+          } catch (_) {
+            showToast("내보내기에 실패했습니다.");
+          }
+        });
+
+        settingsBody.querySelector("#btn-import-data").addEventListener("click", () => {
+          importFileInput.value = "";
+          importFileInput.click();
+        });
+
+        settingsBody.querySelector("#btn-delete-logs").addEventListener("click", () => {
+if(!confirm("저장된 리딩 기록과 상담 대화를 삭제할까요?"))return;
+clearLegacy(false);resetDraw();renderReading();
+          state.archive = [];
+          state.openArchiveIds.clear();
+          state.sessions = createFreshConsultSessions();
+          state.attachedCard = null;
+          state.consultStep = "select";
+          renderArchive();
+          renderConsult();
+          renderSettings();
+          void persist().then(()=>showToast("리딩·상담 기록을 삭제했습니다."),()=>{});
+        });
+
+        const step1Btn = settingsBody.querySelector("#btn-full-reset-step1");
+        if (step1Btn) {
+          step1Btn.addEventListener("click", () => {
+            state.confirmFullReset = true;
+            renderSettings();
+          });
+        }
+
+        const cancelBtn = settingsBody.querySelector("#btn-full-reset-cancel");
+        if (cancelBtn) {
+          cancelBtn.addEventListener("click", () => {
+            state.confirmFullReset = false;
+            renderSettings();
+          });
+        }
+
+        const confirmBtn = settingsBody.querySelector("#btn-full-reset-confirm");
+        if (confirmBtn) {
+          confirmBtn.addEventListener("click", () => {
+clearLegacy(true);
+            state.settings = createDefaultSettings();
+            state.spreadCount = 1;
+            state.question = DEFAULT_QUESTION;
+            state.archive = [];
+            state.openArchiveIds.clear();
+            state.sessions = createFreshConsultSessions();
+            state.attachedCard = null;
+            state.consultStep = "select";
+            state.confirmFullReset = false;
+            resetDraw();
+            syncVisualSettings();
+            renderReading();
+            renderConsult();
+            renderArchive();
+            renderSettings();
+            void persist().then(()=>showToast("모든 설정과 기록이 초기화되었습니다."),()=>{});void connection().then(renderSettings);
+          });
+        }
+      }
+
+      /* =========================================================
+         Global Events: Tabs, Settings Overlay, JSON Import
          ========================================================= */
       function switchTab(tab) {
         state.tab = tab;
@@ -9795,43 +10165,75 @@ state.archive=[...data.history,...td0.readings.map(rd=>({id:rd.id,createdAt:rd.c
         if (tab === "consult") renderConsult();
       }
 
+      function openSettings() {
+        state.settingsOpen = true;void connection().then(()=>{if(state.settingsOpen)renderSettings()});
+        state.openDropdownId = null;
+        state.confirmFullReset = false;
+        renderSettings();
+        settingsOverlay.classList.add("open");
+      }
+
+      function closeSettings() {
+        state.settingsOpen = false;void persist();renderConsult();
+        state.openDropdownId = null;
+        state.confirmFullReset = false;
+        settingsOverlay.classList.remove("open");
+      }
+
+      root.addEventListener("click", e => {
+        if (state.openDropdownId && !e.target.closest(".custom-dd")) {
+          state.openDropdownId = null;
+          if (state.settingsOpen) renderSettings();
+        }
+      });
+
       themeToggleBtn.addEventListener("click", () => {
-        state.theme = state.theme === "night" ? "light" : "night";
-        renderThemeButton();void persist();
+        state.settings.theme = state.settings.theme === "night" ? "light" : "night";
+        syncVisualSettings();
+        if (state.settingsOpen) renderSettings();
       });
 
       settingsOpenBtn.addEventListener("click", openSettings);
       settingsCloseBtn.addEventListener("click", closeSettings);
-      settingsModal.addEventListener("click", e => {
-        if (e.target === settingsModal) closeSettings();
-      });
 
-const bind=(id,obj,k,cb)=>{const input=by(id),prop=input.type==="checkbox"?"checked":"value";input[prop]=obj[k]??"";input.onchange=()=>{obj[k]=input[prop];cb?.();void persist()}};
-data.spread=state.spread;
-for(const [id,key] of [["rel","relation"],["reverse","useReversed"],["length","length"],["scope","refScope"],["motion","revAnim"],["sfx","sfx"],["vib","vib"],["guide","extraGuide"]])bind("arc-"+id,C(),key,renderThemeButton);
-bind("arc-spread",data,"spread");
-inputCharName.onchange=()=>{C().defTarget=state.charName=inputCharName.value.trim()||"상대";void persist()};
-inputUserName.onchange=()=>{data.userName=state.userName=inputUserName.value.trim()||"나";void persist();renderConsult()};
-btnClearChats.textContent=READERS[state.readerId].name+" 새 상담";
-btnClearChats.onclick=()=>newSession(state.readerId);
-btnClearArchive.onclick=()=>{
-if(!confirm("이 방의 리딩과 상담 기록을 모두 지울까요? 진행 중인 상담과 오늘의 카드는 유지돼요."))return;
-td0.readings=[];data.history=[];state.openArchiveIds.clear();renderArchive();closeSettings();void persist();
-};
-root.addEventListener("click",e=>{if(locked&&e.target.closest("button")&&!["arc-close","arc-stop"].includes(e.target.closest("button").id)){e.preventDefault();e.stopImmediatePropagation()}},true);
+function clearLegacy(full){
+pending=null;state.attachedCard=null;
+for(const k of full?Object.keys(old):["readings","daily","arcana","draft","sessions","archive","counts"])delete old[k];
+}
+importFileInput.addEventListener("change",async()=>{
+const file=importFileInput.files?.[0];if(!file||locked)return;
+try{
+const raw=JSON.parse(await file.text());
+if(!raw?.settings||!isA(raw.archive)||!raw.sessions||ids.some(k=>!isA(raw.sessions[k]?.msgs)))throw Error();
+if(!alive()||!confirm("현재 설정과 리딩·상담 기록을 백업으로 교체할까요?"))return;
+restore(raw);clearLegacy(true);state.consultStep="select";state.confirmFullReset=false;state.question=DEFAULT_QUESTION;state.spreadCount=1;
+await connection();resetDraw();syncVisualSettings();renderReading();renderConsult();renderArchive();renderSettings();
+await persist();showToast("백업 기록을 불러왔습니다.");
+}catch{showToast("유효한 JSON 백업 파일이 아닙니다.")}
+});
+function queueSave(){clearTimeout(pendingSave);pendingSave=setTimeout(()=>void persist(),180)}
+settingsBody.addEventListener("input",queueSave);
+settingsBody.addEventListener("click",queueSave,true);
+themeToggleBtn.addEventListener("click",queueSave);
+root.addEventListener("click",e=>{if(locked&&e.target.closest("button")&&!e.target.closest(".nav-btn")){e.preventDefault();e.stopImmediatePropagation()}},true);
+const exit=()=>{if(!alive())return;if(pendingSave)void persist();audioCtx?.close?.();closeViewer()};
+surface.addEventListener("click",e=>{if(e.target===surface)exit()});
+root.querySelector(".brand-name").onclick=exit;
+const escape=e=>{if(!alive()){document.removeEventListener("keydown",escape,true);return}if(e.key==="Escape"){e.preventDefault();e.stopPropagation();if(state.settingsOpen)closeSettings();else exit()}};
+document.addEventListener("keydown",escape,true);
+const observer=new MutationObserver(()=>{if(!shell.isConnected){document.removeEventListener("keydown",escape,true);observer.disconnect();audioCtx?.close?.()}});
+observer.observe(viewer,{childList:true});
       root.querySelectorAll(".nav-btn").forEach(btn => {
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
       });
 
       // Init
       resetDraw();
-      renderThemeButton();
+      syncVisualSettings();
       renderReading();
       renderConsult();
       renderArchive();
-};
-viewer.append(shell);mountArcana();viewer.hidden=false;return;
-
+viewer.hidden=false;return;
 }
 if(isCB){
 const PER=app.personas||[],PAT=app.commentPatterns||[];
