@@ -190,6 +190,22 @@ const fail = async (p, re) => { let e; try { await p; } catch (x) { e = x; } ass
   assert.equal(revoked, "rt-3");
   assert.equal(store.get("secrets").chatgptAuth, undefined);
 
+  // Pressing sign-in again or copying the address within 10 minutes keeps the same pending sign-in,
+  // so an approval already given in another tab still completes; after that a new one starts.
+  const P = "zetaMemory.v2.chatgptPending", u1 = await ctx.gptLoginUrl(), first = store.get(P);
+  assert.equal(await ctx.gptLoginUrl(), u1, "same address within 10 minutes");
+  assert.deepEqual(store.get(P), first, "pending state, verifier and nonce unchanged");
+  tokenBody.id_token = await idToken({ ...claims, nonce: first.nonce, exp: clock / 1000 + 3600 });
+  routes["https://auth.openai.com/api/accounts/oauth/token"] = o => { assert.equal(new URLSearchParams(o.data).get("code_verifier"), first.verifier, "first verifier used"); return ok({ ...tokenBody, scope: "chatgpt.tokens.use.direct" }); };
+  assert.equal(await ctx.gptLoginFinish(`http://127.0.0.1:1455/auth/callback?code=c2&state=${first.state}&client_id=app_1`), "tester@example.test", "first approval still completes after the address was requested again");
+  assert.equal(store.get(P), null, "finished sign-in cleared");
+  const u2 = await ctx.gptLoginUrl(), second = store.get(P);
+  assert.notEqual(second.state, first.state, "a new sign-in after the previous one finished");
+  clock += 11 * 60000;
+  const u3 = await ctx.gptLoginUrl();
+  assert.notEqual(u3, u2); assert.notEqual(store.get(P).state, second.state, "pending older than 10 minutes is replaced");
+  await ctx.gptLogout();
+
   // ---- settings bookkeeping ----
   const snap = (provider, rows) => JSON.stringify([provider, ...rows]);
   const base = [["google/x", "or-key"], ["gemini-3.5-flash-lite", ""], ["gemini-3.5-flash-lite", ""], ["claude-opus-5-5", ""], ["gpt-5", ""], ["gpt-5", ""]];

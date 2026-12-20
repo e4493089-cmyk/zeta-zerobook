@@ -1202,9 +1202,10 @@
   function openCloudHelpModal(){openHelpModal();}
   function prepareLogin(){
     return gptLoginUrl().then(url=>{
-      document.getElementById("zlm-gpt-open").href=url;
+      const a=document.getElementById("zlm-gpt-open"),changed=a.href!==url;a.href=url;
       document.getElementById("zlm-gpt-paste-row").hidden=false;
-      const input=document.getElementById("zlm-gpt-paste");input.value="";input.dispatchEvent(new Event("input"));
+      // Only a new sign-in clears the pasted address; repeating the same one keeps it.
+      if(changed){const input=document.getElementById("zlm-gpt-paste");input.value="";input.dispatchEvent(new Event("input"));}
       return url;
     });
   }
@@ -1538,12 +1539,16 @@
       await set(STORE.secrets,next);});
   }
   async function gptLoginUrl(){
+    // Reuse a sign-in started in the last 10 minutes, so pressing the button again or copying the
+    // address does not cancel an approval already given in another tab.
+    const old=await get(GPT_PENDING,null);if(old?.url&&now()-Number(old.at||0)<600000)return old.url;
     let host=await get(GPT_HOST,"");if(!host){host="urn:uuid:"+crypto.randomUUID();await set(GPT_HOST,host);}
     const rnd=()=>b64u(crypto.getRandomValues(new Uint8Array(32))),verifier=rnd(),state=rnd(),nonce=rnd(),clientId=(await getSecrets()).chatgptAuth?.clientId||"";
-    await set(GPT_PENDING,{verifier,state,nonce,clientId});
     const q=new URLSearchParams({client_id:clientId||"dynamic_agent_client",ext_agent_host_id:host,response_type:"code",redirect_uri:GPT_REDIRECT,scope:"openid profile email offline_access resource.invoke "+GPT_USE,resource:GPT_API,state,nonce,code_challenge_method:"S256",code_challenge:b64u(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)))});
     if(!clientId)q.set("agent_name_hint",EDITION.title);
-    return GPT_AUTH+"/api/accounts/authorize?"+q;
+    const url=GPT_AUTH+"/api/accounts/authorize?"+q;
+    await set(GPT_PENDING,{verifier,state,nonce,clientId,at:now(),url});
+    return url;
   }
   async function gptVerifyId(idToken,clientId,nonce){
     const fail=()=>Error("ChatGPT 계정 정보를 확인하지 못했어요. 로그인 버튼부터 다시 해 주세요."),[h,pl,sig]=String(idToken||"").split(".");if(!h||!pl||!sig)throw fail();

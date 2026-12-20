@@ -22,7 +22,7 @@
    - 문제가 없으면 "검토 완료 · 문제 없음"과 확인한 범위를 적는다.
    - 고친 AI는 수정 항목에 어떤 검토 지적을 고쳤고 어떤 것을 왜 보류했는지 적는다.
 
-진행 중: Claude · beta 1.10.22 ChatGPT 로그인 주소 재사용(zerobook.user.js 로그인 부분만)
+진행 중: (없음)
 
 ### Gemini 주의사항
 - **지시서에 적힌 항목만 고친다.** 범위를 넓혀 다른 기능·문구·스타일을 함께 바꾸지 않는다. 고칠 필요가 보이면 고치지 말고 완료 보고의 '제안'에 적는다.
@@ -35,6 +35,16 @@
 - `main`은 버그 수정 전용이다. 사용자가 직접 지시하지 않으면 `main`에 커밋하지 않는다. 강제 푸시(`--force`)는 하지 않는다.
 - 다른 AI가 같은 시간에 푸시했을 수 있으니, 푸시 전에 다시 `git pull`하고 충돌이 나면 상대 변경을 지우지 말고 합친다.
 - 완료 보고에는 바꾼 항목, `run-all` 결과, 크기(%), 확인한 화면 크기(데스크톱·375px), 확인하지 못한 것을 적는다.
+
+## 2026-12-20 · beta 1.10.22 ChatGPT 로그인 주소 재사용 (Claude)
+
+- 기준 `beta` `74a1806`. 1.10.21 검토의 2번 문제 수정. 바꾼 곳은 `zerobook.user.js`의 `prepareLogin`, `gptLoginUrl`뿐
+- **수정**
+  - `gptLoginUrl`: 10분 안에 시작한 대기 중 로그인이 있으면 같은 주소를 돌려줌(`zetaMemory.v2.chatgptPending`에 `at`, `url` 추가). 로그인 버튼을 다시 누르거나 사용법 창의 '로그인 주소 복사'를 눌러도 다른 탭에서 이미 승인한 로그인이 그대로 완료됨. 10분이 지났거나 로그인이 끝났거나(성공·거절·만료 코드) 로그아웃하면 새 주소를 만듦. 1.10.21 이하가 저장한 대기 값(`url` 없음)은 새로 만듦
+  - `prepareLogin`: 주소가 바뀔 때만 붙여 넣은 주소 칸을 비움. 같은 주소면 이미 붙여 넣은 값 유지
+  - state·PKCE·nonce·ID 토큰 서명·범위 확인은 그대로
+- 검증: `tests/zerobook-api-providers.cjs`에 재사용 검사 추가(10분 안 같은 주소·같은 state/verifier/nonce, 주소를 다시 요청한 뒤에도 첫 승인으로 연결 완료, 완료 뒤·10분 뒤 새 주소). `node tests/run-all.cjs` 31/31. 크기 +26.52%(경계 27%). 실제 ChatGPT 로그인은 미확인
+- 남은 일: GPT 1.10.23(즐겨찾기 저장 직렬화, Gemini·Vertex 링크). Claude 제안(`_m`이 잠금 안에서 revision 읽기)은 GPT 작업 뒤 사용자 확인 후
 
 ## 2026-12-20 · beta 1.10.21 검토 (Claude)
 
@@ -63,7 +73,7 @@
      - Google 공식 문서는 AI Studio 키 화면을 `https://aistudio.google.com/app/apikey`로, Vertex Express 키 안내를 `https://docs.cloud.google.com/vertex-ai/generative-ai/docs/start/api-keys`(콘솔 키 관리는 `console.cloud.google.com/apis/credentials`)로 안내함. 현재 주소가 넘겨주기로 동작할 수도 있으나 확인하지 못함
      - 수정 담당: GPT
   4. **[낮음 · 기존] 도움말 창 Esc 리스너 누적 가능성**: 1225행에서 기존 창을 지울 때 그 창의 `keydown` 리스너(1232행)를 떼지 않음. 창이 화면을 덮어 다시 열 일이 거의 없고 1.10.20 이전 Drive 창과 같은 동작이라 이번 수정 대상은 아님
-- **수정 지시서 (GPT → beta 1.10.22)**
+- **수정 지시서 (GPT → beta 1.10.23)** · 1.10.22는 Claude가 로그인 문제(2번)로 먼저 사용함. 시작 전 `git pull`
   - 범위: 아래 두 항목만. 다른 화면·문구 변경 금지, 테스트 삭제·완화 금지, 크기 경계 27% 유지
   - (1) 즐겨찾기 저장 직렬화: 목록 렌더 안에 즐겨찾기 저장 대기열(예: `let favQueue=Promise.resolve()`)을 두고 각 클릭의 `mutateRoomCfg`를 `favQueue=favQueue.then(...)`으로 순서대로 실행. 실패하면 지금처럼 `renderZeroLabModal(true)`로 저장소 기준 화면 복원. 화면 이동은 지금처럼 즉시
     - 확인: `zerobook-addon-panel.cjs`에 서로 다른 두 줄의 별을 기다리지 않고 연달아 누른 뒤 저장소 `favorites`에 두 개가 모두, 최근 것이 앞에 있는지 검사 추가
