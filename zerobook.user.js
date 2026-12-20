@@ -12822,20 +12822,25 @@ if(root)await initAddonEngine(root);
     throw Error("AI 응답 검증 실패");
   }
   const summaryBackoff=new Map();
+  // Count completed story turns only. Keep the oldest pending batch intact on retry.
+  async function refusedSummaryKey(room){
+    const cfg=await getSettings(),n=room.narrative;
+    const pending=archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user)).slice(n?.refs?.length||0);
+    return JSON.stringify([cfg.apiProvider,cfg.apiModels?.[cfg.apiProvider],cfg.summaryInterval,n?.updatedAt,pending.map(t=>t.ref)]);
+  }
   async function maybeGenerateArchiveDraft(id,room,force=false,task=null,sourceReady=false){
     const run=async()=>{
       const current=(await getState()).rooms[id];
       if(id!==hostRoomId()||!current)throw Error("대화방 변경 · 요약 중단");
       const wait=summaryBackoff.get(id);
-      if(!force&&wait&&Date.now()<wait.until)return {kind:"paused",message:wait.message};
+      if(!force&&wait&&(wait.until>Date.now()||wait.refusedKey!==undefined&&wait.refusedKey===await refusedSummaryKey(current)))return {kind:"paused",message:wait.message};
       summaryBackoff.delete(id);
       try{
         return await generateVerifiedSummary(id,current,force,task,sourceReady&&current.archiveLedger.verifiedAt===room.archiveLedger.verifiedAt);
       }catch(e){
         const reason=diagReason(e);
         if(["http-408","http-503"].includes(reason))summaryBackoff.set(id,{until:Date.now()+Math.max(60000,Number(e.zlmRetryAfter)||0),message:"요약 서버 응답 대기 중"});
-        // A safety refusal fails the same way on every automatic retry; only a manual run tries again.
-        else if(reason==="content-blocked")summaryBackoff.set(id,{until:Date.now()+30*60000,message:"AI 안전 정책 거부 · 자동 요약 30분 중지 · 직접 실행은 가능"});
+        else if(reason==="content-blocked")summaryBackoff.set(id,{refusedKey:await refusedSummaryKey(current),message:"AI 안전 정책 거부 · 새 대화가 쌓이면 다시 시도해요. 직접 요약도 가능해요."});
         throw e;
       }
     };

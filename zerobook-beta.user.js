@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.40
+// @version      1.10.41
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.40"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.41"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -12822,20 +12822,25 @@ if(root)await initAddonEngine(root);
     throw Error("AI 응답 검증 실패");
   }
   const summaryBackoff=new Map();
+  // Count completed story turns only. Keep the oldest pending batch intact on retry.
+  async function refusedSummaryKey(room){
+    const cfg=await getSettings(),n=room.narrative;
+    const pending=archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user)).slice(n?.refs?.length||0);
+    return JSON.stringify([cfg.apiProvider,cfg.apiModels?.[cfg.apiProvider],cfg.summaryInterval,n?.updatedAt,pending.map(t=>t.ref)]);
+  }
   async function maybeGenerateArchiveDraft(id,room,force=false,task=null,sourceReady=false){
     const run=async()=>{
       const current=(await getState()).rooms[id];
       if(id!==hostRoomId()||!current)throw Error("대화방 변경 · 요약 중단");
       const wait=summaryBackoff.get(id);
-      if(!force&&wait&&Date.now()<wait.until)return {kind:"paused",message:wait.message};
+      if(!force&&wait&&(wait.until>Date.now()||wait.refusedKey!==undefined&&wait.refusedKey===await refusedSummaryKey(current)))return {kind:"paused",message:wait.message};
       summaryBackoff.delete(id);
       try{
         return await generateVerifiedSummary(id,current,force,task,sourceReady&&current.archiveLedger.verifiedAt===room.archiveLedger.verifiedAt);
       }catch(e){
         const reason=diagReason(e);
         if(["http-408","http-503"].includes(reason))summaryBackoff.set(id,{until:Date.now()+Math.max(60000,Number(e.zlmRetryAfter)||0),message:"요약 서버 응답 대기 중"});
-        // A safety refusal fails the same way on every automatic retry; only a manual run tries again.
-        else if(reason==="content-blocked")summaryBackoff.set(id,{until:Date.now()+30*60000,message:"AI 안전 정책 거부 · 자동 요약 30분 중지 · 직접 실행은 가능"});
+        else if(reason==="content-blocked")summaryBackoff.set(id,{refusedKey:await refusedSummaryKey(current),message:"AI 안전 정책 거부 · 새 대화가 쌓이면 다시 시도해요. 직접 요약도 가능해요."});
         throw e;
       }
     };
