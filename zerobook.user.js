@@ -4678,7 +4678,10 @@
         if(reused&&capture){capture.outcome="reused";capture.carrier=packet.usage;capture.report=carrierReport(packet,kind);}
         if(reused&&sent&&kind==="regenerate")Object.assign(sent,{messageId:j.messageId,candidateId:j.candidateId,...(!same?{prior:j}:{})});
         if(!reused&&capture){
-          capture.outcome="unverified";
+          // With an injection cycle a reply without a block is the normal case, not a failure.
+          const idle=options.every>1&&j.injected===j.original;
+          capture.outcome=idle?"cycle":"unverified";
+          if(idle)capture.shapeDetail="리롤 · 이전 답변에 주입이 없어 그대로 둠";
           if(kind==="regenerate")capture.shapeDetail="이전 답변의 기억이 달라 덮어쓰지 않았어요";
         }
         memoryDiag(roomId,reused?"carrier-reused":"carrier-skipped",{kind,reason:reused?"readback-match":"older-context-not-editable",modelRecallVerified:false});

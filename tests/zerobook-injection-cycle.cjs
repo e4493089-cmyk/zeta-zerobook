@@ -99,5 +99,6 @@ function build(room, query, retained = {}) {
   assert.ok(prep.includes("carrierFullKey(roomId),{turn:cycleTurn,at:now()}"), "full block recorded after a verified write");
   assert.ok(/else if\(light\)\{memoryDiag\(roomId,"carrier-skipped",\{kind,reason:"cycle-skip"\}\);if\(capture\)capture\.outcome="cycle";\}else\{/.test(prep), "no summary warning on a scheduled skip");
   assert.ok(src.includes('cycle:"주입 주기 · 이번 턴은 건너뜀(로어북 발동 없음)"'), "status label");
+  assert.ok(prep.includes('const idle=options.every>1&&j.injected===j.original;')&&prep.includes('capture.outcome=idle?"cycle":"unverified";'), "a reroll after a skipped turn is not reported as a failure");
 }
 console.log("injection cycle passed");
