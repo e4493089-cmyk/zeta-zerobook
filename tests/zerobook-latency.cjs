@@ -7,7 +7,7 @@ async function check(s){
     cut("  const CARRIER_START =","  const CARRIER_LIMITS"),
     cut("  const partialCarrierStart=","  function stripCarrierTail("),
     cut("  function sameMultiCarrier(","  function findCarrierCandidate("),
-    ...["sameSpeaker","sameBubbleText","sameSnapshot","pluginData","pluginPayload","carrierAttachment","pluginResult","hasCarrierMetadata","snapshotTextTarget",
+    ...["sameSpeaker","sameBubbleText","sameSnapshot","pluginData","plainPluginRegistry","pluginPayload","carrierAttachment","pluginResult","hasCarrierMetadata","snapshotTextTarget",
       "keptChoices","choiceTextTarget","keptAsset","keptInfoBox","keptExtra","infoBoxesIn","trailingInfoBoxes","trailingAssets","assetTextTarget","editableTarget","journalTextTarget"].map(fn),
     cut("  async function previousMatchingCarrier(","  async function prepareCarrier("),
     cut("  async function observeComplete(","  async function observeReroll("),

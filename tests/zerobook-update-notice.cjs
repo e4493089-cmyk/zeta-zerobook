@@ -20,11 +20,11 @@ function extract(s, start) {
 }
 const line = (s, start) => { const i = s.indexOf(start); assert.ok(i >= 0, "missing: " + start); return s.slice(i, s.indexOf("\n", i)); };
 
-function setup(s, { version = "1.2.3", ios = false, remote = "1.2.4" } = {}) {
+function setup(s, { version = "1.2.3", edition = { id: "stable", title: "제로북", catalogBranch: "main" }, ios = false, remote = "1.2.4" } = {}) {
   const store = new Map(), calls = [], popups = [];
   let clock = 1e12, room = "room-a";
   const ctx = {
-    ZEROBOOK_VERSION: version, inChatFrame: false,
+    EDITION: edition, ZEROBOOK_VERSION: version, inChatFrame: false,
     document: { getElementById: () => null, body: {} },
     now: () => clock, hostRoomId: () => room, setInterval: () => 1,
     get: async (k, f) => store.has(k) ? store.get(k) : f, set: async (k, v) => { store.set(k, JSON.parse(JSON.stringify(v))); },
@@ -32,7 +32,7 @@ function setup(s, { version = "1.2.3", ios = false, remote = "1.2.4" } = {}) {
   };
   if (ios) ctx.__zerobookSceneV1 = null;
   vm.createContext(ctx);
-  vm.runInContext(line(s, "const ZBU={") + extract(s, "function zbNewer(") + extract(s, "function paintUpdateBadge(") + "function zbUpdatePopup(v){__popup(v)}" + extract(s, "function zbOpenUpdate(") + extract(s, "async function zbUpdateCheck(") + ";globalThis.ZBU=ZBU;", ctx);
+  vm.runInContext(line(s, "const ZBU={") + line(s, "const zbNewer=") + extract(s, "function paintUpdateBadge(") + "function zbUpdatePopup(v){__popup(v)}" + extract(s, "async function zbUpdateCheck(") + ";globalThis.ZBU=ZBU;", ctx);
   ctx.__popup = v => popups.push(v);
   return { ctx, store, calls, popups, tick: ms => { clock += ms; }, leave: () => { room = ""; }, enter: () => { room = "room-a"; } };
 }

@@ -44,6 +44,16 @@
 - 버전을 올릴 때마다 `changes`를 해당 판에서 실제로 달라진 내용으로 교체한다. 지난 안내, 테스트 결과, 내부 작업 기록은 싣지 않는다. 안정판에는 베타 전용 기능을 소개하지 않는다.
 - `showInstalledRelease()`로 업데이트 후 처음 대화방을 열 때 버전별 한 번만 표시한다. 첫 설치, 새로고침, 방 이동, 여러 탭에서 중복 표시되지 않는지 확인한다. 설치 전 새 버전 알림과 구분한다.
 
+## 2026-12-20 · v1.9.31 안드로이드 Firefox fetch 훅 복구·수동 요약 진단 사유 세분화 (Antigravity)
+
+- 기준 `main` `3b2777a` (v1.9.30). 진단 보고서 6건 분석 결과에 따라 2건 수정 반영.
+- **안드로이드 Firefox `fetch` 훅 유실/Xray 대응** (`installFetchHook`, `ensureFetchHook`)
+  - Firefox 샌드박스(`typeof exportFunction === "function" && W !== window`)에서 페이지 구획 `W.Promise` 브리지 + `exportFunction(..., W, { defineAs: "fetch" })`로 `fetch`를 내보내도록 수정.
+  - 최초 `nativeFetchRef`를 캐싱해 백그라운드 복귀(`lifecycle-resume`) 뒤 `W.fetch`가 비거나 Xray 읽기 예외가 발생해도 `ensureFetchHook`이 즉시 재설치·복구하도록 보강.
+- **수동 요약(`save-text-build`) 진단 사유 세분화** (`DIAG_ENUMS`, `diagReason`, `savePastedBuild`)
+  - TXT 초안 없음(`manual-draft-missing`), 초안 원문 변경(`stale-summary`), API 구축 모드 충돌(`manual-mode-mismatch`)을 `"other"` 대신 정확한 사유로 분류·기록.
+- **검증**: `tests/zerobook-firefox-hook-and-manual-diag.cjs` 추가 및 v1.9.30 기준 미동기화 테스트(`addons`/`echo`/`latency`/`lock-recovery`/`update-notice`) 동기화 → `node tests/run-all.cjs` **22/22 통과** (실패 0). 실제 안드로이드 Firefox·로그인 제타 실기기 동작은 미검증.
+
 ## 2026-12-20 · v1.9.27 업데이트 알림(채팅방 상단 팝업, 패널 버전 옆 빨간 "!") (Claude)
 
 - 기준 `main` `db044ea`(v1.9.26). 사용자 요청으로 beta 1.10.19의 업데이트 알림을 안정판에도 넣음(기능 추가지만 사용자 결정)

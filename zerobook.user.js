@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.9.30
+// @version      1.9.31
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,12 +123,12 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.9.30"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.9.31"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
   const DIAG_BOOLEAN=new Set(["keptPlugins","keptInfoBox","nonTextAsset","nonTextPluginId","ok","jsonMode","choice","keptChoices","keptAssets","pending","found","readOnly","experimental","reused","modelRecallVerified","userPresent","replyPresent","closed","truncated","enabled","oocAdded","statusAdded","statusSkipped","turnAdded","turnSkipped","added","skipped","full","summaryStale","carrierSupported","multiExperimental","carrierVerified","multiCarrier","statusEnabled","turnEnabled","autoSummary","verifiedLedger","draftPresent","draftStale","initialBuild","importBuild","carrierPresent","carrierPending","roomPresent","settingsReadable","stateReadable","keyConfigured","semanticKeyConfigured","semanticEnabled","reviewCards","cloudAuto","cloudLastOk","frameReady","roomKnown","inRoom","parentApi","hookMarker","hookPresent","unsafeWindowAvailable","sameWindow","gmGet","gmSet","gmDelete","gmRequest","gmStyle","gmMenu","gmModernGet","gmModernSet","gmModernRequest","gmModernStyle","gmModernMenu","idbAvailable","cryptoAvailable","gzipAvailable","messageChannelAvailable","online","documentHidden","hasLog","hasDock","hasInput","hasButton","hasOverlay","hasStyle","managerKnown","hasHostParam","frameHostMatch","storagePersisted","fetchAvailable","sourceRequestFound","stateMissing"]);
-  const DIAG_ENUMS={"edition":["stable","beta"],"renderMode":["iframe","fallback","disabled"],"nonTextAt":["first","middle","last"],"section":["클라우드","의미 검색","저장 용량","방 이어가기","대화 수집","서사 기록","인물 관계","요약 지침","기억 카드","방 이름","주입 기록","API 설정","요약 검토","API 사용량"],"frame":["parent","iframe"],"kind":["send","reroll","regenerate","post-reply","post-select","select-or-edit","edit","delete","full","recent","visible","send-empty","manual","api","post-delete","restore","unknown","other"],"reason":["review-edit","content-blocked","browser-promise-denied","invalid-model-id","timeout","source-changed-or-mismatch","size-limit","response-format","lock-unavailable","api-auth-or-key","network","room-changed","readback-unverified","incomplete","other","target-not-latest","no-context-carrier","disabled","unsupported-or-unverified-multi-content","multi-disabled-or-blocked","no-room-memory","readback-match","echo-pause","info-box-paused","plugin-paused","info-box-unsupported","edition-conflict","older-context-not-editable","stale-summary","no-memory-or-budget","cycle-skip","response-mismatch","readback-mismatch","body-unavailable","iframe-transport","chat-complete-not-observed","cloud-backup-failed","gm-unavailable","storage-quota","storage-security","storage-unavailable","scene-request-unavailable","script-type-error","script-reference-error","script-syntax-error","script-abort-error","script-error","frame-unreachable","storage-conflict","not-observed","http-error","probe-failed","missing-fetch"],"stage":["startup","style","bridge","hook","menu","mask","migration","dom","room","report","runtime"],"provider":["none","openrouter","gemini","vertex","anthropic","openai","chatgpt","drive","r2","other"],"cloudProvider":["none","drive","r2","other"],"api":["openrouter","gemini","vertex","anthropic","openai","chatgpt","cloud","addon-catalog","other"],"resource":["messages","bookmarks"],"storage":["gm","idb","unknown"],"displayMode":["none","turn","status"],"turnPosition":["top","bottom","none"],"summaryState":["idle","pending","running","success","error","paused","unknown"],"phase":["verified","pending","prepared","parked","restore-pending","unknown"],"browserFamily":["Safari","Chrome","Edge","Firefox","Samsung","Other"],"osFamily":["iOS","iPadOS","Android","Windows","macOS","Linux","Other"],"manager":["Tampermonkey","Userscripts","Stay","Violentmonkey","Greasemonkey","unknown","other"],"documentState":["loading","interactive","complete","unknown"],"key":["state","settings","secrets","snapshot","journal","diagnostic","storage","other"],"operation":["read","write","delete","network","other"]};
+  const DIAG_ENUMS={"edition":["stable","beta"],"renderMode":["iframe","fallback","disabled"],"nonTextAt":["first","middle","last"],"section":["클라우드","의미 검색","저장 용량","방 이어가기","대화 수집","서사 기록","인물 관계","요약 지침","기억 카드","방 이름","주입 기록","API 설정","요약 검토","API 사용량"],"frame":["parent","iframe"],"kind":["send","reroll","regenerate","post-reply","post-select","select-or-edit","edit","delete","full","recent","visible","send-empty","manual","api","post-delete","restore","unknown","other"],"reason":["review-edit","content-blocked","browser-promise-denied","invalid-model-id","manual-draft-missing","manual-mode-mismatch","timeout","source-changed-or-mismatch","size-limit","response-format","lock-unavailable","api-auth-or-key","network","room-changed","readback-unverified","incomplete","other","target-not-latest","no-context-carrier","disabled","unsupported-or-unverified-multi-content","multi-disabled-or-blocked","no-room-memory","readback-match","echo-pause","info-box-paused","plugin-paused","info-box-unsupported","edition-conflict","older-context-not-editable","stale-summary","no-memory-or-budget","cycle-skip","response-mismatch","readback-mismatch","body-unavailable","iframe-transport","chat-complete-not-observed","cloud-backup-failed","gm-unavailable","storage-quota","storage-security","storage-unavailable","scene-request-unavailable","script-type-error","script-reference-error","script-syntax-error","script-abort-error","script-error","frame-unreachable","storage-conflict","not-observed","http-error","probe-failed","missing-fetch"],"stage":["startup","style","bridge","hook","menu","mask","migration","dom","room","report","runtime"],"provider":["none","openrouter","gemini","vertex","anthropic","openai","chatgpt","drive","r2","other"],"cloudProvider":["none","drive","r2","other"],"api":["openrouter","gemini","vertex","anthropic","openai","chatgpt","cloud","addon-catalog","other"],"resource":["messages","bookmarks"],"storage":["gm","idb","unknown"],"displayMode":["none","turn","status"],"turnPosition":["top","bottom","none"],"summaryState":["idle","pending","running","success","error","paused","unknown"],"phase":["verified","pending","prepared","parked","restore-pending","unknown"],"browserFamily":["Safari","Chrome","Edge","Firefox","Samsung","Other"],"osFamily":["iOS","iPadOS","Android","Windows","macOS","Linux","Other"],"manager":["Tampermonkey","Userscripts","Stay","Violentmonkey","Greasemonkey","unknown","other"],"documentState":["loading","interactive","complete","unknown"],"key":["state","settings","secrets","snapshot","journal","diagnostic","storage","other"],"operation":["read","write","delete","network","other"]};
   // Technical metadata only. Never accept free-text error messages, URLs, file names, or payloads.
   for(const e of ["ui-action-start","ui-action-end","ui-action-error","ui-action-blocked","summary-task-start","summary-task-stage","summary-task-wait","summary-task-end","summary-eligibility","archive-page-start","archive-page-end","archive-read-start","archive-read-end","archive-save-start","archive-save-end","archive-error","initial-part-stage","import-part-stage","manual-result-stage","api-transport-start","api-transport-end","report-probe"])DIAG_EVENTS.add(e);
   for(const k of ["taskNumber","actionNumber","step","stageElapsedMs","page","pageCount","pendingRpTurns","targetTurns","updateCount","resultCardCount","jsonChars","fileBytes","timeoutMs","userNoteChars","activeTaskAgeMs","activeActionAgeMs","activeTaskStep","remainingParts"])DIAG_NUMERIC.add(k);
@@ -224,7 +224,7 @@
   const REPORT_ROOM_LIMIT=600;
   const diagMetrics={},diagRuntime=[];let diagSequence=0,diagActiveAction=null,diagLastAction=null,diagLastSummary=null;
   let diagStage="startup",diagHookRef=null,diagPersistTimer=0,diagCoreReady=false,hookEpoch=0,hookRecoveryAt=0;
-  let chainedFetch=null,hookProbe=null;
+  let chainedFetch=null,hookProbe=null,nativeFetchRef=null;
   function fetchHookPresent(){
     try{return typeof W.fetch==="function"&&(W.fetch===diagHookRef||W.fetch===chainedFetch||
       (!diagHookRef&&!!W.__zetaLongMemoryFetchHook&&W.fetch.name==="zetaMemoryFetch"));}catch(_){return false;}
@@ -233,9 +233,8 @@
     if(document.hidden||hookProbe||fetchHookPresent()||Date.now()-hookRecoveryAt<5000)return;
     hookRecoveryAt=Date.now();
     try{
-      const outer=W.fetch;
-      if(typeof outer!=="function")return;
-      if(diagHookRef){
+      let outer=null;try{outer=W.fetch;}catch(_){}
+      if(typeof outer==="function"&&diagHookRef){
         // A later wrapper is fine if calls still reach us. Local data only.
         const check=hookProbe={url:"data:text/plain,zerobook-hook-"+Date.now(),reached:false};
         let timer;
@@ -243,9 +242,10 @@
           await Promise.race([Promise.resolve().then(()=>outer.call(W,check.url)).then(()=>true,()=>false),
             new Promise(resolve=>{timer=setTimeout(resolve,1200);})]);
         }finally{clearTimeout(timer);hookProbe=null;}
-        if(W.fetch!==outer)return;
+        try{if(W.fetch!==outer)return;}catch(_){}
         if(check.reached){chainedFetch=outer;runtimeDiag("hook-recovery",{ok:true,hookPresent:true,reused:true});return;}
       }
+      if(typeof outer!=="function"&&!nativeFetchRef&&typeof window.fetch!=="function")return;
       installFetchHook();
       runtimeDiag("hook-recovery",{ok:fetchHookPresent(),hookPresent:fetchHookPresent()});
     }catch(e){runtimeDiag("hook-recovery",{ok:false,reason:diagnosticErrorName(e)});}
@@ -4092,6 +4092,8 @@
     if(/이미 대화를 수집/.test(m))return "collection-busy";
     if(/백업 원문 없음|원문 백업 없음/.test(m))return "backup-missing";
     if(/구축.*진행 중|구축.*먼저 취소|구축.*완료.*먼저/.test(m))return "initial-build-active";
+    if(/TXT 자료 받기|먼저 받아 주세요/.test(m))return "manual-draft-missing";
+    if(/API 구축 이어하기/.test(m))return "manual-mode-mismatch";
     if(/요약할.*없|완료된 RP 턴.*없|대상 턴.*없/.test(m))return "no-source-turns";
     if(error?.zlmValidation||/형식 재요청 1회 후에도 실패|(?:로어북|기억 노트|기억 카드) \d+번째 카드|카드 내용 또는 원문 근거 번호 오류|분류형 기억 변경 대상 불일치|동일 기억은 기존 ID/.test(m))return "response-format";
     if(error?.name==="QuotaExceededError")return "storage-quota";
@@ -5287,14 +5289,35 @@
   }
 
   function installFetchHook(){
-    if(fetchHookPresent()||typeof W.fetch!=="function"){runtimeDiag("fetch-hook",{ok:false,hookMarker:!!W.__zetaLongMemoryFetchHook,reason:typeof W.fetch!=="function"?"missing-fetch":"not-observed"});return;}
-    const original=W.fetch.bind(W),epoch=hookEpoch+1;
+    let currentFetch=null;try{if(typeof W.fetch==="function")currentFetch=W.fetch;}catch(_){}
+    const base=currentFetch?currentFetch.bind(W):nativeFetchRef||(typeof window.fetch==="function"?window.fetch.bind(window):null);
+    if(fetchHookPresent()||!base){runtimeDiag("fetch-hook",{ok:false,hookMarker:!!W.__zetaLongMemoryFetchHook,reason:!base?"missing-fetch":"not-observed"});return;}
+    if(!nativeFetchRef)nativeFetchRef=base;
+    const exportPageFetch=fn=>{
+      if(typeof exportFunction==="function"&&W!==window){
+        try{
+          const P=typeof W.Promise==="function"?W.Promise:Promise,E=typeof W.Error==="function"?W.Error:Error;
+          const bridge=function zetaMemoryFetch(input,init){
+            return new P((resolve,reject)=>{
+              Promise.resolve().then(()=>fn(input,init)).then(resolve,err=>{
+                try{reject(err instanceof Error?new E(String(err.message||err)):err);}
+                catch(_){reject(String(err?.message||err||"fetch error"));}
+              });
+            });
+          };
+          exportFunction(bridge,W,{defineAs:"fetch"});
+          return;
+        }catch(_){}
+      }
+      W.fetch=fn;
+    };
+    const original=base,epoch=hookEpoch+1;
     const transportFor=(input,init)=>({fetch:original,headers:new Headers(init?.headers||input?.headers||{}),credentials:init?.credentials||input?.credentials||"same-origin",mode:init?.mode||input?.mode||"cors"});
     function rememberTask(id,task){carrierTasks.set(id,task);const cleanup=()=>{if(carrierTasks.get(id)===task)carrierTasks.delete(id);};task.then(cleanup,cleanup);}
     const nextFetch=async function zetaMemoryFetch(input,init){
       if(epoch!==hookEpoch)return original(input,init);
       if(hookProbe&&(input===hookProbe.url||input?.url===hookProbe.url||input?.href===hookProbe.url)){
-        hookProbe.reached=true;return new Response(null,{status:204});
+        hookProbe.reached=true;const R=typeof W.Response==="function"?W.Response:Response;return new R(null,{status:204});
       }
       let url;try{url=new URL(typeof input==="string"?input:input?.url||String(input),location.href);}catch(_){return original(input,init);}
       const verb=String(init?.method||input?.method||"GET").toUpperCase(),route=lifecycleRoute(url,verb);
@@ -5384,7 +5407,7 @@
       }
       return response;
     };
-    W.fetch=nextFetch;hookEpoch=epoch;chainedFetch=null;diagHookRef=W.fetch;
+    exportPageFetch(nextFetch);hookEpoch=epoch;chainedFetch=null;try{diagHookRef=W.fetch;}catch(_){diagHookRef=null;}
     try{W.__zetaLongMemoryFetchHook=true;}catch(_){}
     runtimeDiag("fetch-hook",{ok:fetchHookPresent(),hookPresent:fetchHookPresent()});
   }
@@ -5490,7 +5513,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["요약을 맡길 AI가 늘었어요","설정 → API 연결에서 Claude API, OpenAI API, ChatGPT 구독 로그인도 고를 수 있어요."],["기억을 몇 턴마다 보낼지 골라요","내가 말하고 AI가 답하면 1턴이에요. 설정 → 주입 설정에서 매 턴 또는 3·5·10·15·20턴마다 보낼 수 있어요. 그사이엔 로어북에 적은 단어가 나오면 관련 설정만 보내요."],["구글 드라이브에 자동으로 저장해요","설정 → 데이터 관리에서 구글 드라이브를 연결하고 자동 백업을 켜세요. 요약이 끝날 때마다 방별로 최근 백업 3개를 남겨요."],["플러그인을 쓰는 방도 기억을 보낼 수 있어요","그림이나 상태창 같은 결과물을 그대로 둘 수 있으면 기억을 붙여요. 지워질 위험이 있으면 그 답변은 건너뛰어요."],["민감한 장면도 줄거리를 챙겨요","자세한 묘사는 줄이고 누가 어떤 선택을 했는지, 둘 사이가 어떻게 달라졌는지 정리하도록 AI에 부탁해요."],["요약이 거절돼도 바로 다시 할 수 있어요","서사 → 지금 요약하기를 누르세요. 자동 요약을 켜 뒀다면 다음 대화가 끝나면 다시 시도해요."]];
+    const changes=[["안드로이드 Firefox 연결이 더 안정적으로 바뀌었어요","다른 앱을 다녀온 뒤에도 제타 대화방 연결이 끊기지 않고 자동으로 다시 붙도록 고쳤어요."],["수동 요약 저장 오류 안내가 더 정확해졌어요","TXT 자료를 먼저 받지 않았거나 대화가 바뀐 상태에서 저장을 눌렀을 때 오류 제보 기록에 원인이 정확히 남아요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -9125,9 +9148,9 @@
   async function savePastedBuild(id,raw){
     traceDiag(id,"manual-result-stage",{taskStage:"manual-parse",jsonChars:String(raw||"").length});const {room}=await reconcileArchive(id,true),job=room.initialBuild;
     if(job){
-      if(job.mode!=="manual")throw Error("API 구축 이어하기를 사용하세요.");
+      if(job.mode!=="manual")throw Object.assign(Error("API 구축 이어하기를 사용하세요."),{zlmReason:"manual-mode-mismatch"});
       const refs=job.parts[job.next],manifest=job.manualManifest;
-      if(!manifest||manifest.part!==job.next+1)throw Error("홈에서 ① TXT 자료 받기로 현재 구간의 새 TXT를 먼저 받아 주세요.");
+      if(!manifest||manifest.part!==job.next+1)throw Object.assign(Error("홈에서 ① TXT 자료 받기로 현재 구간의 새 TXT를 먼저 받아 주세요."),{zlmReason:"manual-draft-missing"});
       let result=parseNarrativeManual(raw,manifest,refs,true);
       if(manifest.version>=3&&manifest.memoryHash!==hashText(JSON.stringify(notePromptContext(job.memoryCards||[],initialPartTurns(job,archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user)))))))throw Error("분류형 기억 작업자료 변경");
       result=reviewManualResult(id,raw,JSON.stringify(manifest),result,initialNarrativeBase(job),job.memoryCards||[]);if(!result)return;
@@ -9136,7 +9159,7 @@
       status(applied.complete?applied.message:applied.next+"/"+applied.chunks+"구간 저장 · ① TXT 자료 받기로 다음 구간을 받으세요.");return;
     }
     const draft=room.archiveDraft;
-    if(draft?.format!=="narrative-manual"||draft.stale)throw Error("홈에서 ① TXT 자료 받기를 먼저 누르거나 최근 구간 다시 요약 (TXT)을 실행하세요.");
+    if(draft?.format!=="narrative-manual"||draft.stale)throw Object.assign(Error("홈에서 ① TXT 자료 받기를 먼저 누르거나 최근 구간 다시 요약 (TXT)을 실행하세요."),{zlmReason:draft?.stale?"stale-summary":"manual-draft-missing"});
     let value=parseNarrativeManual(raw,draft.manifest,draft.refs,false);value=reviewManualResult(id,raw,JSON.stringify([draft.manifest,draft.createdAt,draft.baseVersion,draft.memoryVersion]),value,draft.baseText,room.cards);if(!value)return;
     if(!confirm(draft.memoryVersion?"서사 요약과 신규·변경 분류형 기억을 반영할까요? 로어북은 유지됩니다.":"누적 서사 요약만 교체할까요? 분류형 기억과 로어북은 유지됩니다."))return;
     const state=await getState(),target=state.rooms[id];
