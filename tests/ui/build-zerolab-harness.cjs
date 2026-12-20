@@ -114,6 +114,7 @@ const vaultRead=async()=>null,vaultWrite=async()=>{},vaultDelete=async()=>{};
 const serializedMutation=async(_d,fn)=>fn();
 const runtimeDiag=(ev,d)=>H.log.push("diag "+ev+" "+JSON.stringify(d||{}));
 const request=async o=>{H.requests++;const rel=Object.keys(FILES).find(f=>o.url.endsWith("/"+f));await new Promise(r=>setTimeout(r,30));return rel?{status:200,responseText:FILES[rel]}:{status:404,responseText:""};};
+${extract("function parseModelJson(")}
 const askAI=async(user,json,model,opts)=>{
   const p=Object.keys(ANSWERS).find(id=>(opts.systemPrompt||"").includes(id))||H.nextPreset;
   await new Promise((res,rej)=>{const t=setTimeout(res,askDelay);opts.signal?.addEventListener("abort",()=>{clearTimeout(t);rej(Object.assign(Error("cancelled"),{name:"AbortError"}));});});
