@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북 · iOS 로더
 // @namespace    https://zeta-ai.io/zerobook-ios-loader
-// @version      1.1.6
+// @version      1.1.7
 // @description  제로북 iOS 호환 로더 (Userscripts 격리 영역 릴레이 / Stay 직접 접근).
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/v*/index.html
@@ -26,16 +26,19 @@
 // @connect      openrouter.ai
 // @connect      generativelanguage.googleapis.com
 // @connect      aiplatform.googleapis.com
+// @connect      api.anthropic.com
+// @connect      api.openai.com
+// @connect      auth.openai.com
 // @connect      script.google.com
 // @connect      script.googleusercontent.com
 // @connect      *.workers.dev
-// @updateURL    https://raw.githubusercontent.com/e4493089-cmyk/zeta-memory-userscript/main/zerobook-ios-loader.user.js
-// @downloadURL  https://raw.githubusercontent.com/e4493089-cmyk/zeta-memory-userscript/main/zerobook-ios-loader.user.js
+// @updateURL    https://raw.githubusercontent.com/e4493089-cmyk/zeta-zerobook/main/zerobook-ios-loader.user.js
+// @downloadURL  https://raw.githubusercontent.com/e4493089-cmyk/zeta-zerobook/main/zerobook-ios-loader.user.js
 // ==/UserScript==
 
 (() => {
   "use strict";
-  const SOURCE="https://raw.githubusercontent.com/e4493089-cmyk/zeta-memory-userscript/main/zerobook.user.js";
+  const SOURCE="https://raw.githubusercontent.com/e4493089-cmyk/zeta-zerobook/main/zerobook.user.js";
   const MIN_COMPAT_CORE="1.8.101";
   const CACHE="zerobook.ios.loader.runtime.v1", MAX_SOURCE=2*1024*1024, UPDATE_INTERVAL=6*60*60*1000;
   const frame=location.origin==="https://frame.pingpong.ai";
