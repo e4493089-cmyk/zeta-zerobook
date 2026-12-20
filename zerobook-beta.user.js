@@ -8937,7 +8937,7 @@ const zoomCard=(c,rev)=>{
 let r0=!!rev;
 modal(`${c.ko} · ${c.en}`,b=>{
 const imW=D("face-front"),kws=D("kws"),dirB=B("soft sm","",()=>{r0=!r0;pt();});
-imW.style.cssText="width:168px;aspect-ratio:2/3.35;margin:0 auto;border-radius:12px;overflow:hidden;border:1px solid var(--ta-acc)";
+imW.style.cssText="width:168px;height:281px;aspect-ratio:2/3.35;margin:0 auto;flex:none;border-radius:12px;overflow:hidden;border:1px solid var(--ta-acc)";
 const pt=()=>{mImg(imW,c,r0);dirB.textContent=r0?"역방향→정방향":"정방향→역방향";kws.replaceChildren(...((r0?c.revKw:c.upKw)||[c.up]).map(k=>el("span",Z("kw"),k)));};
 pt();b.append(imW,R(dirB,SP(`×${td0.counts[c.id]||0}`)),kws);
 [c.sym,c.base||`${c.up} / ${c.rev}`,c.love,c.mind,c.advice].forEach((tx,i)=>b.append(ST((L.zoomL||[])[i]||""),P("prose",tx||"")));

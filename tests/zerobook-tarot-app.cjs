@@ -110,4 +110,24 @@ assert.equal(catEntry.resources.cards.sha256, crypto.createHash("sha256").update
 assert.ok(betaSrc.includes('"tarot-app"'), "zerobook-beta.user.js must include tarot-app runtime");
 assert.ok(betaSrc.includes("ARCANA TAROT"), "zerobook-beta.user.js must include ARCANA TAROT brand");
 
+// 8. 3.2.0: one font family, a small type scale, and no card encyclopedia
+{
+  const css = preset.styles.css;
+  assert.ok(!/Georgia|serif[;}]/.test(css.replace(/sans-serif/g, "")), "no serif font in the tarot stylesheet");
+  const families = new Set(css.match(/font-family:[^;}]+/g) || []);
+  assert.equal(families.size, 1, "a single font-family declaration");
+  assert.ok([...families][0].startsWith('font-family:"ZLM Pretendard Variable","ZLM Pretendard","Pretendard Variable",Pretendard,'), "Pretendard first");
+  const sizes = [...new Set((css.match(/font-size:\s*[0-9.]+px/g) || []).map(s => parseFloat(s.split(":")[1])))].sort((a, b) => a - b);
+  assert.deepEqual(sizes, [10, 11, 12, 13, 14, 15, 16, 18, 20], "type scale: " + sizes.join(","));
+  assert.ok(!/zta-dex/.test(css), "no encyclopedia styles");
+  assert.deepEqual(preset.app.ui.nav.map(n => n[0]), ["home", "draw", "hist"], "menu has no encyclopedia entry");
+  assert.ok(!("dex" in preset.app.ui.titles) && !("dexPh" in preset.app.ui.s) && !("suits" in preset.app.ui) && !("book" in preset.app.icons), "no encyclopedia strings or icon left");
+  assert.ok(/\.zta-nav\{[^}]*grid-template-columns:repeat\(3,1fr\)/.test(css), "three menu columns");
+  const core = betaSrc.slice(betaSrc.indexOf("// ZEROBOOK_ADDON_ENGINE_BEGIN"));
+  assert.ok(!/const rDex=|dex:rDex|dexSuit|dexSrch|dexLim/.test(core), "encyclopedia code removed from the runtime");
+  assert.ok(core.includes('imW.style.cssText="width:168px;height:281px;aspect-ratio:2/3.35;'), "card zoom image has an explicit height so the text below does not overlap it");
+  assert.ok(!core.includes("favCards.includes"), "card favorites only existed for the encyclopedia");
+  assert.ok(core.includes("favCards:isA(r.favCards)?r.favCards:[]"), "saved data keeps the old field");
+}
+
 console.log("PASS zerobook-tarot-app");

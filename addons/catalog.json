@@ -1,7 +1,7 @@
 {
   "catalogVersion": 1,
-  "deploy": 19,
-  "commit": "8683b979d2082b87cb03d422df4743a0c1842390",
+  "deploy": 20,
+  "commit": "718c17415519dd3179c47f34fe2f5ae5eeef98ac",
   "icons": {
     "coffee": {
       "file": "addons/resources/icons/coffee.svg",
@@ -94,7 +94,7 @@
     },
     {
       "id": "official.couple-tarot",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "minEngine": 1,
       "name": "커플 타로 · 운세",
       "description": "오늘의 연애운과 상대의 속마음, 두 사람의 관계를 카드로 살펴보세요.",
@@ -108,7 +108,7 @@
         "fantasy"
       ],
       "file": "addons/couple-tarot/preset.json",
-      "sha256": "7f96fa3ff1175e9c14ec7963c049995e7f8b462084c41b1a318977cdfb755d91",
+      "sha256": "e3706b7817fba575462ae999c39df3ede0cfe9ae4c97783f361dc662258e909e",
       "resources": {
         "cards": {
           "file": "addons/resources/tarot-78.json",
