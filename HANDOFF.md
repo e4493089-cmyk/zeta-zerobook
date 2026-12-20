@@ -44,6 +44,24 @@
 - 버전을 올릴 때마다 `changes`를 해당 판에서 실제로 달라진 내용으로 교체한다. 지난 안내, 테스트 결과, 내부 작업 기록은 싣지 않는다. 안정판에는 베타 전용 기능을 소개하지 않는다.
 - `showInstalledRelease()`로 업데이트 후 처음 대화방을 열 때 버전별 한 번만 표시한다. 첫 설치, 새로고침, 방 이동, 여러 탭에서 중복 표시되지 않는지 확인한다. 설치 전 새 버전 알림과 구분한다.
 
+## 2026-12-20 · beta 1.10.44 안드로이드 Firefox fetch 훅 유실 복구 및 수동 요약 진단 세분화 (Gemini)
+
+- 기준 `beta` `a775e63`(1.10.43). 사용자 진단 보고서 6건 분석 후 안정판 v1.9.31과 동일한 2건을 베타에도 반영.
+- **수정 1 — 안드로이드 Firefox fetch 훅 유실/Xray 복구** (`zerobook.user.js` `installFetchHook` / `ensureFetchHook`):
+  - `exportPageFetch` 헬퍼를 `installFetchHook` 내부에 두고, Firefox `exportFunction`이 있는 환경에서는 페이지 컴파트먼트에서 `W.Promise`로 결과를 반환하는 래퍼를 안전하게 노출.
+  - `nativeFetchRef`를 보존해 `lifecycle-resume` 등 이후 `W.fetch`가 비함수·유실 상태가 되어도 `ensureFetchHook`이 `nativeFetchRef`로 재설치·복구하도록 보강.
+  - Firefox `exportFunction` 미사용 환경(Chrome/Safari 등)에서는 기존 동작 유지.
+- **수정 2 — 수동 요약(`save-text-build`) 진단 원인 세분화** (`zerobook.user.js` `DIAG_ENUMS.reason` / `diagReason` / `savePastedBuild`):
+  - `DIAG_ENUMS.reason`에 `manual-draft-missing`, `manual-mode-mismatch` 추가.
+  - `savePastedBuild`에서 초안 미생성(`manual-draft-missing`), 초안 형식 불일치(`manual-mode-mismatch`), 대화 변경/만료(`stale-summary`) 오류에 `zlmReason`을 명시적으로 부착해 진단 보고서에서 `"other"`로 뭉개지지 않도록 개선.
+- **변경 안내 팝업** (`renderReleaseNotice()`): `beta 1.10.44` 실제 변경 2건으로 갱신.
+- **베타 빌드**: `tools/make-beta.cjs` `BETA_VERSION`을 `1.10.44`로 올리고 `node tools/make-beta.cjs`로 `zerobook-beta.user.js`·`zerobook-ios-loader-beta.user.js` 재생성.
+- **검증**:
+  - `node --check zerobook.user.js`, `zerobook-beta.user.js`, `zerobook-ios-loader-beta.user.js` 통과.
+  - 새 테스트 `tests/zerobook-firefox-hook-and-manual-diag.cjs` 추가 및 통과(Firefox `exportFunction` 래핑·`W.Promise` 반환, `lifecycle-resume` 후 `W.fetch` 유실 시 `nativeFetchRef` 복구, `savePastedBuild`의 `manual-draft-missing`/`manual-mode-mismatch`/`stale-summary` 분류 검증).
+  - `node tests/run-all.cjs` **29/38 통과** — 실패 9건은 기준 커밋 `a775e63`부터 존재하던 기존 실패(`zerobook-addon-engine` 코어 크기 +47.45%, `zerobook-prompt-references`, `RP_SOURCE_GUIDE` 미정의 7건).
+  - 실제 안드로이드 Firefox·iOS Safari 제타 환경 실사용 확인은 미진행(오프라인 단위 테스트만 검증).
+
 ## 2026-12-20 · beta 1.10.37 주입 주기 방에서 리롤 뒤 '이전 답변 확인 불가'를 실패로 띄우던 문제 (Claude)
 
 - 기준 `beta` `25a469f`. 1.10.26 주입 주기 때문에 생긴 부작용: 건너뛴 턴 뒤 답변을 리롤하면(읽기 전용 경로) 이전 답변에 주입문이 없어 `unverified`로 기록되고 붉은 알림("이번 턴 기억 주입 실패 · 리롤 · 이전 답변 확인 불가")이 뜸. 주기가 2턴 이상이고 이전 답변에 주입이 없으면(`j.injected===j.original`) 실패가 아니라 `cycle`(건너뜀)로 기록하고 `리롤 · 이전 답변에 주입이 없어 그대로 둠`을 남김
