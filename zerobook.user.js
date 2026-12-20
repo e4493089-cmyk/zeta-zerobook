@@ -145,7 +145,7 @@
   DIAG_ENUMS.reason.push("summary-too-short","backup-missing","initial-build-active","no-source-turns","script-range-error");
   DIAG_EVENTS.add("carrier-shape");DIAG_EVENTS.add("summary-quality");
   DIAG_EVENTS.add("summary-merged");DIAG_EVENTS.add("gm-slow");
-  DIAG_ENUMS.reason.push("storage-conflict","storage-unverified","collection-busy");
+  DIAG_ENUMS.reason.push("request-aborted","cloud-format","cloud-decrypt","storage-conflict","storage-unverified","collection-busy");
   DIAG_ENUMS.probe=["state","settings","journal","room-log","injection","storage","keys","cloud","cloud-status","frames"];
   DIAG_EVENTS.add("summary-validation-error");
   DIAG_EVENTS.add("summary-validation-end");
@@ -1337,13 +1337,38 @@
     const sel=document.getElementById("zlm-cloud-versions");sel.replaceChildren(new Option("복원할 백업 선택",""),...cloudItems.map((x,i)=>new Option((slots.get(x.slot)||"다른 기기의 방 "+x.slot.slice(0,8))+" · "+new Date(Number(x.at)).toLocaleString()+" · "+Math.round(Number(x.size||0)/1024)+"KB",String(i))));
     status(cloudItems.length+"개 클라우드 백업 확인");
   }
+  async function readCloudEntry(cfg,entry){
+    for(let attempt=0;;attempt++){
+      try{return await cloudRequest(cfg,"get",{slot:entry.slot,version:entry.version});}
+      catch(e){
+        const reason=diagReason(e);
+        if(attempt||!["network","timeout","http-408","http-502","http-503","http-504"].includes(reason))throw e;
+        await new Promise(resolve=>setTimeout(resolve,800));
+      }
+    }
+  }
   async function restoreCloudBackup(){
     const cfg=await getCloudSettings(),value=document.getElementById("zlm-cloud-versions").value,entry=value!==""?cloudItems[Number(value)]:null;if(!entry)throw Error("복원할 백업을 선택하세요.");
-    const result=await cloudRequest(cfg,"get",{slot:entry.slot,version:entry.version}),data=await decryptCloudBackup(result.envelope,cfg.password),ids=Object.keys(data?.state?.rooms||{});
+    const result=await readCloudEntry(cfg,entry);
+    let data;
+    try{data=await decryptCloudBackup(result.envelope,cfg.password);}
+    catch(e){
+      if(/암호가 틀렸/.test(e.message))throw Object.assign(Error("백업을 열지 못했어요. 백업을 만들 때 쓴 암호를 설정에 저장하고 다시 시도하세요. 암호가 맞다면 다른 날짜의 백업을 선택하세요."),{zlmReason:"cloud-decrypt"});
+      throw Object.assign(Error("백업 파일을 읽을 수 없어요. "+(e instanceof SyntaxError?"다른 날짜의 백업을 선택하세요.":e.message)),{zlmReason:"cloud-format"});
+    }
+    const ids=Object.keys(data?.state?.rooms||{});
     if(data.format!=="zeta-memory-backup-v2"||ids.length!==1||(data.scope!=null&&(data.scope!=="room"||data.roomId!==ids[0]))||await cloudSlot(ids[0])!==entry.slot)throw Error("백업 방 정보 불일치");
     const name=String(data.state.rooms[ids[0]].roomName||ids[0]).slice(0,100);
     if(!confirm(name+" 방의 기억을 원래 대화방 ID로 병합 복원할까요? 현재 방으로 옮기려면 이후 방 이어가기를 사용하세요."))return;
-    const local=await getState(),merged=mergeRoomBackup(local,data.state,ids[0]);await saveState(merged,"클라우드 복원",Number(local.revision||0));status("암호화 클라우드 백업 복원 완료");
+    const local=await getState(),id=ids[0],merged=mergeRoomBackup(local,data.state,id);
+    try{await saveState(merged,"클라우드 복원",Number(local.revision||0));}
+    catch(e){
+      if(diagReason(e)!=="storage-conflict")throw e;
+      const fresh=await getState();
+      if(!sameSnapshot(local.rooms[id],fresh.rooms[id])||!sameSnapshot(local.tombstones,fresh.tombstones))throw e;
+      await saveState(mergeRoomBackup(fresh,data.state,id),"클라우드 복원",Number(fresh.revision||0));
+    }
+    status("암호화 클라우드 백업 복원 완료");
   }
   async function getState() {
     const diagStarted=Date.now();let raw;try{raw=await readArchiveState();diagnosticPerf("stateRead",diagStarted,true);}catch(e){runtimeDiag("state-read",{ok:false,elapsedMs:diagnosticPerf("stateRead",diagStarted,false),reason:diagReason(e)});throw e;}
@@ -1357,10 +1382,11 @@
   }
 
   async function saveState(state, reason = "변경",expectedRevision=Number(state.revision||0)) {
+    const previousRevision=state.revision,previousTimestamp=state.updatedAt;
     state.schema = SCHEMA;
     state.revision = Number(state.revision || 0) + 1;
     state.updatedAt = now();
-    const diagStarted=Date.now();try{await writeArchiveState(state,expectedRevision);runtimeDiag("state-write",{ok:true,elapsedMs:diagnosticPerf("stateWrite",diagStarted,true),revision:state.revision,rooms:Object.keys(state.rooms||{}).length});}catch(e){runtimeDiag("state-write",{ok:false,elapsedMs:diagnosticPerf("stateWrite",diagStarted,false),reason:diagReason(e)});throw e;}
+    const diagStarted=Date.now();try{await writeArchiveState(state,expectedRevision);runtimeDiag("state-write",{ok:true,elapsedMs:diagnosticPerf("stateWrite",diagStarted,true),revision:state.revision,rooms:Object.keys(state.rooms||{}).length});}catch(e){if(diagReason(e)==="storage-conflict"){state.revision=previousRevision;state.updatedAt=previousTimestamp;}runtimeDiag("state-write",{ok:false,elapsedMs:diagnosticPerf("stateWrite",diagStarted,false),reason:diagReason(e)});throw e;}
     try{await saveSnapshot(state);}catch(e){runtimeDiag("snapshot-write-error",{reason:diagReason(e)});console.warn("[제로북] 스냅샷 저장 실패",e); }
   }
 
@@ -1425,10 +1451,11 @@
     const error=new Error(host+" · "+hint+" · "+(code?"HTTP "+code:"HTTP 응답 없음")+" · "+Math.round(elapsed/1000)+"초 경과");
     // The generic hint mentions extension permissions; without an explicit reason the
     // message was classified as an API key error even when earlier parts succeeded.
-    if(!code)error.zlmReason=kind==="timeout"?"timeout":permission?"api-auth-or-key":"network";
+    if(!code)error.zlmReason=kind==="timeout"?"timeout":kind==="abort"?"request-aborted":permission?"api-auth-or-key":"network";
     // A long request cut with no HTTP status (seen at ~145 s while the same parts succeeded)
     // is transient; callers that opt into retryTransient retry it once.
     if(!code&&kind==="network"&&!permission)error.zlmRetry=true;
+    error.zlmWaitMs=elapsed;
     return error;
   }
   function buildPauseError(){const e=new Error("일시정지 · 완료 구간 보존");e.zlmPaused=true;return e;}
@@ -1751,7 +1778,11 @@
         else runtimeDiag("addon-error",{reason:diagReason(e),elapsedMs:now()-start});
         throwIfBuildPaused(options.signal);
         const delay=options.retryTransient===true?apiRetryDelay(e,attempt):0;
-        if(!delay||id!==roomIdFromUrl())throw e;
+        if(!delay||id!==roomIdFromUrl()){
+          if(attempt>0&&id===roomIdFromUrl()&&options.stage==="initial"&&
+             (e.zlmHttp===408||e.zlmReason==="network"&&e.zlmWaitMs>=20000))e.zlmRepeatedTimeout=true;
+          throw e;
+        }
         traceDiag(id,"api-retry",{transportAttempt:attempt+1,retryDelayMs:delay,status:e.zlmHttp,reason:diagReason(e),model:modelKey});options.onRetry?.(attempt+1,delay,e);
         await waitApiRetry(delay,options.signal);
         if(id!==roomIdFromUrl())throw Error("대화방 변경 · 완료 구간 보존");
@@ -1975,7 +2006,22 @@
     scroller.dispatchEvent(new Event("scroll", { bubbles: true }));
   }
 
+  // Replay only operations which reconstruct their changes from fresh storage.
+  async function retryRoomMutation(id,epoch,work){
+    for(let attempt=0;;attempt++){
+      if(id!==hostRoomId()||epoch!==archiveSourceEpoch)throw Error("작업 중 대화 변경 · 기존 기록 유지");
+      try{return await work(attempt);}catch(e){
+        if(attempt||diagReason(e)!=="storage-conflict")throw e;
+        await new Promise(resolve=>setTimeout(resolve,120));
+      }
+    }
+  }
   async function importDomItems(roomId, items, reason = "화면 대화 수집", prepend = false) {
+    if(!roomId||roomId!==roomIdFromUrl()||!items.length||inChatFrame)return 0;
+    const epoch=archiveSourceEpoch;
+    return retryRoomMutation(roomId,epoch,()=>importFreshDomItems(roomId,items,reason,prepend,epoch));
+  }
+  async function importFreshDomItems(roomId,items,reason,prepend,epoch){
     if (!roomId || roomId !== roomIdFromUrl() || !items.length || inChatFrame) return 0;
     const state = await getState();
     const room = state.rooms[roomId] ||= normalizeRoom({}, roomId);
@@ -1998,6 +2044,7 @@
       room.pendingSummary = packPendingTurns([...room.pendingSummary, { queueId: uid("domoverflow"), timestamp: now(), turns: overflow }]);
     }
     room.updatedAt = now();
+    if(roomId!==hostRoomId()||epoch!==archiveSourceEpoch)throw Error("작업 중 대화 변경 · 기존 기록 유지");
     await saveState(state, reason);
     if (room.fullImport.completedAt) runSummaryQueue(roomId);
     return added.length;
@@ -2224,7 +2271,12 @@
     room.initialBuild=null;room.updatedAt=now();room.summaryStatus={state:"idle",message:"기억 만들기 취소 · 기존 기억 유지",updatedAt:now()};await saveState(state,"전체 구축 취소");
   }
   async function collectFullHistory(roomId){return withBuildRun(roomId,"initial",run=>collectFullHistoryNow(roomId,run));}
+  function splitSlowRequest(error,refs,prompt,alreadySplit){
+    return !alreadySplit&&refs.length>1&&prompt.length>=12000&&
+      (error.zlmRepeatedTimeout===true||error.zlmReason==="timeout"&&error.zlmWaitMs>=20000);
+  }
   async function collectFullHistoryNow(roomId,run){
+    let slowSplit=false;
     if(!roomId)throw Error("현재 대화방을 확인할 수 없습니다.");
     const cfg=await getSettings(),keys=await getSecrets();
     if(!selectedApiKey(cfg,keys))throw Error("API 연결을 먼저 설정하세요.");
@@ -2267,6 +2319,12 @@
       }catch(error){
         if(error.zlmPaused)return pausedBuildResult(job);
         if(received)try{await retainFailedApiResponse(roomId,received,refs,error,{});}catch(e){console.warn("[제로북] 응답 보관 실패",e.message);}
+        if(splitSlowRequest(error,refs,prompt,slowSplit)){
+          slowSplit=true;
+          job=await persistBuildChange(roomId,"initialBuild",job,splitBuildPart(job),"응답 지연 구간 분할");
+          liveSummaryStatus("응답이 늦어 이번 구간만 둘로 나눠 다시 요청해요. 저장한 구간은 유지돼요.","running");
+          continue;
+        }
         if(refs.length>1&&error.zlmSplit){job=await persistBuildChange(roomId,"initialBuild",job,splitBuildPart(job),"AI 입력 한도 초과 구간 분할");traceDiag(roomId,"initial-split",{part:job.next+1,parts:job.parts.length,turns:refs.length,reason:diagReason(error),ok:true});liveSummaryStatus("현재 구간을 둘로 나눠 이어서 처리합니다. · 완료 구간 보존","running");continue;}
         const message=label+" 실패 · "+prompt.length.toLocaleString()+"자 · "+error.message+" · 완료 구간 보존";
         const state=await getState(),room=state.rooms[roomId];
@@ -2927,7 +2985,15 @@
     room.archiveCoverage=[...room.narrative.refs];
   }
   // Model and imported JSON: drop a BOM and a code fence, then parse.
-  function parseModelJson(raw){return JSON.parse(stripFence(String(raw||"").replace(/^\uFEFF/,"").trim()));}
+  function parseModelJson(raw){
+    const input=String(raw||"").replace(/^\uFEFF/,"").trim();
+    try{return JSON.parse(stripFence(input));}catch(e){
+      // Only a single fenced result, never select between competing packets.
+      const blocks=input.split("```");
+      if(blocks.length!==3||/[{}\[\]]/.test(blocks[0]+blocks[2]))throw e;
+      return JSON.parse(blocks[1].replace(/^\s*(?:json|application\/json)?\s*/i,"").trim());
+    }
+  }
   function parseLoreCards(cards,refs){
     if(!Array.isArray(cards)||cards.length>500)validationFailure("cards",0,"list","cards는 최대 500개 항목의 배열이어야 합니다.");
     return cards.map((c,i)=>{if(!c||!["lore","character","relation","item","keyword","event","thread","quote"].includes(c.type))validationFailure("cards",i+1,"type","지원하지 않는 로어북 종류(type)입니다. lore, character, relation, item, keyword, event, thread, quote 중 하나로 바꿔 주세요.");if(typeof c.keywords!=="string"||c.keywords.length>500)validationFailure("cards",i+1,"keywords","발동 키워드(keywords)는 500자 이하 문자열이어야 합니다.");return validateEvidenceCard(c,refs,"cards",i+1);});
@@ -3898,7 +3964,9 @@
   // The edit endpoint parses "@name: text" and drops spaces at the start of each
   // bubble (diagnostics: leading-space, expected N / actual N-1). Accept only that.
   function sameBubbleText(actual,expected){
-    return typeof actual==="string"&&(actual===expected||actual===expected.replace(/^[^\S\r\n]+/,""));
+    if(typeof actual!=="string"||typeof expected!=="string")return false;
+    const a=actual.replace(/\r\n/g,"\n"),b=expected.replace(/\r\n/g,"\n");
+    return a===b||a===b.replace(/^[^\S\r\n]+/,"");
   }
   function sameMultiCarrier(value,j,text){
     const c=value?.contents,p=j.parts;
@@ -4031,7 +4099,7 @@
     if(method==="PUT")headers.set("Content-Type","application/json");else headers.delete("Content-Type");
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
     try{
-      const response=await transport.fetch(url,{method,headers,credentials:transport.credentials,mode:transport.mode,redirect:"error",signal:controller.signal,...(body===undefined?{}:{body})});
+      const response=await transport.fetch(url,{method,headers,...(method==="GET"?{cache:"no-store"}:{}),credentials:transport.credentials,mode:transport.mode,redirect:"error",signal:controller.signal,...(body===undefined?{}:{body})});
       try{return await readCarrierBody(response);}catch(e){if(e.carrierStatus)e.carrierMethod=method;throw e;}
     }finally{clearTimeout(timer);}
   }
@@ -4079,7 +4147,7 @@
     carrierStep(j.roomId,stage,{...details,ok:false,detailCode:difference,...(difference==="text"?carrierTextDiff(journalTextTarget(value,j)||value,j,text)||{}:{})});
     if(j.layout===6){
       await set("zetaMemory.v2.multiBlocked."+j.roomId,{reason:"verification-failed",messageId:j.messageId,candidateId:j.candidateId,retryAfter:j.multiProbe===true?now()+60000:0});
-      memoryDiag(j.roomId,"multi-verification-failed",{reason:response?"response-mismatch":"readback-mismatch"});
+      memoryDiag(j.roomId,"multi-verification-failed",{detailCode:difference,reason:response?"response-mismatch":"readback-mismatch"});
     }
     const failure=Error(response?"저장 응답 원문·화자 불일치 · 백업 유지":"서버 재조회 불일치 · 백업 유지");
     failure.carrierDifference=difference;
@@ -4109,8 +4177,10 @@
 
     let confirmed=await readCarrier(transport,j,"verify-read",details);
     // Retry only a stale, unchanged original, never overwrite or accept altered content.
-    if(text!==j.original&&sameCarrierPart(confirmed,j,j.original)&&hostRoomId()===j.roomId){
-      await new Promise(resolve=>setTimeout(resolve,250));
+    for(const delay of [250,750,1500]){
+      if(sameCarrierPart(confirmed,j,text)||!sameCarrierPart(confirmed,j,text===j.original?j.injected:j.original))break;
+      if(hostRoomId()!==j.roomId)throw Error("방 변경으로 확인 중단");
+      await new Promise(resolve=>setTimeout(resolve,delay));
       if(hostRoomId()!==j.roomId)throw Error("방 변경으로 확인 중단");
       confirmed=await readCarrier(transport,j,"verify-read",details);
     }
@@ -4157,7 +4227,7 @@
     const m=String(error?.message||error||"");
     if(typeof error?.zlmReason==="string"&&(DIAG_ENUMS.reason.includes(error.zlmReason)||/^http-[1-5]\d\d$/.test(error.zlmReason)))return error.zlmReason;
     if(/permission denied to access property ["']then["']/i.test(m))return "browser-promise-denied";
-    if(/다른 작업에서 기억을 갱신/.test(m))return "storage-conflict";
+    if(/다른 (?:작업|탭)에서 기억을 갱신/.test(m))return "storage-conflict";
     if(/저장 버전 확인 실패/.test(m))return "storage-unverified";
     if(/이미 대화를 수집/.test(m))return "collection-busy";
     if(/백업 원문 없음|원문 백업 없음/.test(m))return "backup-missing";
@@ -5593,7 +5663,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["아이폰에서도 새 버전을 알려 드려요","최신 베타 iOS 로더를 설치하면 제타를 열 때 새로 받은 버전이 바로 적용돼요. 사용 중에 빨간 느낌표가 뜨면 업데이트를 눌러 주세요."]];
+    const changes=[["대화를 동시에 저장할 때 다시 확인해요","화면과 서버에서 대화를 모으다 저장이 겹치면 최신 기록을 읽고 한 번 더 시도해요."],["주입 결과를 조금 더 기다려요","저장한 글이 바로 보이지 않으면 같은 내용을 다시 쓰지 않고 서버에서 다시 읽어요."],["Drive 백업을 불러오기 쉽게 고쳤어요","연결이 잠깐 끊기면 다시 받아요. 백업을 열 수 없을 때는 확인할 내용을 알려 드려요."],["긴 요약이 멈추면 나눠서 요청해요","전체 기억을 만들다 큰 요청이 계속 늦어지면 이번 구간만 둘로 나눠요. 추가 AI 사용량이 생길 수 있어요."],["외부 AI 결과를 더 잘 읽어요","JSON 코드 앞뒤에 짧은 설명이 있어도 결과가 하나면 읽을 수 있어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -6182,6 +6252,9 @@
     "frame-unreachable":["채팅 프레임 연결 실패","제타 웹과 frame.pingpong.ai의 스크립트 실행 권한을 확인하세요."],
     "timeout":["응답 시간 초과","연결 상태를 확인하고 완료되지 않은 작업만 다시 실행하세요."],
     "network":["네트워크 연결 오류","인터넷 및 스크립트 관리자의 외부 연결 권한을 확인하세요."],
+    "request-aborted":["요청 중단","요청이 취소됐어요. 저장된 구간을 확인하고 필요한 작업만 이어서 진행하세요."],
+    "cloud-decrypt":["Drive 백업 열기 실패","백업을 만들 때 쓴 암호를 저장하고 다시 시도하세요. 암호가 맞으면 다른 날짜의 백업을 선택하세요."],
+    "cloud-format":["Drive 백업 읽기 실패","백업 파일 형식과 압축 지원 여부를 확인하거나 다른 날짜의 백업을 선택하세요."],
     "api-auth-or-key":["API 인증 또는 권한 오류","설정에서 API 연결·키·모델을 확인하세요."],
     "storage-quota":["저장 공간 부족","먼저 백업한 뒤 브라우저 저장 공간을 확인하세요."],
     "storage-security":["저장소 접근 권한 오류","브라우저와 스크립트 관리자 권한을 확인하세요."],
@@ -7160,7 +7233,7 @@
     new MutationObserver(()=>{if(overlay.hidden)concealProviderKey(overlay);}).observe(overlay,{attributes:true,attributeFilter:["hidden"]});
     document.addEventListener("visibilitychange",()=>{if(document.hidden)concealProviderKey(overlay);});
     overlay.querySelector("#zlm-gpt-paste").oninput=e=>overlay.querySelector('[data-action="gpt-finish"]').classList.toggle("primary",e.target.value.startsWith(GPT_REDIRECT+"?"));
-    overlay.addEventListener("click", handleClick);overlay.querySelector("#zlm-chat-import-file").addEventListener("change",async e=>{const f=e.target.files?.[0],id=hostRoomId();e.target.value="";if(!f||parentActionBusy)return;parentActionBusy=true;const audit=beginDiagAction(id,"chat-file-selected");let failure=null;traceDiag(id,"import-part-stage",{taskStage:"import-read",fileBytes:f.size});try{await archiveSerial(()=>startImportedFile(f,id));}catch(err){failure=err;memoryDiag(id,"import-error",{reason:diagReason(err)});status(err.message+" · 완료 구간은 보존됩니다.",true,err,"대화 파일 가져오기");}finally{finishDiagAction(audit,failure?"error":"returned",failure);parentActionBusy=false;await refreshPanel();}}); overlay.querySelector("#zlm-file").addEventListener("change", restoreBackup); overlay.querySelector("#zlm-manual-file").addEventListener("change",importManualMemory);overlay.querySelector("#zlm-result-file").addEventListener("change",async e=>{const f=e.target.files?.[0],id=hostRoomId();e.target.value="";if(!f)return;if(parentActionBusy){traceDiag(id,"ui-action-blocked",{action:"result-file-selected",outcome:"busy",blocker:"busy"});return;}const audit=beginDiagAction(id,"result-file-selected");let failure=null;parentActionBusy=true;traceDiag(id,"manual-result-stage",{taskStage:"manual-parse",fileBytes:f.size});try{if(f.size>8*1024*1024)throw Error("JSON 파일이 8MB를 넘습니다.");const raw=await f.text();if(id!==hostRoomId()||diagActiveAction!==audit)throw Error("방 또는 작업 상태 변경");JSON.parse(stripFence(raw.replace(/^\uFEFF/,"").trim()));overlay.querySelector("#zlm-text-summary").value=raw;clearManualCompare();updateSaveButtons();status("JSON 파일 읽기 완료 · 검증 및 저장을 누르세요.");traceDiag(id,"manual-result-stage",{taskStage:"manual-parse",jsonChars:raw.length,ok:true});}catch(err){failure=err;status(err.message,true,err,"JSON 결과 파일 읽기");}finally{finishDiagAction(audit,failure?"error":"returned",failure);parentActionBusy=false;}}); for(const id of ["zlm-card-filter","zlm-card-search","zlm-people-filter"])overlay.querySelector("#"+id).addEventListener("input",e=>{if(id==="zlm-card-filter"&&archiveTab!=="ooc"){if(chronologyType(e.target.value))cardSortByTab[archiveTab]="chronology";else if(cardSortByTab[archiveTab]==="chronology")cardSortByTab[archiveTab]=archiveTab==="classified"?"category":"recent";overlay.querySelector("#zlm-card-sort").value=cardSortByTab[archiveTab];}if(archiveLibraryRoomId===roomIdFromUrl())renderCardLibrary(archiveLibraryRoom);}); overlay.querySelector("#zlm-lore-enabled").addEventListener("change",e=>{overlay.querySelector("#zlm-card-mode").value=e.target.checked?"auto":"off";overlay.querySelector("#zlm-lore-switch-label").textContent=e.target.checked?"켜짐":"꺼짐";});overlay.querySelector("#zlm-card-type").addEventListener("change",e=>{if(e.target.value==="ooc")document.getElementById("zlm-card-mode").value="off";else if(archiveTab==="classified"&&!libraryEditing)document.getElementById("zlm-card-mode").value=noteDefaultMode(e.target.value);updateOocEditorMode();}); overlay.querySelector("#zlm-api-provider").addEventListener("change",()=>updateProviderFields(overlay));overlay.querySelector("#zlm-api-model").addEventListener("change",()=>{overlay.querySelector("#zlm-custom-model-row").hidden=overlay.querySelector("#zlm-api-model").value!=="__custom";updateGptWarning(overlay);});overlay.querySelector("#zlm-custom-model").addEventListener("input",()=>updateGptWarning(overlay));updateProviderFields(overlay);overlay.querySelector("#zlm-user-note").addEventListener("input",()=>{userNoteForm.dirty=true;updateUserNoteCount(overlay);});overlay.querySelector("#zlm-display-mode").addEventListener("change",()=>{statusForm.dirty=true;updateDisplayMode(overlay);});overlay.querySelector("#zlm-status-template").addEventListener("input",()=>{statusForm.dirty=true;});overlay.querySelector("#zlm-status-reset").addEventListener("click",()=>{overlay.querySelector("#zlm-status-template").value=DEFAULT_STATUS_TEMPLATE;statusForm.dirty=true;updateSaveButtons();});overlay.querySelector("#zlm-cloud-enabled").addEventListener("change",e=>{const fields=overlay.querySelector("#zlm-cloud-fields");if(fields)fields.hidden=!e.target.checked;});bindQuickSettings(overlay);document.body.append(overlay);bindMobileSelects(overlay);overlay.addEventListener("input",updateSaveButtons);overlay.addEventListener("change",updateSaveButtons);updateSaveButtons();
+    overlay.addEventListener("click", handleClick);overlay.querySelector("#zlm-chat-import-file").addEventListener("change",async e=>{const f=e.target.files?.[0],id=hostRoomId();e.target.value="";if(!f||parentActionBusy)return;parentActionBusy=true;const audit=beginDiagAction(id,"chat-file-selected");let failure=null;traceDiag(id,"import-part-stage",{taskStage:"import-read",fileBytes:f.size});try{await archiveSerial(()=>startImportedFile(f,id));}catch(err){failure=err;memoryDiag(id,"import-error",{reason:diagReason(err)});status(err.message+" · 완료 구간은 보존됩니다.",true,err,"대화 파일 가져오기");}finally{finishDiagAction(audit,failure?"error":"returned",failure);parentActionBusy=false;await refreshPanel();}}); overlay.querySelector("#zlm-file").addEventListener("change", restoreBackup); overlay.querySelector("#zlm-manual-file").addEventListener("change",importManualMemory);overlay.querySelector("#zlm-result-file").addEventListener("change",async e=>{const f=e.target.files?.[0],id=hostRoomId();e.target.value="";if(!f)return;if(parentActionBusy){traceDiag(id,"ui-action-blocked",{action:"result-file-selected",outcome:"busy",blocker:"busy"});return;}const audit=beginDiagAction(id,"result-file-selected");let failure=null;parentActionBusy=true;traceDiag(id,"manual-result-stage",{taskStage:"manual-parse",fileBytes:f.size});try{if(f.size>8*1024*1024)throw Error("JSON 파일이 8MB를 넘습니다.");const raw=await f.text();if(id!==hostRoomId()||diagActiveAction!==audit)throw Error("방 또는 작업 상태 변경");try{parseModelJson(raw);}catch(_){throw Object.assign(Error("JSON 결과를 읽지 못했어요. 외부 AI의 답변이 끝까지 생성됐는지 확인하고 결과 하나만 가져와 주세요."),{zlmReason:"response-format"});}overlay.querySelector("#zlm-text-summary").value=raw;clearManualCompare();updateSaveButtons();status("JSON 파일 읽기 완료 · 검증 및 저장을 누르세요.");traceDiag(id,"manual-result-stage",{taskStage:"manual-parse",jsonChars:raw.length,ok:true});}catch(err){failure=err;status(err.message,true,err,"JSON 결과 파일 읽기");}finally{finishDiagAction(audit,failure?"error":"returned",failure);parentActionBusy=false;}}); for(const id of ["zlm-card-filter","zlm-card-search","zlm-people-filter"])overlay.querySelector("#"+id).addEventListener("input",e=>{if(id==="zlm-card-filter"&&archiveTab!=="ooc"){if(chronologyType(e.target.value))cardSortByTab[archiveTab]="chronology";else if(cardSortByTab[archiveTab]==="chronology")cardSortByTab[archiveTab]=archiveTab==="classified"?"category":"recent";overlay.querySelector("#zlm-card-sort").value=cardSortByTab[archiveTab];}if(archiveLibraryRoomId===roomIdFromUrl())renderCardLibrary(archiveLibraryRoom);}); overlay.querySelector("#zlm-lore-enabled").addEventListener("change",e=>{overlay.querySelector("#zlm-card-mode").value=e.target.checked?"auto":"off";overlay.querySelector("#zlm-lore-switch-label").textContent=e.target.checked?"켜짐":"꺼짐";});overlay.querySelector("#zlm-card-type").addEventListener("change",e=>{if(e.target.value==="ooc")document.getElementById("zlm-card-mode").value="off";else if(archiveTab==="classified"&&!libraryEditing)document.getElementById("zlm-card-mode").value=noteDefaultMode(e.target.value);updateOocEditorMode();}); overlay.querySelector("#zlm-api-provider").addEventListener("change",()=>updateProviderFields(overlay));overlay.querySelector("#zlm-api-model").addEventListener("change",()=>{overlay.querySelector("#zlm-custom-model-row").hidden=overlay.querySelector("#zlm-api-model").value!=="__custom";updateGptWarning(overlay);});overlay.querySelector("#zlm-custom-model").addEventListener("input",()=>updateGptWarning(overlay));updateProviderFields(overlay);overlay.querySelector("#zlm-user-note").addEventListener("input",()=>{userNoteForm.dirty=true;updateUserNoteCount(overlay);});overlay.querySelector("#zlm-display-mode").addEventListener("change",()=>{statusForm.dirty=true;updateDisplayMode(overlay);});overlay.querySelector("#zlm-status-template").addEventListener("input",()=>{statusForm.dirty=true;});overlay.querySelector("#zlm-status-reset").addEventListener("click",()=>{overlay.querySelector("#zlm-status-template").value=DEFAULT_STATUS_TEMPLATE;statusForm.dirty=true;updateSaveButtons();});overlay.querySelector("#zlm-cloud-enabled").addEventListener("change",e=>{const fields=overlay.querySelector("#zlm-cloud-fields");if(fields)fields.hidden=!e.target.checked;});bindQuickSettings(overlay);document.body.append(overlay);bindMobileSelects(overlay);overlay.addEventListener("input",updateSaveButtons);overlay.addEventListener("change",updateSaveButtons);updateSaveButtons();
   }
 
   const apiPresets={
@@ -12585,6 +12658,11 @@ if(root)await initAddonEngine(root);
       const changed=refs.some(ref=>!valid.has(ref));
       const shifted=d.format==="narrative-api"&&archiveTurns(ledger.rows).filter(t=>!isOoc(t.user)).some((t,i)=>i<refs.length&&refs[i]!==t.ref);
       if(changed||shifted)room.archiveDraft={...d,stale:true};
+      else if(d.stale&&d.format==="narrative-manual"&&d.refs?.length&&room.narrative?.updatedAt===d.baseVersion&&
+        (!d.memoryVersion||noteVersion(room.cards)===d.memoryVersion)){
+        const turns=archiveTurns(ledger.rows).filter(t=>!isOoc(t.user));
+        if(refs.every((r,i)=>turns[i]?.ref===r))room.archiveDraft={...d,stale:false};
+      }
     }
     room.archiveCoverage=room.archiveCoverage.filter(ref=>valid.has(ref));
     if(room.narrative?.refs?.length){
@@ -12699,6 +12777,9 @@ if(root)await initAddonEngine(root);
     }
   }
   async function reconcileArchiveNow(id,full=false,onProgress){
+    return retryRoomMutation(id,archiveSourceEpoch,()=>collectVerifiedArchive(id,full,onProgress));
+  }
+  async function collectVerifiedArchive(id,full=false,onProgress){
     if(inChatFrame||!id||id!==hostRoomId())throw Error("현재 대화방 확인 필요");
     const started=Date.now(),readEpoch=archiveSourceEpoch;traceDiag(id,"archive-read-start",{fullRead:full,taskStage:"archive-read"});let ledger;try{ledger=await fetchArchiveLedger(id,full,onProgress);}catch(e){traceDiag(id,"archive-error",{taskStage:"archive-read",reason:diagReason(e),elapsedMs:Date.now()-started});throw e;}traceDiag(id,"archive-read-end",{fullRead:full,rows:ledger.rows.length,elapsedMs:Date.now()-started,ok:true});
     const state=await getState();
