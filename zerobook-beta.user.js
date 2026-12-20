@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.27
+// @version      1.10.28
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.27"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.28"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -8211,7 +8211,7 @@ diary:"책",letter:"편지 봉투",custom:"반짝임",coffee:"커피",music:"음
 });
 const ZEROLAB_OFFICIAL_SUMMARY=Object.freeze([
 {id:"official.community-reaction",name:"커뮤니티 반응",description:"웹소설 최신화에 대한 익명 여성 커뮤니티 독자 반응",iconKey:"community",genres:["common","romance","modern","fantasy"],version:"3.2.0"},
-{id:"official.couple-tarot",name:"커플 타로 · 운세",description:"오늘의 연애운과 상대의 속마음, 두 사람의 관계를 카드로 살펴보세요.",iconKey:"tarot",genres:["common","romance","modern","fantasy"],version:"3.1.0"},
+{id:"official.couple-tarot",name:"커플 타로 · 운세",description:"오늘의 연애운과 상대의 속마음, 두 사람의 관계를 카드로 살펴보세요.",iconKey:"tarot",genres:["common","romance","modern","fantasy"],version:"3.2.0"},
 {id:"official.love-it",name:"러브잇",description:"커플 문답, 다이어리, 캘린더, 추억 보관함을 담은 감성 커플 앱",iconKey:"loveit",genres:["common","romance","modern","fantasy","romance-fantasy"],version:"1.2.0"}
 ]);
 const ZEROLAB_OFFICIAL_ICON_MAP=Object.freeze({"official.community-reaction":"community","official.sumone":"sumone","official.love-it":"loveit","official.secret-diary":"diary","official.unsent-letter":"letter","official.relationship-recap":"recap","official.couple-tarot":"tarot"});
@@ -8928,7 +8928,7 @@ const chime=()=>{if(C().vib)navigator.vibrate?.(16);if(!C().sfx)return;try{const
 const shuf=(arr,useRev)=>{const a=arr.slice(),b=new Uint32Array(2);for(let i=a.length-1;i>0;i--){crypto.getRandomValues(b);const j=b[0]%(i+1);[a[i],a[j]]=[a[j],a[i]];}return a.map(c=>{crypto.getRandomValues(b);return {id:c.id,reversed:useRev?(b[1]%2===1):false};});};
 const spById=id=>SPRS.find(s=>s.id===id)||SPRS[1]||SPRS[0],spPos=(sp,vi)=>sp.variants?.[vi]||sp.positions||[];
 const ai=(k,ins={},lbl="해석 중…",retry)=>runAi(k,{style:STYS.find(x=>x.id===C().style)?.label||C().style,length:C().length,extraGuide:C().extraGuide,...ins},{u:"{{user}}",c:ins.target||C().defTarget||"{{char}}",tg:ins.target||C().defTarget,tgs:[ins.target,ins.target2].filter(Boolean),scope:C().refScope,lbl,retry});
-const v={tab:"home",sub:null,catId:"mind",dexSuit:"all",dexSrch:"",dexFav:false,dexDrawn:false,dexLim:18,hSrch:"",hChar:"all",hCat:"all",hFav:false,hSort:"new",shufBusy:false,swapIdx:-1,auxCnt:1,fuText:""};
+const v={tab:"home",sub:null,catId:"mind",hSrch:"",hChar:"all",hCat:"all",hFav:false,hSort:"new",shufBusy:false,swapIdx:-1,auxCnt:1,fuText:""};
 let mainEl=null,shufTmr=0;
 const startFlow=(o={})=>{td0.draft={step:"cat",catId:o.catId||v.catId,question:o.question||"",target:o.target||C().defTarget||people[0]||"상대방",target2:o.target2||"",relation:o.relation||C().relation||"서로 알아가는 사이",spreadId:o.spreadId||C().defSpread||"three",varIdx:0,deckOrder:[],picked:[],revealed:[],shuffled:false,...o};v.tab="draw";v.sub=null;void sr();};
 const fold=(label,...nodes)=>{const d=el("details",Z("fold"));d.append(el("summary","",label),...nodes);return d;};
@@ -8936,10 +8936,10 @@ const rdCard=rd=>{const c=D("card");c.style.cursor="pointer";c.append(R(ST(rd.qu
 const zoomCard=(c,rev)=>{
 let r0=!!rev;
 modal(`${c.ko} · ${c.en}`,b=>{
-const imW=D("face-front"),kws=D("kws"),dirB=B("soft sm","",()=>{r0=!r0;pt();}),favOn=()=>td0.favCards.includes(c.id),favB=B("sm",favOn()?"해제":"즐겨찾기",async()=>{const s=new Set(td0.favCards);s.has(c.id)?s.delete(c.id):s.add(c.id);td0.favCards=[...s];favB.textContent=favOn()?"해제":"즐겨찾기";await sv();});
+const imW=D("face-front"),kws=D("kws"),dirB=B("soft sm","",()=>{r0=!r0;pt();});
 imW.style.cssText="width:168px;aspect-ratio:2/3.35;margin:0 auto;border-radius:12px;overflow:hidden;border:1px solid var(--ta-acc)";
 const pt=()=>{mImg(imW,c,r0);dirB.textContent=r0?"역방향→정방향":"정방향→역방향";kws.replaceChildren(...((r0?c.revKw:c.upKw)||[c.up]).map(k=>el("span",Z("kw"),k)));};
-pt();b.append(imW,R(dirB,favB,SP(`×${td0.counts[c.id]||0}`)),kws);
+pt();b.append(imW,R(dirB,SP(`×${td0.counts[c.id]||0}`)),kws);
 [c.sym,c.base||`${c.up} / ${c.rev}`,c.love,c.mind,c.advice].forEach((tx,i)=>b.append(ST((L.zoomL||[])[i]||""),P("prose",tx||"")));
 },null);
 };
@@ -9096,18 +9096,6 @@ v.fuText="";await sr();
 for(const f of rd.followUps||[]){const fb=D("card");fb.style.marginTop="10px";fb.append(ST("Q. "+f.q));if(f.aux?.length)fb.append(P("guide","보조: "+f.aux.map(a=>`${a.ko}(${a.reversed?"역":"정"})`).join(", ")));fb.append(P("prose",f.answer));fu.append(fb);}
 m.append(fu);
 };
-const rDex=m=>{
-m.append(CH(U.suits||[],v.dexSuit,x=>{v.dexSuit=x;v.dexLim=18;render();}),mb(R(fx(IN(L.dexPh,v.dexSrch,K(v,"dexSrch"))),B("sm"+(v.dexFav?" soft":""),"즐겨찾기",()=>{v.dexFav=!v.dexFav;render();}),B("sm"+(v.dexDrawn?" soft":""),"뽑은 카드",()=>{v.dexDrawn=!v.dexDrawn;render();}))));
-const q=v.dexSrch.trim().toLowerCase(),fS=new Set(td0.favCards),list=DECK.filter(c=>(v.dexSuit==="all"||c.suit===v.dexSuit)&&(!v.dexFav||fS.has(c.id))&&(!v.dexDrawn||(td0.counts[c.id]||0)>0)&&(!q||c.ko.toLowerCase().includes(q)||c.en.toLowerCase().includes(q)||c.num.toLowerCase().includes(q)));
-if(!list.length){m.append(EM("카드가 없어요."));return;}
-const g=D("dex-grid");
-for(const c of list.slice(0,v.dexLim)){
-const it=el("button",Z("dex-item"),""),imW=D("dex-img"),cnt=td0.counts[c.id]||0;it.type="button";
-mImg(imW,c,false);if(cnt)imW.append(el("span",Z("dex-cnt"),"×"+cnt));
-it.append(imW,el("span",Z("cname"),c.ko),el("span",Z("cpos"),c.num));it.onclick=()=>zoomCard(c,false);g.append(it);
-}
-m.append(g);if(list.length>v.dexLim){const b=B("soft","더 보기",()=>{v.dexLim+=24;render();});b.style.cssText="width:100%;margin-top:10px";m.append(b);}
-};
 const rHist=m=>{
 if(v.sub?.k==="reading"){const rd=td0.readings.find(x=>x.id===v.sub.id);if(rd){rReading(m,rd);return;}v.sub=null;}
 if(v.sub?.k==="daily"){
@@ -9149,7 +9137,7 @@ const imm=v.tab==="draw"&&td0.draft&&["shuffle","pick","reveal"].includes(td0.dr
 if(v.sub||imm)hd.append(icoB("뒤로",ZAE_SVG.back,()=>{if(v.sub)v.sub=null;else if(td0.draft)td0.draft.step=({reveal:"pick",pick:"shuffle",shuffle:"spread"}[td0.draft.step]||"cat");render();}));
 hd.append(el("span",v.tab==="home"&&!v.sub?Z("brand"):Z("htitle"),v.sub?.k==="reading"?"타로 리딩":v.sub?.k==="daily"?L.dailyT:imm?spById(td0.draft.spreadId).name:(U.titles?.[v.tab]||"ARCANA TAROT")),icoB("넓게 보기",ico("wide",17),async()=>{td0.wide=!td0.wide;await sr();}),icoB("설정",ZAE_SVG.gear,openSet),icoB("닫기",ZAE_SVG.close,closeViewer));
 mainEl=el("main",Z("main"));
-if(v.sub?.k==="daily")rHist(mainEl);else ({home:rHome,draw:rDraw,dex:rDex,hist:rHist}[v.tab]||rHome)(mainEl);
+if(v.sub?.k==="daily")rHist(mainEl);else ({home:rHome,draw:rDraw,hist:rHist}[v.tab]||rHome)(mainEl);
 shell.append(hd,mainEl);
 if(!imm){const nav=ar(el("nav",Z("nav")),"타로 메뉴");for(const [id,ik,lb] of U.nav||[]){const b=B(Z("tab")+(v.tab===id?" on":""),"",()=>{v.tab=id;v.sub=null;render();});b.innerHTML=ico(ik,19)+`<span>${lb}</span>`;nav.append(b);}shell.append(nav);}
 shell.append(busy);

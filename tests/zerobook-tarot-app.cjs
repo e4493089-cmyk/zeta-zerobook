@@ -54,14 +54,14 @@ const deck = JSON.parse(rawDeck);
 
 // 1. Metadata & memory policy
 assert.equal(preset.id, "official.couple-tarot");
-assert.equal(preset.version, "3.1.0");
+assert.equal(preset.version, "3.2.0");
 assert.equal(preset.app?.kind, "tarot-app");
 assert.equal(preset.memory?.allowed, false, "tarot must keep memory.allowed=false");
 
 // 2. Engine validation & CSS validation
 const v = ctx.validateAddonPreset(preset, true);
-assert.equal(v.ok, true, "tarot v3.1.0 preset must validate: " + (v.errors || []).join("; "));
-assert.equal(ctx.validateAddonCss(preset.styles.css), null, "tarot v3.1.0 CSS must pass validateAddonCss");
+assert.equal(v.ok, true, "tarot v3.2.0 preset must validate: " + (v.errors || []).join("; "));
+assert.equal(ctx.validateAddonCss(preset.styles.css), null, "tarot v3.2.0 CSS must pass validateAddonCss");
 
 // 3. Security checks
 const badKind = JSON.parse(rawPreset);
@@ -102,7 +102,7 @@ for (const k of ["reading", "daily", "followup", "recommendSpread"]) {
 const catalog = JSON.parse(fs.readFileSync(path.join(root, "addons/catalog.json"), "utf8"));
 assert.ok(catalog.deploy >= 15, "catalog deploy must be >= 15");
 const catEntry = catalog.presets.find(p => p.id === "official.couple-tarot");
-assert.ok(catEntry && catEntry.version === "3.1.0");
+assert.ok(catEntry && catEntry.version === "3.2.0");
 assert.equal(catEntry.sha256, crypto.createHash("sha256").update(rawPreset, "utf8").digest("hex"));
 assert.equal(catEntry.resources.cards.sha256, crypto.createHash("sha256").update(rawDeck, "utf8").digest("hex"));
 
