@@ -36,6 +36,21 @@
 - 다른 AI가 같은 시간에 푸시했을 수 있으니, 푸시 전에 다시 `git pull`하고 충돌이 나면 상대 변경을 지우지 말고 합친다.
 - 완료 보고에는 바꾼 항목, `run-all` 결과, 크기(%), 확인한 화면 크기(데스크톱·375px), 확인하지 못한 것을 적는다.
 
+## 2026-12-20 · beta 1.10.36 플러그인 정보가 붙은 답변에도 주입 허용(검증·정지 포함) (Claude)
+
+- 기준 `beta` `757b947`(1.10.35). 사용자 제보: 플러그인이 상시 켜진 방에서 주입이 안 됨
+- **원인(실제 제타 확인, 구조만 읽음·내용 미기록)**: 이 방의 AI 답변은 `contents`가 `TEXT…|(PLUGIN…)|INFO_BOX`이고, 답변 자체에 `plugins: [{pluginId,data:{type,action,cue,title,audioUrl}}, {pluginId,data:{type,state:{…},commandless}}]`(BGM 신호, 휴대폰 상태)가 붙음. `pluginPayload()`가 이름이 아닌 객체 목록을 "별도 결과 데이터"로 보아 `carrierAttachment`가 참 → 주입 기록 `별도 결과물 보호 · 새 주입 생략 · 답변에 별도 결과 데이터 포함`. 시험 메시지 1개로 재현
+- **실험(사용자 허용 후 시험 답변 1건, 자동 모드가 처음엔 직접 편집을 막아 사용자 승인 뒤 실행)**: 제로북과 같은 편집(`PUT …/candidates/<id>`, 글 변경 없음, `@이름: 본문` + 상태창 블록)을 보내고 전후를 비교 → 200, 본문·상태창·후보 ID 동일, **`plugins` 2건 완전 동일**, `edited`만 `true`. 이 답변에는 `PLUGIN` 말풍선이 없어 그 경우는 검증 못 함
+- **수정** (`zerobook.user.js`)
+  - `plainPluginRegistry()`: `{pluginId(문자열), data(객체)}`만 가진 목록은 결과 데이터가 아니라 "유지할 상태"로 봄. `pluginPayload`는 이런 목록을 무시(`pluginResult`·`pluginOutput`·모양이 다른 항목·`PLUGIN` 말풍선(전화 앱 명령 등)은 전과 같이 보호)
+  - 기록(`j.registry`)에 목록 사본 저장 → `journalTextTarget`이 목록이 같을 때만 글 비교를 진행 → 저장 후 재조회에서 목록이 바뀌거나 사라지면 불일치. `verifyCarrierPart`가 `플러그인 정보 유지 확인 실패`를 던지고 `zetaMemory.v2.pluginBlockPaused.<방>`을 켜 그 방의 플러그인 답변 주입을 멈춤(원문 복원은 기존 경로). 진단 `keptPlugins`, 재조회 분류 `metadata`, 상태 문구 `pluginPaused`(실패로 집계하되 토스트는 생략 취급)
+  - 이전 백업 기록(`registry` 없음)은 기존 동작 그대로
+- 크기: 이번 변경은 약 +1.7KB. **다만 pull한 1.10.30~35(타 AI 작업)가 이미 코어 +46%(한도 28%)이고 아래 4건이 이전부터 실패 상태**
+- 검증: 새 테스트 `tests/zerobook-plugin-registry.cjs`(모양 판별 표, 일반 목록은 허용·결과 데이터/PLUGIN 말풍선/이상한 항목은 보호, 변경·삭제·순서 바뀜·필드 없음 거부, 정지 키·진단, 이전 기록 호환). 테스트 도우미 목록에 `plainPluginRegistry` 추가(echo·latency·live-findings·lock-recovery), `notify`의 건너뜀 목록 검사에 `pluginPaused` 반영. `node tests/run-all.cjs` **32/36**
+- **이전부터 실패(내 변경 아님, `757b947`에서 확인)**: `addon-engine`(코어 +46.08%, 한도 28%), `loveit`(L-5 `genFullApp handler required`), `prompt-references`(`const runAi=async(k,ins,o)=>` 구간 없음), `tarot-app`(`ARCANA TAROT` 문구 없음). 1.10.30~35 UI 교체 작업의 후속 테스트 정리와 크기 한도 결정이 필요(담당: 해당 작업자·사용자 결정)
+- 실제 제타 확인 필요: 1.10.36 설치 후 같은 방에서 한 번 보내 주입 기록이 `저장·재조회 확인`인지, `plugins`가 그대로인지. `PLUGIN` 말풍선(전화 앱 명령)이 붙은 답변은 여전히 건너뜀
+- 남은 일: `PLUGIN` 말풍선이 있는 답변의 편집 후 보존 여부 실험(그런 답변이 최신일 때), 위 실패 4건 정리
+
 ## 2026-12-20 · beta 1.10.29 큰 방 읽기 속도: 입장 시 전체 읽기 생략, 첫 페이지 중복 제거 (Claude)
 
 - 기준 `beta` `bcce85c`. 사용자가 보낸 진단 보고서(v1.8.119, 안드로이드 Edge, 약 1,600턴·메시지 3,280개 방)에서 전체 읽기가 한 번에 20~39초(50개씩 66번 순차 요청, 요청당 평균 0.28초), 같은 접속에서 5번 발생. 읽기만 조사한 뒤 사용자가 '안전한 것만'을 선택

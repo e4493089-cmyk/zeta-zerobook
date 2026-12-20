@@ -81,7 +81,7 @@ assert.ok(vm.runInContext("zbNoticeState.recent.length", ctx) <= 6, "rate limite
 
 // Protective injection skips do not raise the shared toast (they stay in the footer/history).
 const notice = extract("function noticeInjectionFailure(");
-assert.ok(/\["shape","blocked","infoBox","infoBoxPaused"\]\.includes\(outcome\)/.test(notice) && notice.includes(",!skip)"), "skips pass notify=false");
+assert.ok(/\["shape","blocked","infoBox","infoBoxPaused","pluginPaused"\]\.includes\(outcome\)/.test(notice) && notice.includes(",!skip)"), "skips pass notify=false");
 assert.ok(extract("function showToast(").includes('if(error&&notify&&cause?.zlmReason!=="content-blocked")zbNotify('), "error notices reach the shared toast");
 // Safety refusals come through status() (summaries, memory builds); it raises one sticky toast.
 assert.ok(src.includes('if(error&&cause?.zlmReason==="content-blocked"){setLauncherAlert(String(message));zbNotify({message:String(message),cause,stage,critical:true});}'), "safety refusals raise a sticky shared toast");

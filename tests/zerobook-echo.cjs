@@ -8,7 +8,7 @@ async function check(s){
   const api=new Function("env",[
     cut("  const CARRIER_START =","  const CARRIER_LIMITS"),line("  const partialCarrierStart="),line("  const echoBackupKey="),line("  const libraryReportKey="),
     ...["hasPartialCarrier","carrierEscapeComment","plainNarrator","multiCarrier","sameSpeaker","sameBubbleText","sameMultiCarrier","sameCarrierPart","multiRecovery",
-      "sameSnapshot","pluginData","pluginPayload","carrierAttachment","pluginResult","hasCarrierMetadata","snapshotTextTarget","keptChoices","choiceTextTarget",
+      "sameSnapshot","pluginData","plainPluginRegistry","pluginPayload","carrierAttachment","pluginResult","hasCarrierMetadata","snapshotTextTarget","keptChoices","choiceTextTarget",
       "keptAsset","keptInfoBox","keptExtra","infoBoxesIn","trailingInfoBoxes","trailingAssets","assetTextTarget","editableTarget","journalTextTarget","rewrittenEcho","echoPlan","sameEchoTarget","removeVerifiedEcho"].map(fn),
     'const safeCarrierId=v=>!!v,hostRoomId=()=>"room",archiveSourceEpoch=3,carrierTransport=new Map([["room",{}]]);',
     'const memoryDiag=(id,e)=>env.events.push(e),getSettings=async()=>({enabled:true}),carrierOptions=()=>({enabled:env.enabled,multiCarrier:true}),now=()=>1;',

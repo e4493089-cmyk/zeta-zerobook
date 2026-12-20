@@ -127,8 +127,8 @@
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
-  const DIAG_BOOLEAN=new Set(["keptInfoBox","nonTextAsset","nonTextPluginId","ok","jsonMode","choice","keptChoices","keptAssets","pending","found","readOnly","experimental","reused","modelRecallVerified","userPresent","replyPresent","closed","truncated","enabled","oocAdded","statusAdded","statusSkipped","turnAdded","turnSkipped","added","skipped","full","summaryStale","carrierSupported","multiExperimental","carrierVerified","multiCarrier","statusEnabled","turnEnabled","autoSummary","verifiedLedger","draftPresent","draftStale","initialBuild","importBuild","carrierPresent","carrierPending","roomPresent","settingsReadable","stateReadable","keyConfigured","semanticKeyConfigured","semanticEnabled","reviewCards","cloudAuto","cloudLastOk","frameReady","roomKnown","inRoom","parentApi","hookMarker","hookPresent","unsafeWindowAvailable","sameWindow","gmGet","gmSet","gmDelete","gmRequest","gmStyle","gmMenu","gmModernGet","gmModernSet","gmModernRequest","gmModernStyle","gmModernMenu","idbAvailable","cryptoAvailable","gzipAvailable","messageChannelAvailable","online","documentHidden","hasLog","hasDock","hasInput","hasButton","hasOverlay","hasStyle","managerKnown","hasHostParam","frameHostMatch","storagePersisted","fetchAvailable","sourceRequestFound","stateMissing"]);
-  const DIAG_ENUMS={"edition":["stable","beta"],"renderMode":["iframe","fallback","disabled"],"nonTextAt":["first","middle","last"],"section":["클라우드","의미 검색","저장 용량","방 이어가기","대화 수집","서사 기록","인물 관계","요약 지침","기억 카드","방 이름","주입 기록","API 설정","요약 검토","API 사용량"],"frame":["parent","iframe"],"kind":["send","reroll","regenerate","post-reply","post-select","select-or-edit","edit","delete","full","recent","visible","send-empty","manual","api","post-delete","restore","unknown","other"],"reason":["review-edit","content-blocked","browser-promise-denied","invalid-model-id","timeout","source-changed-or-mismatch","size-limit","response-format","lock-unavailable","api-auth-or-key","network","room-changed","readback-unverified","incomplete","other","target-not-latest","no-context-carrier","disabled","unsupported-or-unverified-multi-content","multi-disabled-or-blocked","no-room-memory","readback-match","echo-pause","info-box-paused","info-box-unsupported","edition-conflict","older-context-not-editable","stale-summary","no-memory-or-budget","cycle-skip","response-mismatch","readback-mismatch","body-unavailable","iframe-transport","chat-complete-not-observed","cloud-backup-failed","gm-unavailable","storage-quota","storage-security","storage-unavailable","scene-request-unavailable","script-type-error","script-reference-error","script-syntax-error","script-abort-error","script-error","frame-unreachable","storage-conflict","not-observed","http-error","probe-failed","missing-fetch"],"stage":["startup","style","bridge","hook","menu","mask","migration","dom","room","report","runtime"],"provider":["none","openrouter","gemini","vertex","anthropic","openai","chatgpt","drive","r2","other"],"cloudProvider":["none","drive","r2","other"],"api":["openrouter","gemini","vertex","anthropic","openai","chatgpt","cloud","addon-catalog","other"],"resource":["messages","bookmarks"],"storage":["gm","idb","unknown"],"displayMode":["none","turn","status"],"turnPosition":["top","bottom","none"],"summaryState":["idle","pending","running","success","error","paused","unknown"],"phase":["verified","pending","prepared","parked","restore-pending","unknown"],"browserFamily":["Safari","Chrome","Edge","Firefox","Samsung","Other"],"osFamily":["iOS","iPadOS","Android","Windows","macOS","Linux","Other"],"manager":["Tampermonkey","Userscripts","Stay","Violentmonkey","Greasemonkey","unknown","other"],"documentState":["loading","interactive","complete","unknown"],"key":["state","settings","secrets","snapshot","journal","diagnostic","storage","other"],"operation":["read","write","delete","network","other"]};
+  const DIAG_BOOLEAN=new Set(["keptPlugins","keptInfoBox","nonTextAsset","nonTextPluginId","ok","jsonMode","choice","keptChoices","keptAssets","pending","found","readOnly","experimental","reused","modelRecallVerified","userPresent","replyPresent","closed","truncated","enabled","oocAdded","statusAdded","statusSkipped","turnAdded","turnSkipped","added","skipped","full","summaryStale","carrierSupported","multiExperimental","carrierVerified","multiCarrier","statusEnabled","turnEnabled","autoSummary","verifiedLedger","draftPresent","draftStale","initialBuild","importBuild","carrierPresent","carrierPending","roomPresent","settingsReadable","stateReadable","keyConfigured","semanticKeyConfigured","semanticEnabled","reviewCards","cloudAuto","cloudLastOk","frameReady","roomKnown","inRoom","parentApi","hookMarker","hookPresent","unsafeWindowAvailable","sameWindow","gmGet","gmSet","gmDelete","gmRequest","gmStyle","gmMenu","gmModernGet","gmModernSet","gmModernRequest","gmModernStyle","gmModernMenu","idbAvailable","cryptoAvailable","gzipAvailable","messageChannelAvailable","online","documentHidden","hasLog","hasDock","hasInput","hasButton","hasOverlay","hasStyle","managerKnown","hasHostParam","frameHostMatch","storagePersisted","fetchAvailable","sourceRequestFound","stateMissing"]);
+  const DIAG_ENUMS={"edition":["stable","beta"],"renderMode":["iframe","fallback","disabled"],"nonTextAt":["first","middle","last"],"section":["클라우드","의미 검색","저장 용량","방 이어가기","대화 수집","서사 기록","인물 관계","요약 지침","기억 카드","방 이름","주입 기록","API 설정","요약 검토","API 사용량"],"frame":["parent","iframe"],"kind":["send","reroll","regenerate","post-reply","post-select","select-or-edit","edit","delete","full","recent","visible","send-empty","manual","api","post-delete","restore","unknown","other"],"reason":["review-edit","content-blocked","browser-promise-denied","invalid-model-id","timeout","source-changed-or-mismatch","size-limit","response-format","lock-unavailable","api-auth-or-key","network","room-changed","readback-unverified","incomplete","other","target-not-latest","no-context-carrier","disabled","unsupported-or-unverified-multi-content","multi-disabled-or-blocked","no-room-memory","readback-match","echo-pause","info-box-paused","plugin-paused","info-box-unsupported","edition-conflict","older-context-not-editable","stale-summary","no-memory-or-budget","cycle-skip","response-mismatch","readback-mismatch","body-unavailable","iframe-transport","chat-complete-not-observed","cloud-backup-failed","gm-unavailable","storage-quota","storage-security","storage-unavailable","scene-request-unavailable","script-type-error","script-reference-error","script-syntax-error","script-abort-error","script-error","frame-unreachable","storage-conflict","not-observed","http-error","probe-failed","missing-fetch"],"stage":["startup","style","bridge","hook","menu","mask","migration","dom","room","report","runtime"],"provider":["none","openrouter","gemini","vertex","anthropic","openai","chatgpt","drive","r2","other"],"cloudProvider":["none","drive","r2","other"],"api":["openrouter","gemini","vertex","anthropic","openai","chatgpt","cloud","addon-catalog","other"],"resource":["messages","bookmarks"],"storage":["gm","idb","unknown"],"displayMode":["none","turn","status"],"turnPosition":["top","bottom","none"],"summaryState":["idle","pending","running","success","error","paused","unknown"],"phase":["verified","pending","prepared","parked","restore-pending","unknown"],"browserFamily":["Safari","Chrome","Edge","Firefox","Samsung","Other"],"osFamily":["iOS","iPadOS","Android","Windows","macOS","Linux","Other"],"manager":["Tampermonkey","Userscripts","Stay","Violentmonkey","Greasemonkey","unknown","other"],"documentState":["loading","interactive","complete","unknown"],"key":["state","settings","secrets","snapshot","journal","diagnostic","storage","other"],"operation":["read","write","delete","network","other"]};
   // Technical metadata only. Never accept free-text error messages, URLs, file names, or payloads.
   for(const e of ["ui-action-start","ui-action-end","ui-action-error","ui-action-blocked","summary-task-start","summary-task-stage","summary-task-wait","summary-task-end","summary-eligibility","archive-page-start","archive-page-end","archive-read-start","archive-read-end","archive-save-start","archive-save-end","archive-error","initial-part-stage","import-part-stage","manual-result-stage","api-transport-start","api-transport-end","report-probe"])DIAG_EVENTS.add(e);
   for(const k of ["taskNumber","actionNumber","step","stageElapsedMs","page","pageCount","pendingRpTurns","targetTurns","updateCount","resultCardCount","jsonChars","fileBytes","timeoutMs","userNoteChars","activeTaskAgeMs","activeActionAgeMs","activeTaskStep","remainingParts"])DIAG_NUMERIC.add(k);
@@ -3624,11 +3624,16 @@
     if(typeof value!=="object"||depth>=5)return true;
     return Object.values(value).some(v=>pluginData(v,depth+1));
   }
+  // Registry of plugin state kept on the reply itself ({pluginId,data} only, e.g. a BGM cue or a phone state).
+  // The text edit leaves it untouched (checked live), so it is kept as saved and compared after every write.
+  function plainPluginRegistry(r){
+    return Array.isArray(r)&&r.length>0&&r.every(e=>e&&typeof e==="object"&&!Array.isArray(e)&&typeof e.pluginId==="string"&&!!e.pluginId&&e.data&&typeof e.data==="object"&&!Array.isArray(e.data)&&Object.keys(e).every(k=>k==="pluginId"||k==="data"));
+  }
   function pluginPayload(part){
     if(!part)return false;
     const registry=part.plugins;
     const names=Array.isArray(registry)&&registry.every(v=>typeof v==="string");
-    return pluginData(part.pluginResult)||pluginData(part.pluginOutput)||(!names&&pluginData(registry));
+    return pluginData(part.pluginResult)||pluginData(part.pluginOutput)||(!names&&!plainPluginRegistry(registry)&&pluginData(registry));
   }
   function carrierAttachment(reply){
     return pluginPayload(reply)||!!reply?.contents?.some(p=>pluginPayload(p)||(p?.type!=="TEXT"&&pluginResult(p)));
@@ -3747,6 +3752,7 @@
   }
   function editableTarget(reply){return snapshotTextTarget(choiceTextTarget(assetTextTarget(reply)));}
   function journalTextTarget(value,journal){
+    if(journal.registry&&!sameSnapshot(value?.plugins,journal.registry))return null;
     if(journal.cyoa){
       if(!sameSnapshot(value?.cyoa,journal.cyoa))return null;
       value={...value,cyoa:null};
@@ -3924,6 +3930,7 @@
   }
   function carrierDifference(value,j,text){
     if(j.cyoa&&!sameSnapshot(value?.cyoa,j.cyoa))return "metadata";
+    if(j.registry&&!sameSnapshot(value?.plugins,j.registry))return "metadata";
     if(j.infoBox&&!sameSnapshot(infoBoxesIn(value),j.infoBox))return "metadata";
     value=journalTextTarget(value,j)||value;
     if(j.snapshotImage&&sameSnapshot(value?.snapshotImage,j.snapshotImage))value=snapshotTextTarget(value);
@@ -3999,6 +4006,12 @@
     if(j.cyoa&&!sameSnapshot(value?.cyoa,j.cyoa)){
       carrierStep(j.roomId,stage,{...details,ok:false,detailCode:"metadata"});
       throw Error("선택지 유지 확인 실패 · 오류 제보 필요");
+    }
+    if(j.registry&&!sameSnapshot(value?.plugins,j.registry)){
+      await set("zetaMemory.v2.pluginBlockPaused."+j.roomId,true);
+      carrierStep(j.roomId,stage,{...details,ok:false,detailCode:"metadata"});
+      memoryDiag(j.roomId,"carrier-context",{keptPlugins:false});
+      throw Error("플러그인 정보 유지 확인 실패 · 이 방의 플러그인 답변 주입 중단, 오류 제보 필요");
     }
     if(j.infoBox&&!sameSnapshot(infoBoxesIn(value),j.infoBox)){
       await set("zetaMemory.v2.infoBoxBlockPaused."+j.roomId,true);
@@ -4546,6 +4559,11 @@
         memoryDiag(roomId,"carrier-skipped",{kind,reason:"info-box-paused"});
         return false;
       }
+      if(!j&&plainPluginRegistry(target.plugins)&&await get("zetaMemory.v2.pluginBlockPaused."+roomId,false)){
+        if(capture)capture.outcome="pluginPaused";
+        memoryDiag(roomId,"carrier-skipped",{kind,reason:"plugin-paused"});
+        return false;
+      }
       let probe=false,reference=null;
       if(attached){
         reference=await previousMatchingCarrier(sortExportRows(list),roomId,target);
@@ -4585,6 +4603,7 @@
         }
         if(j&&target.snapshotImage)j.snapshotImage=target.snapshotImage;
         if(j&&!j.cyoa&&keptChoices(target.cyoa)){j.cyoa=target.cyoa;memoryDiag(roomId,"carrier-context",{kind,keptChoices:true});}
+        if(j&&!j.registry&&plainPluginRegistry(target.plugins)){j.registry=clone(target.plugins);memoryDiag(roomId,"carrier-context",{kind,keptPlugins:true,parts:j.registry.length});}
         const extras=trailingAssets(target),assets=extras?.filter(keptAsset);
         if(j&&!j.assets&&assets?.length){j.assets=assets;memoryDiag(roomId,"carrier-context",{kind,keptAssets:true,parts:j.assets.length});}
         if(j&&!j.infoBox&&trailingInfoBoxes(target)){j.infoBox=trailingInfoBoxes(target);memoryDiag(roomId,"carrier-context",{kind,keptInfoBox:true});}
@@ -4841,7 +4860,7 @@
   }
 
   function injectionStatus(x){
-    const labels={snapshotPaused:"스냅샷 유지 확인 실패 · 오류 제보 필요",infoBoxPaused:"상태창 유지 확인 실패 · 오류 제보 필요",infoBox:"상태창 형식을 그대로 다시 쓸 수 없어 주입 생략",echoPause:"기억 문구 반복 감지 · 새 주입 잠시 보류",recent:"최근 대화의 동일 기억 재사용",plugin:"별도 결과물 보호 · 새 주입 생략",verified:"저장·재조회 확인",reused:"기존 저장 확인",unverified:"이전 답변 확인 불가",missing:"대상 답변 없음",shape:"지원하지 않는 답변 형식",blocked:"다중 답변 보호 중 · 새 답변에서 재확인",multiPaused:"원문 재검증 실패 · 같은 답변 보호 중",failed:"기억 확인 실패",empty:"선택된 기억 없음",cycle:"주입 주기 · 이번 턴은 건너뜀(로어북 발동 없음)",disabled:"자동 주입 꺼짐",frame:"프레임에서 확인 불가",unknown:"주입 미확인"};
+    const labels={snapshotPaused:"스냅샷 유지 확인 실패 · 오류 제보 필요",infoBoxPaused:"상태창 유지 확인 실패 · 오류 제보 필요",pluginPaused:"플러그인 정보 유지 확인 실패 · 오류 제보 필요",infoBox:"상태창 형식을 그대로 다시 쓸 수 없어 주입 생략",echoPause:"기억 문구 반복 감지 · 새 주입 잠시 보류",recent:"최근 대화의 동일 기억 재사용",plugin:"별도 결과물 보호 · 새 주입 생략",verified:"저장·재조회 확인",reused:"기존 저장 확인",unverified:"이전 답변 확인 불가",missing:"대상 답변 없음",shape:"지원하지 않는 답변 형식",blocked:"다중 답변 보호 중 · 새 답변에서 재확인",multiPaused:"원문 재검증 실패 · 같은 답변 보호 중",failed:"기억 확인 실패",empty:"선택된 기억 없음",cycle:"주입 주기 · 이번 턴은 건너뜀(로어북 발동 없음)",disabled:"자동 주입 꺼짐",frame:"프레임에서 확인 불가",unknown:"주입 미확인"};
     const op={send:"전송",regenerate:"재전송",reroll:"리롤"}[x.operation]||"";
     return [op,labels[x.outcome]||"",x.shapeDetail,Number.isFinite(x.prepareMs)?"전송 준비 "+(x.prepareMs/1000).toFixed(2)+"초":"",x.retried?"축소 재시도":"",x.reason,x.generation].filter(Boolean).join(" · ");
   }
@@ -4886,7 +4905,7 @@
   }
   // Failed injections were only visible in the history tab. Warn once per new
   // failure kind so a broken room does not look like it is still remembering.
-  const INJECTION_FAILURE_OUTCOMES=new Set(["failed","blocked","multiPaused","snapshotPaused","infoBoxPaused","infoBox","unverified","shape"]);
+  const INJECTION_FAILURE_OUTCOMES=new Set(["failed","blocked","multiPaused","snapshotPaused","infoBoxPaused","pluginPaused","infoBox","unverified","shape"]);
   const injectionFailureNotice=new Map();
   function noticeInjectionFailure(id,next){
     const outcome=next?.outcome||"";
@@ -4895,7 +4914,7 @@
     injectionFailureNotice.set(id,outcome);
     // Protective skips (unsupported shape, multi-reply guard, status window) stay in the
     // panel footer and history; only real failures raise the shared error toast.
-    const skip=["shape","blocked","infoBox","infoBoxPaused"].includes(outcome);
+    const skip=["shape","blocked","infoBox","infoBoxPaused","pluginPaused"].includes(outcome);
     try{carrierWarning("이번 턴 기억 주입 "+(skip?"생략":"실패")+" · "+injectionStatus(next)+" · 주입 기록 탭에서 확인하세요.",!skip);}catch(_){}
   }
   async function readInjectionHistory(id){

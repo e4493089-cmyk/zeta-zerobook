@@ -241,7 +241,7 @@ assert.match(src, /e\.zlmMissing=true;throw e;/);
 }
 
 {
-  const fns=["sameSnapshot","pluginData","pluginPayload","pluginResult","carrierAttachment","snapshotTextTarget","plainNarrator","hasCarrierMetadata","carrierSkipDetail","carrierShape","multiCarrier","sameSpeaker","sameBubbleText","sameMultiCarrier","keptChoices","keptAsset","keptInfoBox","keptExtra","infoBoxesIn","trailingInfoBoxes","trailingAssets","assetTextTarget","choiceTextTarget","editableTarget","journalTextTarget","sameCarrierPart"];
+  const fns=["sameSnapshot","pluginData","plainPluginRegistry","pluginPayload","pluginResult","carrierAttachment","snapshotTextTarget","plainNarrator","hasCarrierMetadata","carrierSkipDetail","carrierShape","multiCarrier","sameSpeaker","sameBubbleText","sameMultiCarrier","keptChoices","keptAsset","keptInfoBox","keptExtra","infoBoxesIn","trailingInfoBoxes","trailingAssets","assetTextTarget","choiceTextTarget","editableTarget","journalTextTarget","sameCarrierPart"];
   const api=vm.runInNewContext('const CARRIER_START="[[memo]]",CARRIER_END="[[end]]";'+
     fns.map(n=>extract("function "+n+"(")).join("\n")+"\n({"+fns.join(",")+"})");
   const image="sample-picture",line={type:"TEXT",position:"LEFT",speakerName:"가상",text:"안녕"};
@@ -272,7 +272,7 @@ assert.match(src, /e\.zlmMissing=true;throw e;/);
 // Choices (cyoa) stay on the server after a text-only edit. A reply with choices
 // is editable through its text, and every read-back must keep the same choices.
 {
-  const fns=["sameSnapshot","pluginData","pluginPayload","pluginResult","carrierAttachment","snapshotTextTarget","plainNarrator","hasCarrierMetadata","carrierSkipDetail","carrierShape","multiCarrier","sameSpeaker","sameBubbleText","sameMultiCarrier","keptChoices","keptAsset","keptInfoBox","keptExtra","infoBoxesIn","trailingInfoBoxes","trailingAssets","assetTextTarget","choiceTextTarget","editableTarget","journalTextTarget","sameCarrierPart","carrierDifference"];
+  const fns=["sameSnapshot","pluginData","plainPluginRegistry","pluginPayload","pluginResult","carrierAttachment","snapshotTextTarget","plainNarrator","hasCarrierMetadata","carrierSkipDetail","carrierShape","multiCarrier","sameSpeaker","sameBubbleText","sameMultiCarrier","keptChoices","keptAsset","keptInfoBox","keptExtra","infoBoxesIn","trailingInfoBoxes","trailingAssets","assetTextTarget","choiceTextTarget","editableTarget","journalTextTarget","sameCarrierPart","carrierDifference"];
   const api=vm.runInNewContext('const CARRIER_START="[[memo]]",CARRIER_END="[[end]]";'+
     fns.map(n=>extract("function "+n+"(")).join("\n")+"\n({"+fns.join(",")+"})");
   const cyoa={choices:[{title:null,text:"*가상 행동* 가상 대사"},{title:null,text:"두 번째 선택"},{title:"제목",text:"세 번째 선택"}]};
@@ -325,7 +325,7 @@ console.log("choice carrier passed");
 // Character asset cuts trail the text bubbles as PLUGIN items. A text edit keeps
 // them; every read-back must still end with the same items.
 {
-  const fns=["sameSnapshot","pluginData","pluginPayload","pluginResult","carrierAttachment","snapshotTextTarget","plainNarrator","hasCarrierMetadata","carrierSkipDetail","carrierShape","multiCarrier","sameSpeaker","sameBubbleText","sameMultiCarrier","keptChoices","keptAsset","keptInfoBox","keptExtra","infoBoxesIn","trailingInfoBoxes","trailingAssets","assetTextTarget","choiceTextTarget","editableTarget","journalTextTarget","sameCarrierPart","carrierDifference"];
+  const fns=["sameSnapshot","pluginData","plainPluginRegistry","pluginPayload","pluginResult","carrierAttachment","snapshotTextTarget","plainNarrator","hasCarrierMetadata","carrierSkipDetail","carrierShape","multiCarrier","sameSpeaker","sameBubbleText","sameMultiCarrier","keptChoices","keptAsset","keptInfoBox","keptExtra","infoBoxesIn","trailingInfoBoxes","trailingAssets","assetTextTarget","choiceTextTarget","editableTarget","journalTextTarget","sameCarrierPart","carrierDifference"];
   const api=vm.runInNewContext('const CARRIER_START="[[memo]]",CARRIER_END="[[end]]";'+
     fns.map(n=>extract("function "+n+"(")).join("\n")+"\n({"+fns.join(",")+"})");
   const asset={type:"PLUGIN",pluginId:"plugin-01",data:{cutId:"cut-0001",name:"가상_장소, 상황",imageUrl:"https://example.invalid/cut.png"}};
@@ -394,7 +394,7 @@ console.log("asset carrier passed");
 // v1.9.16: InfoBox status windows trail the text (checked live: always last, sometimes
 // after an asset cut). Text is injected as usual; the box itself must stay exactly.
 {
-  const fns=["sameSnapshot","pluginData","pluginPayload","pluginResult","carrierAttachment","snapshotTextTarget","plainNarrator","hasCarrierMetadata","multiCarrier","sameSpeaker","sameBubbleText","sameMultiCarrier","keptChoices","keptAsset","keptInfoBox","keptExtra","infoBoxesIn","trailingInfoBoxes","trailingAssets","assetTextTarget","choiceTextTarget","editableTarget","journalTextTarget","sameCarrierPart","carrierDifference","carrierTextDiff","verifyCarrierPart"];
+  const fns=["sameSnapshot","pluginData","plainPluginRegistry","pluginPayload","pluginResult","carrierAttachment","snapshotTextTarget","plainNarrator","hasCarrierMetadata","multiCarrier","sameSpeaker","sameBubbleText","sameMultiCarrier","keptChoices","keptAsset","keptInfoBox","keptExtra","infoBoxesIn","trailingInfoBoxes","trailingAssets","assetTextTarget","choiceTextTarget","editableTarget","journalTextTarget","sameCarrierPart","carrierDifference","carrierTextDiff","verifyCarrierPart"];
   const env={db:{},events:[]};
   const api=vm.runInNewContext('const CARRIER_START="[[memo]]",CARRIER_END="[[end]]";const set=async(k,v)=>{env.db[k]=v},carrierStep=()=>{},memoryDiag=(id,e,d)=>env.events.push(d);'+
     fns.map(n=>(n==="verifyCarrierPart"?"async ":"")+extract("function "+n+"(")).join("\n")+"\n({"+fns.join(",")+"})",{env});
