@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),src=require('fs').readFileSync(__dirname+'/../zerobook.user.js','utf8');
+const part=name=>{let i=src.indexOf('function '+name+'(');assert(i>0);return src.slice(i,src.indexOf('\n  }',i)+4)};
+const recover=Function('archiveTurns','isOoc','matchingRevision',part('recoverArchivePrefix')+';return recoverArchivePrefix')(x=>x,()=>false,()=>assert.fail('manual rollback'));
+const room={narrative:{manual:true,stale:true,refs:['1:a'],text:'kept'}};
+recover(room,{rows:[{ref:'1:b'}]},{});assert(room.narrative.stale);
+recover(room,{rows:[{ref:'1:a'}]},{});assert(!room.narrative.stale);assert.equal(room.narrative.text,'kept');
+const parse=Function('parseModelJson','parseNarrativeResult',src.match(/const LORE_TYPE_ALIASES=.*;/)[0]+part('parseNarrativeManual')+';return parseNarrativeManual')(JSON.parse,JSON.parse);
+assert.deepEqual(parse(JSON.stringify({summary:'ok',cards:[' PLACE ','인물','unknown'].map(type=>({type}))}),{},[],true).cards.map(c=>c.type),['lore','character','unknown']);
+const timers=[],events={},posts=[],window={fetch(){},postMessage(m){posts.push(m)},addEventListener(k,f){events[k]=f}};
+const doc={head:{appendChild(){}},createElement:()=>({remove(){}}),querySelector(){},readyState:'loading',addEventListener(){},removeEventListener(){}};
+const relay=Function('window','document','location','crypto','setTimeout','clearTimeout','pageRelayBootstrap','relayRoute',part('installIsolatedRelay')+';return installIsolatedRelay()')(window,doc,{origin:'test'},{getRandomValues:a=>a},f=>timers.push(f),()=>{},()=>{},()=>{});
+relay.page.__zetaLongMemoryFetchHook=true;
+const hook=relay.page.fetch;timers[0]();relay.manual();assert.equal(relay.page.fetch,undefined);
+const send=token=>events.message({source:window,origin:'test',data:{token,protocol:'zerobook-ios-relay-v1',type:'installed',ok:true}});
+send('bad');assert.equal(relay.page.fetch,undefined);send('0-0-0-0');send('0-0-0-0');assert.equal(relay.page.fetch,hook);assert.deepEqual(posts.map(p=>p.type),['ready']);
