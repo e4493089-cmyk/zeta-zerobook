@@ -1,5 +1,5 @@
 // Update notice: reads only the remote @version line, checks at most every 8 hours,
-// pops up at most 3 times a day and only in a chat room, skips the iOS loader,
+// pops up at most 3 times a day and only in a chat room, includes the iOS loader,
 // and shows a red "!" by the panel version. Fictional data only.
 "use strict";
 const assert = require("node:assert/strict");
@@ -76,9 +76,12 @@ function setup(s, { version = "1.2.3", edition = { id: "stable", title: "제로�
   const e = setup(src, { version: "1.9.26", remote: "1.10.0" }); await e.ctx.zbUpdateCheck();
   assert.deepEqual(e.popups, ["1.10.0"], "1.10.0 is newer than 1.9.26");
 
-  // iOS loader updates itself: no request, no popup.
+  // iOS checks every 30 minutes and shares the result with the loader.
   const f = setup(src, { ios: true }); await f.ctx.zbUpdateCheck();
-  assert.equal(f.calls.length + f.popups.length, 0, "iOS loader skips the update notice");
+  assert.deepEqual(f.popups, ["1.2.4"]);
+  assert.equal(f.store.get("zerobook.ios.loader.runtime.v1.notice").latest,"1.2.4");
+  f.tick(1799999);await f.ctx.zbUpdateCheck();assert.equal(f.calls.length,1);
+  f.tick(1);await f.ctx.zbUpdateCheck();assert.equal(f.calls.length,2);assert.equal(f.popups.length,1);
 
   // A broken remote answer does not throw and does not show anything.
   const g = setup(src); g.ctx.request = async () => { throw Error("network"); };

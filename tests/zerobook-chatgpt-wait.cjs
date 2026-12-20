@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),src=require('node:fs').readFileSync(__dirname+'/../zerobook.user.js','utf8');
+const start=src.indexOf('function watchChatGPTSummary('),end=src.indexOf('async function askChatGPT(',start);
+assert(start>0&&end>start);
+let now=0,room='a',tick,active;
+const parent={appendChild(n){active=n;n.parentNode=this}};
+const doc={getElementById:id=>id==='zlm-summary-state'?parent:null,createElement:()=>({style:{},setAttribute(){},remove(){active=null;this.parentNode=null}})};
+const watch=Function('document','hostRoomId','Date','setInterval','clearInterval',src.slice(start,end)+';return watchChatGPTSummary')(doc,()=>room,{now:()=>now},fn=>tick=fn,()=>tick=null);
+const opts={summaryRoomId:'a',stage:'initial'};
+const stop=watch(opts);
+assert.match(active.textContent,/0분 00초.*10분/);
+now=120000;tick();assert.match(active.textContent,/2분 00초.*기다려/);
+now=300000;tick();assert.match(active.textContent,/5분 00초.*오류 제보/);
+room='b';tick();assert(!active);
+room='a';tick();assert(active);
+stop();assert(!tick&&!active);
+const again=watch(opts);assert.match(active.textContent,/0분 00초/);again();
+assert(src.includes('finally{stop?.();}'));

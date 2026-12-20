@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북 · iOS 로더
 // @namespace    https://zeta-ai.io/zerobook-ios-loader
-// @version      1.1.7
+// @version      1.1.8
 // @description  제로북 iOS 호환 로더 (Userscripts 격리 영역 릴레이 / Stay 직접 접근).
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/v*/index.html
@@ -423,9 +423,28 @@
     if(old&&compareVersions(version,sourceVersion(old.code))<0)throw Error("낮은 원본 버전으로 자동 전환하지 않습니다.");
     // Compile before replacing the cache; never run unrecognized or truncated source.
     new Function(code);
-    const entry={code,version,checkedAt:Date.now()};
+    const entry={code,version,checkedAt:Date.now(),foregroundCheck:1};
     try{await nativeSet(CACHE,entry);}catch(_){notice("원본 캐시 저장 실패 · 이번 화면에는 내려받은 버전을 사용합니다.");entry.unsaved=true;}
     return entry;
+  }
+  function needsCoreUpdate(cached,latest){
+    if(!cached)return true;
+    const version=sourceVersion(cached.code),age=Date.now()-Number(cached.checkedAt);
+    return compareVersions(version,MIN_COMPAT_CORE)<0||cached.foregroundCheck!==1||
+      !Number.isFinite(age)||age<0||age>=UPDATE_INTERVAL||
+      (/^\d+\.\d+\.\d+$/.test(latest)&&compareVersions(latest,version)>0);
+  }
+  let updating=false;
+  async function updateAndReload(currentCode,expected){
+    if(frame||updating||!confirm("최신 버전을 받아 제타를 새로고침할까요? 작성 중인 내용은 먼저 저장해 주세요."))return;
+    updating=true;
+    try{
+      const entry=await refreshCache({code:currentCode});
+      if(entry.unsaved)return;
+      if(compareVersions(entry.version,expected)<0){notice("새 버전이 아직 배포 중이에요. 잠시 후 다시 시도해 주세요.");return;}
+      location.reload();
+    }catch(e){notice(e?.message||"업데이트 실패");}
+    finally{updating=false;}
   }
   function execute(code){
     if(!sourceVersion(code))throw Error("원본 코드 형식 불일치");
@@ -438,8 +457,8 @@
       else if(!code.includes("__zerobookIOSSceneRequest"))console.warn("[제로북 iOS] 조회 연결 호환 지점 미발견");
     }
     // Keep aliases lexical; do not assign GM capabilities to the webpage or globalThis.
-    const run=new Function("GM_getValue","GM_setValue","GM_deleteValue","GM_xmlhttpRequest","GM_addStyle","GM_registerMenuCommand","GM_info","unsafeWindow","GM","__zerobookSceneV1",code+"\n//# sourceURL="+SOURCE);
-    run(nativeGet,nativeSet,nativeDelete,requestCompat,styleCompat,menuCompat,info,page,modern,readScene);
+    const run=new Function("GM_getValue","GM_setValue","GM_deleteValue","GM_xmlhttpRequest","GM_addStyle","GM_registerMenuCommand","GM_info","unsafeWindow","GM","__zerobookSceneV1","__zerobookUpdateV1",code+"\n//# sourceURL="+SOURCE);
+    run(nativeGet,nativeSet,nativeDelete,requestCompat,styleCompat,menuCompat,info,page,modern,readScene,expected=>updateAndReload(code,expected));
     return true;
   }
   async function main(){
@@ -451,8 +470,9 @@
     try{const row=await nativeGet(CACHE,null);if(row&&sourceVersion(row.code))cached=row;}catch(_){}
     if(isolatedRelay&&!(await isolatedRelay.ready)){isolatedRelay.manual();manualOnly=true;}
     // New loader installs must not silently start a pre-compatibility runtime for six hours.
-    const outdated=cached&&compareVersions(sourceVersion(cached.code),MIN_COMPAT_CORE)<0;
-    if(!cached||outdated){
+    let latest="";
+    try{latest=(await nativeGet(CACHE+".notice",null))?.latest||"";}catch(_){}
+    if(needsCoreUpdate(cached,latest)){
       try{cached=await refreshCache(cached);}
       catch(e){
         if(!cached){notice(e?.message||"첫 실행에 실패했습니다.");return;}
@@ -462,10 +482,9 @@
     // Let sibling content scripts finish their synchronous bootstrap first.
     await new Promise(resolve=>setTimeout(resolve,0));
     try{if(!execute(cached.code))return;}catch(e){notice("원본 실행 실패 · "+(e?.message||"실행 환경 확인"));return;}
-    if(!frame&&!outdated&&Date.now()-Number(cached.checkedAt||0)>=UPDATE_INTERVAL)void refreshCache(cached).catch(()=>{});
     if(isolatedRelay&&!manualOnly&&!isolatedRelay.activate())manualOnly=true;
     if(manualOnly)notice("페이지 후킹이 지원되지 않거나 차단되었습니다. 자동 주입은 중단됩니다. 대화 조회 오류는 상세 진단에서 확인해 주세요.");
-    if(!frame)menuCompat("제로북 iOS · 원본 업데이트 확인",()=>{void refreshCache(cached).then(e=>{if(!e.unsaved)notice("v"+e.version+" 확인 완료. 다음 새로고침부터 적용됩니다.");}).catch(e=>notice(e?.message||"업데이트 실패"));});
+    if(!frame)menuCompat("제로북 iOS · 원본 업데이트 확인",()=>{void updateAndReload(cached.code,sourceVersion(cached.code));});
     if(!frame&&!manualOnly&&!navigator.locks?.request)notice("브라우저 잠금 API 미지원 · 답변 자동 주입은 생략됩니다.");
   }
   void main().catch(e=>notice(e?.message||"초기화 실패"));
