@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.48
+// @version      1.10.49
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.48"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.49"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -5593,7 +5593,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["ChatGPT 응답을 기다린 시간이 보여요","요약 요청마다 기다린 시간을 표시해요. 2분이 지나면 대기 안내가, 5분이 지나면 시간 초과가 반복될 때의 해결 방법이 나와요."]];
+    const changes=[["아이폰에서도 새 버전을 알려 드려요","최신 베타 iOS 로더를 설치하면 제타를 열 때 새로 받은 버전이 바로 적용돼요. 사용 중에 빨간 느낌표가 뜨면 업데이트를 눌러 주세요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -5628,7 +5628,7 @@
   }
   const ZBU={key:"zetaMemory.v2.updateNotice",gap:288e5,url:"https://raw.githubusercontent.com/e4493089-cmyk/zeta-zerobook/"+(EDITION.catalogBranch||"main")+"/"+(EDITION.id==="beta"?"zerobook-beta":"zerobook")+".user.js",latest:"",busy:0,timer:0};
   const zbNewer=(a,b)=>{const p=v=>String(v||"").split(".").map(n=>parseInt(n,10)||0),x=p(a),y=p(b);for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);return false;};
-  const zbOpenUpdate=()=>{try{window.open(ZBU.url,"_blank","noopener");}catch(_){}};
+  const zbOpenUpdate=()=>{if(typeof __zerobookUpdateV1==="function"){void __zerobookUpdateV1(ZBU.latest);return;}if(typeof __zerobookSceneV1!=="undefined"){alert("iOS 로더를 최신 버전으로 업데이트한 뒤 제타를 새로고침해 주세요.");return;}try{window.open(ZBU.url,"_blank","noopener");}catch(_){}};
   function paintUpdateBadge(){
     const w=document.getElementById("zlm-update-wrap"),v=ZBU.latest;if(!w)return;w.hidden=!v;w.removeAttribute("data-open");if(!v)return;
     w.querySelector(".zlm-update-text").textContent=w.firstChild.title="새 버전 v"+v+" 업데이트가 있어요";
@@ -5640,14 +5640,16 @@
     b.type="button";b.textContent="업데이트";b.onclick=()=>{n.remove();zbOpenUpdate();};n.querySelector(".zbn-ico").textContent="↑";n.querySelector(".zbn-acts").replaceChildren(b);
   }
   async function zbUpdateCheck(){
-    if(inChatFrame||ZBU.busy||typeof __zerobookSceneV1!=="undefined")return;
+    if(inChatFrame||ZBU.busy)return;
+    const ios=typeof __zerobookSceneV1!=="undefined";
+    const key=ios?"zerobook.ios.loader."+(EDITION.id==="beta"?"beta.":"")+"runtime.v1.notice":ZBU.key;
     ZBU.busy=1;ZBU.timer||=setInterval(()=>{if(hostRoomId())void zbUpdateCheck();},18e5);
     try{
-      const r=await get(ZBU.key,null),rec=r&&typeof r==="object"?{...r}:{},t=now();
-      if(!(t-Number(rec.checkedAt||0)<ZBU.gap)){rec.checkedAt=t;try{const res=await request({url:ZBU.url,headers:{Range:"bytes=0-4095"},anonymous:true,timeout:15000});const v=res.status<300&&String(res.responseText).match(/^\/\/ @version\s+(\d{1,4}\.\d{1,4}\.\d{1,4})\s*$/m)?.[1];if(v)rec.latest=v;}catch(_){}}
+      const r=await get(key,null),rec=r&&typeof r==="object"?{...r}:{},t=now();
+      if(!(t-Number(rec.checkedAt||0)<(ios?18e5:ZBU.gap))){rec.checkedAt=t;try{const res=await request({url:ZBU.url+(ios?"?check="+t:""),headers:{Range:"bytes=0-4095"},anonymous:true,timeout:15000});const v=res.status<300&&String(res.responseText).match(/^\/\/ @version\s+(\d{1,4}\.\d{1,4}\.\d{1,4})\s*$/m)?.[1];if(v)rec.latest=v;}catch(_){}}
       ZBU.latest=zbNewer(rec.latest,ZEROBOOK_VERSION)?String(rec.latest):"";paintUpdateBadge();
       if(ZBU.latest&&hostRoomId()&&document.body&&!(t-Number(rec.shownAt||0)<ZBU.gap)){rec.shownAt=t;zbUpdatePopup(ZBU.latest);}
-      await set(ZBU.key,rec);
+      await set(key,rec);
     }catch(_){}finally{ZBU.busy=0;}
   }
   async function onRoomChange() {
