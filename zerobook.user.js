@@ -5508,7 +5508,7 @@
     void zbUpdateCheck();
     if(typeof syncZeroLabToolbarOnBoot==="function")void syncZeroLabToolbarOnBoot();
     setTimeout(() => { if (roomId === roomIdFromUrl() && !parentActionBusy) importDomTurns(roomId).catch(e=>runtimeDiag("room-load-error",{reason:diagReason(e),kind:"visible"})); }, 1200);
-    try{await getState();scheduleArchiveRefresh(roomId,true);}catch(e){runtimeDiag("room-load-error",{reason:diagReason(e)});reportFallbackButton(true);}
+    try{const entry=await getState();scheduleArchiveRefresh(roomId,archiveEntryNeedsFull(entry.rooms[roomId]));}catch(e){runtimeDiag("room-load-error",{reason:diagReason(e)});reportFallbackButton(true);}
   }
 
   function notifyOocSkipped(roomId,message){
@@ -10347,12 +10347,12 @@ if(root)await initAddonEngine(root);
 
 
   let exportRoom=null;
-  async function readExportPages(id,resource,onProgress){
+  async function readExportPages(id,resource,onProgress,first=null){
     if(inChatFrame||!id||id!==hostRoomId())throw Error("현재 대화방을 확인하세요.");
     const found=new Map(),seen=new Set();let cursor="";
     for(let page=0;page<10000;page++){
       if(id!==hostRoomId())throw Error("대화방이 변경되었습니다.");
-      const data=await requestRoomApi(id,resource,cursor);
+      const data=page===0&&first?first:await requestRoomApi(id,resource,cursor);
       if(id!==hostRoomId())throw Error("대화방이 변경되었습니다.");
       const items=resource==="messages"?data.messages:data.items;
       if(!Array.isArray(items))throw Error("제타 API 응답 형식이 변경되었습니다.");
@@ -10562,7 +10562,7 @@ if(root)await initAddonEngine(root);
   }
   function normalizeArchiveLedger(value){
     const rows=Array.isArray(value?.rows)?value.rows.filter(x=>x&&typeof x.id==="string"&&typeof x.text==="string"&&["user","assistant"].includes(x.role)).map(x=>({id:x.id,role:x.role,text:x.text,spoken:typeof x.spoken==="string"?x.spoken:x.text,candidate:String(x.candidate||""),hash:String(x.hash||"")})):[];
-    return {verifiedAt:Number(value?.verifiedAt)||0,rows};
+    return {verifiedAt:Number(value?.verifiedAt)||0,fullAt:Number(value?.fullAt)||0,rows};
   }
   function pluginResult(p){
     return !!p&&([p.type,p.messageType].some(t=>/^(?:PLUGIN|PLUGIN_RESULT|PLUGIN_OUTPUT|PLUGIN_RESPONSE)$/i.test(String(t||"")))||p.isPluginResult===true||pluginData(p.pluginResult)||pluginData(p.pluginOutput));
@@ -10643,18 +10643,19 @@ if(root)await initAddonEngine(root);
   let archiveWork=Promise.resolve(),archiveRefreshTimer,archiveNeedsFull=false,refreshTicket=0;
   function archiveSerial(fn){const next=archiveWork.catch(()=>{}).then(fn);archiveWork=next.catch(()=>{});return next;}
   async function fetchArchiveLedger(id,full=false,onProgress,rechecking=false){
-    const prior=(await getState()).rooms[id]?.archiveLedger;
+    const prior=(await getState()).rooms[id]?.archiveLedger;let page=null;
     if(!full&&prior?.verifiedAt&&prior.rows.length){
-      const page=await requestRoomApi(id,"messages","");
+      page=await requestRoomApi(id,"messages","");
       if(id!==hostRoomId()||!Array.isArray(page.messages))throw Error("대화방 또는 응답 형식 변경");
       const head=alignSpeakerHashes(ledgerRows(page.messages),prior.rows);
-      if(!page.nextCursor)return {verifiedAt:now(),rows:head};
+      if(!page.nextCursor)return {verifiedAt:now(),fullAt:prior.fullAt||0,rows:head};
       const at=prior.rows.findIndex(r=>r.id===head[0]?.id);
       if(at>=0){const suffix=prior.rows.slice(at),overlap=head.slice(0,suffix.length);
-        if(overlap.length===suffix.length&&suffix.every((r,i)=>r.id===overlap[i].id&&r.hash===overlap[i].hash))return {verifiedAt:now(),rows:[...prior.rows.slice(0,at),...head]};
+        if(overlap.length===suffix.length&&suffix.every((r,i)=>r.id===overlap[i].id&&r.hash===overlap[i].hash))return {verifiedAt:now(),fullAt:prior.fullAt||0,rows:[...prior.rows.slice(0,at),...head]};
       }
     }
-    const rows=alignSpeakerHashes(ledgerRows(await readExportPages(id,"messages",onProgress)),prior?.rows||[]);
+    // The head page just fetched is the first page of the full read; do not request it twice.
+    const rows=alignSpeakerHashes(ledgerRows(await readExportPages(id,"messages",onProgress,page)),prior?.rows||[]);
     if(id!==hostRoomId())throw Error("대화방 변경");
     const check=await requestRoomApi(id,"messages","");
     if(id!==hostRoomId())throw Error("대화방 변경");
@@ -10670,7 +10671,13 @@ if(root)await initAddonEngine(root);
         return fetchArchiveLedger(id,true,onProgress,true);
       }
       throw Error("수집 중 원문 변경: 다시 확인하세요.");}
-    return {verifiedAt:now(),rows};
+    return {verifiedAt:now(),fullAt:now(),rows};
+  }
+  // Entering a room re-reads the whole chat only if the last complete scan is older than this.
+  const ARCHIVE_FULL_RECHECK_MS=6*3600*1000;
+  function archiveEntryNeedsFull(room,stamp=now()){
+    const l=room?.archiveLedger;
+    return !(l&&l.fullAt>0&&l.verifiedAt>0&&l.rows.length&&stamp>=l.fullAt&&stamp-l.fullAt<ARCHIVE_FULL_RECHECK_MS);
   }
   let ledgerWork=Promise.resolve();
   const activeLedgerReads=new Map();
