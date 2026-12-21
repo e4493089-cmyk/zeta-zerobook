@@ -202,6 +202,8 @@
       else if(Object.prototype.hasOwnProperty.call(DIAG_ENUMS,k)&&typeof v==="string"&&(DIAG_ENUMS[k].includes(v)||k==="reason"&&/^http-[1-5]\d\d$/.test(v)))out[k]=v;
       else if(k==="model"&&typeof v==="string"&&!/[A-Za-z0-9]{28,}/.test(v)&&!/(?:sk-|AIza|bearer|gh[pousr]_|github_pat_|eyJ[A-Za-z0-9_-]{10}|[a-f0-9]{32}|secret|password|api[_-]?key|access[_-]?token)/i.test(v)&&/^(?:gemini|vertex)\/gemini-[a-zA-Z0-9._-]{1,100}$|^gemini\/gemma-[a-zA-Z0-9._-]{1,100}$|^openrouter\/[a-zA-Z0-9._-]{1,40}\/[a-zA-Z0-9._:-]{1,100}$|^anthropic\/claude-[a-z0-9.-]{1,60}$|^(?:openai|chatgpt)\/[a-zA-Z0-9._:-]{1,80}$/.test(v))out[k]=v;
       // Structure only: an uppercase content type token and sorted key names, never values.
+      // A short random token that ties one request's start, retries and result together; never derived from a room, user or text.
+      else if(k==="requestId"&&typeof v==="string"&&/^q[0-9a-z]{4,12}$/.test(v))out[k]=v;
       else if(k==="nonTextType"&&typeof v==="string"&&/^[A-Z][A-Z0-9_]{0,31}$/.test(v))out[k]=v;
       else if((k==="nonTextKeys"||k==="nonTextDataKeys")&&typeof v==="string"&&/^[A-Za-z_][A-Za-z0-9_]{0,31}(?:,[A-Za-z_][A-Za-z0-9_]{0,31}){0,15}$/.test(v))out[k]=v;
       else if(["browserVersion","osVersion"].includes(k)&&typeof v==="string"&&/^(?:\d{1,4}(?:\.\d{1,6}){0,4}|unknown)$/.test(v))out[k]=v;
@@ -222,7 +224,7 @@
   const REPORT_ENDPOINT="https://zeta-reports.softbridge.workers.dev/report";
   const REPORT_SESSION_KEY="zerobook-diagnostics-v2";
   const REPORT_ROOM_LIMIT=600;
-  const diagMetrics={},diagRuntime=[];let diagSequence=0,diagActiveAction=null,diagLastAction=null,diagLastSummary=null;
+  const diagMetrics={},diagRuntime=[];let diagSequence=0,diagActiveAction=null,diagLastAction=null,diagLastSummary=null,diagRequestSeq=0;
   let diagStage="startup",diagHookRef=null,diagPersistTimer=0,diagCoreReady=false,hookEpoch=0,hookRecoveryAt=0;
   let chainedFetch=null,hookProbe=null,nativeFetchRef=null;
   function fetchHookPresent(){
@@ -472,14 +474,15 @@
   function memoryApiProfile(modelKey){
     const key=String(modelKey||"").toLowerCase();
     const match=key.match(/^(?:gemini\/|vertex\/|openrouter\/google\/)(gemini-(?:2\.5|3(?:\.[0-9]+)?)-(?:flash(?:-lite)?|pro)(?:-preview(?:-\d{2}-\d{2})?)?)(?::free)?$/);
-    const base={sourceChars:20000,turns:32,promptChars:46000,outputTokens:INITIAL_MAX_OUTPUT_TOKENS};
+    // sourceChars (what one request carries) stays the safe bound; turns only limits how many short turns share one request.
+    const base={sourceChars:20000,turns:40,promptChars:46000,outputTokens:INITIAL_MAX_OUTPUT_TOKENS};
     if(!match){
-      if(/^(chatgpt|openai)\/|^openrouter\/openai\//.test(key))return {...base,sourceChars:16000,turns:24,promptChars:40000};
-      if(/^(anthropic\/|openrouter\/anthropic\/)/.test(key))return {...base,sourceChars:18000,turns:28,promptChars:42000};
+      if(/^(chatgpt|openai)\/|^openrouter\/openai\//.test(key))return {...base,sourceChars:16000,turns:36,promptChars:40000};
+      if(/^(anthropic\/|openrouter\/anthropic\/)/.test(key))return {...base,sourceChars:18000,turns:36,promptChars:42000};
       return base;
     }
     const name=match[1];
-    return {...base,...(/flash/.test(name)?{sourceChars:28000,turns:48,promptChars:55000}:{}),outputTokens:16384};
+    return {...base,...(/flash/.test(name)?{sourceChars:28000,turns:60,promptChars:55000}:{}),outputTokens:16384};
   }
   const SHOW_INJECTED_CONTEXT = false;
   const CARRIER_START = '<!-- ZETA_LOCAL_MEMORY_V1\n';
@@ -1647,6 +1650,7 @@
     if(!scope.split(/\s+/).includes(GPT_USE))throw Error("구독 사용 권한이 승인되지 않았어요. 연결 화면에서 승인해 주세요.");
     stage="save";
     await gptStore({...t,scope},{clientId,email:String(who.email||"").slice(0,120)});await set(GPT_PENDING,null);
+    clearSummaryModelBlocks("chatgpt");
     loginDiag(stage);
     await gptLoadModels().catch(e=>loginDiag("models",e));
     return String(who.email||"").slice(0,120);
@@ -1856,11 +1860,12 @@
     throwIfBuildPaused(options.signal);
     const modelKey=connection.settings.apiProvider+"/"+connection.settings.apiModels[connection.settings.apiProvider];
     if(options.expectedModel&&options.expectedModel!==modelKey)throw Error("작업 중 API 모델 변경 · 설정 확인 후 이어하기를 실행하세요.");
-    if(!isAddon)memoryDiag(id,"summary-api-start",{model:modelKey,promptChars:String(prompt||"").length,jsonMode});
+    const requestId="q"+(++diagRequestSeq).toString(36)+Math.floor(Math.random()*1679616).toString(36).padStart(4,"0"),partInfo=Number.isInteger(options.part)&&Number.isInteger(options.parts)&&options.part>0&&options.parts>=options.part?{part:options.part,parts:options.parts}:{};
+    if(!isAddon)memoryDiag(id,"summary-api-start",{model:modelKey,promptChars:String(prompt||"").length,jsonMode,requestId,...partInfo});
     for(let attempt=0;;attempt++){
-      try{const result=await askAIInternal(prompt,jsonMode,model,{...options,usageRoomId:id},connection);if(!isAddon)memoryDiag(id,"summary-api-success",{model:modelKey,chars:String(result||"").length,elapsedMs:now()-start});return result;}
+      try{const result=await askAIInternal(prompt,jsonMode,model,{...options,usageRoomId:id},connection);if(!isAddon)memoryDiag(id,"summary-api-success",{model:modelKey,chars:String(result||"").length,elapsedMs:now()-start,requestId,...partInfo});return result;}
       catch(e){
-        if(!isAddon)memoryDiag(id,"summary-api-error",{model:modelKey,status:e?.zlmHttp,reason:diagReason(e),elapsedMs:now()-start});
+        if(!isAddon)memoryDiag(id,"summary-api-error",{model:modelKey,status:e?.zlmHttp,reason:diagReason(e),elapsedMs:now()-start,requestId,...partInfo});
         else runtimeDiag("addon-error",{model:modelKey,status:e?.zlmHttp,reason:diagReason(e),elapsedMs:now()-start});
         throwIfBuildPaused(options.signal);
         const delay=options.retryTransient===true?apiRetryDelay(e,attempt):0;
@@ -1869,7 +1874,7 @@
              (e.zlmHttp===408||e.zlmReason==="network"&&e.zlmWaitMs>=20000))e.zlmRepeatedTimeout=true;
           throw e;
         }
-        traceDiag(id,"api-retry",{transportAttempt:attempt+1,retryDelayMs:delay,status:e.zlmHttp,reason:diagReason(e),model:modelKey});options.onRetry?.(attempt+1,delay,e);
+        traceDiag(id,"api-retry",{transportAttempt:attempt+1,retryDelayMs:delay,status:e.zlmHttp,reason:diagReason(e),model:modelKey,requestId,...partInfo});options.onRetry?.(attempt+1,delay,e);
         await waitApiRetry(delay,options.signal);
         if(id!==roomIdFromUrl())throw Error("대화방 변경 · 완료 구간 보존");
       }
@@ -2387,7 +2392,7 @@
           if(prepared){received=saved.raw;traceDiag(roomId,"initial-response-cache",{ok:true,outcome:"success",stagedChars:saved.raw.length,stagedTurns:refs.length});}
         }
         if(!prepared){
-        traceDiag(roomId,"initial-part-stage",{taskStage:"initial-api",part:job.next+1,parts:job.parts.length,turns:refs.length,promptChars:prompt.length,provider:cfg.apiProvider});prepared=await validatedNarrativeRequest(roomId,prompt,refs,max,true,{maxTokens:memoryApiProfile(model).outputTokens,stage:"initial",memoryTask:true,priorNarrative:job.narrative??"",qualityBaseChars:initialNarrativeBase(job).length,qualityBaseRefs:job.parts.slice(0,job.next).flat().length,expectedModel:model,signal:run.controller.signal},(phase,attempt,chars)=>{liveSummaryStatus(label+" · "+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기":"JSON 검증"),"running");traceDiag(roomId,"initial-part-stage",{taskStage:phase==="request"?"initial-api":"initial-validate",part:job.next+1,parts:job.parts.length,attempts:attempt,...(chars?{jsonChars:chars}:{})});},{cards:job.memoryCards||[],context,turns:part});received=prepared.originalRaw||prepared.raw;
+        traceDiag(roomId,"initial-part-stage",{taskStage:"initial-api",part:job.next+1,parts:job.parts.length,turns:refs.length,promptChars:prompt.length,provider:cfg.apiProvider});prepared=await validatedNarrativeRequest(roomId,prompt,refs,max,true,{maxTokens:memoryApiProfile(model).outputTokens,part:job.next+1,parts:job.parts.length,stage:"initial",memoryTask:true,priorNarrative:job.narrative??"",qualityBaseChars:initialNarrativeBase(job).length,qualityBaseRefs:job.parts.slice(0,job.next).flat().length,expectedModel:model,signal:run.controller.signal},(phase,attempt,chars)=>{liveSummaryStatus(label+" · "+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기":"JSON 검증"),"running");traceDiag(roomId,"initial-part-stage",{taskStage:phase==="request"?"initial-api":"initial-validate",part:job.next+1,parts:job.parts.length,attempts:attempt,...(chars?{jsonChars:chars}:{})});},{cards:job.memoryCards||[],context,turns:part});received=prepared.originalRaw||prepared.raw;
           job=await persistBuildChange(roomId,"initialBuild",job,{...job,stagedResponse:{key:cacheKey,raw:received},updatedAt:now()},"검증 완료 AI 응답 임시 저장");
           traceDiag(roomId,"initial-response-cache",{ok:true,outcome:"saved",stagedChars:received.length,stagedTurns:refs.length});
         }
@@ -4586,10 +4591,15 @@
     const recent=lines.slice(0,60);
     const request=events.find(x=>x.model&&/^summary-api-(start|success|error)$/.test(x.event));
     const failed=events.find(x=>x.model&&(x.event==="summary-api-error"||x.event==="addon-error"));
-    // The part being summarized and the number of automatic retries of the failed request belong in the text a person reads.
-    const partEvent=events.find(x=>x.part!=null&&x.parts!=null&&/-part-stage$/.test(x.event)),startEvent=failed&&events.find(x=>x.event==="summary-api-start"&&x.at<=failed.at);
-    const retries=failed?events.filter(x=>x.event==="api-retry"&&x.at<=failed.at&&(!startEvent||x.at>=startEvent.at)).length:0;
-    const models=[failed&&("최근 실패 모델 "+failed.model+" ("+failed.at.slice(11,19)+" UTC)"),request&&("최근 요약 요청 "+request.model),data.snapshot?.model&&("현재 설정 "+data.snapshot.model),partEvent&&("요약 구간 "+partEvent.part+"/"+partEvent.parts),failed&&retries&&("자동 재시도 "+retries+"회")].filter(Boolean).join(" · ");
+    // Part, model and retries come only from the events of the failed request itself (same request id), so later work or
+    // the copies of one event kept in several lists cannot change them.
+    const startEvent=failed&&(failed.requestId?events.find(x=>x.event==="summary-api-start"&&x.requestId===failed.requestId):events.find(x=>x.event==="summary-api-start"&&x.at<=failed.at));
+    const own=failed&&(failed.requestId?x=>x.requestId===failed.requestId:x=>x.model===failed.model&&x.at<=failed.at&&(!startEvent||x.at>=startEvent.at));
+    const attempts=new Set(failed?events.filter(x=>x.event==="api-retry"&&own(x)).map(x=>failed.requestId?x.transportAttempt:x.at+"/"+x.transportAttempt):[]);
+    const retries=failed?(failed.requestId?Math.max(0,...[...attempts].map(Number).filter(Number.isFinite)):attempts.size):0;
+    const failedPart=failed&&[failed,startEvent].find(x=>x&&x.part!=null&&x.parts!=null);
+    const partText=failed&&failed.event==="summary-api-error"?"요약 구간 "+(failedPart?failedPart.part+"/"+failedPart.parts:"미확인"):"";
+    const models=[failed&&("최근 실패 모델 "+failed.model+" ("+failed.at.slice(11,19)+" UTC)"),request&&("최근 요약 요청 "+request.model),data.snapshot?.model&&("현재 설정 "+data.snapshot.model),partText,failed&&retries>0&&("자동 재시도 "+retries+"회")].filter(Boolean).join(" · ");
     const failures=[...recent.filter(x=>x.priority).slice(0,5),...recent.filter(x=>!x.priority).slice(0,4)].map(x=>x.line).join("\n");
     return [models,failures||(models?compactTraceSummary(data):"")].filter(Boolean).join("\n");
   }
@@ -5850,7 +5860,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["쓸 수 없는 ChatGPT 모델은 계속 묻지 않아요","고른 모델을 쓸 수 없으면 같은 요청을 자꾸 보내지 않고, 쓸 수 있는 모델 목록을 새로 불러와요. 모델을 바꾸면 다시 시도해요."],["작은 화면에서 버튼이 잘리지 않아요","휴대폰처럼 좁은 화면에서는 한 줄에 다 안 들어가는 버튼이 다음 줄로 내려와요. 작은 버튼도 누르기 쉽게 커졌어요."],["요약이 가득 차도 덜 막혀요","저장된 요약이 거의 가득 차면 AI에게 여유를 남기고 줄여 달라고 해요. 그래서 요약이 너무 짧게 돌아오는 일이 줄어요."],["오래 끊긴 요청은 다시 보내지 않아요","10분 넘게 기다리다 연결이 끊기면 같은 요청을 자동으로 또 보내지 않아요. 비용이 두 번 나가는 걸 막아요."],["오류 제보가 더 자세하고 안전해요","요약하던 구간 번호와 자동으로 다시 시도한 횟수도 함께 보내요. 모델 이름 칸에 키를 잘못 붙여 넣어도 제보에 실리지 않아요."]];
+    const changes=[["쓸 수 없는 ChatGPT 모델은 계속 묻지 않아요","고른 모델을 쓸 수 없으면 대화가 늘어나도 같은 요청을 자꾸 보내지 않아요. 모델을 바꾸거나 다시 로그인하거나 직접 요약을 누르면 다시 시도해요."],["작은 화면에서 버튼이 잘리지 않아요","휴대폰처럼 좁은 화면에서는 한 줄에 다 안 들어가는 버튼이 다음 줄로 내려와요. 작은 버튼도 누르기 쉽게 커졌어요."],["요약이 가득 차도 덜 막혀요","저장된 요약이 거의 가득 차면 AI에게 여유를 남기고 줄여 달라고 해요. 그래서 요약이 너무 짧게 돌아오는 일이 줄어요."],["오래 끊긴 요청은 다시 보내지 않아요","10분 넘게 기다리다 연결이 끊기면 같은 요청을 자동으로 또 보내지 않아요. 비용이 두 번 나가는 걸 막아요."],["오류 제보가 더 정확하고 안전해요","요약하던 구간 번호와 자동으로 다시 시도한 횟수를 그 요청 기준으로 정확히 보내요. 모델 이름 칸에 키를 잘못 붙여 넣어도 제보에 실리지 않아요."],["짧은 대화는 더 적은 횟수로 요약해요","한 번에 보내는 글자 수는 그대로 두고, 짧은 말이 많은 대화에서만 한 번에 묶는 턴 수를 늘렸어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -12718,7 +12728,7 @@ if(root)await initAddonEngine(root);
       status("대화 가져오기 · "+(job.next+1)+"/"+job.parts.length+"구간 자동 분류");
       memoryDiag(id,"import-analysis-start",{part:job.next+1,parts:job.parts.length,turns:turns.length});
       let result,received;
-      try{traceDiag(id,"import-part-stage",{taskStage:"import-api",part:job.next+1,parts:job.parts.length,turns:turns.length,provider:cfg.apiProvider});const checked=await validatedNarrativeRequest(id,prompt,refs,max,true,{maxTokens:memoryApiProfile(model).outputTokens,stage:"initial",memoryTask:true,priorNarrative:job.summary??"",qualityBaseChars:String(job.summary||"").length,qualityBaseRefs:job.parts.slice(0,job.next).flat().length,reviewImportId:job.id,expectedModel:model,signal:run.controller.signal},(phase,attempt,chars)=>{status("대화 파일 "+(job.next+1)+"/"+job.parts.length+"구간 · "+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기":"JSON 검증"));traceDiag(id,"import-part-stage",{taskStage:phase==="request"?"import-api":"import-validate",part:job.next+1,attempts:attempt,...(chars?{jsonChars:chars}:{})});},{cards:job.memoryCards||[],context,turns});result=checked.parsed;received=checked.originalRaw||checked.raw;}
+      try{traceDiag(id,"import-part-stage",{taskStage:"import-api",part:job.next+1,parts:job.parts.length,turns:turns.length,provider:cfg.apiProvider});const checked=await validatedNarrativeRequest(id,prompt,refs,max,true,{maxTokens:memoryApiProfile(model).outputTokens,part:job.next+1,parts:job.parts.length,stage:"initial",memoryTask:true,priorNarrative:job.summary??"",qualityBaseChars:String(job.summary||"").length,qualityBaseRefs:job.parts.slice(0,job.next).flat().length,reviewImportId:job.id,expectedModel:model,signal:run.controller.signal},(phase,attempt,chars)=>{status("대화 파일 "+(job.next+1)+"/"+job.parts.length+"구간 · "+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기":"JSON 검증"));traceDiag(id,"import-part-stage",{taskStage:phase==="request"?"import-api":"import-validate",part:job.next+1,attempts:attempt,...(chars?{jsonChars:chars}:{})});},{cards:job.memoryCards||[],context,turns});result=checked.parsed;received=checked.originalRaw||checked.raw;}
       catch(e){if(e.zlmPaused){status(buildPausedMessage(job));return;}if(e.zlmSplit&&refs.length>1){job=await persistBuildChange(id,"importBuild",job,splitBuildPart(job),"파일 분류 출력/입력 한도 분할");status("AI 한도 도달 · 현재 구간을 나눠 다시 처리합니다.");continue;}memoryDiag(id,"import-analysis-error",{reason:diagReason(e),part:job.next+1});throw e;}
       try{
       const state=await getState(),room=state.rooms[id],current=room?.importBuild;
@@ -13278,6 +13288,10 @@ if(root)await initAddonEngine(root);
     throw Error("AI 응답 검증 실패");
   }
   const summaryBackoff=new Map();
+  // An unusable model is a property of provider+model, not of the turns waiting to be summarized.
+  const summaryModelBlocks=new Map();
+  function summaryModelKey(cfg){return String(cfg.apiProvider||"")+"|"+String(cfg.apiModels?.[cfg.apiProvider]||"");}
+  function clearSummaryModelBlocks(provider){for(const k of [...summaryModelBlocks.keys()])if(!provider||k.startsWith(provider+"|"))summaryModelBlocks.delete(k);}
   // Count completed story turns only. Keep the oldest pending batch intact on retry.
   async function refusedSummaryKey(room){
     const cfg=await getSettings(),n=room.narrative;
@@ -13288,16 +13302,21 @@ if(root)await initAddonEngine(root);
     const run=async()=>{
       const current=(await getState()).rooms[id];
       if(id!==hostRoomId()||!current)throw Error("대화방 변경 · 요약 중단");
+      const cfgNow=await getSettings(),modelKey=summaryModelKey(cfgNow),modelBlock=summaryModelBlocks.get(modelKey);
+      for(const k of [...summaryModelBlocks.keys()])if(k!==modelKey)summaryModelBlocks.delete(k); // another model was chosen: the old pause no longer applies
+      if(!force&&modelBlock)return {kind:"paused",message:modelBlock};
       const wait=summaryBackoff.get(id);
       if(!force&&wait&&(wait.until>Date.now()||wait.refusedKey!==undefined&&wait.refusedKey===await refusedSummaryKey(current)))return {kind:"paused",message:wait.message};
       summaryBackoff.delete(id);
       try{
-        return await generateVerifiedSummary(id,current,force,task,sourceReady&&current.archiveLedger.verifiedAt===room.archiveLedger.verifiedAt);
+        const done=await generateVerifiedSummary(id,current,force,task,sourceReady&&current.archiveLedger.verifiedAt===room.archiveLedger.verifiedAt);
+        summaryModelBlocks.delete(modelKey);
+        return done;
       }catch(e){
         const reason=diagReason(e);
         if(["http-408","http-503"].includes(reason))summaryBackoff.set(id,{until:Date.now()+Math.max(60000,Number(e.zlmRetryAfter)||0),message:"요약 서버 응답 대기 중"});
         else if(reason==="content-blocked")summaryBackoff.set(id,{refusedKey:await refusedSummaryKey(current),message:"AI 안전 정책 거부 · 새 대화가 쌓이면 다시 시도해요. 직접 요약도 가능해요."});
-        else if(reason==="model-not-found")summaryBackoff.set(id,{refusedKey:await refusedSummaryKey(current),message:"선택한 모델을 쓸 수 없어요 · API 설정에서 모델을 바꾸면 다시 시도해요."});
+        else if(reason==="model-not-found")summaryModelBlocks.set(modelKey,"선택한 모델을 쓸 수 없어요 · API 설정에서 모델을 바꾸거나 직접 요약을 눌러 다시 시도해요.");
         throw e;
       }
     };

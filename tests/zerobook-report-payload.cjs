@@ -25,9 +25,9 @@ const raw = {
   // the user switched models after the failure: the setting differs from the failed request
   snapshot: { model: "chatgpt/gpt-5.2-codex", storage: "gm", stateReadable: true },
   entries: [
-    { at: at(1), event: "summary-api-start", model: "gemini/gemini-2.5-pro", promptChars: 24000 },
-    { at: at(2), event: "api-retry", transportAttempt: 1, retryDelayMs: 10000, status: 503, reason: "http-503", model: "gemini/gemini-2.5-pro" },
-    { at: at(30), event: "summary-api-error", model: "gemini/gemini-2.5-pro", status: 503, reason: "http-503", elapsedMs: 41000 },
+    { at: at(1), event: "summary-api-start", model: "gemini/gemini-2.5-pro", promptChars: 24000, requestId: "qa1", part: 3, parts: 9 },
+    { at: at(2), event: "api-retry", transportAttempt: 1, retryDelayMs: 10000, status: 503, reason: "http-503", model: "gemini/gemini-2.5-pro", requestId: "qa1", part: 3, parts: 9 },
+    { at: at(30), event: "summary-api-error", model: "gemini/gemini-2.5-pro", status: 503, reason: "http-503", elapsedMs: 41000, requestId: "qa1", part: 3, parts: 9 },
     { at: at(31), event: "initial-part-stage", taskStage: "initial-api", part: 3, parts: 9, reason: "http-503", outcome: "error" }
   ],
   runtime: []

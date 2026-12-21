@@ -68,6 +68,19 @@ for (const turns of [100, 500, 1000, 3000, 5000, 10000]) {
   assert.ok(prepMs < 3000 && writeMs < 3000 && readMs < 3000, turns + ": preparation and storage stay within seconds");
 }
 console.table(report.map(r => r.map(String)));
+// Short turns: the turn-count limit only decides how many tiny turns share one request. The characters one request
+// carries (the real safety bound) never grow, so shorter conversations need fewer requests without larger ones.
+{
+  const short = Array.from({ length: 3000 }, (_, i) => ({ ref: "s" + i, user: "가".repeat(40), ai: "나".repeat(260) }));
+  const byRef = new Map(short.map(t => [t.ref, t]));
+  for (const [model, label, oldTurns] of [["gemini/gemini-2.5-flash", "Gemini Flash", 48], ["chatgpt/gpt-5", "ChatGPT", 24], ["anthropic/claude-opus-5-5", "Claude", 28]]) {
+    const parts = ctx.buildPlan(short, "api", model), profile = ctx.memoryApiProfile(model);
+    assert.equal(parts.flat().length, 3000);
+    const oldCalls = Math.ceil(3000 / Math.min(oldTurns, Math.floor(profile.sourceChars / 400)));
+    assert.ok(parts.length < oldCalls, label + ": short turns need fewer requests than before (" + parts.length + " < " + oldCalls + ")");
+    for (const p of parts) assert.ok(p.reduce((n, r) => n + byRef.get(r).user.length + byRef.get(r).ai.length + 100, 0) <= profile.sourceChars, label + ": a request never exceeds the character bound");
+  }
+}
 // Splitting after an input-limit error halves only the unfinished part.
 {
   const refs = Array.from({ length: 40 }, (_, i) => "r" + i), job = { parts: [["d1", "d2"], refs, ["z"]], next: 1 };

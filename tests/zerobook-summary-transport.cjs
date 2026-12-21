@@ -7,8 +7,8 @@ for(const name of ["memoryApiProfile","buildPlan","shouldSplitBuild","request","
  vm.runInContext(s.slice(i,s.indexOf("\n  }",i)+4),c);
 }
 (async()=>{
- const turns=Array.from({length:50},(_,i)=>({ref:i,user:"x",ai:"y"}));
- for(const [model,size] of [["chatgpt/gpt-5",24],["anthropic/claude",28],["gemini/gemini-3-flash",48],["gemini/gemini-3-pro",32]]){
+ const turns=Array.from({length:70},(_,i)=>({ref:i,user:"x",ai:"y"}));
+ for(const [model,size] of [["chatgpt/gpt-5",36],["anthropic/claude",36],["gemini/gemini-3-flash",60],["gemini/gemini-3-pro",40]]){
   const parts=c.buildPlan(turns,"api",model);
   assert.equal(parts[0].length,size);assert.equal(parts.flat().join(),turns.map(t=>t.ref).join());
  }

@@ -21,7 +21,7 @@ const line = start => { const i = src.indexOf(start); assert.ok(i >= 0, "missing
 
 const store = new Map(), calls = [], usage = [];
 let clock = 1.8e12, routes = {};
-const ctx = { runtimeDiag() {},
+const ctx = { runtimeDiag() {}, clearSummaryModelBlocks() {},
   console, URL, URLSearchParams, TextEncoder, TextDecoder, btoa, atob, crypto: webcrypto,
   EDITION: { title: "zerobook-beta" }, STORE: { secrets: "secrets" }, apiPresets: { chatgpt: [["gpt-5", "GPT-5"]] },
   now: () => clock,
