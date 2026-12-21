@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.57
+// @version      1.10.58
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.57"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.58"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -1638,7 +1638,7 @@
     let t;try{t=await gptForm(GPT_AUTH+"/api/accounts/oauth/token",{grant_type:"authorization_code",client_id:clientId,code,code_verifier:p.verifier,redirect_uri:GPT_REDIRECT,resource:GPT_API});}
     catch(e){
       if(e.zlmHttp===400&&(await get(GPT_PENDING,null))?.state===p.state)await set(GPT_PENDING,null);
-      if(e.zlmCode==="invalid_grant")e.message="로그인 코드가 만료됐거나 이미 사용됐어요. 로그인 버튼부터 다시 해 주세요.";
+      if(e.zlmCode==="invalid_grant")e.message="ChatGPT 로그인 코드가 만료됐거나 이미 사용됐어요. ‘ChatGPT 로그인’을 다시 누르고 승인 후 새로 열린 주소 전체를 붙여 넣어 주세요.";
       throw e;
     }
     stage="identity";
@@ -2352,7 +2352,7 @@
   }
   async function collectFullHistory(roomId){return withBuildRun(roomId,"initial",run=>collectFullHistoryNow(roomId,run));}
   function splitSlowRequest(error,refs,prompt,alreadySplit){
-    return !alreadySplit&&refs.length>1&&prompt.length>=12000&&
+    return !alreadySplit&&refs.length>1&&(prompt.length>=12000||error.zlmWaitMs>=900000)&&
       (error.zlmRepeatedTimeout===true||error.zlmReason==="timeout"&&error.zlmWaitMs>=20000);
   }
   async function collectFullHistoryNow(roomId,run){
@@ -4130,6 +4130,12 @@
       const part=c[i],tail=i===p.length-1?suffix:"";
       if(part?.type!==old.type||!sameSpeaker(part,old))return false;
       if(sameBubbleText(part.text,old.text+tail))return true;
+      // A server-normalized first bubble can lose leading blank lines or part of its indentation.
+      if(i===0&&p.length>1&&typeof part.text==="string"&&typeof old.text==="string"){
+        const before=old.text.replace(/\r\n/g,"\n"),after=part.text.replace(/\r\n/g,"\n");
+        const removed=before.length-after.length;
+        if(removed>0&&after.trim()&&/^[ \t\n\u00a0]+$/.test(before.slice(0,removed))&&before.slice(removed)===after)return true;
+      }
       // Accept a collapsed separator only at the boundary of a complete memory block.
       return tail.startsWith("\n\n")&&tail.startsWith("\n\n"+CARRIER_START)&&tail.endsWith(CARRIER_END)&&
         sameBubbleText(part.text,old.text+tail.slice(1));
@@ -5825,7 +5831,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["로어북 입력란을 한 줄로 정리했어요","종류 선택과 주입 스위치를 나란히 놓았어요."]];
+    const changes=[["말풍선이 여러 개일 때 기억을 더 잘 붙여요","첫 말풍선 맨 앞의 빈 줄이나 띄어쓰기만 줄어든 경우를 구분해요."],["보관 중인 요약을 홈에서 열 수 있어요","기존 요약 이어 쓰기를 누르면 서사로 이동해요. 바뀐 턴을 보고 요약을 유지할지 고르세요."],["긴 대화를 더 작게 나눠요","Gemini로 긴 대화를 요약할 때 더 일찍 나눠요. 오래 기다리다 끊긴 요청도 나눠서 다시 시도할 수 있어요. 요청 횟수와 비용이 늘 수 있어요."],["ChatGPT 로그인 안내를 고쳤어요","로그인 코드가 만료되면 이전 주소를 비우고 새 주소를 받는 방법을 알려 드려요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -6435,6 +6441,7 @@
   function errorDetails(message,error=null,stage=""){
     const raw=String(message||error?.message||"작업에 실패했습니다.").trim(),code=diagReason(error||raw),http=code.match(/^http-(\d{3})$/);
     if(/저장 API HTTP (400|413)\b/.test(raw))return {message:raw,reason:"제타 답변 저장 거절",help:"답변 형식과 주입 분량을 확인하세요.",stage:String(stage||""),code};
+    if(error?.zlmCode==="invalid_grant"||raw.includes("ChatGPT 로그인 코드가 만료"))return {message:raw,reason:"ChatGPT 로그인 코드 만료 또는 재사용",help:"ChatGPT 로그인을 다시 시작하고 승인 직후 새 주소 전체를 붙여 넣으세요. 주소는 공유하지 마세요.",stage:String(stage||""),code};
     const [reason,help]=(http?HTTP_ERROR_TEXT[Number(http[1])]||["HTTP "+http[1]+" 오류","연결 서비스의 응답 상태를 확인하세요."]:ERROR_REASON_TEXT[code])||["상세 원인 확인 필요","반복되면 오류 제보를 이용하세요."];
     return {message:raw,reason,help,stage:String(stage||""),code};
   }
@@ -6630,7 +6637,7 @@
     if(!selectedApiKey(cfg,keys))return {kind:"blocked",blocker:"api-key-missing",message:"API 연결이 필요해요. 설정에서 연결하거나 홈의 ① TXT 자료 받기를 이용하세요."};
     if(!cfg.autoCards&&!force)return {kind:"idle",blocker:"auto-disabled",message:"자동 요약이 꺼져 있어요."};
     const n=normalizeNarrative(room.narrative);
-    if(!n.text||n.stale)return {kind:"blocked",blocker:"narrative-stale",message:"서사 요약이 없거나 원문이 변경됐어요. 요약 이력에서 일치하는 버전을 복원하거나 전체 기억을 다시 만들어 주세요."};
+    if(!n.text||n.stale)return {kind:"blocked",blocker:"narrative-stale",message:!n.text?"홈에서 먼저 기억을 만들어 주세요.":"서사에서 보관 중인 요약을 확인하세요. 바뀐 턴을 확인하고 요약을 유지하거나 요약 이력에서 복원할 수 있어요."};
     const all=archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user));if(n.refs.some((ref,i)=>ref!==all[i]?.ref))return {kind:"blocked",blocker:"source-mismatch",message:"기존 요약의 원문이 달라졌어요. 요약 이력의 추천 복원 시점을 확인하세요."};
     const interval=archiveInterval(cfg.summaryInterval),turns=eligibleArchiveTurns(room,force,interval);
     if(!turns.length)return {kind:"idle",blocker:"no-new-turns",message:hasActiveStructuredMemory(room.cards)?"새로 요약할 대화가 없어요.":"새로 요약할 대화가 없어요. 분류형 기억이 비어 있다면 홈에서 전체 기억 다시 만들기를 실행하세요."};
@@ -7160,6 +7167,13 @@
     const homeActions=overview.querySelector('[data-action="collect-full"]').parentElement;
     const quick=document.createElement("div");quick.className="zlm-home-next";quick.innerHTML='<h3 id="zlm-home-step-title">기억 시작하기</h3><p id="zlm-home-step-desc">현재 대화방의 기억 상태를 확인하고 있어요.</p><div id="zlm-home-quick-actions" class="zlm-actions"></div>';homeActions.before(quick);
     const quickActions=quick.querySelector(".zlm-actions");const go=(label,tab)=>{const b=document.createElement("button");b.type="button";b.className="zlm-btn";b.textContent=label;b.onclick=()=>selectArchiveTab(tab,overlay);return b;};
+    const resumeSummary=go("기존 요약 이어 쓰기","engine");
+    resumeSummary.id="zlm-resume-summary";resumeSummary.hidden=true;resumeSummary.classList.add("primary");
+    resumeSummary.addEventListener("click",()=>requestAnimationFrame(()=>{
+      const target=document.getElementById("zlm-keep-summary")||document.getElementById("zlm-memory-history");
+      target?.scrollIntoView({block:"center"});target?.focus({preventScroll:true});
+    }));
+    quickActions.append(resumeSummary);
     const goSettings=go("API·주입 설정","settings");goSettings.id="zlm-home-settings";quickActions.append(goSettings,go("기억 노트 보기","classified"),go("서사 요약 보기","engine"));
     const buildMethods=document.createElement("div");buildMethods.className="zlm-build-methods";
     const apiBox=document.createElement("section");apiBox.className="zlm-build-method";apiBox.innerHTML='<h3>API로 정리</h3><p>API를 연결하면 AI가 대화를 읽고 기억을 만들어요.</p>';const apiButtons=document.createElement("div");apiButtons.id="zlm-api-build-actions";apiButtons.className="zlm-actions";apiButtons.append(homeActions.querySelector('[data-action="collect-full"]'),homeActions.querySelector("#zlm-cancel-build"));apiBox.append(apiButtons);const usageBox=document.createElement("details");usageBox.id="zlm-api-usage";usageBox.hidden=true;usageBox.className="zlm-compact-details";usageBox.innerHTML='<summary>최근 API 사용량</summary><div class="zlm-meta" style="white-space:pre-wrap"></div>';apiBox.append(usageBox);
@@ -12168,6 +12182,13 @@ if(root)await initAddonEngine(root);
       const homeTitle=document.getElementById("zlm-home-step-title"),homeDesc=document.getElementById("zlm-home-step-desc");
       homeTitle.textContent=buildActive?"기억 만들기 진행 중":hasNarrative?pendingCount?"새 대화가 있어요":"기억이 준비됐어요": "처음 기억 만들기";
       homeDesc.textContent=buildActive?"아래에서 진행 중인 방식으로 이어서 정리하세요.":hasNarrative?(pendingCount?pendingCount+"턴이 아직 요약되지 않았어요.":"새 대화가 쌓이면 요약을 갱신할 수 있어요."):(hasApi?"API로 전체 대화를 정리하거나 TXT 자료를 이용하세요.":"API를 설정하거나 외부 AI를 이용해 기억을 만들 수 있어요.");
+      const preserved=!buildActive&&room?.narrative?.stale&&room.narrative.text&&room.narrative.refs?.length;
+      const resume=document.getElementById("zlm-resume-summary");
+      resume.hidden=!preserved;
+      if(preserved){
+        homeTitle.textContent="기존 요약을 보관 중이에요";
+        homeDesc.textContent=room.narrative.refs.length+"턴을 정리한 요약이 있어요. 서사에서 ‘바뀐 턴 확인하고 요약 유지’를 누르면 대화 순서를 다시 비교해요. 바뀐 내용은 기존 요약에 자동으로 반영되지 않아요.";
+      }
       document.getElementById("zlm-home-summarize").hidden=!(hasNarrative&&pendingCount&&hasApi&&!buildActive);
       document.getElementById("zlm-full-import").textContent = build?.mode==="api"?"기억 만들기 이어서":fullImport.completedAt?"전체 기억 다시 만들기":"전체 기억 만들기";
       document.getElementById("zlm-full-import").disabled=build?.mode==="manual"||!hasApi;
@@ -13253,7 +13274,7 @@ if(root)await initAddonEngine(root);
     showToast(message);setLauncherAlert(message);
   }
   function regularChunk(turns,provider,chars,retry){
-    if(turns.length<2||(!retry&&(provider!=="gemini"||chars<36000)))return turns;
+    if(turns.length<2||(!retry&&(provider!=="gemini"||chars<24000)))return turns;
     return turns.slice(0,Math.ceil(turns.length/2));
   }
   async function generateVerifiedSummary(id,room,force,task,sourceReady,remaining=null){
@@ -13811,7 +13832,7 @@ if(root)await initAddonEngine(root);
       else if (action === "delete-room") { if(await get(carrierKey(roomIdFromUrl()),null))throw Error("먼저 답변 기억 원문을 복원하세요."); if (await deleteRoom()) status("방 데이터를 삭제했습니다."); }
       else if (action === "save-main") { await saveMainForm(); status("API 모델 및 연결 설정 저장 완료"); }
       else if (action === "gpt-login") { const url=await prepareLogin();try{window.open(url,"_blank","noopener");}catch(_){} status("ChatGPT 로그인 화면을 열었어요. 창이 안 열리면 '로그인 화면 열기'를 누르세요."); }
-      else if (action === "gpt-finish") { const input=document.getElementById("zlm-gpt-paste"),who=await gptLoginFinish(input.value);input.value="";input.dispatchEvent(new Event("input"));document.getElementById("zlm-gpt-paste-row").hidden=true;apiFormCache.keys.chatgpt=who||"login";updateProviderFields(document); status("ChatGPT 연결 완료 · 모델을 고르고 설정 저장을 누르세요."); }
+      else if (action === "gpt-finish") { const input=document.getElementById("zlm-gpt-paste"),who=await gptLoginFinish(input.value).catch(e=>{if(e.zlmCode==="invalid_grant"){input.value="";input.dispatchEvent(new Event("input"));}throw e;});input.value="";input.dispatchEvent(new Event("input"));document.getElementById("zlm-gpt-paste-row").hidden=true;apiFormCache.keys.chatgpt=who||"login";updateProviderFields(document); status("ChatGPT 연결 완료 · 모델을 고르고 설정 저장을 누르세요."); }
       else if (action === "gpt-logout") { await gptLogout();apiFormCache.keys.chatgpt="";updateProviderFields(document); status("ChatGPT 로그아웃 완료"); }
       else if (action === "test-ai") { await saveMainForm(); status("선택한 API 연결 시험 중…"); const reply = await askAI("Connection test. Return only OK.",false,"",{maxTokens:128}); if (!String(reply || "").trim()) throw new Error("요약 모델 응답이 비어 있습니다."); status("선택한 요약 모델 연결에 성공했습니다."); showToast("요약 모델 연결 성공"); }
       else if (action === "new-card") {resetCardEditor();if(archiveTab==="ooc"){document.getElementById("zlm-card-type").value="ooc";document.getElementById("zlm-card-mode").value="off";document.getElementById("zlm-card-editor-label").textContent="OOC 추가";updateOocEditorMode();}document.getElementById("zlm-card-editor").open=true;document.getElementById("zlm-card-editor").scrollIntoView({block:"nearest"});return;}

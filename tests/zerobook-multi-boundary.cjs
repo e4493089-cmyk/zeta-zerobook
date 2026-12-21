@@ -8,6 +8,17 @@ for(const name of ['carrierEscapeComment','sameBubbleText','sameSpeaker','sameMu
 }
 (async()=>{
  assert(!ctx.carrierEscapeComment('a\n  @Alice: b\n\t@Bob: c').includes('@'));
+ for(const prefix of ['\n\n','\r\n\r\n','  ','\t ']){
+  const parts=['  private','next'].map((text,i)=>({type:'TEXT',position:'LEFT',speakerName:'name'+i,text}));
+  parts[0].text=prefix+parts[0].text;
+  const original=parts.map(p=>p.text).join('\n'),j={original,layout:6,parts};
+  const value={contents:structuredClone(parts)};
+  value.contents[0].text='  private';
+  assert(ctx.sameCarrierPart(value,j,original));
+  for(const bad of ['  priv ate','  private!','  privat','  private\n','   changed']){
+   value.contents[0].text=bad;assert(!ctx.sameCarrierPart(value,j,original));
+  }
+ }
  for(const count of [2,3,5]){
   const parts=Array.from({length:count},(_,i)=>({type:'TEXT',position:'LEFT',speakerName:'name'+i,text:'private'+i}));
   const original=parts.map(p=>'@'+p.speakerName+': '+p.text).join('\n'),j={original,layout:6,parts};
