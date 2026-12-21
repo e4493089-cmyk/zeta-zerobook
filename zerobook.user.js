@@ -494,7 +494,7 @@
     const bounded=(x,f,max)=>typeof x==="number"&&Number.isFinite(x)?Math.max(0,Math.min(max,Math.floor(x))):f;
     return {mode:v.mode==="custom"?"custom":"auto",caps:Object.fromEntries(Object.entries(INJECTION_GROUPS).map(([k,d])=>[k,bounded(v.caps?.[k],d.cap,50000)])),counts:Object.fromEntries(Object.entries(INJECTION_COUNTS).map(([k,d])=>[k,bounded(v.counts?.[k],d.value,100)]))};
   }
-  function carrierEscapeComment(t){return String(t).replace(/-->/g,"—>").replace(/<!--/g,"<—").replace(/(?:^|\n)@([^:\n]{0,100}):/g,(_,name)=>"\n화자 "+name+"：");}
+  function carrierEscapeComment(t){return String(t).replace(/-->/g,"—>").replace(/<!--/g,"<—").replace(/(^|\n)([^\S\r\n]*)@([^:\r\n]{0,100}):/g,(_,line,pad,name)=>line+pad+"화자 "+name+"：");}
   const CARRIER_MAX_BYTES = 114000;
   const CARD_TYPES={fixed:"고정 설정",milestone:"이정표",spine:"핵심 서사",episode:"날짜별 에피소드",knowledge:"인지·비밀",place:"장소·조직",world:"세계관",event:"사건 로그",character:"인물 카드",relation:"인물 관계",item:"중요 물품",lore:"세계관 자료",keyword:"키워드북",thread:"미해결 떡밥",quote:"중요 대사",speech:"호칭·말투",state:"현재 상태",ooc:"OOC 보관함"};
   const CARD_MODES={auto:"키워드 발동",always:"상시",manual:"직접 선택",off:"주입 안 함"};
@@ -3996,7 +3996,14 @@
     if(!Array.isArray(c)||!Array.isArray(p)||!p.length||c.length!==p.length||value.cyoa||value.voice||value.snapshotImage||value.facialImageUrl||pluginPayload(value))return false;
     if(!text.startsWith(j.original))return false;
     const suffix=text.slice(j.original.length);
-    return p.every((old,i)=>c[i]?.type===old.type&&sameSpeaker(c[i],old)&&sameBubbleText(c[i]?.text,old.text+(i===p.length-1?suffix:"")));
+    return p.every((old,i)=>{
+      const part=c[i],tail=i===p.length-1?suffix:"";
+      if(part?.type!==old.type||!sameSpeaker(part,old))return false;
+      if(sameBubbleText(part.text,old.text+tail))return true;
+      // Accept a collapsed separator only at the boundary of a complete memory block.
+      return tail.startsWith("\n\n")&&tail.startsWith("\n\n"+CARRIER_START)&&tail.endsWith(CARRIER_END)&&
+        sameBubbleText(part.text,old.text+tail.slice(1));
+    });
   }
   function sameCarrierPart(value,journal,text){
     value=journalTextTarget(value,journal);
@@ -4012,7 +4019,7 @@
       const last=parts.at(-1),tail=text.slice(journal.original.length);
       if(!tail.startsWith("\n\n"+CARRIER_START)||!tail.endsWith(CARRIER_END)||
          last?.type!=="TEXT"||last.position!=="NARRATOR"||last.speakerName||hasCarrierMetadata(last)||
-         typeof last.text!=="string"||last.text.trim()!==tail.trim())return false;
+         typeof last.text!=="string"||last.text.trim().replace(/\r\n/g,"\n")!==tail.trim().replace(/\r\n/g,"\n"))return false;
       value={...value,contents:parts.slice(0,-1)};
       text=journal.original;
     }
@@ -4082,7 +4089,7 @@
       const a=actual[i],p=parts[i];
       if(a?.type!==p.type)return "type";
       if(a.position!==p.position)return "position";
-      if(a.speakerName!==p.speakerName)return "speaker";
+      if(!sameSpeaker(a,p))return "speaker";
       if(!sameBubbleText(a.text,i===parts.length-1?p.text+text.slice(j.original.length):p.text))return "text";
     }
     return "metadata";
@@ -4167,10 +4174,17 @@
     }
     const response=stage==="verify-response";
     const difference=carrierDifference(value,j,text);
-    carrierStep(j.roomId,stage,{...details,ok:false,detailCode:difference,...(difference==="text"?carrierTextDiff(journalTextTarget(value,j)||value,j,text)||{}:{})});
+    const observed=journalTextTarget(value,j);
+    const comparison={detailCode:difference,expectedRows:j.layout===6?j.parts.length:1,actualRows:observed?.contents?.length||0};
+    if(difference==="text"&&observed)Object.assign(comparison,carrierTextDiff(observed,j,text)||{});
+    if(observed&&j.layout===6&&["speaker","position","type"].includes(difference)){
+      const index=j.parts.findIndex((p,i)=>observed.contents[i]?.type!==p.type||!sameSpeaker(observed.contents[i],p));
+      if(index>=0)comparison.diffPart=index+1;
+    }
+    carrierStep(j.roomId,stage,{...details,ok:false,...comparison});
     if(j.layout===6){
       await set("zetaMemory.v2.multiBlocked."+j.roomId,{reason:"verification-failed",messageId:j.messageId,candidateId:j.candidateId,retryAfter:j.multiProbe===true?now()+60000:0});
-      memoryDiag(j.roomId,"multi-verification-failed",{detailCode:difference,reason:response?"response-mismatch":"readback-mismatch"});
+      memoryDiag(j.roomId,"multi-verification-failed",{...comparison,reason:response?"response-mismatch":"readback-mismatch"});
     }
     const failure=Error(response?"저장 응답 원문·화자 불일치 · 백업 유지":"서버 재조회 불일치 · 백업 유지");
     failure.carrierDifference=difference;
@@ -4624,17 +4638,12 @@
        user?.sender?.type!=="USER"||prev.sender?.type==="USER"||prev.roomId!==roomId||
        prev.id===target.id||prev.candidateId===target.candidateId||!safeCarrierId(prev.candidateId)||
        !safeCarrierId(prev.id))return null;
-    const lastText=prev.contents.at(-1)?.text;
-    if(typeof lastText!=="string")return null;
-    // On an uneditable reply, first find a verified reference. Compare the entire
-    // rebuilt packet before reuse. Never use this earlier record as a write target.
-    if(tail===null){
-      const start=lastText.lastIndexOf("\n\n"+CARRIER_START);
-      if(start<0)return null;
-      tail=lastText.slice(start);
-    }
-    if(!tail.startsWith("\n\n"+CARRIER_START)||!tail.endsWith(CARRIER_END)||!lastText.endsWith(tail))return null;
+    // The journal preserves the exact reference, even when the server moved
+    // the comment to its own narrator bubble. Recheck the full candidate below.
     const old=await get(parkedCarrierKey(roomId,prev.candidateId),null);
+    if(typeof old?.original!=="string"||typeof old.injected!=="string"||!old.injected.startsWith(old.original))return null;
+    if(tail===null)tail=old.injected.slice(old.original.length);
+    if(!tail.startsWith("\n\n"+CARRIER_START)||!tail.endsWith(CARRIER_END))return null;
     return old?.phase==="verified"&&old.roomId===roomId&&old.candidateId===prev.candidateId&&
       old.messageId===prev.id&&typeof old.original==="string"&&old.injected===old.original+tail&&
       sameCarrierPart(prev,old,old.injected)?old:null;
@@ -5686,7 +5695,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["긴 요약은 두 번에 나눠요","Gemini에 보낼 내용이 길면 미리 나눠요. 일반 요약도 오래 기다리다 끊기면 나눠서 다시 요청할 수 있어요. AI 사용량이 늘 수 있어요."],["요약 검토를 켜셨나요?","앞부분을 확인하고 저장한 뒤 지금 요약하기를 누르면 나머지를 이어갈 수 있어요."],["ChatGPT 로그인 오류를 더 쉽게 확인해요","오류 제보에 로그인이 막힌 단계를 남겨요. 로그인 주소와 인증 코드는 보내지 않아요."]];
+    const changes=[["말풍선이 여러 개인 답변의 기억 확인을 고쳤어요","글과 기억 사이의 빈 줄이 줄어도 원문과 기억이 그대로면 저장 성공으로 확인해요."],["기억 속 이름을 대사로 착각하지 않게 했어요","줄 앞에 공백이 있는 화자 표시도 기억 안에서 구분해요."],["오류 제보에 차이가 난 위치를 남겨요","말풍선 수와 달라진 위치를 확인해요. 대화 원문은 보내지 않아요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
