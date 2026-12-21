@@ -126,6 +126,25 @@ async function backupChecks(){
   const settings=api.restoredSettings({...env.settings,carrierRooms:{b:env.settings.carrierRooms.b}},contaminated.settings,'a');
   assert.equal(settings.carrierRooms.a.enabled,false);assert.equal(settings.carrierRooms.a.userNote,'new');
   assert.equal(settings.carrierRooms.b.userNote,'private-b');assert(!('summaryGuide' in settings||'semanticRooms' in settings));
+  // Restoring an older backup must not roll the summary back; a newer one is taken; turns from both sides survive.
+  {
+    const room=(at,text,turn)=>({narrative:{text,refs:[turn],updatedAt:at},turns:[{turnId:turn,timestamp:at,updatedAt:at,user:'u'+turn,ai:'a'+turn}]});
+    const pc=api.emptyState('pc'),phone=api.emptyState('phone');
+    pc.rooms.a=api.normalizeRoom(room(200,'새 요약','t2'),'a');
+    phone.rooms.a=api.normalizeRoom(room(100,'오래된 요약','t1'),'a');
+    let out=api.mergeRoomBackup(pc,phone,'a');
+    assert.equal(out.rooms.a.narrative.text,'새 요약','an older backup never replaces the newer summary');
+    assert.equal(out.rooms.a.turns.map(t=>t.turnId).sort().join(),'t1,t2','turns from both devices are kept');
+    out=api.mergeRoomBackup(phone,pc,'a');
+    assert.equal(out.rooms.a.narrative.text,'새 요약','a newer backup brings its summary');
+    assert.equal(out.rooms.a.turns.map(t=>t.turnId).sort().join(),'t1,t2');
+    const again=api.mergeRoomBackup(out,pc,'a');
+    assert.equal(JSON.stringify(again.rooms.a.turns),JSON.stringify(out.rooms.a.turns),'restoring the same backup twice changes nothing');
+    assert.equal(again.rooms.a.narrative.text,out.rooms.a.narrative.text);
+    // A deletion made after the backup stays deleted.
+    const deleted={...pc,tombstones:[{id:'t1',timestamp:500}]};
+    assert.ok(!api.mergeRoomBackup(deleted,phone,'a').rooms.a.turns.some(t=>t.turnId==='t1'),'turns deleted locally do not come back');
+  }
   assert.equal(JSON.stringify(local),before);
   assert.throws(()=>api.mergeRoomBackup(local,full.state,'a'));
   assert.throws(()=>api.backupRestorePlan({...one,roomId:'b'}));assert.throws(()=>api.backupRestorePlan({...one,scope:'typo'}));
