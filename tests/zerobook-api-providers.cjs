@@ -184,6 +184,10 @@ const fail = async (p, re) => { let e; try { await p; } catch (x) { e = x; } ass
   routes["https://api.openai.com/v1/responses"] = ok("data: {\"type\":\"response.incomplete\",\"response\":{\"incomplete_details\":{\"reason\":\"max_output_tokens\"}}}");
   e = await fail(ctx.askChatGPT("p", false, "gpt-6.1-sol", {}));
   assert.equal(e.zlmSplit, true);
+  routes["https://api.openai.com/v1/responses"] = ok({error:{code:"model_not_found"}},400);
+  e = await fail(ctx.askChatGPT("p",false,"gpt-missing",{}),/다른 ChatGPT 모델/);
+  assert.equal(e.zlmReason,"model-not-found");
+  assert(!e.zlmRetry);
   // Sign-out revokes the refresh token and clears the sign-in.
   let revoked = "";
   routes["https://auth.openai.com/api/accounts/oauth/revoke"] = o => { revoked = new URLSearchParams(o.data).get("token"); return ok({}); };

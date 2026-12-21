@@ -19,6 +19,19 @@ for(const name of ['carrierEscapeComment','sameBubbleText','sameSpeaker','sameMu
    value.contents[0].text=bad;assert(!ctx.sameCarrierPart(value,j,original));
   }
  }
+ {
+  const parts=['one','two','three','four'].map(text=>({type:'TEXT',position:'LEFT',speakerName:'A',text:'\n\n'+text}));
+  const original=parts.map(x=>x.text).join('\n'),j={original,layout:6,parts};
+  const block=ctx.CARRIER_START+'memory'+ctx.CARRIER_END,expected=original+'\n\n'+block;
+  for(const sep of ['\n','\n\n']){
+   const v={contents:parts.map(x=>({...x,text:x.text.slice(2)}))};
+   v.contents.at(-1).text+=sep+block;
+   assert(ctx.sameCarrierPart(v,j,expected));
+   v.contents[2].text='th ree';assert(!ctx.sameCarrierPart(v,j,expected));
+   v.contents[2].text='three';v.contents.at(-1).text='four'+sep+block.replace('memory','changed');
+   assert(!ctx.sameCarrierPart(v,j,expected));
+  }
+ }
  for(const count of [2,3,5]){
   const parts=Array.from({length:count},(_,i)=>({type:'TEXT',position:'LEFT',speakerName:'name'+i,text:'private'+i}));
   const original=parts.map(p=>'@'+p.speakerName+': '+p.text).join('\n'),j={original,layout:6,parts};

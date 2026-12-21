@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.59
+// @version      1.10.60
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.59"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.60"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -142,7 +142,7 @@
   for(const k of ["textParts","nonTextParts","emptyParts","invalidPositionParts","invalidSpeakerParts","metadataParts","markerParts","inlineSpeakerParts","baseRefsCount","summaryFloor","reviewCount","segmentChars"])DIAG_NUMERIC.add(k);
   for(const k of ["multiBlocked","hasCyoa","hasVoice","hasSnapshot","hasFacialImage","hasPlugins","qualitySuspect"])DIAG_BOOLEAN.add(k);
   DIAG_ENUMS.carrierReject=["no-content","reply-attachment","non-text","empty-text","internal-marker","inline-speaker","position","speaker","part-metadata","multi-disabled","multi-blocked","unknown"];
-  DIAG_ENUMS.reason.push("summary-too-short","backup-missing","initial-build-active","no-source-turns","script-range-error");
+  DIAG_ENUMS.reason.push("model-not-found","summary-too-short","backup-missing","initial-build-active","no-source-turns","script-range-error");
   DIAG_EVENTS.add("carrier-shape");DIAG_EVENTS.add("summary-quality");
   DIAG_EVENTS.add("summary-merged");DIAG_EVENTS.add("gm-slow");
   DIAG_ENUMS.reason.push("request-aborted","cloud-format","cloud-decrypt","storage-conflict","storage-unverified","collection-busy");
@@ -200,7 +200,7 @@
       else if(DIAG_NUMERIC.has(k)&&typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=1e12)out[k]=Math.round(v);
       else if(DIAG_BOOLEAN.has(k)&&typeof v==="boolean")out[k]=v;
       else if(Object.prototype.hasOwnProperty.call(DIAG_ENUMS,k)&&typeof v==="string"&&(DIAG_ENUMS[k].includes(v)||k==="reason"&&/^http-[1-5]\d\d$/.test(v)))out[k]=v;
-      else if(k==="model"&&typeof v==="string"&&/^(?:gemini|vertex)\/gemini-[a-zA-Z0-9._-]{1,100}$|^gemini\/gemma-[a-zA-Z0-9._-]{1,100}$|^openrouter\/[a-zA-Z0-9._-]{1,40}\/[a-zA-Z0-9._:-]{1,100}$|^anthropic\/claude-[a-z0-9.-]{1,60}$|^(?:openai|chatgpt)\/[a-zA-Z0-9._:-]{1,80}$/.test(v))out[k]=v;
+      else if(k==="model"&&typeof v==="string"&&!/(?:sk-|AIza|bearer|gh[pousr]_|github_pat_|eyJ[A-Za-z0-9_-]{10}|[a-f0-9]{32}|secret|password|api[_-]?key|access[_-]?token)/i.test(v)&&/^(?:gemini|vertex)\/gemini-[a-zA-Z0-9._-]{1,100}$|^gemini\/gemma-[a-zA-Z0-9._-]{1,100}$|^openrouter\/[a-zA-Z0-9._-]{1,40}\/[a-zA-Z0-9._:-]{1,100}$|^anthropic\/claude-[a-z0-9.-]{1,60}$|^(?:openai|chatgpt)\/[a-zA-Z0-9._:-]{1,80}$/.test(v))out[k]=v;
       // Structure only: an uppercase content type token and sorted key names, never values.
       else if(k==="nonTextType"&&typeof v==="string"&&/^[A-Z][A-Z0-9_]{0,31}$/.test(v))out[k]=v;
       else if((k==="nonTextKeys"||k==="nonTextDataKeys")&&typeof v==="string"&&/^[A-Za-z_][A-Za-z0-9_]{0,31}(?:,[A-Za-z_][A-Za-z0-9_]{0,31}){0,15}$/.test(v))out[k]=v;
@@ -1678,6 +1678,7 @@
     await gptStore(null);await set(GPT_PENDING,null);
   }
   function gptError(status,code){
+    if(code==="model_not_found")return Object.assign(Error("ChatGPT에서 선택한 모델을 사용할 수 없어요. API 설정에서 다른 ChatGPT 모델을 고른 뒤 다시 시도해 주세요."),{zlmReason:"model-not-found"});
     const text={subscription_sharing_usage_limit_exceeded:"ChatGPT 사용 한도에 걸렸어요. ChatGPT 설정 › 사용량을 확인해 주세요.",subscription_sharing_user_not_eligible:"이 계정은 ChatGPT 구독 연결을 쓸 수 없어요."}[code];
     const e=Error(text||(status===401?"ChatGPT 로그인을 다시 해 주세요.":status===429?"ChatGPT 사용 한도에 걸렸어요.":"ChatGPT 오류 · "+(status?"HTTP "+status:"")+(code?" · "+String(code).slice(0,60):"")));
     if(status===401||code==="subscription_sharing_user_not_eligible")e.zlmReason="api-auth-or-key";
@@ -1838,24 +1839,24 @@
     return error;
   }
   function apiRetryDelay(error,attempt){
-    if(!error?.zlmRetry||attempt>=1)return 0;
+    if(!error?.zlmRetry||attempt>=(error.zlmHttp===503?2:1))return 0;
     if(Number(error.zlmRetryAfter)>60000)return 0;
     const base=Number(error.zlmHttp)===503?10000:4000;
     return Math.max(Math.round(base*2**attempt*(1+Math.random()*.25)),Number(error.zlmRetryAfter)||0);
   }
   async function askAI(prompt,jsonMode=false,model="",options={}){
     const id=roomIdFromUrl(),start=now(),isAddon=options.purpose==="addon";
-    if(!isAddon)memoryDiag(id,"summary-api-start",{promptChars:String(prompt||"").length,jsonMode});
     throwIfBuildPaused(options.signal);
     const connection={settings:await getSettings(),secrets:await getSecrets()};
     throwIfBuildPaused(options.signal);
     const modelKey=connection.settings.apiProvider+"/"+connection.settings.apiModels[connection.settings.apiProvider];
     if(options.expectedModel&&options.expectedModel!==modelKey)throw Error("작업 중 API 모델 변경 · 설정 확인 후 이어하기를 실행하세요.");
+    if(!isAddon)memoryDiag(id,"summary-api-start",{model:modelKey,promptChars:String(prompt||"").length,jsonMode});
     for(let attempt=0;;attempt++){
-      try{const result=await askAIInternal(prompt,jsonMode,model,{...options,usageRoomId:id},connection);if(!isAddon)memoryDiag(id,"summary-api-success",{chars:String(result||"").length,elapsedMs:now()-start});return result;}
+      try{const result=await askAIInternal(prompt,jsonMode,model,{...options,usageRoomId:id},connection);if(!isAddon)memoryDiag(id,"summary-api-success",{model:modelKey,chars:String(result||"").length,elapsedMs:now()-start});return result;}
       catch(e){
-        if(!isAddon)memoryDiag(id,"summary-api-error",{reason:diagReason(e),elapsedMs:now()-start});
-        else runtimeDiag("addon-error",{reason:diagReason(e),elapsedMs:now()-start});
+        if(!isAddon)memoryDiag(id,"summary-api-error",{model:modelKey,status:e?.zlmHttp,reason:diagReason(e),elapsedMs:now()-start});
+        else runtimeDiag("addon-error",{model:modelKey,status:e?.zlmHttp,reason:diagReason(e),elapsedMs:now()-start});
         throwIfBuildPaused(options.signal);
         const delay=options.retryTransient===true?apiRetryDelay(e,attempt):0;
         if(!delay||id!==roomIdFromUrl()){
@@ -4133,11 +4134,14 @@
       const part=c[i],tail=i===p.length-1?suffix:"";
       if(part?.type!==old.type||!sameSpeaker(part,old))return false;
       if(sameBubbleText(part.text,old.text+tail))return true;
-      // A server-normalized first bubble can lose leading blank lines or part of its indentation.
-      if(i===0&&p.length>1&&typeof part.text==="string"&&typeof old.text==="string"){
+      // A server-normalized bubble can lose leading blank lines or part of its indentation.
+      if(p.length>1&&typeof part.text==="string"&&typeof old.text==="string"){
         const before=old.text.replace(/\r\n/g,"\n"),after=part.text.replace(/\r\n/g,"\n");
-        const removed=before.length-after.length;
-        if(removed>0&&after.trim()&&/^[ \t\n\u00a0]+$/.test(before.slice(0,removed))&&before.slice(removed)===after)return true;
+        const leadingLoss=suffix=>{
+          const removed=before.length+suffix.length-after.length;
+          return removed>0&&removed<before.length&&before.slice(removed).trim()&&/^[ \t\n\u00a0]+$/.test(before.slice(0,removed))&&before.slice(removed)+suffix===after;
+        };
+        if(leadingLoss(tail)||tail.startsWith("\n\n"+CARRIER_START)&&tail.endsWith(CARRIER_END)&&leadingLoss(tail.slice(1)))return true;
       }
       // Accept a collapsed separator only at the boundary of a complete memory block.
       return tail.startsWith("\n\n")&&tail.startsWith("\n\n"+CARRIER_START)&&tail.endsWith(CARRIER_END)&&
@@ -4552,7 +4556,7 @@
       id?safe("injection",()=>get(libraryReportKey(id),null),null):null,safe("storage",()=>storageBackend(),"unknown"),safe("keys",()=>getSecrets(),null),safe("cloud",()=>getCloudSettings(),null),safe("cloud-status",()=>get(CLOUD_STATUS,null),null),safe("frames",()=>diagnosticFrames(),[])
     ]);
     let snapshot={...traceSnapshot(id),...studioPresence(),settingsReadable:!!cfg,stateReadable:!!state,storage,roomPresent:!!state?.rooms?.[id],rooms:Object.keys(state?.rooms||{}).length,revision:Number(state?.revision||0),cloudProvider:cloud?.provider||"none",cloudAuto:!!cloud?.auto,cloudLastOk:cloudStatus?.ok===true,cloudAgeSec:cloudStatus?.at?Math.max(0,Math.round((Date.now()-cloudStatus.at)/1000)):0};
-    if(cfg){const options=carrierOptions(cfg,id||"");Object.assign(snapshot,{enabled:options.enabled,limit:options.limit,configuredOocChars:options.configuredOoc?.length||0,userNoteChars:options.userNote.length,multiCarrier:options.multiCarrier,displayMode:options.displayMode,statusEnabled:options.statusEnabled,statusChars:options.topStatusTemplate?.length||0,turnEnabled:options.turnEnabled,turnPosition:options.turnPosition,provider:cfg.apiProvider,summaryInterval:archiveInterval(cfg.summaryInterval),summaryMax:narrativeMax(cfg.narrativeMax),autoSummary:cfg.autoCards!==false,reviewCards:!!cfg.reviewCards,keyConfigured:!!(keys&&selectedApiKey(cfg,keys)),semanticKeyConfigured:!!keys?.geminiKey,semanticEnabled:!!(id&&semanticEnabled(cfg,id))});}
+    if(cfg){const options=carrierOptions(cfg,id||"");Object.assign(snapshot,{enabled:options.enabled,limit:options.limit,configuredOocChars:options.configuredOoc?.length||0,userNoteChars:options.userNote.length,multiCarrier:options.multiCarrier,displayMode:options.displayMode,statusEnabled:options.statusEnabled,statusChars:options.topStatusTemplate?.length||0,turnEnabled:options.turnEnabled,turnPosition:options.turnPosition,provider:cfg.apiProvider,model:cfg.apiProvider+"/"+cfg.apiModels?.[cfg.apiProvider],summaryInterval:archiveInterval(cfg.summaryInterval),summaryMax:narrativeMax(cfg.narrativeMax),autoSummary:cfg.autoCards!==false,reviewCards:!!cfg.reviewCards,keyConfigured:!!(keys&&selectedApiKey(cfg,keys)),semanticKeyConfigured:!!keys?.geminiKey,semanticEnabled:!!(id&&semanticEnabled(cfg,id))});}
     if(state?.rooms?.[id]){
       const room=state.rooms[id],cards=room.cards||[],ledger=room.archiveLedger;
       Object.assign(snapshot,{completedRpTurns:completedRpTurnCount(ledger.rows),verifiedLedger:!!ledger.verifiedAt,verifiedLedgerAgeSec:ledger.verifiedAt?Math.max(0,Math.round((Date.now()-ledger.verifiedAt)/1000)):0,ledgerRows:ledger.rows.length,completedTurns:archiveTurns(ledger.rows).length,cachedTurns:room.turns.length,pendingBatches:room.pendingSummary.length,pendingTurns:room.pendingSummary.reduce((n,b)=>n+b.turns.length,0),coverageCount:room.archiveCoverage.length,summaryChars:room.narrative.text.length,summaryRefs:room.narrative.refs.length,summaryStale:room.narrative.stale,summaryState:room.summaryStatus?.state||"unknown",classifiedCount:cards.filter(c=>!c.deleted&&noteKind(c)).length,loreCount:cards.filter(c=>!c.deleted&&c.type!=="ooc"&&!noteKind(c)).length,staleClassified:cards.filter(c=>!c.deleted&&noteKind(c)&&c.stale).length,staleLore:cards.filter(c=>!c.deleted&&c.type!=="ooc"&&!noteKind(c)&&c.stale).length,lockedCount:cards.filter(c=>!c.deleted&&c.locked).length,manualCount:cards.filter(c=>!c.deleted&&c.source==="manual").length,oocCount:cards.filter(c=>!c.deleted&&c.type==="ooc").length,fixedCount:cards.filter(c=>!c.deleted&&noteKind(c)==="fixed").length,stateCount:cards.filter(c=>!c.deleted&&noteKind(c)==="state").length,segmentCount:room.segments.length,revisionCount:room.memoryHistory.length,draftPresent:!!room.archiveDraft,draftStale:!!room.archiveDraft?.stale,draftFormat:room.archiveDraft?.format||"none",pendingRpTurns:Math.max(0,archiveTurns(ledger.rows).filter(t=>!isOoc(t.user)).length-room.narrative.refs.length),initialComplete:!!room.fullImport.completedAt,initialBuild:!!room.initialBuild,initialPart:Number(room.initialBuild?.next||0),initialParts:room.initialBuild?.parts?.length||0,stagedResponse:!!room.initialBuild?.stagedResponse,stagedChars:room.initialBuild?.stagedResponse?.raw?.length||0,importBuild:!!room.importBuild,importPart:Number(room.importBuild?.next||0),importParts:room.importBuild?.parts?.length||0,importedArchives:room.importedArchives.length,carrierPresent:!!journal,carrierPending:!!journal&&journal.phase!=="verified",phase:journal?.phase||"unknown",lastInjectionChars:last?.chars||0,modelRecallVerified:false});
@@ -4562,20 +4566,24 @@
   function failureDigest(data){
     const stage={history:"최근 답변 조회",write:"기억 저장 PUT",restore:"원문 복원 PUT","verify-response":"저장 응답 검증","verify-read":"저장 후 재조회","original-check":"거절 후 원문 확인",retry:"축소 재시도","retry-stop":"재시도 중단",verified:"재시도 저장·검증 완료","archive-check":"수집 마지막 구간 대조"};
     const why={missing:"대상 없음",parts:"말풍선 개수",speaker:"화자",position:"말풍선 위치",text:"본문",metadata:"부가 정보",type:"유형",order:"순서 또는 대상",count:"개수",content:"내용",unchanged:"원문 일치",unsafe:"복원 불가 형식","no-space":"더 줄일 기억 없음","retry-exhausted":"재시도 한도 도달","room-switch":"방 변경"};
-    const reason={timeout:"시간 초과",network:"네트워크 오류","frame-unreachable":"채팅 프레임 연결 실패","response-format":"응답 형식 오류","storage-quota":"저장 공간 부족","source-changed-or-mismatch":"원문 또는 대상 불일치","http-400":"요청 거절 · 세부 사유 미확인","http-413":"요청 크기 초과","http-429":"요청 빈도 또는 할당량 제한"};
+    const reason={"model-not-found":"모델 사용 불가","summary-too-short":"요약 길이 부족",timeout:"시간 초과",network:"네트워크 오류","frame-unreachable":"채팅 프레임 연결 실패","response-format":"응답 형식 오류","storage-quota":"저장 공간 부족","source-changed-or-mismatch":"원문 또는 대상 불일치","http-400":"요청 거절 · 세부 사유 미확인","http-413":"요청 크기 초과","http-429":"요청 빈도 또는 할당량 제한"};
     const lines=[],seen=new Set();
     const events=[...data.entries,...data.runtime,...data.frames.flatMap(f=>f.runtime)].sort((a,b)=>b.at.localeCompare(a.at));
     for(const x of events){
       if(!x.checkPoint&&!(x.ok===false||x.event.endsWith("-error")||x.event.endsWith("-blocked")||x.event==="carrier-skipped"))continue;
       const label=stage[x.checkPoint]||({snapshot:"주입 기록 준비","latest-write":"최근 주입량 저장","history-write":"주입 이력 저장","widget-view":"최근 주입량 화면 갱신","history-view":"주입 이력 화면 갱신"})[x.reportStage]||x.event;
-      const key=[label,x.reason,x.detailCode,x.at.slice(0,19),x.attemptNo].join("/");
+      const key=[label,x.model,x.reason,x.detailCode,x.at.slice(0,19),x.attemptNo].join("/");
       if(seen.has(key))continue;
       seen.add(key);
-      const fields=[x.at.slice(11,19),label,x.kind,x.taskStage,x.api,x.providerStatus,x.finishReason,x.blockReason,x.validationScope,x.validationField,x.cardIndex!=null&&"cardIndex="+x.cardIndex,x.part!=null&&"구간 "+x.part,x.blocker&&x.blocker!=="none"&&x.blocker,x.attemptNo&&x.attemptNo+"차",x.status&&"HTTP "+x.status,why[x.detailCode]||(reason[x.reason]||x.reason),x.ok===false&&why[x.detailCode]&&["parts","speaker","position","text","metadata","type","order","count","content"].includes(x.detailCode)&&"불일치",x.diffPart&&x.diffPart+"번 말풍선",x.firstDiff&&x.firstDiff+"번째",x.diffKind&&({"trailing-space":"끝 공백","leading-space":"앞 공백",newline:"공백·줄바꿈","line-ending":"줄바꿈 형식",truncated:"뒤 잘림",extended:"뒤 추가",other:"글자 변경"})[x.diffKind],x.expectedLen!=null&&x.actualLen!=null&&"기대 "+x.expectedLen+"자/실제 "+x.actualLen+"자",x.actualRows!=null&&x.actualRows+"/"+x.expectedRows+"건",x.parts&&x.parts+"개 말풍선",x.originalChars&&"원문 "+x.originalChars+"자",x.memoryChars&&"기억 "+x.memoryChars+"자",x.limit&&"한도 "+x.limit,x.wireBytes&&x.wireBytes+"B",x.elapsedMs!=null&&x.elapsedMs+"ms"].filter(Boolean);
+      const fields=[x.at.slice(11,19),label,x.kind,x.taskStage,x.api,x.model,x.summaryChars!=null&&x.summaryFloor!=null&&("요약 "+x.summaryChars+"자 / 최소 "+x.summaryFloor+"자"),x.providerStatus,x.finishReason,x.blockReason,x.validationScope,x.validationField,x.cardIndex!=null&&"cardIndex="+x.cardIndex,x.part!=null&&"구간 "+x.part,x.blocker&&x.blocker!=="none"&&x.blocker,x.attemptNo&&x.attemptNo+"차",x.status&&"HTTP "+x.status,why[x.detailCode]||(reason[x.reason]||x.reason),x.ok===false&&why[x.detailCode]&&["parts","speaker","position","text","metadata","type","order","count","content"].includes(x.detailCode)&&"불일치",x.diffPart&&x.diffPart+"번 말풍선",x.firstDiff&&x.firstDiff+"번째",x.diffKind&&({"trailing-space":"끝 공백","leading-space":"앞 공백",newline:"공백·줄바꿈","line-ending":"줄바꿈 형식",truncated:"뒤 잘림",extended:"뒤 추가",other:"글자 변경"})[x.diffKind],x.expectedLen!=null&&x.actualLen!=null&&"기대 "+x.expectedLen+"자/실제 "+x.actualLen+"자",x.actualRows!=null&&x.actualRows+"/"+x.expectedRows+"건",x.parts&&x.parts+"개 말풍선",x.originalChars&&"원문 "+x.originalChars+"자",x.memoryChars&&"기억 "+x.memoryChars+"자",x.limit&&"한도 "+x.limit,x.wireBytes&&x.wireBytes+"B",x.elapsedMs!=null&&x.elapsedMs+"ms"].filter(Boolean);
       lines.push({line:fields.join(" "),priority:!!x.checkPoint});
     }
     const recent=lines.slice(0,60);
-    return [...recent.filter(x=>x.priority).slice(0,5),...recent.filter(x=>!x.priority).slice(0,4)].map(x=>x.line).join("\n");
+    const request=events.find(x=>x.model&&/^summary-api-(start|success|error)$/.test(x.event));
+    const failed=events.find(x=>x.model&&(x.event==="summary-api-error"||x.event==="addon-error"));
+    const models=[failed&&("최근 실패 모델 "+failed.model+" ("+failed.at.slice(11,19)+" UTC)"),request&&("최근 요약 요청 "+request.model),data.snapshot?.model&&("현재 설정 "+data.snapshot.model)].filter(Boolean).join(" · ");
+    const failures=[...recent.filter(x=>x.priority).slice(0,5),...recent.filter(x=>!x.priority).slice(0,4)].map(x=>x.line).join("\n");
+    return [models,failures||(models?compactTraceSummary(data):"")].filter(Boolean).join("\n");
   }
   function webDigest(data){
     const ui=[data.environment,...(data.frames||[]).map(f=>f.environment)].find(e=>e?.frame==="iframe"&&e.webRows!==undefined)
@@ -4584,7 +4592,7 @@
   }
   function diagnosticNote(data,note){
     const digest=[webDigest(data),failureDigest(data)].filter(Boolean).join("\n");
-    if(!digest||note.length>915)return note;
+    if(!digest)return note;
     return [note,"[최근 진단 · UTC · 단계별 최신순]",digest].filter(Boolean).join("\n").slice(0,1000);
   }
   function compactTraceSummary(data){
@@ -4657,7 +4665,7 @@
     `;
     box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-labelledby","zlm-report-title");
     const header=document.createElement("header"),title=document.createElement("h2");title.id="zlm-report-title";title.textContent="제로북 오류 제보";
-    const hint=document.createElement("p");hint.className="hint";hint.textContent="실행 환경, 실패 단계, 요청 크기, 재시도·검증 결과, 대기 시간, 오류 코드와 처리 개수를 제작자에게 전송합니다. 대화·기억·유저노트 원문, 이름·ID, URL, 키·토큰, 원본 오류 메시지는 수집하지 않습니다. 오류 메시지가 자동 입력될 수 있습니다. 전송 전에 개인정보가 없는지 확인하세요.";header.append(title,hint);
+    const hint=document.createElement("p");hint.className="hint";hint.textContent="실행 환경, 설정 및 요청 모델명, 실패 단계, 요청 크기, 재시도·검증 결과, 대기 시간, 오류 코드와 처리 개수를 제작자에게 전송합니다. 대화·기억·유저노트 원문, 이름·ID, URL, 키·토큰, 원본 오류 메시지는 수집하지 않습니다. 오류 메시지가 자동 입력될 수 있습니다. 전송 전에 개인정보가 없는지 확인하세요.";header.append(title,hint);
     const managerField=document.createElement("label");managerField.className="field";managerField.textContent="스크립트 관리자";
     const manager=document.createElement("select");manager.setAttribute("aria-label","스크립트 관리자");for(const v of ["unknown","Userscripts","Stay","Tampermonkey","Violentmonkey","Greasemonkey","other"]){const o=document.createElement("option");o.value=v;o.textContent=v==="unknown"?"선택 안 함":v==="other"?"기타":v;manager.append(o);}managerField.append(manager);
     const noteField=document.createElement("label");noteField.className="field";noteField.textContent="오류 상황 (선택)";
@@ -5834,7 +5842,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["방이 바뀌면 대기 중인 작업을 멈춰요","초안을 적용하거나 버릴 때, 같은 기억을 합칠 때 다른 방의 기록이 바뀌지 않도록 고쳤어요."],["새 버전 알림을 다시 표시해요","업데이트가 있으면 제로북 버튼에 빨간 점이 떠요. 창을 열면 그 버전의 점이 사라져요."]];
+    const changes=[["오류가 난 모델을 알 수 있어요","오류 제보에 요청할 때 쓴 모델과 지금 설정한 모델이 따로 표시돼요."],["요약이 막혔을 때 더 쉽게 해결해요","ChatGPT에서 쓸 수 없는 모델이면 다른 모델을 고르라고 알려줘요. 서버가 바쁘면 잠시 뒤 최대 두 번 다시 요청해요."],["짧은 요약은 다시 정리해요","이전 사건과 약속이 빠지지 않게 더 자세히 써 달라고 요청해요."],["말풍선 앞의 빈 줄을 확인해요","여러 말풍선에서 앞쪽 빈 줄만 사라져도 기억을 제대로 저장했는지 알아볼 수 있어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -7047,7 +7055,7 @@
     let raw="";
     for(let attempt=0;attempt<2;attempt++){
       try{
-        raw=await askAI(prompt,true,"",{maxTokens:memoryApiProfile(model).outputTokens,memoryTask:true,expectedModel:model,signal,retryTransient:true,onRetry:(n,delay)=>{if(id===hostRoomId())status("API 일시 오류 · 재요청 "+n+"/1 · "+Math.ceil(delay/1000)+"초 후");}});
+        raw=await askAI(prompt,true,"",{maxTokens:memoryApiProfile(model).outputTokens,memoryTask:true,expectedModel:model,signal,retryTransient:true,onRetry:(n,delay,error)=>{if(id===hostRoomId())status("API 일시 오류 · 재요청 "+n+"/"+(error?.zlmHttp===503?2:1)+" · "+Math.ceil(delay/1000)+"초 후");}});
         return {result:prepareAuxResponse(raw,refs,kind,memory),raw};
       }catch(e){
         if(e.zlmPaused)throw e;
@@ -13215,7 +13223,7 @@ if(root)await initAddonEngine(root);
     if(hint)prompt=boundary<0?prompt+hint:prompt.slice(0,boundary)+hint+prompt.slice(boundary);
     for(let attempt=1;attempt<=2;attempt++){
       onStage("request",attempt);
-      try{raw=await askAI(prompt,true,"",{...options,summaryRoomId:id,retryTransient:true,onRetry:(n,delay)=>{onStage("request",attempt);if(id===hostRoomId())status("API 일시 오류 · 같은 모델로 재요청 "+n+"/1 · "+Math.ceil(delay/1000)+"초 후");}});}catch(e){if(e.zlmPaused)throw e;try{if(e.zlmPartial)await retainFailedApiResponse(id,e.zlmPartial,refs,e,options);}catch(saveError){console.warn("[제로북] 응답 보관 실패",saveError.message);}throw e;}
+      try{raw=await askAI(prompt,true,"",{...options,summaryRoomId:id,retryTransient:true,onRetry:(n,delay,error)=>{onStage("request",attempt);if(id===hostRoomId())status("API 일시 오류 · 같은 모델로 재요청 "+n+"/"+(error?.zlmHttp===503?2:1)+" · "+Math.ceil(delay/1000)+"초 후");}});}catch(e){if(e.zlmPaused)throw e;try{if(e.zlmPartial)await retainFailedApiResponse(id,e.zlmPartial,refs,e,options);}catch(saveError){console.warn("[제로북] 응답 보관 실패",saveError.message);}throw e;}
       onStage("validate",attempt,raw.length);
       try{
         if(deltaLimit)raw=assembleTurnResponse(raw,options.priorNarrative,deltaLimit,refs.length);
@@ -13226,7 +13234,7 @@ if(root)await initAddonEngine(root);
         }
         if(!prepared.parsed.segment.trim())validationFailure("response",0,"segment","새 구간의 사건 요약(segment)이 필요해요.");
         const quality=narrativeQuality(prepared.parsed.summary,baseChars,baseRefs,refs.length,max);
-        traceDiag(id,"summary-quality",{...quality,segmentChars:prepared.parsed.segment.length,reviewCount:prepared.parsed.reviews.length,attempts:attempt,ok:!quality.qualitySuspect});
+        traceDiag(id,"summary-quality",{model:options.expectedModel,...quality,segmentChars:prepared.parsed.segment.length,reviewCount:prepared.parsed.reviews.length,attempts:attempt,ok:!quality.qualitySuspect});
         if(quality.qualitySuspect&&!correctionText(memory?.turns||[])&&refs.length>0&&typeof options.priorNarrative==="string"&&
            (options.priorNarrative.trim()||(!baseChars&&!baseRefs&&options.stage==="initial"))){
           const value=JSON.parse(stripFence(String(raw).replace(/^\uFEFF/,"").trim()));
@@ -13247,10 +13255,12 @@ if(root)await initAddonEngine(root);
       }
       catch(e){
         if(!e.zlmValidation)throw e;
-        traceDiag(id,"summary-validation-error",{...e.zlmValidation,attempts:attempt,qualityAttempt:attempt,sourceRefCount:refs.length,jsonChars:raw.length,reason:diagReason(e),outcome:"error"});
+        traceDiag(id,"summary-validation-error",{model:options.expectedModel,...e.zlmValidation,attempts:attempt,qualityAttempt:attempt,sourceRefCount:refs.length,jsonChars:raw.length,reason:diagReason(e),outcome:"error"});
         if(attempt===1)try{await retainFailedApiResponse(id,raw,refs,e,options);}catch(saveError){console.warn("[제로북] 응답 보관 실패",saveError.message);}
         if(attempt===2){await retainFailedApiResponse(id,raw,refs,e,options);const failure=new Error("핵심 요약 형식 재요청 1회 후에도 실패 · "+e.message+" · 받은 응답 검토 보관");failure.zlmValidation=e.zlmValidation;failure.zlmReason=diagReason(e);throw failure;}
+        if(e.zlmReason==="summary-too-short")prompt+="\nRewrite the summary field as a complete chronological account. Aim for "+Math.min(max,Math.ceil(floor*1.15))+" characters. Retain prior events, decisions and who knows what. Avoid padding or invented facts.";
         prompt+="\n\n[Validation retry] Previous error: "+e.message+"\nCorrect the error and return valid JSON for the same complete source. Never change or invent evidence references."+evidenceInstructions(refs.length);
+        prompt+="\nReturn one JSON object only. Escape line breaks and quotes inside field values. Close every array and object.";
       }
     }
     throw Error("AI 응답 검증 실패");
