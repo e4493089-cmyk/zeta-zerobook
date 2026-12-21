@@ -20,9 +20,32 @@ async function run(review,slow,fail=false){
  assert.equal(room.narrative.refs.join(""),review?"":fail?"ab":"abc");
 }
 (async()=>{
+ assert.equal(ctx.regularChunk([1,2,3],"gemini",24000,false).length,2);
+ assert.equal(ctx.regularChunk([1,2,3],"claude",24000,false).length,3);
+ const late={zlmWaitMs:1039000,zlmReason:"timeout"};
+ assert(ctx.splitSlowRequest(late,[1,2],"short",false));
+ assert(!ctx.splitSlowRequest(late,[1],"short",false));
+ assert(!ctx.splitSlowRequest(late,[1,2],"short",true));
+ assert(!ctx.splitSlowRequest({...late,zlmReason:"request-aborted"},[1,2],"short",false));
  await run(false,false);await run(false,true);await run(true,false);await run(false,false,true);
  let pending={state:"test",clientId:"a",verifier:"private"};
  Object.assign(ctx,{GPT_PENDING:"p",GPT_AUTH:"x",GPT_API:"x",GPT_REDIRECT:"x",get:()=>pending,set:(_,v)=>pending=v,request:()=>({status:400,responseText:'{"error":"invalid_grant"}'})});
- await assert.rejects(ctx.gptLoginFinish("http://localhost/?code=private&state=test"),/만료/);
+ await assert.rejects(ctx.gptLoginFinish("http://localhost/?code=private&state=test"),/만료.*새로 열린 주소/);
  assert.equal(pending,null);assert.equal(logs[0].loginStage,"exchange");assert.equal(logs[0].loginFailure,"expired");assert.equal(logs[0].status,400);assert(!JSON.stringify(logs).includes("private"));
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+{
+ const nodes={},start=src.indexOf("function paintApiAvailability(");
+ assert(start>0);
+ const ui={document:{getElementById:id=>nodes[id]??={}},room:{narrative:{text:"saved",refs:Array(409).fill("ref"),stale:true}},pendingCount:3,build:null,fullImport:{}};
+ vm.runInNewContext(src.slice(start,src.indexOf("\n    paintApiAvailability(false)",start)),ui);
+ ui.paintApiAvailability(true);
+ assert.equal(nodes["zlm-resume-summary"].hidden,false);
+ assert.match(nodes["zlm-home-step-desc"].textContent,/409턴/);
+ assert.equal(nodes["zlm-home-summarize"].hidden,true);
+ ui.room.narrative.stale=false;ui.paintApiAvailability(true);
+ assert.equal(nodes["zlm-resume-summary"].hidden,true);
+ assert.equal(nodes["zlm-home-summarize"].hidden,false);
+ ui.room.narrative.stale=true;ui.room.initialBuild={};ui.paintApiAvailability(true);
+ assert.equal(nodes["zlm-resume-summary"].hidden,true);
+}
