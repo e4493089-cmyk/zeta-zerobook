@@ -26,7 +26,9 @@ const ctx = {
     env.calls++;
     if (env.behavior === "model") throw Object.assign(Error("model"), { zlmReason: "model-not-found" });
     if (env.behavior === "blocked") throw Object.assign(Error("blocked"), { zlmReason: "content-blocked" });
-    return { kind: "done" };
+    if (env.behavior === "busy") return { kind: "busy" };
+    if (env.behavior === "idle") return { kind: "idle" };
+    return { kind: "saved" };
   },
   summaryBackoff: new Map(), summaryModelBlocks: new Map(), endSummaryTask() {}, requestBookLock: null, navigator: undefined
 };
@@ -55,6 +57,11 @@ const attempt = async (force = false) => { const before = env.calls; let r; try 
   env.turns += 50; x = await attempt(); assert.equal(x.sent, 0, "after a failed manual retry automatic requests stay blocked");
   env.behavior = "ok"; x = await attempt(true); assert.equal(x.sent, 1, "manual retry works once the model is usable");
   x = await attempt(); assert.equal(x.sent, 1, "a successful manual retry unblocks the automatic path");
+  // a result that sent nothing (busy, idle) never lifts the pause; a real saved result does
+  env.behavior = "model"; await attempt(true); env.behavior = "busy"; await attempt(true);
+  env.behavior = "idle"; await attempt(true);
+  env.behavior = "ok"; x = await attempt(); assert.equal(x.sent, 0, "busy / idle results do not release the model pause");
+  x = await attempt(true); assert.equal(x.sent, 1); x = await attempt(); assert.equal(x.sent, 1, "a saved result releases it");
   // a block by the safety policy keeps its own rule: same turns stay paused, new turns try again
   ctx.summaryBackoff.clear(); env.behavior = "blocked"; x = await attempt(); assert.equal(x.sent, 1);
   x = await attempt(); assert.equal(x.sent, 0, "same conversation: still paused");

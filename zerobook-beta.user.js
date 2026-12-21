@@ -484,6 +484,39 @@
     const name=match[1];
     return {...base,...(/flash/.test(name)?{sourceChars:28000,turns:60,promptChars:55000}:{}),outputTokens:16384};
   }
+  // ---- First full summary: how much one request may carry ------------------------------------------------------
+  // initialChunk: 0 = automatic, otherwise the wished turns per request (5-1000). It only applies to the first
+  // full summary and file import; the regular summary interval is a separate setting.
+  const INITIAL_LADDER=[30000,50000,80000,120000,160000,200000];
+  const INITIAL_FIXED_TOKENS=12000,INITIAL_AUTO_CEILING=160000,INITIAL_HARD_CEILING=220000,INITIAL_PROMPT_CHARS=9500;
+  function initialChunkTurns(value){const n=Math.floor(Number(value));return Number.isFinite(n)&&n>0?Math.max(5,Math.min(1000,n)):0;}
+  // Context window (tokens) per connection. Unknown models get the small, safe window.
+  function modelCapacity(modelKey){
+    const key=String(modelKey||"").toLowerCase();
+    let contextTokens=128000;
+    if(/^(?:gemini|vertex)\/|^openrouter\/google\//.test(key))contextTokens=1000000;
+    else if(key.startsWith("chatgpt/"))contextTokens=272000;
+    else if(key.startsWith("openai/"))contextTokens=400000;
+    else if(key.startsWith("anthropic/"))contextTokens=/claude-(?:opus|sonnet|fable|mythos)-5/.test(key)?1000000:200000;
+    else if(/^openrouter\/anthropic\//.test(key))contextTokens=200000;
+    return {contextTokens,outputTokens:initialOutputTokens(modelKey)};
+  }
+  // Bigger requests also need room to answer; the connections that stream or accept long outputs get more.
+  function initialOutputTokens(modelKey){
+    const key=String(modelKey||"").toLowerCase();
+    if(/^(?:gemini|vertex)\/|^openrouter\/google\//.test(key))return 32768;
+    if(/^(?:chatgpt|openai)\/|^openrouter\/openai\//.test(key))return 24000;
+    return memoryApiProfile(modelKey).outputTokens;
+  }
+  // A character is counted as a whole token (Korean is usually cheaper, Claude is not). Automatic sizing plans half of
+  // the window; a size the user asked for may use three quarters. Nothing larger is ever sent.
+  function initialCaps(modelKey,chunkTurns=0,narrativeChars=20000){
+    const c=modelCapacity(modelKey);
+    const spare=c.outputTokens+INITIAL_FIXED_TOKENS+narrativeChars,room=Math.floor(c.contextTokens*.5)-spare,wished=Math.floor(c.contextTokens*.75)-spare;
+    const hardChars=Math.max(20000,Math.min(INITIAL_HARD_CEILING,wished)),ceiling=Math.max(20000,Math.min(INITIAL_AUTO_CEILING,room));
+    const rung=[...INITIAL_LADDER].reverse().find(x=>x<=ceiling)||ceiling;
+    return {autoChars:rung,hardChars,turnTarget:chunkTurns>0?chunkTurns:Infinity,outputTokens:c.outputTokens};
+  }
   const SHOW_INJECTED_CONTEXT = false;
   const CARRIER_START = '<!-- ZETA_LOCAL_MEMORY_V1\n';
   const CARRIER_END = '\nZETA_LOCAL_MEMORY_END -->';
@@ -524,6 +557,7 @@
     apiProvider:"none",
     apiModels:{openrouter:"google/gemini-3.5-flash-lite",gemini:"gemini-3.5-flash-lite",vertex:"gemini-3.5-flash-lite",anthropic:"claude-opus-5-5",openai:"gpt-5",chatgpt:"gpt-5"},
     summaryInterval:20,
+    initialChunk:0,
     sceneSummary:false,
     narrativeMax:6000,
     summaryGuide:"",
@@ -531,11 +565,8 @@
     semanticRooms:{},
     autoCards:true,
     reviewCards:false,
-    initialModel: "anthropic/claude-sonnet-4",
     ongoingModel: "google/gemini-2.5-flash-lite",
-    initialProvider: "openrouter",
     ongoingProvider: "openrouter",
-    geminiInitialModel: "gemini-3.8-flash",
     geminiOngoingModel: "gemini-3.8-flash",
     carrierRooms: {},
 
@@ -2183,12 +2214,14 @@
     const added=await importDomItems(roomId,collected,"과거 대화 수집",true);
     return {found:collected.length,added};
   }
-  function buildPlan(turns,mode,model=""){
-    const profile=memoryApiProfile(model),cap=mode==="manual"?450000:profile.sourceChars,parts=[];let refs=[],size=0;
+  // opts.large (first full summary and file import) plans by what the model can take instead of the old fixed numbers.
+  function buildPlan(turns,mode,model="",opts=null){
+    const profile=memoryApiProfile(model),large=mode==="api"&&opts?.large===true,caps=large?initialCaps(model,opts.chunkTurns,opts.narrativeMax):null;
+    const cap=mode==="manual"?450000:large?Math.min(Number(opts.charCap)||Infinity,opts.chunkTurns>0?caps.hardChars:caps.autoChars):profile.sourceChars,turnLimit=large?caps.turnTarget:profile.turns,parts=[];let refs=[],size=0;
     for(const t of turns){
       const cost=t.user.length+t.ai.length+100;
       if(cost>(mode==="api"?Math.max(48000,cap):cap))throw Error("단일 턴이 작업자료 한도를 초과합니다. 원문을 자르지 않았습니다.");
-      if(refs.length&&(size+cost>cap||mode==="api"&&refs.length>=profile.turns)){parts.push(refs);refs=[];size=0;}
+      if(refs.length&&(size+cost>cap||mode==="api"&&refs.length>=turnLimit)){parts.push(refs);refs=[];size=0;}
       refs.push(t.ref);size+=cost;
     }
     if(refs.length)parts.push(refs);
@@ -2213,7 +2246,7 @@
       checkpoint=safe[0]||{next:0,narrative:"",cards:[],memoryCards:[],segments:[]};
     }
     const prefix=job.parts.slice(0,checkpoint.next),offset=prefix.flat().length;
-    const parts=[...prefix,...buildPlan(turns.slice(offset),job.mode,job.model)];
+    const parts=[...prefix,...buildPlan(turns.slice(offset),job.mode,job.model,job.large?{large:true,chunkTurns:job.chunkTurns,narrativeMax:job.narrativeMax,charCap:job.charCap}:null)];
     if(!parts.length||checkpoint.next>=parts.length)throw Error("남은 유효 원문이 없습니다. 진행 기록은 보존됩니다.");
     return {...job,...clone(checkpoint),stagedResponse:null,parts,checkpoints:(job.checkpoints||[]).filter(c=>c.next<checkpoint.next),updatedAt:now()};
   }
@@ -2223,8 +2256,18 @@
     const mid=Math.ceil(refs.length/2),parts=[...job.parts.slice(0,job.next),refs.slice(0,mid),refs.slice(mid),...job.parts.slice(job.next+1)];
     return {...job,stagedResponse:null,parts,updatedAt:now()};
   }
-  function shouldSplitBuild(prompt,turns,model=""){
+  async function initialSizing(){const cfg=await getSettings();return {chunkTurns:initialChunkTurns(cfg.initialChunk),narrativeMax:narrativeMax(cfg.narrativeMax)};}
+  // A request that failed on size or time: halve that part and plan the parts after it with a cap that fits what the model just refused.
+  function adaptBuildPlan(job,turns,inputChars){
+    const split=splitBuildPart(job);if(!split)return null;
+    if(!job.large)return split;
+    const cap=Math.max(8000,Math.floor(inputChars*.6)),head=split.parts.slice(0,job.next+2),rest=split.parts.slice(job.next+2).flat(),map=new Map(turns.map(t=>[t.ref,t])),restTurns=rest.map(r=>map.get(r));
+    if(restTurns.some(t=>!t))return {...split,charCap:cap};
+    return {...split,charCap:cap,parts:[...head,...(restTurns.length?buildPlan(restTurns,job.mode,job.model,{large:true,chunkTurns:job.chunkTurns,narrativeMax:job.narrativeMax,charCap:cap}):[])]};
+  }
+  function shouldSplitBuild(prompt,turns,model="",job=null){
     const input=turns.reduce((n,t)=>n+String(t.user||"").length+String(t.ai||"").length,0);
+    if(job?.large){const caps=initialCaps(model,job.chunkTurns,job.narrativeMax);return turns.length>1&&input>Math.min(Number(job.charCap)||Infinity,caps.hardChars);}
     const profile=memoryApiProfile(model);
     return turns.length>1&&(turns.length>profile.turns||input>profile.sourceChars||(prompt.length>profile.promptChars&&input>12000));
   }
@@ -2276,10 +2319,10 @@
     if(seen.size!==refs.length)throw Error("중복 원문 근거");
     return refs;
   }
-  function makeInitialJob(turns,mode,model){
-    const parts=buildPlan(turns,mode,model);
+  function makeInitialJob(turns,mode,model,sizing=null){
+    const large=mode==="api"&&!!sizing,plan=large?{large:true,chunkTurns:sizing.chunkTurns,narrativeMax:sizing.narrativeMax}:null,parts=buildPlan(turns,mode,model,plan);
     if(!parts.length)throw Error("완료된 대화가 없습니다.");
-    return {id:uid("initial-build"),mode,model,parts,next:0,cards:[],memoryCards:[],classifiedBuild:true,narrative:"",createdAt:now(),updatedAt:now()};
+    return {id:uid("initial-build"),mode,model,parts,next:0,cards:[],memoryCards:[],classifiedBuild:true,narrative:"",...(large?{large:true,chunkTurns:sizing.chunkTurns,narrativeMax:sizing.narrativeMax}:{}),createdAt:now(),updatedAt:now()};
   }
   async function getInitialJob(id,mode,model,verifiedRoom=null){
     const room=verifiedRoom||(await reconcileForSummary(id)).room,turns=archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user));
@@ -2306,7 +2349,7 @@
     }
     if(room.archiveDraft)throw Error("기존 미반영 요약 초안을 먼저 처리하세요.");
     if(room.fullImport.completedAt&&!confirm("전체 기억을 다시 구축할까요? 기존 기억은 완료 전까지 유지됩니다."))return null;
-    job=makeInitialJob(turns,mode,model);
+    job=makeInitialJob(turns,mode,model,mode==="api"?await initialSizing():null);
     const state=await getState(),target=state.rooms[id];
     if(id!==hostRoomId()||!target||target.initialBuild||target.archiveDraft)throw Error("방 또는 구축 상태 변경");
     checkInitialSource(job,archiveTurns(target.archiveLedger.rows).filter(t=>!isOoc(t.user)));
@@ -2362,12 +2405,14 @@
     room.initialBuild=null;room.updatedAt=now();room.summaryStatus={state:"idle",message:"기억 만들기 취소 · 기존 기억 유지",updatedAt:now()};await saveState(state,"전체 구축 취소");
   }
   async function collectFullHistory(roomId){return withBuildRun(roomId,"initial",run=>collectFullHistoryNow(roomId,run));}
+  function partInputChars(part){return part.reduce((n,t)=>n+String(t.user||"").length+String(t.ai||"").length,0);}
+  // A slow part may be halved up to three times per run: every halving pays for the input again, so there is a limit.
   function splitSlowRequest(error,refs,prompt,alreadySplit){
-    return !alreadySplit&&refs.length>1&&(prompt.length>=12000||error.zlmWaitMs>=900000)&&
+    return (alreadySplit===true?3:Number(alreadySplit)||0)<3&&refs.length>1&&(prompt.length>=12000||error.zlmWaitMs>=900000)&&
       (error.zlmRepeatedTimeout===true||error.zlmReason==="timeout"&&error.zlmWaitMs>=20000);
   }
   async function collectFullHistoryNow(roomId,run){
-    let slowSplit=false;
+    let slowSplit=0;
     if(!roomId)throw Error("현재 대화방을 확인할 수 없습니다.");
     const cfg=await getSettings(),keys=await getSecrets();
     if(!selectedApiKey(cfg,keys))throw Error("API 연결을 먼저 설정하세요.");
@@ -2380,7 +2425,7 @@
       if(run.pause)return pausedBuildResult(job);
       if(roomId!==hostRoomId())throw Error("대화방 변경 · 완료 구간 보존");
       const part=initialPartTurns(job,turns),refs=part.map(t=>t.ref),max=narrativeTarget(cfg),context=notePromptContext(job.memoryCards||[],part,true),prompt=job.narrative?turnPrompt(job.narrative,part,max,true,context,combinedGuide(cfg)):narrativePrompt(initialNarrativeBase(job),part,max,true,context,combinedGuide(cfg));
-      if(shouldSplitBuild(prompt,part,model)){job=await persistBuildChange(roomId,"initialBuild",job,splitBuildPart(job),"입력 크기 기준 구간 분할");continue;}
+      if(shouldSplitBuild(prompt,part,model,job)){job=await persistBuildChange(roomId,"initialBuild",job,adaptBuildPlan(job,turns,partInputChars(part)),"입력 크기 기준 구간 분할");continue;}
       const label=apiLabels[cfg.apiProvider]+" "+(job.next+1)+"/"+job.parts.length+"구간";
       liveSummaryStatus(label+" · "+part.length+"턴 처리 중","running");
       let received=null;
@@ -2392,7 +2437,7 @@
           if(prepared){received=saved.raw;traceDiag(roomId,"initial-response-cache",{ok:true,outcome:"success",stagedChars:saved.raw.length,stagedTurns:refs.length});}
         }
         if(!prepared){
-        traceDiag(roomId,"initial-part-stage",{taskStage:"initial-api",part:job.next+1,parts:job.parts.length,turns:refs.length,promptChars:prompt.length,provider:cfg.apiProvider});prepared=await validatedNarrativeRequest(roomId,prompt,refs,max,true,{maxTokens:memoryApiProfile(model).outputTokens,part:job.next+1,parts:job.parts.length,stage:"initial",memoryTask:true,priorNarrative:job.narrative??"",qualityBaseChars:initialNarrativeBase(job).length,qualityBaseRefs:job.parts.slice(0,job.next).flat().length,expectedModel:model,signal:run.controller.signal},(phase,attempt,chars)=>{liveSummaryStatus(label+" · "+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기":"JSON 검증"),"running");traceDiag(roomId,"initial-part-stage",{taskStage:phase==="request"?"initial-api":"initial-validate",part:job.next+1,parts:job.parts.length,attempts:attempt,...(chars?{jsonChars:chars}:{})});},{cards:job.memoryCards||[],context,turns:part});received=prepared.originalRaw||prepared.raw;
+        traceDiag(roomId,"initial-part-stage",{taskStage:"initial-api",part:job.next+1,parts:job.parts.length,turns:refs.length,promptChars:prompt.length,provider:cfg.apiProvider});prepared=await validatedNarrativeRequest(roomId,prompt,refs,max,true,{maxTokens:job.large?initialOutputTokens(model):memoryApiProfile(model).outputTokens,part:job.next+1,parts:job.parts.length,stage:"initial",memoryTask:true,priorNarrative:job.narrative??"",qualityBaseChars:initialNarrativeBase(job).length,qualityBaseRefs:job.parts.slice(0,job.next).flat().length,expectedModel:model,signal:run.controller.signal},(phase,attempt,chars)=>{liveSummaryStatus(label+" · "+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기":"JSON 검증"),"running");traceDiag(roomId,"initial-part-stage",{taskStage:phase==="request"?"initial-api":"initial-validate",part:job.next+1,parts:job.parts.length,attempts:attempt,...(chars?{jsonChars:chars}:{})});},{cards:job.memoryCards||[],context,turns:part});received=prepared.originalRaw||prepared.raw;
           job=await persistBuildChange(roomId,"initialBuild",job,{...job,stagedResponse:{key:cacheKey,raw:received},updatedAt:now()},"검증 완료 AI 응답 임시 저장");
           traceDiag(roomId,"initial-response-cache",{ok:true,outcome:"saved",stagedChars:received.length,stagedTurns:refs.length});
         }
@@ -2401,7 +2446,7 @@
           throwIfBuildPaused(run.controller.signal);
           liveSummaryStatus(label+" · 분류형 기억 누락 보완 분석","running");
           traceDiag(roomId,"initial-part-stage",{taskStage:"initial-api",part:job.next+1,parts:job.parts.length,updateCount:0});
-          const recovered=await validatedAuxRequest(roomId,initialStructuredRecoveryPrompt(part,context,combinedGuide(cfg)),refs,"memory",model,{cards:job.memoryCards||[],context},run.controller.signal);
+          const recovered=await validatedAuxRequest(roomId,initialStructuredRecoveryPrompt(part,context,combinedGuide(cfg)),refs,"memory",model,{cards:job.memoryCards||[],context},run.controller.signal,{part:job.next+1,parts:job.parts.length});
           parsed.updates=recovered.result.updates;parsed.reviews=[...parsed.reviews,...recovered.result.reviews];
         }
         const result=await commitInitialPart(roomId,job,parsed,context);
@@ -2411,12 +2456,12 @@
         if(error.zlmPaused)return pausedBuildResult(job);
         if(received)try{await retainFailedApiResponse(roomId,received,refs,error,{});}catch(e){console.warn("[제로북] 응답 보관 실패",e.message);}
         if(splitSlowRequest(error,refs,prompt,slowSplit)){
-          slowSplit=true;
-          job=await persistBuildChange(roomId,"initialBuild",job,splitBuildPart(job),"응답 지연 구간 분할");
+          slowSplit++;
+          job=await persistBuildChange(roomId,"initialBuild",job,adaptBuildPlan(job,turns,partInputChars(part)),"응답 지연 구간 분할");
           liveSummaryStatus("응답이 늦어 이번 구간만 둘로 나눠 다시 요청해요. 저장한 구간은 유지돼요.","running");
           continue;
         }
-        if(refs.length>1&&error.zlmSplit){job=await persistBuildChange(roomId,"initialBuild",job,splitBuildPart(job),"AI 입력 한도 초과 구간 분할");traceDiag(roomId,"initial-split",{part:job.next+1,parts:job.parts.length,turns:refs.length,reason:diagReason(error),ok:true});liveSummaryStatus("현재 구간을 둘로 나눠 이어서 처리합니다. · 완료 구간 보존","running");continue;}
+        if(refs.length>1&&error.zlmSplit){job=await persistBuildChange(roomId,"initialBuild",job,adaptBuildPlan(job,turns,partInputChars(part)),"AI 입력 한도 초과 구간 분할");traceDiag(roomId,"initial-split",{part:job.next+1,parts:job.parts.length,turns:refs.length,reason:diagReason(error),ok:true});liveSummaryStatus("현재 구간을 둘로 나눠 이어서 처리합니다. · 완료 구간 보존","running");continue;}
         const message=label+" 실패 · "+prompt.length.toLocaleString()+"자 · "+error.message+" · 완료 구간 보존";
         const state=await getState(),room=state.rooms[roomId];
         if(room){room.summaryStatus={state:"error",message,updatedAt:now()};room.updatedAt=now();await saveState(state,"구축 오류 기록");}
@@ -3108,7 +3153,7 @@
   function turnAppendBudget(base,count,max){
     if(!base?.trim()||!count||base.length>=max*.85)return 0;
     const free=max-base.length-2;
-    return free>=Math.min(1200,Math.max(320,count*22))?Math.min(2000,free):0;
+    return free>=Math.min(1200,Math.max(320,count*22))?Math.min(Math.max(2000,Math.min(6000,count*22)),free):0;
   }
   function turnPrompt(base,turns,max,lore,context,guide){
     if(correctionText(turns))return narrativePrompt(base,turns,max,lore,context,guide);
@@ -5860,7 +5905,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["쓸 수 없는 ChatGPT 모델은 계속 묻지 않아요","고른 모델을 쓸 수 없으면 대화가 늘어나도 같은 요청을 자꾸 보내지 않아요. 모델을 바꾸거나 다시 로그인하거나 직접 요약을 누르면 다시 시도해요."],["작은 화면에서 버튼이 잘리지 않아요","휴대폰처럼 좁은 화면에서는 한 줄에 다 안 들어가는 버튼이 다음 줄로 내려와요. 작은 버튼도 누르기 쉽게 커졌어요."],["요약이 가득 차도 덜 막혀요","저장된 요약이 거의 가득 차면 AI에게 여유를 남기고 줄여 달라고 해요. 그래서 요약이 너무 짧게 돌아오는 일이 줄어요."],["오래 끊긴 요청은 다시 보내지 않아요","10분 넘게 기다리다 연결이 끊기면 같은 요청을 자동으로 또 보내지 않아요. 비용이 두 번 나가는 걸 막아요."],["오류 제보가 더 정확하고 안전해요","요약하던 구간 번호와 자동으로 다시 시도한 횟수를 그 요청 기준으로 정확히 보내요. 모델 이름 칸에 키를 잘못 붙여 넣어도 제보에 실리지 않아요."],["짧은 대화는 더 적은 횟수로 요약해요","한 번에 보내는 글자 수는 그대로 두고, 짧은 말이 많은 대화에서만 한 번에 묶는 턴 수를 늘렸어요."]];
+    const changes=[["쓸 수 없는 ChatGPT 모델은 계속 묻지 않아요","고른 모델을 쓸 수 없으면 대화가 늘어나도 같은 요청을 자꾸 보내지 않아요. 모델을 바꾸거나 다시 로그인하거나 직접 요약을 누르면 다시 시도해요."],["작은 화면에서 버튼이 잘리지 않아요","휴대폰처럼 좁은 화면에서는 한 줄에 다 안 들어가는 버튼이 다음 줄로 내려와요. 작은 버튼도 누르기 쉽게 커졌어요."],["요약이 가득 차도 덜 막혀요","저장된 요약이 거의 가득 차면 AI에게 여유를 남기고 줄여 달라고 해요. 그래서 요약이 너무 짧게 돌아오는 일이 줄어요."],["오래 끊긴 요청은 다시 보내지 않아요","10분 넘게 기다리다 연결이 끊기면 같은 요청을 자동으로 또 보내지 않아요. 비용이 두 번 나가는 걸 막아요."],["오류 제보가 더 정확하고 안전해요","요약하던 구간 번호와 자동으로 다시 시도한 횟수를 그 요청 기준으로 정확히 보내요. 모델 이름 칸에 키를 잘못 붙여 넣어도 제보에 실리지 않아요."],["짧은 대화는 더 적은 횟수로 요약해요","한 번에 보내는 글자 수는 그대로 두고, 짧은 말이 많은 대화에서만 한 번에 묶는 턴 수를 늘렸어요."],["처음 요약을 훨씬 적은 횟수로 끝내요","연결한 모델이 한 번에 읽을 수 있는 양에 맞춰 더 많은 대화를 한꺼번에 보내요. 설정에서 한 번에 처리할 턴 수(자동·30·50·100·200·직접 입력)를 고를 수 있고, 시작 전에 예상 요청 횟수와 입력량을 보여줘요. 요청이 너무 크다고 거절되면 그 구간만 반으로 나눠 이어서 해요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -7069,11 +7114,11 @@
     const prepared=prepareApiNarrative(JSON.stringify({summary:"분석",cards:kind==="lore"?items:[],updates:kind==="lore"?[]:items}),refs,1000,kind==="lore",memory);
     prepared.parsed.reviews.push(...reviews);return prepared.parsed;
   }
-  async function validatedAuxRequest(id,prompt,refs,kind,model,memory=null,signal=null){
+  async function validatedAuxRequest(id,prompt,refs,kind,model,memory=null,signal=null,partInfo=null){
     let raw="";
     for(let attempt=0;attempt<2;attempt++){
       try{
-        raw=await askAI(prompt,true,"",{maxTokens:memoryApiProfile(model).outputTokens,memoryTask:true,expectedModel:model,signal,retryTransient:true,onRetry:(n,delay,error)=>{if(id===hostRoomId())status("API 일시 오류 · 재요청 "+n+"/"+(error?.zlmHttp===503?2:1)+" · "+Math.ceil(delay/1000)+"초 후");}});
+        raw=await askAI(prompt,true,"",{maxTokens:memoryApiProfile(model).outputTokens,memoryTask:true,expectedModel:model,signal,retryTransient:true,...(partInfo||{}),onRetry:(n,delay,error)=>{if(id===hostRoomId())status("API 일시 오류 · 재요청 "+n+"/"+(error?.zlmHttp===503?2:1)+" · "+Math.ceil(delay/1000)+"초 후");}});
         return {result:prepareAuxResponse(raw,refs,kind,memory),raw};
       }catch(e){
         if(e.zlmPaused)throw e;
@@ -7118,7 +7163,7 @@
       status("AI "+label+" 분석 · "+(job.next+1)+"/"+job.parts.length+"구간");
       let received="";
       try{
-        const checked=await validatedAuxRequest(id,fullPrompt,refs,kind,model,kind==="story"?{cards:job.cards,context,turns}:null,run.controller.signal);received=checked.raw;
+        const checked=await validatedAuxRequest(id,fullPrompt,refs,kind,model,kind==="story"?{cards:job.cards,context,turns}:null,run.controller.signal,{part:job.next+1,parts:job.parts.length});received=checked.raw;
         const result=checked.result,stamp=Math.max(now(),job.updatedAt+1);
         const cards=kind==="story"?applyNoteUpdates(job.cards,result.updates,context.filter(c=>!c.readOnly).map(c=>c.id),stamp,turns):uniqueLoreCandidates([...job.cards,...result.cards]);
         const next={...job,next:job.next+1,cards,updatedAt:stamp};
@@ -7201,7 +7246,8 @@
     memoryEditor.querySelector("label").append(manualActions);memoryEditor.classList.add("zlm-memory-editor");memoryEditor.open=false;
     memory.append(memoryEditor,memoryBlocks);library.append(memory);
     const enginePage=page("engine","서사 요약","지금까지의 이야기를 하나의 이어지는 요약으로 관리해요.");
-    enginePage.innerHTML+=`<div class="zlm-panel"><div id="zlm-engine-info" class="zlm-note"></div><div class="zlm-grid"><label class="zlm-field">자동 요약 주기 (1~100턴)<input type="number" id="zlm-summary-interval" min="1" max="100"></label><label class="zlm-field">서사 요약 최대 글자 수 (1,000~20,000자)<input type="number" id="zlm-narrative-max" min="1000" max="20000" step="500"></label><label class="zlm-check"><input type="checkbox" id="zlm-auto-cards" role="switch">자동 서사·기억 요약</label><label class="zlm-check"><input type="checkbox" id="zlm-review-cards" role="switch">반영 전 검토</label></div><label class="zlm-field"><span>공통 추가 요약 지침 (선택 · 4,000자)</span><textarea id="zlm-summary-guide" maxlength="4000" placeholder="관계, 인지 범위 등 추가 정리 기준"></textarea></label><div class="zlm-actions"><button class="zlm-btn primary" data-action="save-engine">설정 저장</button><button class="zlm-btn" data-action="reconcile-engine">원문 새로고침</button><button class="zlm-btn" data-action="generate-engine">지금 서사 요약</button><button class="zlm-btn" data-action="redo-narrative">수동 재요약 자료</button></div></div><div class="zlm-panel" style="margin-top:12px"><h2>서사 요약</h2><pre id="zlm-narrative-view" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto"></pre><details><summary>요약 이력 · 복원</summary><select id="zlm-memory-history"></select><div class="zlm-actions"><button class="zlm-btn" data-action="view-memory-revision">내용 보기</button><button class="zlm-btn" data-action="restore-memory-revision">복원</button></div><pre id="zlm-memory-history-view" style="white-space:pre-wrap;max-height:300px;overflow:auto"></pre></details><details><summary>사건 타임라인 · 미해결 갈등</summary><div id="zlm-timeline"></div></details><details><summary>구간별 서사 · 턴과 사건 검색</summary><div id="zlm-segments"></div><div class="zlm-actions"><button class="zlm-btn" data-action="compress-segments">선택 가능한 중간 요약 생성</button></div></details><h2>검토 대기 초안</h2><div id="zlm-engine-draft-state" class="zlm-note"></div><textarea id="zlm-engine-draft" placeholder="자동 요약 초안 검토용 · 수동 요약 JSON은 대화방 개요에서 가져오세요."></textarea><div class="zlm-actions"><button class="zlm-btn primary" data-action="apply-engine">검증 및 저장</button><button class="zlm-btn" data-action="discard-engine">초안 폐기</button></div></div><details style="margin-top:12px"><summary>서버 확인 원문 (최근 50턴)</summary><div id="zlm-engine-log"></div></details>`;
+    enginePage.innerHTML+=`<div class="zlm-panel"><div id="zlm-engine-info" class="zlm-note"></div><div class="zlm-grid"><label class="zlm-field">자동 요약 주기 (1~100턴)<input type="number" id="zlm-summary-interval" min="1" max="100"></label><label class="zlm-field">서사 요약 최대 글자 수 (1,000~20,000자)<input type="number" id="zlm-narrative-max" min="1000" max="20000" step="500"></label><label class="zlm-field">최초 전체 요약 · 한 번에 처리할 턴<select id="zlm-initial-chunk"><option value="auto">자동 (권장)</option><option value="30">30턴</option><option value="50">50턴</option><option value="100">100턴</option><option value="200">200턴</option><option value="custom">직접 입력</option></select></label><label class="zlm-field">직접 입력 (5~1,000턴)<input type="number" id="zlm-initial-chunk-custom" min="5" max="1000" step="1" disabled></label><p id="zlm-initial-plan" class="zlm-note" style="grid-column:1/-1"></p><label class="zlm-check"><input type="checkbox" id="zlm-auto-cards" role="switch">자동 서사·기억 요약</label><label class="zlm-check"><input type="checkbox" id="zlm-review-cards" role="switch">반영 전 검토</label></div><label class="zlm-field"><span>공통 추가 요약 지침 (선택 · 4,000자)</span><textarea id="zlm-summary-guide" maxlength="4000" placeholder="관계, 인지 범위 등 추가 정리 기준"></textarea></label><div class="zlm-actions"><button class="zlm-btn primary" data-action="save-engine">설정 저장</button><button class="zlm-btn" data-action="reconcile-engine">원문 새로고침</button><button class="zlm-btn" data-action="generate-engine">지금 서사 요약</button><button class="zlm-btn" data-action="redo-narrative">수동 재요약 자료</button></div></div><div class="zlm-panel" style="margin-top:12px"><h2>서사 요약</h2><pre id="zlm-narrative-view" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto"></pre><details><summary>요약 이력 · 복원</summary><select id="zlm-memory-history"></select><div class="zlm-actions"><button class="zlm-btn" data-action="view-memory-revision">내용 보기</button><button class="zlm-btn" data-action="restore-memory-revision">복원</button></div><pre id="zlm-memory-history-view" style="white-space:pre-wrap;max-height:300px;overflow:auto"></pre></details><details><summary>사건 타임라인 · 미해결 갈등</summary><div id="zlm-timeline"></div></details><details><summary>구간별 서사 · 턴과 사건 검색</summary><div id="zlm-segments"></div><div class="zlm-actions"><button class="zlm-btn" data-action="compress-segments">선택 가능한 중간 요약 생성</button></div></details><h2>검토 대기 초안</h2><div id="zlm-engine-draft-state" class="zlm-note"></div><textarea id="zlm-engine-draft" placeholder="자동 요약 초안 검토용 · 수동 요약 JSON은 대화방 개요에서 가져오세요."></textarea><div class="zlm-actions"><button class="zlm-btn primary" data-action="apply-engine">검증 및 저장</button><button class="zlm-btn" data-action="discard-engine">초안 폐기</button></div></div><details style="margin-top:12px"><summary>서버 확인 원문 (최근 50턴)</summary><div id="zlm-engine-log"></div></details>`;
+    for(const id of ["zlm-initial-chunk","zlm-initial-chunk-custom"])enginePage.querySelector("#"+id).addEventListener("input",()=>renderInitialPlan());
     // Separate frequent actions from settings and historical maintenance.
     overview.querySelector("#zlm-text-summary").addEventListener("input",clearManualCompare);
     const engineControls=enginePage.querySelector("#zlm-engine-info").parentElement;
@@ -7558,7 +7604,7 @@
   let saveInFlight=null;
   const saveFields={
     "save-card":["card-type","card-title","card-date","card-keywords","card-body","card-mode","card-lock","card-retention","card-importance","card-life","card-people","card-knows","card-uncertain","card-availability","card-required","card-excluded","card-scan","card-all","card-cooldown","card-not-knows","card-knowledge-detail","ooc-user","ooc-reply"],
-    "save-engine":["summary-interval","narrative-max","summary-guide"],
+    "save-engine":["summary-interval","narrative-max","summary-guide","initial-chunk","initial-chunk-custom"],
     "save-status":["display-mode","status-template"],
     "save-user-note":["user-note"],
     "guide-save":["guide-type","guide-text"],
@@ -12697,9 +12743,9 @@ if(root)await initAddonEngine(root);
     const bytes=encoder.encode(JSON.stringify(turns)),buf=await crypto.subtle.digest("SHA-256",bytes);
     return Array.from(new Uint8Array(buf),v=>v.toString(16).padStart(2,"0")).join("");
   }
-  function importedJob(turns,id,name,model){
-    const rows=turns.map((t,i)=>({...t,ref:"import-"+id+"-"+(i+1)}));
-    return {id,name,model,turns:rows,parts:buildPlan(rows,"api",model),next:0,summary:"",cards:[],memoryCards:[],createdAt:now(),updatedAt:now()};
+  function importedJob(turns,id,name,model,sizing=null){
+    const rows=turns.map((t,i)=>({...t,ref:"import-"+id+"-"+(i+1)})),large=!!sizing;
+    return {id,name,model,turns:rows,parts:buildPlan(rows,"api",model,large?{large:true,chunkTurns:sizing.chunkTurns,narrativeMax:sizing.narrativeMax}:null),...(large?{large:true,chunkTurns:sizing.chunkTurns,narrativeMax:sizing.narrativeMax}:{}),next:0,summary:"",cards:[],memoryCards:[],createdAt:now(),updatedAt:now()};
   }
   function finishImportedCards(job,stamp){
     const name=String(job.name||"대화").slice(0,100),id=job.id;
@@ -12724,12 +12770,12 @@ if(root)await initAddonEngine(root);
       if(turns.some(t=>!t))throw Error("불러온 원문 근거 불일치");
       const max=narrativeMax(cfg.narrativeMax),context=notePromptContext(job.memoryCards,turns,true),ids=context.filter(c=>!c.readOnly).map(c=>c.id);
       const prompt=turnPrompt(job.summary,turns,max,true,context,combinedGuide(cfg));
-      if(shouldSplitBuild(prompt,turns,model)){job=await persistBuildChange(id,"importBuild",job,splitBuildPart(job),"파일 분류 입력 크기 조정");continue;}
+      if(shouldSplitBuild(prompt,turns,model,job)){job=await persistBuildChange(id,"importBuild",job,adaptBuildPlan(job,job.turns||turns,partInputChars(turns)),"파일 분류 입력 크기 조정");continue;}
       status("대화 가져오기 · "+(job.next+1)+"/"+job.parts.length+"구간 자동 분류");
       memoryDiag(id,"import-analysis-start",{part:job.next+1,parts:job.parts.length,turns:turns.length});
       let result,received;
-      try{traceDiag(id,"import-part-stage",{taskStage:"import-api",part:job.next+1,parts:job.parts.length,turns:turns.length,provider:cfg.apiProvider});const checked=await validatedNarrativeRequest(id,prompt,refs,max,true,{maxTokens:memoryApiProfile(model).outputTokens,part:job.next+1,parts:job.parts.length,stage:"initial",memoryTask:true,priorNarrative:job.summary??"",qualityBaseChars:String(job.summary||"").length,qualityBaseRefs:job.parts.slice(0,job.next).flat().length,reviewImportId:job.id,expectedModel:model,signal:run.controller.signal},(phase,attempt,chars)=>{status("대화 파일 "+(job.next+1)+"/"+job.parts.length+"구간 · "+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기":"JSON 검증"));traceDiag(id,"import-part-stage",{taskStage:phase==="request"?"import-api":"import-validate",part:job.next+1,attempts:attempt,...(chars?{jsonChars:chars}:{})});},{cards:job.memoryCards||[],context,turns});result=checked.parsed;received=checked.originalRaw||checked.raw;}
-      catch(e){if(e.zlmPaused){status(buildPausedMessage(job));return;}if(e.zlmSplit&&refs.length>1){job=await persistBuildChange(id,"importBuild",job,splitBuildPart(job),"파일 분류 출력/입력 한도 분할");status("AI 한도 도달 · 현재 구간을 나눠 다시 처리합니다.");continue;}memoryDiag(id,"import-analysis-error",{reason:diagReason(e),part:job.next+1});throw e;}
+      try{traceDiag(id,"import-part-stage",{taskStage:"import-api",part:job.next+1,parts:job.parts.length,turns:turns.length,provider:cfg.apiProvider});const checked=await validatedNarrativeRequest(id,prompt,refs,max,true,{maxTokens:job.large?initialOutputTokens(model):memoryApiProfile(model).outputTokens,part:job.next+1,parts:job.parts.length,stage:"initial",memoryTask:true,priorNarrative:job.summary??"",qualityBaseChars:String(job.summary||"").length,qualityBaseRefs:job.parts.slice(0,job.next).flat().length,reviewImportId:job.id,expectedModel:model,signal:run.controller.signal},(phase,attempt,chars)=>{status("대화 파일 "+(job.next+1)+"/"+job.parts.length+"구간 · "+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기":"JSON 검증"));traceDiag(id,"import-part-stage",{taskStage:phase==="request"?"import-api":"import-validate",part:job.next+1,attempts:attempt,...(chars?{jsonChars:chars}:{})});},{cards:job.memoryCards||[],context,turns});result=checked.parsed;received=checked.originalRaw||checked.raw;}
+      catch(e){if(e.zlmPaused){status(buildPausedMessage(job));return;}if(e.zlmSplit&&refs.length>1){job=await persistBuildChange(id,"importBuild",job,adaptBuildPlan(job,job.turns||turns,partInputChars(turns)),"파일 분류 출력/입력 한도 분할");status("AI 한도 도달 · 현재 구간을 나눠 다시 처리합니다.");continue;}memoryDiag(id,"import-analysis-error",{reason:diagReason(e),part:job.next+1});throw e;}
       try{
       const state=await getState(),room=state.rooms[id],current=room?.importBuild;
       if(id!==hostRoomId()||current?.id!==job.id||current.next!==job.next)throw Error("가져오기 상태 변경 · 결과 미반영");
@@ -12753,7 +12799,7 @@ if(root)await initAddonEngine(root);
     const raw=await file.text();
     let userName="";
     if(format==="txt"){userName=prompt("TXT에는 역할 ID가 없어 사용자 화자 이름이 필요합니다. @나: 라면 나, @채연우: 라면 채연우를 입력하세요. 동일 이름의 NPC나 사용자 지문은 구분이 부정확할 수 있으므로 JSON 내보내기를 권장합니다.","나");if(userName===null)return;}
-    const turns=importedTurns(raw,format,userName),digest=await importedDigest(turns),model=cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider],job=importedJob(turns,digest,file.name,model);
+    const turns=importedTurns(raw,format,userName),digest=await importedDigest(turns),model=cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider],job=importedJob(turns,digest,file.name,model,{chunkTurns:initialChunkTurns(cfg.initialChunk),narrativeMax:narrativeMax(cfg.narrativeMax)});
     if(!confirm("완료된 RP "+turns.length+"턴을 "+job.parts.length+"회 요약 API 요청으로 자동 분류할까요? 파일 원문이 설정한 AI 제공자에게 전달됩니다. 현재 방 원문·턴 수·서사 요약은 바꾸지 않고 별도 기억으로 추가합니다."))return;
     const state=await getState(),room=state.rooms[id]||=normalizeRoom({},id);
     if(id!==hostRoomId()||room.importBuild)throw Error("현재 방 변경 또는 기존 가져오기 진행 중");
@@ -13310,7 +13356,8 @@ if(root)await initAddonEngine(root);
       summaryBackoff.delete(id);
       try{
         const done=await generateVerifiedSummary(id,current,force,task,sourceReady&&current.archiveLedger.verifiedAt===room.archiveLedger.verifiedAt);
-        summaryModelBlocks.delete(modelKey);
+        // Only a real answer lifts the pause; busy / paused / idle results sent nothing to the model.
+        if(done&&(done.kind==="saved"||done.kind==="review"))summaryModelBlocks.delete(modelKey);
         return done;
       }catch(e){
         const reason=diagReason(e);
@@ -13379,7 +13426,8 @@ if(root)await initAddonEngine(root);
       const first=remaining?batch:regularChunk(batch,cfg.apiProvider,prompt.length,false);
       if(first!==batch)prepare(first);
       summaryStep(task,3,refs.length+"턴 · "+apiLabels[cfg.apiProvider]+" AI 응답 대기 중 (기본 "+(cfg.apiProvider==="chatgpt"?30:15)+"분)");
-      const requestChunk=()=>validatedNarrativeRequest(id,prompt,refs,max,false,{stage:"regular",maxTokens:memoryApiProfile(cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]).outputTokens,memoryTask:true,priorNarrative:n.text,qualityBaseChars:n.text.length,qualityBaseRefs:n.refs.length,expectedModel:cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]},(phase,attempt)=>summaryStep(task,phase==="request"?3:4,(remaining?"2/2구간 · ":turns!==batch?"1/2구간 · ":"")+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기 중":"JSON 및 기억 근거 검증 중")),{cards:verified.cards,context,turns});
+      const partNo=(remaining?.part||0)+1,partTotal=remaining?.parts||Math.max(1,Math.ceil(batch.length/Math.max(1,turns.length)));
+      const requestChunk=()=>validatedNarrativeRequest(id,prompt,refs,max,false,{stage:"regular",part:partNo,parts:Math.max(partNo,partTotal),maxTokens:memoryApiProfile(cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]).outputTokens,memoryTask:true,priorNarrative:n.text,qualityBaseChars:n.text.length,qualityBaseRefs:n.refs.length,expectedModel:cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]},(phase,attempt)=>summaryStep(task,phase==="request"?3:4,(remaining?"2/2구간 · ":turns!==batch?"1/2구간 · ":"")+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기 중":"JSON 및 기억 근거 검증 중")),{cards:verified.cards,context,turns});
       let response;
       try{response=await requestChunk();}
       catch(e){
@@ -13414,7 +13462,7 @@ if(root)await initAddonEngine(root);
           const nextRoom=(await getState()).rooms[id];
           if(id!==hostRoomId()||!nextRoom||nextRoom.narrative.refs.length!==n.refs.length+refs.length)throw Error("대화 변경 · 앞 구간 저장 완료");
           narrativePrefix(nextRoom,[...n.refs,...batch.map(t=>t.ref)]);
-          return await generateVerifiedSummary(id,nextRoom,true,task,false,{model,refs:batch.slice(turns.length).map(t=>t.ref),done:refs.length});
+          return await generateVerifiedSummary(id,nextRoom,true,task,false,{model,refs:batch.slice(turns.length).map(t=>t.ref),done:refs.length,part:partNo+1,parts:Math.max(partNo+1,partTotal)});
         }
         const result={kind:"saved",message:((remaining?.done||0)+refs.length)+"턴 요약 완료 · 서사 요약과 기억 노트에 반영했어요."+(checked.reviews.length?" · 검토 대기 "+checked.reviews.length+"건":"")};endSummaryTask(task,"success",result.message,null,"saved");return result;}
       summaryStep(task,7,"검토 대기 초안 준비 완료","review-ready");const result={kind:"review",message:refs.length+"턴 요약 완료 · 검토 대기 초안에서 확인하세요."+(turns!==batch?" 앞 구간을 저장한 뒤 지금 요약하기를 눌러 남은 "+(batch.length-turns.length)+"턴을 이어가세요.":"")+(checked.reviews.length?" · 문제 항목 "+checked.reviews.length+"건 별도 보관":"")};endSummaryTask(task,"success",result.message,null,"review");showToast(result.message);return result;
@@ -13599,8 +13647,34 @@ if(root)await initAddonEngine(root);
     const stamp=now();captureMemoryRevision(target,"서사 갱신 전");target.segments=addSegment(target.segments,value.segment,draft.refs,stamp);if(draft.memoryVersion)target.cards=applyNoteUpdates(target.cards,value.updates,draft.memoryIds,stamp,archiveTurns(target.archiveLedger.rows).filter(t=>!isOoc(t.user)).slice(draft.baseRefs.length,draft.baseRefs.length+draft.refs.length));applyNarrative(target,value.summary,draft.baseText,draft.baseRefs,draft.refs,stamp);target.narrative.manual=true;target.archiveDraft=null;target.summaryStatus={state:"success",message:"수동 서사 요약 완료 · "+draft.refs.length+"턴",updatedAt:stamp};target.updatedAt=stamp;await saveRoomCheckpoint(state,id,"수동 서사 요약 저장");document.getElementById("zlm-text-summary").value="";clearManualCompare();status("서사 요약 저장 완료");
   }
 
+  // First full summary: size choice in the engine form and the estimate shown before anything is sent.
+  function initialChunkChoice(choice,custom){return choice==="auto"?0:choice==="custom"?initialChunkTurns(custom):initialChunkTurns(choice);}
+  function setInitialChunkForm(value){
+    const select=document.getElementById("zlm-initial-chunk"),input=document.getElementById("zlm-initial-chunk-custom");if(!select||!input)return;
+    const n=initialChunkTurns(value);select.value=!n?"auto":[30,50,100,200].includes(n)?String(n):"custom";input.value=n&&select.value==="custom"?String(n):"";input.disabled=select.value!=="custom";
+  }
+  function initialBuildEstimate(turns,model,chunkTurns,narrativeChars){
+    let parts;try{parts=buildPlan(turns,"api",model,{large:true,chunkTurns,narrativeMax:narrativeChars});}catch(e){return {error:e.message};}
+    const by=new Map(turns.map(t=>[t.ref,t])),sizes=parts.map(p=>p.reduce((n,r)=>n+by.get(r).user.length+by.get(r).ai.length+100,0)),caps=initialCaps(model,chunkTurns,narrativeChars),cap=modelCapacity(model);
+    const max=Math.max(0,...sizes),load=(max+INITIAL_PROMPT_CHARS+narrativeChars+cap.outputTokens)/cap.contextTokens;
+    return {turns:turns.length,perRequest:parts.length?Math.round(turns.length/parts.length):0,calls:parts.length,inputChars:sizes.reduce((a,b)=>a+b,0)+parts.length*INITIAL_PROMPT_CHARS,maxChars:max,risk:load<.3?"낮음":load<.55?"보통":"높음",hardChars:caps.hardChars};
+  }
+  let initialPlanContext=null;
+  function renderInitialPlan(room=initialPlanContext?.room,settings=initialPlanContext?.settings){
+    const node=document.getElementById("zlm-initial-plan");if(!node||!settings)return;
+    initialPlanContext={room,settings};
+    const select=document.getElementById("zlm-initial-chunk"),input=document.getElementById("zlm-initial-chunk-custom");
+    if(select&&input){input.disabled=select.value!=="custom";}
+    const chunk=select?initialChunkChoice(select.value,input?.value):initialChunkTurns(settings.initialChunk);
+    const provider=settings.apiProvider,model=provider+"/"+(settings.apiModels?.[provider]||"");
+    const turns=archiveTurns(room?.archiveLedger?.rows||[]).filter(t=>!isOoc(t.user));
+    if(provider==="none"){node.textContent="API를 연결하면 예상 호출 횟수와 입력량을 보여드려요.";return;}
+    if(!turns.length){node.textContent="수집된 대화가 아직 없어요. 대화를 수집하면 예상 호출 횟수를 보여드려요.";return;}
+    const e=initialBuildEstimate(turns,model,chunk,narrativeMax(settings.narrativeMax));
+    node.textContent=e.error?e.error:"전체 "+e.turns.toLocaleString()+"턴 · 한 번에 약 "+e.perRequest.toLocaleString()+"턴 · 예상 요청 "+e.calls.toLocaleString()+"회 · 입력 약 "+Math.round(e.inputChars/10000).toLocaleString()+"만 자 · 입력량 위험도 "+e.risk+(chunk?" · 모델 한도를 넘는 구간만 자동으로 더 나눠요":" · 모델 입력 한도에 맞춰 자동 조절");
+  }
   async function refreshArchiveEngine(room,settings){
-    const info=document.getElementById("zlm-engine-info");if(!info)return;
+    const info=document.getElementById("zlm-engine-info");if(!info)return;renderInitialPlan(room,settings);
     const total=archiveTurns(room?.archiveLedger?.rows||[]).length,done=room?.narrative?.refs?.length||0;
     const n=normalizeNarrative(room?.narrative);document.getElementById("zlm-narrative-view").textContent=n.text?(n.stale?"[원문이 바뀌어 요약을 보관 중이에요. 확인 전에는 주입하지 않아요.]\n":"")+n.text:"아직 서사 요약이 없어요. 홈에서 전체 기억 만들기 또는 ① TXT 자료 받기를 이용하세요."
     document.getElementById("zlm-keep-summary")?.remove();
@@ -13644,7 +13718,7 @@ if(root)await initAddonEngine(root);
     renderTurnHistory(segRoot,room,refs);
     const timeline=document.getElementById("zlm-timeline");timeline.replaceChildren();const events=timelineCards(room);for(const c of events.slice(-200)){const d=document.createElement("details"),h=document.createElement("summary"),p=document.createElement("pre");h.textContent=(c.date||"날짜 미확인")+" · ["+CARD_TYPES[c.type]+"] "+c.title;p.textContent=knowledgeText(c);p.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere";d.append(h,p);timeline.append(d);}if(!events.length)timeline.textContent="분류형 사건 기억 없음";
     info.textContent=room?.archiveLedger?.verifiedAt?"원문 "+total+"턴 · "+(room.narrative?.stale?"보관 중인 요약 ":"검증된 요약 ")+done+"턴"+(room.narrative?.stale?" · 서사 원문 변경 확인 필요":"")+(room.archiveLegacyStale&&room.cards.some(c=>!c.deleted&&["legacy","manual-legacy"].includes(c.source))?" · 이전 방식 기억 카드 검토 필요":""):"아직 대화 원문을 확인하지 않았어요. 대화 수집을 누르세요.";
-    loadSaveForm("save-engine","global",()=>{document.getElementById("zlm-summary-interval").value=archiveInterval(settings.summaryInterval);document.getElementById("zlm-narrative-max").value=narrativeMax(settings.narrativeMax);document.getElementById("zlm-summary-guide").value=summaryGuide(settings.summaryGuide);});
+    loadSaveForm("save-engine","global",()=>{document.getElementById("zlm-summary-interval").value=archiveInterval(settings.summaryInterval);document.getElementById("zlm-narrative-max").value=narrativeMax(settings.narrativeMax);document.getElementById("zlm-summary-guide").value=summaryGuide(settings.summaryGuide);setInitialChunkForm(settings.initialChunk);});
     document.getElementById("zlm-auto-cards").checked=settings.autoCards!==false;document.getElementById("zlm-scene-summary").checked=settings.sceneSummary===true;
     document.getElementById("zlm-review-cards").checked=settings.reviewCards!==false;
     const draft=room?.archiveDraft;document.getElementById("zlm-engine-draft-state").textContent=draft?(draft.stale?"원문 변경 · 폐기 후 재생성 필요":"검토 대기 · "+draft.refs.length+"턴"):"검토할 초안 없음";
@@ -13829,7 +13903,7 @@ if(root)await initAddonEngine(root);
     if(parentActionBusy&&activeBuildRun?.pause&&["save-main","save-engine"].includes(action)){
       if(saveInFlight)return;
       button.disabled=true;saveInFlight=button;
-      try{if(action==="save-main"){await saveMainForm();status("API 모델 및 연결 설정 저장 완료 · 다음 이어하기부터 적용");}else{const submitted=saveFormSnapshot("save-engine"),[interval,max,guide]=JSON.parse(submitted);await patchSettings(()=>({summaryInterval:archiveInterval(interval),narrativeMax:narrativeMax(max),summaryGuide:summaryGuide(guide)}));markSaveComplete("save-engine",submitted);status("자동 요약 설정 저장 완료 · 다음 작업부터 적용");}}catch(e){status(e.message||"설정 저장 실패",true,e,"설정 변경");}finally{if(saveInFlight===button)saveInFlight=null;updateSaveButtons();}return;
+      try{if(action==="save-main"){await saveMainForm();status("API 모델 및 연결 설정 저장 완료 · 다음 이어하기부터 적용");}else{const submitted=saveFormSnapshot("save-engine"),[interval,max,guide,chunkChoice,chunkCustom]=JSON.parse(submitted);await patchSettings(()=>({summaryInterval:archiveInterval(interval),narrativeMax:narrativeMax(max),summaryGuide:summaryGuide(guide),initialChunk:initialChunkChoice(chunkChoice,chunkCustom)}));markSaveComplete("save-engine",submitted);status("자동 요약 설정 저장 완료 · 다음 작업부터 적용");}}catch(e){status(e.message||"설정 저장 실패",true,e,"설정 변경");}finally{if(saveInFlight===button)saveInFlight=null;updateSaveButtons();}return;
     }
     if(action!=="close"&&parentActionBusy){if(["text-packet","manual-engine","manual-packet","export-full-prompt"].includes(action))showToast("기억 작업 중에는 TXT 구축 자료를 변경할 수 없습니다. 상세 오류 진단은 이용 가능합니다.",true);traceDiag(hostRoomId(),"ui-action-blocked",{action,outcome:"busy",blocker:"busy"});return;}
     let audit=null,auditError=null;
@@ -13865,7 +13939,7 @@ if(root)await initAddonEngine(root);
       else if(action==="knowledge-save"){const id=checkedRoom(),name=button.dataset.person,choice=button.closest(".zlm-person-row").querySelector("select").value;if(!confirm(name+"의 인지 기록을 수정할까요? 이 카드는 AI 수정 잠금됩니다."))return;await queueInRoom(()=>saveManagementCards(id,button.dataset.version,(cards,stamp)=>changeKnowledge(cards,button.dataset.cardId,name,choice,stamp),"인지 정보 수정"));status("인지 정보 저장");}
       else if(action==="build-story-records"){await queueInRoom(()=>buildStoryRecords(checkedRoom()));return;}
       else if(action==="apply-story-records"){await queueInRoom(()=>applyStoryRecords(checkedRoom()));}
-      else if(action==="save-engine"){const submitted=saveFormSnapshot("save-engine"),[interval,max,guide]=JSON.parse(submitted);await patchSettings(()=>({summaryInterval:archiveInterval(interval),narrativeMax:narrativeMax(max),summaryGuide:summaryGuide(guide)}));markSaveComplete("save-engine",submitted);status("자동 요약 설정 저장 완료");}
+      else if(action==="save-engine"){const submitted=saveFormSnapshot("save-engine"),[interval,max,guide,chunkChoice,chunkCustom]=JSON.parse(submitted);await patchSettings(()=>({summaryInterval:archiveInterval(interval),narrativeMax:narrativeMax(max),summaryGuide:summaryGuide(guide),initialChunk:initialChunkChoice(chunkChoice,chunkCustom)}));markSaveComplete("save-engine",submitted);status("자동 요약 설정 저장 완료");}
       else if(action==="analyze-lore"){const id=checkedRoom();await queueInRoom(()=>analyzeLorebook(id));}
       else if(action==="redo-narrative"){const id=checkedRoom();await queueInRoom(()=>exportTextBuild(id,true));}
       else if(action==="reconcile-engine"){const result=await queueInRoom(()=>reconcileArchive(checkedRoom(),true));status("대화 수집 완료 · 변경 "+result.diff.changed.length+"개");}
