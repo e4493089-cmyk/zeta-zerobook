@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.9.36
+// @version      1.9.37
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.9.36"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.9.37"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -472,9 +472,14 @@
   function memoryApiProfile(modelKey){
     const key=String(modelKey||"").toLowerCase();
     const match=key.match(/^(?:gemini\/|vertex\/|openrouter\/google\/)(gemini-(?:2\.5|3(?:\.[0-9]+)?)-(?:flash(?:-lite)?|pro)(?:-preview(?:-\d{2}-\d{2})?)?)(?::free)?$/);
-    if(!match)return {sourceChars:30000,turns:60,promptChars:65000,outputTokens:INITIAL_MAX_OUTPUT_TOKENS,thinking:null};
-    const name=match[1],thinking=/^gemini-3(?:\.|-)/.test(name)?(/flash-lite/.test(name)?"minimal":"low"):null;
-    return {sourceChars:48000,turns:80,promptChars:100000,outputTokens:16384,thinking};
+    const base={sourceChars:20000,turns:32,promptChars:46000,outputTokens:INITIAL_MAX_OUTPUT_TOKENS};
+    if(!match){
+      if(/^(chatgpt|openai)\/|^openrouter\/openai\//.test(key))return {...base,sourceChars:16000,turns:24,promptChars:40000};
+      if(/^(anthropic\/|openrouter\/anthropic\/)/.test(key))return {...base,sourceChars:18000,turns:28,promptChars:42000};
+      return base;
+    }
+    const name=match[1];
+    return {...base,...(/flash/.test(name)?{sourceChars:28000,turns:48,promptChars:55000}:{}),outputTokens:16384};
   }
   const SHOW_INJECTED_CONTEXT = false;
   const CARRIER_START = '<!-- ZETA_LOCAL_MEMORY_V1\n';
@@ -494,7 +499,7 @@
     const bounded=(x,f,max)=>typeof x==="number"&&Number.isFinite(x)?Math.max(0,Math.min(max,Math.floor(x))):f;
     return {mode:v.mode==="custom"?"custom":"auto",caps:Object.fromEntries(Object.entries(INJECTION_GROUPS).map(([k,d])=>[k,bounded(v.caps?.[k],d.cap,50000)])),counts:Object.fromEntries(Object.entries(INJECTION_COUNTS).map(([k,d])=>[k,bounded(v.counts?.[k],d.value,100)]))};
   }
-  function carrierEscapeComment(t){return String(t).replace(/-->/g,"—>").replace(/<!--/g,"<—").replace(/(?:^|\n)@([^:\n]{0,100}):/g,(_,name)=>"\n화자 "+name+"：");}
+  function carrierEscapeComment(t){return String(t).replace(/-->/g,"—>").replace(/<!--/g,"<—").replace(/(^|\n)([^\S\r\n]*)@([^:\r\n]{0,100}):/g,(_,line,pad,name)=>line+pad+"화자 "+name+"：");}
   const CARRIER_MAX_BYTES = 114000;
   const CARD_TYPES={fixed:"고정 설정",milestone:"이정표",spine:"핵심 서사",episode:"날짜별 에피소드",knowledge:"인지·비밀",place:"장소·조직",world:"세계관",event:"사건 로그",character:"인물 카드",relation:"인물 관계",item:"중요 물품",lore:"세계관 자료",keyword:"키워드북",thread:"미해결 떡밥",quote:"중요 대사",speech:"호칭·말투",state:"현재 상태",ooc:"OOC 보관함"};
   const CARD_MODES={auto:"키워드 발동",always:"상시",manual:"직접 선택",off:"주입 안 함"};
@@ -1470,11 +1475,28 @@
       const fail=(kind,response)=>finish(false,response,kind);
       runtimeDiag("api-transport-start",{api,timeoutMs:options.timeout||45000,requestChars:typeof options.data==="string"?options.data.length:0,taskStage:"request"});
       if(signal?.aborted){abort();return;}signal?.addEventListener("abort",abort,{once:true});
-      timer=setTimeout(()=>{fail("timeout");try{handle?.abort?.();}catch(_){}},options.timeout||45000);
+      const limit=options.timeout||45000,ceiling=options.progressLimit||limit;
+      let deadline=started+limit,received=0;
+      const expire=()=>{
+        if(done)return;
+        const left=deadline-Date.now();
+        if(left>0){timer=setTimeout(expire,left);return;}
+        fail("timeout");try{handle?.abort?.();}catch(_){}
+      };
+      const progress=event=>{
+        if(done||!options.progressLimit)return;
+        let count=Number(event?.loaded)||0,unit="B";
+        if(!count){try{count=event?.responseText?.length||0;unit="자";}catch(_){return;}}
+        if(!Number.isFinite(count)||count<=received)return;
+        received=count;
+        deadline=Math.min(started+ceiling,Math.max(deadline,Date.now()+300000));
+        options.onReceive?.(count,unit,deadline);
+      };
+      timer=setTimeout(expire,limit);
       try {
         handle=GM_xmlhttpRequest({
           method: options.method || "GET",url:options.url,headers:options.headers||{},data:options.data,
-          timeout:options.timeout||45000,responseType:options.responseType,anonymous:options.anonymous===true,
+          timeout:ceiling,responseType:options.responseType,anonymous:options.anonymous===true,...(options.progressLimit?{onprogress:progress}:{}),
           onload:response=>Number(response?.status)>0?finish(true,response):fail("network",response),
           ontimeout:response=>fail("timeout",response),
           onabort:response=>fail("abort",response),
@@ -1506,11 +1528,9 @@
       else config.responseMimeType="application/json";
     }
     if(Number(options.maxTokens)>0)config.maxOutputTokens=Math.floor(Number(options.maxTokens));
-    const thinking=options.memoryTask?memoryApiProfile((vertex?"vertex/":"gemini/")+model).thinking:null;
-    if(thinking)config.thinkingConfig={thinkingLevel:thinking.toUpperCase()};
     const reqPayload={contents:[{role:"user",parts:[{text:userText}]}],generationConfig:config};
     if(sys&&!gemma)reqPayload.systemInstruction={parts:[{text:sys}]};
-    const res=await request({method:"POST",url:(vertex?"https://aiplatform.googleapis.com/v1/publishers/google/models/":"https://generativelanguage.googleapis.com/v1beta/models/")+encodeURIComponent(model)+":generateContent",headers:{"x-goog-api-key":key,"Content-Type":"application/json"},data:JSON.stringify(reqPayload),timeout:180000,signal:options.signal});
+    const res=await memoryRequest(options,vertex?"Vertex AI":"Gemini",{method:"POST",url:(vertex?"https://aiplatform.googleapis.com/v1/publishers/google/models/":"https://generativelanguage.googleapis.com/v1beta/models/")+encodeURIComponent(model)+":generateContent",headers:{"x-goog-api-key":key,"Content-Type":"application/json"},data:JSON.stringify(reqPayload),timeout:180000,signal:options.signal});
     if(res.status<200||res.status>=300){
       let providerStatus="unknown";try{const v=JSON.parse(res.responseText)?.error?.status;if(DIAG_ENUMS.providerStatus.includes(v))providerStatus=v;}catch(_){}
       traceDiag(options.usageRoomId,"api-response-meta",{provider:vertex?"vertex":"gemini",model:(vertex?"vertex/":"gemini/")+model,status:res.status,providerStatus,ok:false});
@@ -1532,7 +1552,7 @@
     // Refusals on these models retry on a fallback model server-side; thinking stays at the model's default.
     const fb=/^claude-(?:fable-5-[12]|opus-5(?:-5)?|sonnet-5-5)$/.test(model),sys=String(options.systemPrompt||"").trim();
     const body={model,max_tokens:apiOutCap(options),messages:[{role:"user",content:String(prompt||"")+(jsonMode?jsonOnly:"")}],...(sys?{system:sys}:{}),...(Number(options.maxTokens)>0&&options.maxTokens<1024?{output_config:{effort:"low"}}:{}),...(fb?{fallbacks:"default"}:{})};
-    const res=await request({method:"POST",url:"https://api.anthropic.com/v1/messages",headers:{"x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true","Content-Type":"application/json",...(fb?{"anthropic-beta":"server-side-fallback-2026-07-01"}:{})},data:JSON.stringify(body),timeout:600000,anonymous:true,signal:options.signal});
+    const res=await memoryRequest(options,"Claude",{method:"POST",url:"https://api.anthropic.com/v1/messages",headers:{"x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true","Content-Type":"application/json",...(fb?{"anthropic-beta":"server-side-fallback-2026-07-01"}:{})},data:JSON.stringify(body),timeout:600000,anonymous:true,signal:options.signal});
     if(res.status<200||res.status>=300)throw annotateProviderError(openRouterError(res.status,res.responseText,"Claude API"),res);
     let j;try{j=JSON.parse(res.responseText);}catch(_){throw Error("Claude 응답 형식 오류 · JSON을 읽을 수 없습니다.");}
     const text=(Array.isArray(j?.content)?j.content:[]).filter(b=>b?.type==="text").map(b=>b.text).join("");
@@ -1545,7 +1565,7 @@
     const key=secrets.openaiKey;if(!key)throw Error("OpenAI API 키를 먼저 저장하세요.");
     if(!/^[a-zA-Z0-9._:-]{1,80}$/.test(model))throw Object.assign(Error("OpenAI 모델 ID를 확인하세요."),{zlmReason:"invalid-model-id"});
     const sys=String(options.systemPrompt||"").trim(),messages=[...(sys?[{role:"system",content:sys}]:[]),{role:"user",content:String(prompt||"")+(jsonMode?jsonOnly:"")}];
-    const res=await request({method:"POST",url:"https://api.openai.com/v1/chat/completions",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},data:JSON.stringify({model,messages,max_completion_tokens:apiOutCap(options),...(jsonMode?{response_format:{type:"json_object"}}:{})}),timeout:600000,anonymous:true,signal:options.signal});
+    const res=await memoryRequest(options,"OpenAI",{method:"POST",url:"https://api.openai.com/v1/chat/completions",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},data:JSON.stringify({model,messages,max_completion_tokens:apiOutCap(options),...(jsonMode?{response_format:{type:"json_object"}}:{})}),timeout:600000,anonymous:true,signal:options.signal});
     if(res.status<200||res.status>=300)throw annotateProviderError(openRouterError(res.status,res.responseText,"OpenAI API"),res);
     let j;try{j=JSON.parse(res.responseText);}catch(_){throw Error("OpenAI 응답 형식 오류 · JSON을 읽을 수 없습니다.");}
     const choice=j?.choices?.[0],text=choice?.message?.content;
@@ -1560,12 +1580,22 @@
   const GPT_PENDING="zetaMemory.v2.chatgptPending",GPT_HOST="zetaMemory.v2.chatgptHost",GPT_MODELS="zetaMemory.v2.chatgptModels";
   const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
   const unb64u=x=>Uint8Array.from(atob(String(x).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+  DIAG_EVENTS.add("chatgpt-login");
+  DIAG_ENUMS.loginStage=["address","exchange","identity","permission","save","models","refresh"];
+  DIAG_ENUMS.loginFailure=["expired","client","denied","request","network","timeout","other"];
+  function loginDiag(stage,error){
+    const code=error?.zlmCode;
+    const loginFailure=code==="invalid_grant"||code==="invalid_refresh_token"?"expired":code==="invalid_client"?"client":code==="access_denied"?"denied":code==="invalid_request"?"request":["network","timeout"].includes(error?.zlmReason)?error.zlmReason:"other";
+    runtimeDiag("chatgpt-login",{api:"chatgpt",loginStage:stage,ok:!error,...(error?{loginFailure,status:error.zlmHttp||0}:{})});
+  }
   async function gptForm(url,fields){
     const res=await request({method:"POST",url,api:"chatgpt",headers:{"Content-Type":"application/x-www-form-urlencoded",Accept:"application/json"},data:new URLSearchParams(fields).toString(),anonymous:true,timeout:30000});
     let j=null;try{j=JSON.parse(res.responseText);}catch(_){}
     if(res.status>=200&&res.status<300)return j||{};
     const code=String(typeof j?.error==="string"?j.error:j?.error?.code||"").slice(0,60);
-    throw Object.assign(Error("ChatGPT 로그인 서버 오류 · HTTP "+res.status+(code?" · "+code:"")),{zlmCode:code});
+    const error=Object.assign(Error("ChatGPT 로그인 서버 오류 · HTTP "+res.status+(res.status===400?" · 로그인 버튼부터 다시 시작하고 새 주소를 붙여 넣어 주세요.":"")),{zlmCode:code,zlmHttp:res.status,zlmReason:"http-"+res.status});
+    if(fields.grant_type==="refresh_token")loginDiag("refresh",error);
+    throw error;
   }
   async function gptStore(t,base){
     await serializedMutation("settings",async()=>{const s=await get(STORE.secrets,{});const next={...s};
@@ -1595,6 +1625,8 @@
     return c;
   }
   async function gptLoginFinish(pasted){
+    let stage="address";
+    try{
     const p=await get(GPT_PENDING,null);if(!p?.state)throw Error("ChatGPT 로그인 버튼을 먼저 눌러 주세요.");
     let q;try{q=new URL(String(pasted).trim()).searchParams;}catch(_){throw Error("로그인 뒤 열린 http://127.0.0.1… 주소를 통째로 붙여 넣어 주세요.");}
     if(q.get("state")!==p.state)throw Error("이번 로그인 주소가 아니에요. 로그인 버튼부터 다시 해 주세요.");
@@ -1602,13 +1634,24 @@
     const given=q.get("client_id"),clientId=p.clientId||given,code=q.get("code");
     if(p.clientId&&given&&given!==p.clientId)throw Error("다른 앱의 로그인 주소예요. 로그인 버튼부터 다시 해 주세요.");
     if(!clientId||!code)throw Error("주소에 로그인 정보가 없어요. 주소를 통째로 붙여 넣어 주세요.");
+    stage="exchange";
     let t;try{t=await gptForm(GPT_AUTH+"/api/accounts/oauth/token",{grant_type:"authorization_code",client_id:clientId,code,code_verifier:p.verifier,redirect_uri:GPT_REDIRECT,resource:GPT_API});}
-    catch(e){if(e.zlmCode==="invalid_grant"){await set(GPT_PENDING,null);throw Error("로그인 코드가 만료됐어요. 로그인 버튼부터 다시 해 주세요.");}throw e;}
+    catch(e){
+      if(e.zlmHttp===400&&(await get(GPT_PENDING,null))?.state===p.state)await set(GPT_PENDING,null);
+      if(e.zlmCode==="invalid_grant")e.message="로그인 코드가 만료됐거나 이미 사용됐어요. 로그인 버튼부터 다시 해 주세요.";
+      throw e;
+    }
+    stage="identity";
     const who=await gptVerifyId(t.id_token,clientId,p.nonce),scope=t.scope||q.get("scope")||"";
+    stage="permission";
     if(!scope.split(/\s+/).includes(GPT_USE))throw Error("구독 사용 권한이 승인되지 않았어요. 연결 화면에서 승인해 주세요.");
+    stage="save";
     await gptStore({...t,scope},{clientId,email:String(who.email||"").slice(0,120)});await set(GPT_PENDING,null);
-    await gptLoadModels().catch(()=>{});
+    loginDiag(stage);
+    await gptLoadModels().catch(e=>loginDiag("models",e));
     return String(who.email||"").slice(0,120);
+    }catch(e){loginDiag(stage,e);throw e;}
+
   }
   let gptRefreshing=null;
   async function gptToken(stale=""){
@@ -1640,6 +1683,42 @@
     if(status===401||code==="subscription_sharing_user_not_eligible")e.zlmReason="api-auth-or-key";
     return e;
   }
+  function summaryVariants(provider,details){
+    if(!details.data)return [];
+    const body=JSON.parse(details.data),model=String(body.model||"").toLowerCase();
+    const levels=/^(?:openai\/)?o[134]/.test(model)?["low"]:/^(?:openai\/)?gpt-5(?:-|$)/.test(model)?["minimal","low"]:["none","low"];
+    if(provider==="OpenRouter")return levels.map(effort=>({...body,reasoning:{effort,exclude:true}}));
+    if(provider==="OpenAI"||provider==="ChatGPT"){
+      if(/^gpt-[1-4]/.test(model))return [];
+      return levels.map(effort=>provider==="OpenAI"?{...body,reasoning_effort:effort}:{...body,reasoning:{effort}});
+    }
+    if(provider==="Claude")return [{...body,thinking:{type:"disabled"}},{...body,output_config:{...body.output_config,effort:"low"}}];
+    if(provider==="Gemini"||provider==="Vertex AI"){
+      const id=details.url.split("/models/").pop().toLowerCase();
+      if(!/^gemini-[2-9]/.test(id)||/^gemini-2(?!\.5)/.test(id))return [];
+      const configs=id.startsWith("gemini-2.5")?[{thinkingBudget:id.includes("pro")?128:0}]:
+        (/^gemini-3[^:]*-pro/.test(id)?["LOW"]:["MINIMAL","LOW"]).map(thinkingLevel=>({thinkingLevel}));
+      return configs.map(thinkingConfig=>({...body,generationConfig:{...body.generationConfig,thinkingConfig}}));
+    }
+    return [];
+  }
+  async function memoryRequest(options,provider,details){
+    if(!options.memoryTask)return request(details);
+    const minutes=provider==="ChatGPT"?30:15;
+    for(const variant of [...summaryVariants(provider,details),null]){
+      if(options.signal?.aborted)throw buildPauseError();
+      const view={...options,provider,minutes,summaryRoomId:options.summaryRoomId||options.usageRoomId};
+      const stop=view.summaryRoomId?watchChatGPTSummary(view):null;
+      try{
+        const res=await request({...details,...(variant?{data:JSON.stringify(variant)}:{}),timeout:minutes*60000,progressLimit:minutes*120000,
+          onReceive:(count,unit,deadline)=>{view.received=count;view.unit=unit;view.deadline=deadline;}});
+        if(!variant||![400,422].includes(res.status))return res;
+        let detail="";
+        try{const data=JSON.parse(res.responseText),err=data?.error||data;detail=[err.param,err.code,err.message,err.metadata?.raw,typeof err==="string"?err:""].join(" ");}catch(_){return res;}
+        if(!/reasoning|thinking|output_config|\beffort\b/i.test(detail)||!/unsupported|not (?:allowed|supported|available|permitted)|does not support|invalid|unknown|unrecognized|must be|only supports|extra inputs/i.test(detail))return res;
+      }finally{stop?.();}
+    }
+  }
   function watchChatGPTSummary(options){
     let node=null;
     const start=Date.now();
@@ -1656,7 +1735,9 @@
       }
       const sec=Math.max(0,Math.floor((Date.now()-start)/1000));
       const hint=sec>=300?"응답이 오래 걸리고 있어요. 시간 초과가 반복되면 설정에서 오류 제보를 보내 주세요.":sec>=120?"평소보다 오래 걸릴 수 있어요. 다시 누르지 말고 기다려 주세요.":"";
-      node.textContent="ChatGPT 응답 대기 "+Math.floor(sec/60)+"분 "+String(sec%60).padStart(2,"0")+"초 · 요청당 최대 10분"+(hint?" · "+hint:"");
+      const minutes=options.minutes||30,extended=options.deadline>start+minutes*60000;
+      const amount=options.received?" · "+options.received.toLocaleString()+options.unit+" 수신":"";
+      node.textContent=(options.provider||"ChatGPT")+(options.received?" 응답 수신 중 ":" 응답 대기 ")+Math.floor(sec/60)+"분 "+String(sec%60).padStart(2,"0")+"초"+amount+" · "+(extended?"연장 중 · 최대 "+minutes*2+"분":"기본 "+minutes+"분")+(hint&&!options.received?" · "+hint:"");
     };
     paint();const timer=setInterval(paint,1000);
     return ()=>{clearInterval(timer);clear();};
@@ -1664,13 +1745,12 @@
   async function askChatGPT(prompt,jsonMode,model,options){
     if(!/^[a-zA-Z0-9._:-]{1,80}$/.test(model))throw Object.assign(Error("ChatGPT 모델을 다시 골라 주세요."),{zlmReason:"invalid-model-id"});
     const sys=(String(options.systemPrompt||"").trim()+(jsonMode?jsonOnly:"")).trim();
-    const call=async token=>{
-      const stop=options.summaryRoomId?watchChatGPTSummary(options):null;
-      try{return await request({method:"POST",url:GPT_API+"/responses",api:"chatgpt",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json",Accept:"text/event-stream"},data:JSON.stringify({model,...(sys?{instructions:sys}:{}),input:[{role:"user",content:String(prompt||"")}],store:false,stream:true}),timeout:600000,anonymous:true,signal:options.signal});}
-      finally{stop?.();}
-    };
-    const token=await gptToken();let res=await call(token);
-    if(res.status===401)res=await call(await gptToken(token));
+    let refreshed=false,token=await gptToken(),res;
+    for(;;){
+      res=await memoryRequest(options,"ChatGPT",{method:"POST",url:GPT_API+"/responses",api:"chatgpt",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json",Accept:"text/event-stream"},data:JSON.stringify({model,...(sys?{instructions:sys}:{}),input:[{role:"user",content:String(prompt||"")}],store:false,stream:true}),timeout:600000,anonymous:true,signal:options.signal});
+      if(res.status===401&&!refreshed){refreshed=true;token=await gptToken(token);continue;}
+      break;
+    }
     if(res.status<200||res.status>=300){let code="";try{const j=JSON.parse(res.responseText);code=j?.error?.code||j?.code||"";}catch(_){}throw annotateProviderError(gptError(res.status,code),res);}
     let text="",done=false,cut="",u={};
     for(const line of String(res.responseText).split(/\r?\n/)){
@@ -1779,7 +1859,7 @@
         throwIfBuildPaused(options.signal);
         const delay=options.retryTransient===true?apiRetryDelay(e,attempt):0;
         if(!delay||id!==roomIdFromUrl()){
-          if(attempt>0&&id===roomIdFromUrl()&&options.stage==="initial"&&
+          if(attempt>0&&id===roomIdFromUrl()&&["initial","regular"].includes(options.stage)&&
              (e.zlmHttp===408||e.zlmReason==="network"&&e.zlmWaitMs>=20000))e.zlmRepeatedTimeout=true;
           throw e;
         }
@@ -1794,6 +1874,7 @@
     const provider=settings.apiProvider;
     if(provider==="none")throw Error("API 연결을 선택하거나 수동 요약을 사용하세요.");
     model=settings.apiModels[provider];
+    if(options.memoryTask&&jsonMode)prompt="Use compact JSON without indentation. Keep every required field, source number and factual detail. Omit unused optional fields. Do not repeat unchanged records.\n"+prompt;
     if(provider==="gemini"||provider==="vertex")return askGemini(prompt,jsonMode,model,options,secrets,provider==="vertex");
     if(provider==="anthropic")return askClaude(prompt,jsonMode,model,options,secrets);
     if(provider==="openai")return askOpenAI(prompt,jsonMode,model,options,secrets);
@@ -1806,9 +1887,7 @@
     const body = { model: model || settings.ongoingModel, temperature: temp, messages };
     if (Number(options.maxTokens) > 0) body.max_tokens = Math.floor(Number(options.maxTokens));
     if (jsonMode) body.response_format = { type: "json_object" };
-    const thinking=options.memoryTask?memoryApiProfile("openrouter/"+model).thinking:null;
-    if(thinking)body.reasoning={effort:thinking,exclude:true};
-    let response = await request({ method: "POST", url: "https://openrouter.ai/api/v1/chat/completions", headers: {
+    let response = await memoryRequest(options,"OpenRouter",{ method: "POST", url: "https://openrouter.ai/api/v1/chat/completions", headers: {
       Authorization: `Bearer ${secrets.openRouterKey}`, "Content-Type": "application/json", "HTTP-Referer": "https://zeta-ai.io", "X-Title": "Zeta External Long Memory"
     }, data: JSON.stringify(body), timeout: 300000,signal:options.signal });
     if(response.status<200||response.status>=300)throw annotateProviderError(openRouterError(response.status,response.responseText),response);
@@ -2097,7 +2176,7 @@
     const profile=memoryApiProfile(model),cap=mode==="manual"?450000:profile.sourceChars,parts=[];let refs=[],size=0;
     for(const t of turns){
       const cost=t.user.length+t.ai.length+100;
-      if(cost>cap)throw Error("단일 턴이 작업자료 한도를 초과합니다. 원문을 자르지 않았습니다.");
+      if(cost>(mode==="api"?Math.max(48000,cap):cap))throw Error("단일 턴이 작업자료 한도를 초과합니다. 원문을 자르지 않았습니다.");
       if(refs.length&&(size+cost>cap||mode==="api"&&refs.length>=profile.turns)){parts.push(refs);refs=[];size=0;}
       refs.push(t.ref);size+=cost;
     }
@@ -2135,7 +2214,8 @@
   }
   function shouldSplitBuild(prompt,turns,model=""){
     const input=turns.reduce((n,t)=>n+String(t.user||"").length+String(t.ai||"").length,0);
-    return turns.length>1&&prompt.length>memoryApiProfile(model).promptChars&&input>12000;
+    const profile=memoryApiProfile(model);
+    return turns.length>1&&(turns.length>profile.turns||input>profile.sourceChars||(prompt.length>profile.promptChars&&input>12000));
   }
   async function persistBuildChange(id,field,job,next,reason){
     const state=await getState(),room=state.rooms[id],current=room?.[field];
@@ -2246,7 +2326,7 @@
     const state=await getState(),target=state.rooms[id],current=target?.initialBuild;
     if(id!==hostRoomId()||!current||current.id!==job.id||current.next!==job.next||requestContext!==null&&current.updatedAt!==job.updatedAt)throw Error("구축 진행 상태 변경");
     checkInitialSource(current,archiveTurns(target.archiveLedger.rows).filter(t=>!isOoc(t.user)));
-    const stamp=now(),baseText=initialNarrativeBase(current),baseRefs=current.parts.slice(0,current.next).flat(),memoryIds=(requestContext??notePromptContext(current.memoryCards||[],initialPartTurns(current,turns))).filter(c=>!c.readOnly).map(c=>c.id),next={...current,stagedResponse:null,checkpoints:current.mode==="api"?buildCheckpoints(current):current.checkpoints,next:current.next+1,narrative:summary,segments:addSegment(current.segments,segment,current.parts[current.next],stamp),cards:normalizeCards([...current.cards,...makeInitialCards(cards,job,stamp)]),memoryCards:applyNoteUpdates(current.memoryCards||[],updates,memoryIds,stamp),updatedAt:stamp};
+    const stamp=now(),baseText=initialNarrativeBase(current),baseRefs=current.parts.slice(0,current.next).flat(),memoryIds=(requestContext??notePromptContext(current.memoryCards||[],initialPartTurns(current,turns))).filter(c=>!c.readOnly).map(c=>c.id),next={...current,stagedResponse:null,checkpoints:current.mode==="api"?buildCheckpoints(current):current.checkpoints,next:current.next+1,narrative:summary,segments:addSegment(current.segments,segment,current.parts[current.next],stamp),cards:normalizeCards([...current.cards,...makeInitialCards(cards,job,stamp)]),memoryCards:applyNoteUpdates(current.memoryCards||[],updates,memoryIds,stamp,initialPartTurns(current,turns)),updatedAt:stamp};
     const emptyGenerated=current.classifiedBuild&&!hasActiveStructuredMemory(next.memoryCards);
     if(next.next===next.parts.length){
       captureMemoryRevision(target,"전체 재구축 전");target.segments=normalizeSegments([...(target.segments||[]),...next.segments]);
@@ -2297,11 +2377,11 @@
         const cacheKey=hashText(JSON.stringify([model,prompt,refs])),saved=job.stagedResponse;
         let prepared=null;
         if(saved?.key===cacheKey&&typeof saved.raw==="string"){
-          try{prepared=prepareApiNarrative(saved.raw,refs,max,true,{cards:job.memoryCards||[],context});if(narrativeQuality(prepared.parsed.summary,initialNarrativeBase(job).length,job.parts.slice(0,job.next).flat().length,refs.length,max).qualitySuspect)prepared=null;}catch(_){}
+          try{prepared=prepareApiNarrative(saved.raw,refs,max,true,{cards:job.memoryCards||[],context,turns:part});if(narrativeQuality(prepared.parsed.summary,initialNarrativeBase(job).length,job.parts.slice(0,job.next).flat().length,refs.length,max).qualitySuspect)prepared=null;}catch(_){}
           if(prepared){received=saved.raw;traceDiag(roomId,"initial-response-cache",{ok:true,outcome:"success",stagedChars:saved.raw.length,stagedTurns:refs.length});}
         }
         if(!prepared){
-        traceDiag(roomId,"initial-part-stage",{taskStage:"initial-api",part:job.next+1,parts:job.parts.length,turns:refs.length,promptChars:prompt.length,provider:cfg.apiProvider});prepared=await validatedNarrativeRequest(roomId,prompt,refs,max,true,{maxTokens:memoryApiProfile(model).outputTokens,stage:"initial",memoryTask:true,priorNarrative:job.narrative??"",qualityBaseChars:initialNarrativeBase(job).length,qualityBaseRefs:job.parts.slice(0,job.next).flat().length,expectedModel:model,signal:run.controller.signal},(phase,attempt,chars)=>{liveSummaryStatus(label+" · "+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기":"JSON 검증"),"running");traceDiag(roomId,"initial-part-stage",{taskStage:phase==="request"?"initial-api":"initial-validate",part:job.next+1,parts:job.parts.length,attempts:attempt,...(chars?{jsonChars:chars}:{})});},{cards:job.memoryCards||[],context});received=prepared.originalRaw||prepared.raw;
+        traceDiag(roomId,"initial-part-stage",{taskStage:"initial-api",part:job.next+1,parts:job.parts.length,turns:refs.length,promptChars:prompt.length,provider:cfg.apiProvider});prepared=await validatedNarrativeRequest(roomId,prompt,refs,max,true,{maxTokens:memoryApiProfile(model).outputTokens,stage:"initial",memoryTask:true,priorNarrative:job.narrative??"",qualityBaseChars:initialNarrativeBase(job).length,qualityBaseRefs:job.parts.slice(0,job.next).flat().length,expectedModel:model,signal:run.controller.signal},(phase,attempt,chars)=>{liveSummaryStatus(label+" · "+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기":"JSON 검증"),"running");traceDiag(roomId,"initial-part-stage",{taskStage:phase==="request"?"initial-api":"initial-validate",part:job.next+1,parts:job.parts.length,attempts:attempt,...(chars?{jsonChars:chars}:{})});},{cards:job.memoryCards||[],context,turns:part});received=prepared.originalRaw||prepared.raw;
           job=await persistBuildChange(roomId,"initialBuild",job,{...job,stagedResponse:{key:cacheKey,raw:received},updatedAt:now()},"검증 완료 AI 응답 임시 저장");
           traceDiag(roomId,"initial-response-cache",{ok:true,outcome:"saved",stagedChars:received.length,stagedTurns:refs.length});
         }
@@ -2515,6 +2595,7 @@
   const recallKey=id=>"zetaMemory.v2.recall."+id;
   function knowledgeText(c){
     const extra=[];
+    if(c.type==="relation"&&c.source==="memory-ai"&&c.relationTrace?.length)extra.push("과거 관계 변화(현재 상태와 구분): "+c.relationTrace.join(" → "));
     if(c.people?.length)extra.push("관련 인물: "+c.people.join(", "));
     if(c.knows?.length)extra.push("확인된 인지자: "+c.knows.join(", "));
     const unknown=c.uncertain?.filter(n=>!c.suspects?.includes(n)&&!c.mistaken?.includes(n));
@@ -2776,6 +2857,7 @@
       next.mistaken=memoryNames(c.mistaken).filter(n=>next.uncertain.includes(n));
       next.suspects=memoryNames(c.suspects).filter(n=>next.uncertain.includes(n)&&!next.mistaken.includes(n));
       for(const k of ["suspects","mistaken","hiding"])if(!next[k].length)delete next[k];
+      if(next.type==="relation"&&c.relationTrace?.length){const history=relationTrace(c.relationTrace);if(history.length)next.relationTrace=history;}
       const old=byId.get(next.id);
       if(!old||next.updatedAt>old.updatedAt||next.updatedAt===old.updatedAt&&next.deleted)byId.set(next.id,next);
     }
@@ -2853,13 +2935,79 @@
     const q=String(query||"").normalize("NFKC").toLowerCase(),ctx=String(context||"").normalize("NFKC").toLowerCase();
     return cards.map(c=>({c,...noteScore(c,q,ctx,df,cards.length,true)})).sort((a,b)=>b.score-a.score||memoryImportance(b.c.importance)-memoryImportance(a.c.importance)||b.c.updatedAt-a.c.updatedAt||a.c.id.localeCompare(b.c.id));
   }
+  function correctionText(turns){
+    return turns.map(t=>String(t.user||"").replace(/“[^”\n]*”|"[^"\n]*"/g,"")).filter(x=>/(?:정정(?:할|해|하|[ :：]|$)|설정\s*(?:수정|변경|오류)|잘못\s*(?:적|기록|정리|됐|알고)|그게\s*아니라|바로잡|기록을?\s*고쳐|retcon\b|correction:)/i.test(x)).join("\n");
+  }
+  function historyContext(rows,turns){
+    const correction=correctionText(turns),terms=noteTerms(correction);
+    const historic=c=>["milestone","episode","event","spine"].includes(c.type);
+    const events=rows.filter(historic).sort((a,b)=>b.updatedAt-a.updatedAt);
+    const recent=new Set(events.slice(0,8).map(c=>c.id));
+    const linked=new Set(),anchors=new Set();
+    if(terms.length){
+      for(const c of rows){
+        const keys=new Set(noteTerms([c.title,c.keywords,c.date,...c.people].join(" ")));
+        if(!terms.some(t=>keys.has(t)))continue;
+        linked.add(c.id);
+        for(const t of noteTerms([c.title,c.keywords,...c.people].join(" ")))anchors.add(t);
+      }
+      for(const c of rows)if(noteTerms([c.title,c.keywords,c.body,...c.people].join(" ")).filter(t=>anchors.has(t)).length>=2)linked.add(c.id);
+    }
+    return {linked,omit:c=>historic(c)&&!recent.has(c.id)&&!linked.has(c.id)&&!isLocked(c)&&c.mode!=="always"};
+  }
+  function relationTrace(value){
+    if(!Array.isArray(value))return [];
+    const lines=value.filter(x=>typeof x==="string"&&x.trim()).slice(-8);
+    return lines.map((x,i)=>Array.from(x.trim()).slice(0,i<lines.length-5?48:180).join(""));
+  }
+  function nextRelationTrace(old,next,turns){
+    if(!old||old.type!=="relation"||old.body===next.body)return relationTrace(old?.relationTrace);
+    const cited=turns.filter(t=>next.sourceRefs.includes(t.ref));
+    if(correctionText(cited))return [];
+    const previous=relationTrace(old.relationTrace);
+    const pieces=old.body.split(/\n+|(?<=[.!?。])\s+/).map(x=>x.trim()).filter(Boolean);
+    const change=pieces.filter(x=>!next.body.includes(x)).at(-1);
+    if(!change)return previous;
+    const line=(old.date?old.date+" · ":"")+change;
+    if(previous.at(-1)===line)return previous;
+    return relationTrace([...previous,line]);
+  }
+  function updateRisk(old,u,turns){
+    if(!old||old.type!==u.type||old.source!=="memory-ai"||isLocked(old))return "";
+    const cited=(u.source||[]).map(i=>turns[i-1]).filter(Boolean);
+    const evidence=cited.map(t=>t.user+"\n"+t.ai).join("\n");
+    const corrected=correctionText(cited);
+    const related=noteTerms(old.title+" "+old.body).some(t=>corrected.includes(t));
+    for(const key of ["knows","notKnows","uncertain","hiding","mistaken","suspects"]){
+      if(!Array.isArray(u[key]))continue;
+      for(const name of old[key]||[]){
+        if(u[key].includes(name))continue;
+        if(!["knows","notKnows","uncertain"].some(k=>u[k]?.includes(name))||(["hiding","mistaken","suspects"].includes(key)&&!evidence.includes(name)))return "기존 인물의 인지 정보 누락";
+      }
+    }
+    if(related)return "";
+    const renamed=[...(old.notKnows||[]).filter(x=>u.knows?.includes(x)),...(old.knows||[]).filter(x=>u.notKnows?.includes(x))];
+    if(renamed.some(x=>!evidence.includes(x)||!/(알게|알아|깨달|들었|밝혔|털어|고백|발각|공개|전했|잊|망각|기억을 잃)/.test(evidence)))return "인지 여부 반전 근거 확인 필요";
+    const before=old.body.trim(),after=String(u.body||"").trim();
+    if(before===after)return "";
+    if(["milestone","episode","spine","event","knowledge","thread","relation"].includes(old.type)&&before.length>=120&&after.length<before.length*.35)return "기존 핵심 내용이 크게 줄어듦";
+    const negative=/(?:모른|모르|몰랐|없(?:다|었|음)|아니|않[았는음다]|미확인|불확실|거절|취소|부인|못했)/;
+    if(["knowledge","thread","milestone","event"].includes(old.type)&&negative.test(before)!==negative.test(after)){
+      const words=noteTerms(before).filter(w=>after.includes(w));
+      if(words.length>=2&&!/(알게|알아냈|밝혔|취소했|거절했|번복|해결했|확인했|철회했)/.test(evidence))return "부정 또는 불확실한 사실의 의미 변경 가능성";
+    }
+    return "";
+  }
   function notePromptContext(cards,turns,api=false){
     const rows=normalizeCards(cards).filter(c=>noteKind(c)&&!c.deleted&&!c.stale&&memoryAvailability(c.availability)==="active"),query=turns.map(t=>t.user+"\n"+t.ai).join("\n"),rank=noteRank(rows,query,""),chosen=[];
+    const history=api?historyContext(rows,turns):null;
     let chars=2,unrelatedChars=0;
     const priority=c=>["fixed","state"].includes(c.type)?2:(api&&c.type==="thread"&&["active","planned","pending"].includes(c.life))?1:0;
-    for(const {c,score} of rank.sort((a,b)=>Number(priority(b.c)===2)-Number(priority(a.c)===2)||b.score-a.score||priority(b.c)-priority(a.c)||b.c.updatedAt-a.c.updatedAt)){
+    for(const {c,score} of rank.sort((a,b)=>Number(priority(b.c)===2)-Number(priority(a.c)===2)||Number(!!history?.linked.has(b.c.id))-Number(!!history?.linked.has(a.c.id))||b.score-a.score||priority(b.c)-priority(a.c)||b.c.updatedAt-a.c.updatedAt)){
       const v={id:c.id,type:c.type,title:c.title,body:c.body,date:c.date,keywords:c.keywords,readOnly:c.source!=="memory-ai"||isLocked(c)||memoryAvailability(c.availability)!=="active",availability:memoryAvailability(c.availability),notKnows:c.notKnows,knowledgeDetail:c.knowledgeDetail,...(c.suspects?.length?{suspects:c.suspects}:{}),...(c.mistaken?.length?{mistaken:c.mistaken}:{}),...(c.hiding?.length?{hiding:c.hiding}:{}),...(c.people.length?{people:c.people}:{}),...(c.knows.length?{knows:c.knows}:{}),...(c.uncertain.length?{uncertain:c.uncertain}:{}),...(c.life!=="active"?{life:c.life}:{})};
-      const size=JSON.stringify(v).length+1,unrelated=api&&!priority(c)&&!score;
+      if(api&&history.omit(c)&&!score)continue;
+      if(api&&c.type==="relation"&&c.source==="memory-ai"&&c.relationTrace?.length)v.pastChanges=c.relationTrace;
+      const size=JSON.stringify(v).length+1,unrelated=api&&!priority(c)&&!score&&!history.linked.has(c.id);
       // Keep complete cards and exact IDs; reserve room for recent unrelated records, never trim their bodies.
       if(chars+size>28000||unrelated&&chars+size>12000&&unrelatedChars+size>4000)continue;
       chars+=size;if(unrelated)unrelatedChars+=size;chosen.push(v);
@@ -2896,7 +3044,7 @@
       return {...v,id:c.id,...meta};
     });
   }
-  function applyNoteUpdates(cards,updates,allowed,stamp){
+  function applyNoteUpdates(cards,updates,allowed,stamp,sourceTurns=[]){
     const out=normalizeCards(cards),byId=new Map(out.map(c=>[c.id,c])),byKey=new Map(out.filter(c=>noteKind(c)&&!c.deleted&&!c.stale&&memoryAvailability(c.availability)==="active").map(c=>[noteKey(c),c])),allow=new Set(allowed||[]);
     for(const [index,u] of (updates||[]).entries()){
       let old=u.id?byId.get(u.id):null;
@@ -2918,6 +3066,10 @@
       }
       if(u.type==="state"&&!old&&[...byId.values()].some(c=>noteKind(c)&&c.type==="state"&&!c.deleted&&!c.stale&&memoryAvailability(c.availability)==="active"&&isLocked(c)))continue;
       const next={...old,...u,id:old?.id||uid("memory"),collection:"memory",source:"memory-ai",locked:old?.locked||false,retention:old?.retention||1,importance:old?.importance??u.importance??3,people:u.people??old?.people??[],knows:u.knows??old?.knows??[],uncertain:u.uncertain??old?.uncertain??[],life:u.life??old?.life??"active",mode:old?.mode||noteDefaultMode(u.type),sourceRefs:[...new Set([...(old?.sourceRefs||[]),...u.sourceRefs])],...(old?.evidenceScope==="chunk"||u.evidenceScope==="chunk"?{evidenceScope:"chunk"}:{}),createdAt:old?.createdAt||stamp,updatedAt:Math.max(stamp,(old?.updatedAt||0)+1),deleted:false,stale:false};
+      if(old&&next.type==="relation"&&sourceTurns.length){
+        const history=nextRelationTrace(old,u,sourceTurns);
+        if(history.length)next.relationTrace=history;else delete next.relationTrace;
+      }
       // A confirmed change replaces the prior status for this person only.
       for(const field of ["knows","uncertain","notKnows"]){
         if(u[field]!==undefined)continue;
@@ -2932,7 +3084,7 @@
   }
   function noteDeltaInstructions(context){
     if(context===null)return "";
-    return "\nPrefer explicit corrections over previous plans. Record the confirmed replacement time, place and responsible person in the current state and update the matching thread; labels for old plans must say superseded. Quiz guesses and character speculation are not facts: use the revealed answer, never a rejected guess. Distinguish an object given earlier from a later quiz answer.\nMaintain structured memory as incremental updates. Emit only new or changed items supported by the new source; do not repeat all prior records. Reuse the provided ID for the same event, preserving prior context and new outcomes; do not invent duplicate titles. Never resurrect a completed event as a current state. Allowed type values: "+AUTO_NOTE_TYPES.join(",")+". Category definitions: state = one persistent current-state record per room, titled 현재 상태; update its existing ID, omit fleeting outfits or repetitive scene details, distinguish planned/pending/completed/cancelled and never infer completion from silence. milestone = major turning point. spine = independent core narrative turning point with cause, consequence and connections to earlier events. episode = self-contained episode by confirmed in-world date; update the existing record for that date and retain its events, causes and outcomes; if date unknown use a distinct event title, never guess. event = distinct actual event; merge its continuous scenes while preserving cause-action-outcome; separate unrelated events. character = enduring character profile. relation = relationship and emotional trajectory. knowledge = character-specific knowledge and secrets. item = possessions and ownership/status. place = locations and organizations. world = world rules. thread = conflicts, promises and their resolution status; update resolved/cancelled records rather than deleting them. quote = significant dialogue. speech = character-specific forms of address and speech habits. Each item has {id,type,title,body,date,keywords,source,people,knows,uncertain,life,importance}; optional notKnows, knowledgeDetail, suspects, mistaken, hiding. Infer these only from direct evidence in the cited turns. suspects (suspicion) and mistaken (a false belief) are disjoint subsets of uncertain. hiding (known but actively concealed) is a subset of knows. Use [] to clear resolved statuses. In knowledgeDetail record the mistaken belief or who the secret is hidden from when explicit. people,knows,uncertain,notKnows are arrays of actual character names. knows requires confirmed direct experience or communication. uncertain denotes uncertain knowledge or misconceptions; notKnows requires explicit evidence of ignorance, never mere absence of mention. knowledgeDetail records confirmed information source, messenger and in-world timing. Keep knows, uncertain and notKnows mutually exclusive; remove a character from notKnows once they learn the fact. Distinguish facts from claims and misconceptions in body. life must be active/planned/pending/resolved/cancelled/historical; importance is integer 1-5; default to active and 3 when not established, and use empty arrays for unknown name lists. Explicit user corrections and verified source take priority. Correct related event, character, relation, knowledge, state and date records only where supported. Preserve unchanged existing facts; do not infer uncertain facts. For relation, people contains only actual parties; exactly two names for a two-person relation. Distinguish direction, current actual relationship and desired relationship in body. New id must be the empty string; Zerobook assigns IDs. Existing updates must use an exact editable supplied ID and preserve type. Never modify readOnly items or archived records; unavailable prior items are not deleted. title is stable, date is confirmed in-world event date (YYYY-MM-DD if complete, retain known month/day if year unknown, empty if unknown; never use real-world date or creation time), keywords is comma-separated relevant search terms including names/aliases where useful for memory notes (not lorebook triggers). source contains actual new-turn numbers; use [] only for facts supported by the entire new chunk without an identifiable individual turn. No speculation or duplication. The updates array is the primary persistent structured memory, separate from the narrative summary and optional lorebook cards. Extract distinct supported changes across the entire supplied chunk rather than only the final scene. Keep a stable title and exact existing ID when extending a record; retain still-supported earlier facts and evidence, and distinguish a corrected fact from a later change in state. A relationship record must not collapse conflicting feelings into a mutual relationship. Do not duplicate a character profile merely because they appear again. Record supported character identities and enduring traits (one character card per identified person, with the person name in title and people), current state, meaningful events, relationships, knowledge, commitments and world facts as appropriate, even if also described in summary or cards. On initial extraction without existing structured records, extract supported durable facts and meaningful developments; do not treat summary or lorebook entries as existing structured records. For ongoing extraction, update existing records or create new records when the source supports a change. Only return updates: [] if the new RP genuinely contains no useful new or changed structured facts. Never invent filler.\n[Existing structured memory]\n"+JSON.stringify(context);
+    return "\nPrefer explicit corrections over previous plans. When the user explicitly corrects a fact, revise that fact in the cumulative summary and every affected writable record in the supplied context, including earlier events, relationships, knowledge, objects and open threads. Use the same correction turn as evidence for each. Do not record the error as a new event. Do not propagate guesses, quoted dialogue or ambiguous corrections. Preserve unaffected details and knowledge holders. pastChanges describes past relationship states only; never copy it into the current state. Record the confirmed replacement time, place and responsible person in the current state and update the matching thread; labels for old plans must say superseded. Quiz guesses and character speculation are not facts: use the revealed answer, never a rejected guess. Distinguish an object given earlier from a later quiz answer.\nMaintain structured memory as incremental updates. Emit only new or changed items supported by the new source; do not repeat all prior records. Reuse the provided ID for the same event, preserving prior context and new outcomes; do not invent duplicate titles. Never resurrect a completed event as a current state. Allowed type values: "+AUTO_NOTE_TYPES.join(",")+". Category definitions: state = one persistent current-state record per room, titled 현재 상태; update its existing ID, omit fleeting outfits or repetitive scene details, distinguish planned/pending/completed/cancelled and never infer completion from silence. milestone = major turning point. spine = independent core narrative turning point with cause, consequence and connections to earlier events. episode = self-contained episode by confirmed in-world date; update the existing record for that date and retain its events, causes and outcomes; if date unknown use a distinct event title, never guess. event = distinct actual event; merge its continuous scenes while preserving cause-action-outcome; separate unrelated events. character = enduring character profile. relation = relationship and emotional trajectory. knowledge = character-specific knowledge and secrets. item = possessions and ownership/status. place = locations and organizations. world = world rules. thread = conflicts, promises and their resolution status; update resolved/cancelled records rather than deleting them. quote = significant dialogue. speech = character-specific forms of address and speech habits. Each item has {id,type,title,body,date,keywords,source,people,knows,uncertain,life,importance}; optional notKnows, knowledgeDetail, suspects, mistaken, hiding. Infer these only from direct evidence in the cited turns. suspects (suspicion) and mistaken (a false belief) are disjoint subsets of uncertain. hiding (known but actively concealed) is a subset of knows. Use [] to clear resolved statuses. In knowledgeDetail record the mistaken belief or who the secret is hidden from when explicit. people,knows,uncertain,notKnows are arrays of actual character names. knows requires confirmed direct experience or communication. uncertain denotes uncertain knowledge or misconceptions; notKnows requires explicit evidence of ignorance, never mere absence of mention. knowledgeDetail records confirmed information source, messenger and in-world timing. Keep knows, uncertain and notKnows mutually exclusive; remove a character from notKnows once they learn the fact. Distinguish facts from claims and misconceptions in body. life must be active/planned/pending/resolved/cancelled/historical; importance is integer 1-5; default to active and 3 when not established, and use empty arrays for unknown name lists. Explicit user corrections and verified source take priority. Correct related event, character, relation, knowledge, state and date records only where supported. Preserve unchanged existing facts; do not infer uncertain facts. For relation, people contains only actual parties; exactly two names for a two-person relation. Distinguish direction, current actual relationship and desired relationship in body. New id must be the empty string; Zerobook assigns IDs. Existing updates must use an exact editable supplied ID and preserve type. Never modify readOnly items or archived records; unavailable prior items are not deleted. title is stable, date is confirmed in-world event date (YYYY-MM-DD if complete, retain known month/day if year unknown, empty if unknown; never use real-world date or creation time), keywords is comma-separated relevant search terms including names/aliases where useful for memory notes (not lorebook triggers). source contains actual new-turn numbers; use [] only for facts supported by the entire new chunk without an identifiable individual turn. No speculation or duplication. The updates array is the primary persistent structured memory, separate from the narrative summary and optional lorebook cards. Extract distinct supported changes across the entire supplied chunk rather than only the final scene. Keep a stable title and exact existing ID when extending a record; retain still-supported earlier facts and evidence, and distinguish a corrected fact from a later change in state. A relationship record must not collapse conflicting feelings into a mutual relationship. Do not duplicate a character profile merely because they appear again. Record supported character identities and enduring traits (one character card per identified person, with the person name in title and people), current state, meaningful events, relationships, knowledge, commitments and world facts as appropriate, even if also described in summary or cards. On initial extraction without existing structured records, extract supported durable facts and meaningful developments; do not treat summary or lorebook entries as existing structured records. For ongoing extraction, update existing records or create new records when the source supports a change. Only return updates: [] if the new RP genuinely contains no useful new or changed structured facts. Never invent filler.\n[Existing structured memory]\n"+JSON.stringify(context);
   }
   function normalizeNarrative(value){
     const v=value||{},strings=x=>Array.isArray(x)?x.filter(t=>typeof t==="string"):[];
@@ -2948,6 +3100,7 @@
     return free>=Math.min(1200,Math.max(320,count*22))?Math.min(2000,free):0;
   }
   function turnPrompt(base,turns,max,lore,context,guide){
+    if(correctionText(turns))return narrativePrompt(base,turns,max,lore,context,guide);
     const limit=turnAppendBudget(base,turns.length,max);
     if(!limit){
       const full=narrativePrompt(base,turns,max,lore,context,guide);
@@ -3957,7 +4110,14 @@
     if(!Array.isArray(c)||!Array.isArray(p)||!p.length||c.length!==p.length||value.cyoa||value.voice||value.snapshotImage||value.facialImageUrl||pluginPayload(value))return false;
     if(!text.startsWith(j.original))return false;
     const suffix=text.slice(j.original.length);
-    return p.every((old,i)=>c[i]?.type===old.type&&sameSpeaker(c[i],old)&&sameBubbleText(c[i]?.text,old.text+(i===p.length-1?suffix:"")));
+    return p.every((old,i)=>{
+      const part=c[i],tail=i===p.length-1?suffix:"";
+      if(part?.type!==old.type||!sameSpeaker(part,old))return false;
+      if(sameBubbleText(part.text,old.text+tail))return true;
+      // Accept a collapsed separator only at the boundary of a complete memory block.
+      return tail.startsWith("\n\n")&&tail.startsWith("\n\n"+CARRIER_START)&&tail.endsWith(CARRIER_END)&&
+        sameBubbleText(part.text,old.text+tail.slice(1));
+    });
   }
   function sameCarrierPart(value,journal,text){
     value=journalTextTarget(value,journal);
@@ -3973,7 +4133,7 @@
       const last=parts.at(-1),tail=text.slice(journal.original.length);
       if(!tail.startsWith("\n\n"+CARRIER_START)||!tail.endsWith(CARRIER_END)||
          last?.type!=="TEXT"||last.position!=="NARRATOR"||last.speakerName||hasCarrierMetadata(last)||
-         typeof last.text!=="string"||last.text.trim()!==tail.trim())return false;
+         typeof last.text!=="string"||last.text.trim().replace(/\r\n/g,"\n")!==tail.trim().replace(/\r\n/g,"\n"))return false;
       value={...value,contents:parts.slice(0,-1)};
       text=journal.original;
     }
@@ -4043,7 +4203,7 @@
       const a=actual[i],p=parts[i];
       if(a?.type!==p.type)return "type";
       if(a.position!==p.position)return "position";
-      if(a.speakerName!==p.speakerName)return "speaker";
+      if(!sameSpeaker(a,p))return "speaker";
       if(!sameBubbleText(a.text,i===parts.length-1?p.text+text.slice(j.original.length):p.text))return "text";
     }
     return "metadata";
@@ -4128,10 +4288,17 @@
     }
     const response=stage==="verify-response";
     const difference=carrierDifference(value,j,text);
-    carrierStep(j.roomId,stage,{...details,ok:false,detailCode:difference,...(difference==="text"?carrierTextDiff(journalTextTarget(value,j)||value,j,text)||{}:{})});
+    const observed=journalTextTarget(value,j);
+    const comparison={detailCode:difference,expectedRows:j.layout===6?j.parts.length:1,actualRows:observed?.contents?.length||0};
+    if(difference==="text"&&observed)Object.assign(comparison,carrierTextDiff(observed,j,text)||{});
+    if(observed&&j.layout===6&&["speaker","position","type"].includes(difference)){
+      const index=j.parts.findIndex((p,i)=>observed.contents[i]?.type!==p.type||!sameSpeaker(observed.contents[i],p));
+      if(index>=0)comparison.diffPart=index+1;
+    }
+    carrierStep(j.roomId,stage,{...details,ok:false,...comparison});
     if(j.layout===6){
       await set("zetaMemory.v2.multiBlocked."+j.roomId,{reason:"verification-failed",messageId:j.messageId,candidateId:j.candidateId,retryAfter:j.multiProbe===true?now()+60000:0});
-      memoryDiag(j.roomId,"multi-verification-failed",{detailCode:difference,reason:response?"response-mismatch":"readback-mismatch"});
+      memoryDiag(j.roomId,"multi-verification-failed",{...comparison,reason:response?"response-mismatch":"readback-mismatch"});
     }
     const failure=Error(response?"저장 응답 원문·화자 불일치 · 백업 유지":"서버 재조회 불일치 · 백업 유지");
     failure.carrierDifference=difference;
@@ -4585,17 +4752,12 @@
        user?.sender?.type!=="USER"||prev.sender?.type==="USER"||prev.roomId!==roomId||
        prev.id===target.id||prev.candidateId===target.candidateId||!safeCarrierId(prev.candidateId)||
        !safeCarrierId(prev.id))return null;
-    const lastText=prev.contents.at(-1)?.text;
-    if(typeof lastText!=="string")return null;
-    // On an uneditable reply, first find a verified reference. Compare the entire
-    // rebuilt packet before reuse. Never use this earlier record as a write target.
-    if(tail===null){
-      const start=lastText.lastIndexOf("\n\n"+CARRIER_START);
-      if(start<0)return null;
-      tail=lastText.slice(start);
-    }
-    if(!tail.startsWith("\n\n"+CARRIER_START)||!tail.endsWith(CARRIER_END)||!lastText.endsWith(tail))return null;
+    // The journal preserves the exact reference, even when the server moved
+    // the comment to its own narrator bubble. Recheck the full candidate below.
     const old=await get(parkedCarrierKey(roomId,prev.candidateId),null);
+    if(typeof old?.original!=="string"||typeof old.injected!=="string"||!old.injected.startsWith(old.original))return null;
+    if(tail===null)tail=old.injected.slice(old.original.length);
+    if(!tail.startsWith("\n\n"+CARRIER_START)||!tail.endsWith(CARRIER_END))return null;
     return old?.phase==="verified"&&old.roomId===roomId&&old.candidateId===prev.candidateId&&
       old.messageId===prev.id&&typeof old.original==="string"&&old.injected===old.original+tail&&
       sameCarrierPart(prev,old,old.injected)?old:null;
@@ -5647,7 +5809,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["대화를 동시에 저장할 때 다시 확인해요","화면과 서버에서 대화를 모으다 저장이 겹치면 최신 기록을 읽고 한 번 더 시도해요."],["주입 결과를 조금 더 기다려요","저장한 글이 바로 보이지 않으면 같은 내용을 다시 쓰지 않고 서버에서 다시 읽어요."],["Drive 백업을 불러오기 쉽게 고쳤어요","연결이 잠깐 끊기면 다시 받아요. 백업을 열 수 없을 때는 확인할 내용을 알려 드려요."],["긴 요약이 멈추면 나눠서 요청해요","전체 기억을 만들다 큰 요청이 계속 늦어지면 이번 구간만 둘로 나눠요. 추가 AI 사용량이 생길 수 있어요."],["외부 AI 결과를 더 잘 읽어요","JSON 코드 앞뒤에 짧은 설명이 있어도 결과가 하나면 읽을 수 있어요."]];
+    const changes=[["긴 대화를 나눠서 정리해요","AI에 맞춰 한 번에 보내는 양을 줄였어요. 요청 횟수와 비용은 늘 수 있어요."],["요약할 때 생각하는 양을 줄여요","가능하면 추론을 끄거나 낮춰요. 이 설정을 쓸 수 없으면 기본값으로도 시도해요."],["답변이 오고 있는지 확인해요","ChatGPT 구독은 30분, 다른 AI는 15분 기다려요. 받은 양을 확인할 수 있고 계속 늘면 최대 두 배까지 기다려요."],["기억이 갑자기 바뀌면 한 번 더 확인해요","누가 비밀을 아는지 달라지는 등 확인이 필요한 내용은 검토 대기에 따로 모아요."],["말풍선이 여러 개여도 다시 확인해요","줄바꿈 때문에 기억을 넣고도 실패로 표시하던 경우를 줄였어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -6904,9 +7066,9 @@
       status("AI "+label+" 분석 · "+(job.next+1)+"/"+job.parts.length+"구간");
       let received="";
       try{
-        const checked=await validatedAuxRequest(id,fullPrompt,refs,kind,model,kind==="story"?{cards:job.cards,context}:null,run.controller.signal);received=checked.raw;
+        const checked=await validatedAuxRequest(id,fullPrompt,refs,kind,model,kind==="story"?{cards:job.cards,context,turns}:null,run.controller.signal);received=checked.raw;
         const result=checked.result,stamp=Math.max(now(),job.updatedAt+1);
-        const cards=kind==="story"?applyNoteUpdates(job.cards,result.updates,context.filter(c=>!c.readOnly).map(c=>c.id),stamp):uniqueLoreCandidates([...job.cards,...result.cards]);
+        const cards=kind==="story"?applyNoteUpdates(job.cards,result.updates,context.filter(c=>!c.readOnly).map(c=>c.id),stamp,turns):uniqueLoreCandidates([...job.cards,...result.cards]);
         const next={...job,next:job.next+1,cards,updatedAt:stamp};
         job=await saveAuxJob(id,kind,job,next,result.reviews,refs);
       }catch(e){
@@ -8541,12 +8703,12 @@
       status("대화 가져오기 · "+(job.next+1)+"/"+job.parts.length+"구간 자동 분류");
       memoryDiag(id,"import-analysis-start",{part:job.next+1,parts:job.parts.length,turns:turns.length});
       let result,received;
-      try{traceDiag(id,"import-part-stage",{taskStage:"import-api",part:job.next+1,parts:job.parts.length,turns:turns.length,provider:cfg.apiProvider});const checked=await validatedNarrativeRequest(id,prompt,refs,max,true,{maxTokens:memoryApiProfile(model).outputTokens,stage:"initial",memoryTask:true,priorNarrative:job.summary??"",qualityBaseChars:String(job.summary||"").length,qualityBaseRefs:job.parts.slice(0,job.next).flat().length,reviewImportId:job.id,expectedModel:model,signal:run.controller.signal},(phase,attempt,chars)=>{status("대화 파일 "+(job.next+1)+"/"+job.parts.length+"구간 · "+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기":"JSON 검증"));traceDiag(id,"import-part-stage",{taskStage:phase==="request"?"import-api":"import-validate",part:job.next+1,attempts:attempt,...(chars?{jsonChars:chars}:{})});},{cards:job.memoryCards||[],context});result=checked.parsed;received=checked.originalRaw||checked.raw;}
+      try{traceDiag(id,"import-part-stage",{taskStage:"import-api",part:job.next+1,parts:job.parts.length,turns:turns.length,provider:cfg.apiProvider});const checked=await validatedNarrativeRequest(id,prompt,refs,max,true,{maxTokens:memoryApiProfile(model).outputTokens,stage:"initial",memoryTask:true,priorNarrative:job.summary??"",qualityBaseChars:String(job.summary||"").length,qualityBaseRefs:job.parts.slice(0,job.next).flat().length,reviewImportId:job.id,expectedModel:model,signal:run.controller.signal},(phase,attempt,chars)=>{status("대화 파일 "+(job.next+1)+"/"+job.parts.length+"구간 · "+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기":"JSON 검증"));traceDiag(id,"import-part-stage",{taskStage:phase==="request"?"import-api":"import-validate",part:job.next+1,attempts:attempt,...(chars?{jsonChars:chars}:{})});},{cards:job.memoryCards||[],context,turns});result=checked.parsed;received=checked.originalRaw||checked.raw;}
       catch(e){if(e.zlmPaused){status(buildPausedMessage(job));return;}if(e.zlmSplit&&refs.length>1){job=await persistBuildChange(id,"importBuild",job,splitBuildPart(job),"파일 분류 출력/입력 한도 분할");status("AI 한도 도달 · 현재 구간을 나눠 다시 처리합니다.");continue;}memoryDiag(id,"import-analysis-error",{reason:diagReason(e),part:job.next+1});throw e;}
       try{
       const state=await getState(),room=state.rooms[id],current=room?.importBuild;
       if(id!==hostRoomId()||current?.id!==job.id||current.next!==job.next)throw Error("가져오기 상태 변경 · 결과 미반영");
-      traceDiag(id,"import-part-stage",{taskStage:"import-save",part:job.next+1,parts:job.parts.length,outcome:"running",updateCount:result.updates.length,resultCardCount:result.cards.length});const stamp=now(),next={...current,next:current.next+1,summary:result.summary,segments:addSegment(current.segments,result.segment,refs,stamp),memoryCards:applyNoteUpdates(current.memoryCards,result.updates,ids,stamp),cards:normalizeCards([...current.cards,...makeInitialCards(result.cards,{id:current.id,next:current.next},stamp)]),updatedAt:stamp};
+      traceDiag(id,"import-part-stage",{taskStage:"import-save",part:job.next+1,parts:job.parts.length,outcome:"running",updateCount:result.updates.length,resultCardCount:result.cards.length});const stamp=now(),next={...current,next:current.next+1,summary:result.summary,segments:addSegment(current.segments,result.segment,refs,stamp),memoryCards:applyNoteUpdates(current.memoryCards,result.updates,ids,stamp,turns),cards:normalizeCards([...current.cards,...makeInitialCards(result.cards,{id:current.id,next:current.next},stamp)]),updatedAt:stamp};
       appendSummaryReviews(room,result.reviews,refs,current.id);
       if(next.next===next.parts.length){
         const incoming=finishImportedCards(next,stamp),oldKeys=new Set(room.cards.filter(c=>!c.deleted&&!c.stale).map(c=>[c.collection,c.type,c.title,c.body,c.keywords].join("\n")));
@@ -9002,6 +9164,15 @@
         }catch(e){if(!e.zlmValidation)throw e;reject(scope,input,e,index+1);}
       }
     }
+    if(memory?.turns?.length&&result.updates.length){
+      const prior=new Map(preparedMemory.normalizedCards.map(c=>[c.id,c]));
+      result.updates=result.updates.filter((u,i)=>{
+        const reason=u.id&&updateRisk(prior.get(u.id),u,memory.turns);
+        if(!reason)return true;
+        reject("updates",u,Error(reason),i+1);
+        return false;
+      });
+    }
     const cleaned=JSON.stringify(result),parsed=parseNarrativeResult(cleaned,refs,max,includeLore,true);
     parsed.reviews=reviews;return {raw:cleaned,parsed};
   }
@@ -9039,7 +9210,7 @@
     let raw,parsed;
     const baseChars=Number(options.qualityBaseChars)||0,baseRefs=Number(options.qualityBaseRefs)||0;
     const floor=narrativeQuality("",baseChars,baseRefs,refs.length,max).summaryFloor;
-    const deltaLimit=turnAppendBudget(options.priorNarrative,refs.length,max);
+    const deltaLimit=correctionText(memory?.turns||[])?0:turnAppendBudget(options.priorNarrative,refs.length,max);
     const hint=deltaLimit?"":narrativeBudgetHint(baseChars,floor,max);
     const boundary=prompt.indexOf("\n\n[기존 전체 서사]");
     if(hint)prompt=boundary<0?prompt+hint:prompt.slice(0,boundary)+hint+prompt.slice(boundary);
@@ -9057,7 +9228,7 @@
         if(!prepared.parsed.segment.trim())validationFailure("response",0,"segment","새 구간의 사건 요약(segment)이 필요해요.");
         const quality=narrativeQuality(prepared.parsed.summary,baseChars,baseRefs,refs.length,max);
         traceDiag(id,"summary-quality",{...quality,segmentChars:prepared.parsed.segment.length,reviewCount:prepared.parsed.reviews.length,attempts:attempt,ok:!quality.qualitySuspect});
-        if(quality.qualitySuspect&&refs.length>0&&typeof options.priorNarrative==="string"&&
+        if(quality.qualitySuspect&&!correctionText(memory?.turns||[])&&refs.length>0&&typeof options.priorNarrative==="string"&&
            (options.priorNarrative.trim()||(!baseChars&&!baseRefs&&options.stage==="initial"))){
           const value=JSON.parse(stripFence(String(raw).replace(/^\uFEFF/,"").trim()));
           const merged=preserveNarrative(options.priorNarrative,value.segment,max);
@@ -9129,7 +9300,11 @@
     const message="자동 요약이 실행되지 않았어요 · "+check.message;
     showToast(message);setLauncherAlert(message);
   }
-  async function generateVerifiedSummary(id,room,force,task,sourceReady){
+  function regularChunk(turns,provider,chars,retry){
+    if(turns.length<2||(!retry&&(provider!=="gemini"||chars<36000)))return turns;
+    return turns.slice(0,Math.ceil(turns.length/2));
+  }
+  async function generateVerifiedSummary(id,room,force,task,sourceReady,remaining=null){
     let ownTask=false;
     try{
       summaryStep(task,2,"요약 조건과 기존 초안 확인 중","conditions");
@@ -9137,16 +9312,45 @@
       traceDiag(id,"summary-eligibility",{outcome:check.kind,blocker:check.blocker||"none",force,provider:cfg.apiProvider,hasApiKey:!!selectedApiKey(cfg,keys),initialComplete:!!room.fullImport.completedAt,initialBuild:!!room.initialBuild,hasDraft:!!room.archiveDraft,draftStale:!!room.archiveDraft?.stale,draftFormat:room.archiveDraft?.format||"none",autoSummary:cfg.autoCards!==false,autoReview:!!cfg.reviewCards,summaryInterval:archiveInterval(cfg.summaryInterval),targetTurns:check.turns?.length||0,pendingRpTurns:Math.max(0,archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user)).length-(room.narrative?.refs?.length||0))});
       if(check.kind!=="ready"){if(task)endSummaryTask(task,"idle",check.message,null,check.kind);else noticeAutoSummaryBlocked(id,cfg,check);return check;}
       if(!task){if(summaryTask?.state==="running")return {kind:"busy",message:"다른 요약 작업 진행 중"};task=beginSummaryTask(id,"자동 요약");ownTask=true;}
-      const {n,turns}=check,refs=turns.map(t=>t.ref),max=narrativeTarget(cfg);
+      const n=check.n,max=narrativeTarget(cfg);
+      let turns=check.turns;
+      if(remaining){
+        if(remaining.model!==cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]||remaining.refs.some((r,i)=>turns[i]?.ref!==r))throw Error("대화 또는 모델 변경 · 앞 구간은 저장했어요.");
+        turns=turns.slice(0,remaining.refs.length);
+      }
+      const batch=turns;
+      let refs=turns.map(t=>t.ref);
       summaryStep(task,2,refs.length+"턴 · 수집된 원문 확인 중");
       const latestRoom=(await getState()).rooms[id];
       const verified=sourceReady&&latestRoom?.archiveLedger?.verifiedAt===room.archiveLedger.verifiedAt&&canReuseSummarySource(id,latestRoom)?latestRoom:(await reconcileForSummary(id,(page,count)=>summaryStep(task,2,refs.length+"턴 · 추가 원문 확인 "+page+"페이지 · "+count+"개 메시지"))).room;
       narrativePrefix(verified,[...n.refs,...refs]);
       if(verified.narrative.updatedAt!==n.updatedAt)throw Error("기존 서사 변경");
       memoryDiag(id,"summary-draft-start",{turns:refs.length,baseChars:n.text.length,maxChars:max});
-      const context=notePromptContext(verified.cards,turns,true),memoryVersion=noteVersion(verified.cards),memoryIds=context.filter(c=>!c.readOnly).map(c=>c.id);
-      summaryStep(task,3,refs.length+"턴 · "+apiLabels[cfg.apiProvider]+" AI 응답 대기 중 (요청 제한 "+(cfg.apiProvider==="chatgpt"?10:cfg.apiProvider==="openrouter"?5:3)+"분)");
-      const {raw,parsed:checked}=await validatedNarrativeRequest(id,turnPrompt(n.text,turns,max,false,context,combinedGuide(cfg)),refs,max,false,{maxTokens:memoryApiProfile(cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]).outputTokens,memoryTask:true,priorNarrative:n.text,qualityBaseChars:n.text.length,qualityBaseRefs:n.refs.length,expectedModel:cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]},(phase,attempt)=>summaryStep(task,phase==="request"?3:4,(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기 중":"JSON 및 기억 근거 검증 중")),{cards:verified.cards,context});memoryDiag(id,"summary-draft-validated",{turns:refs.length,jsonChars:raw.length,updateCount:checked.updates.length,resultCardCount:checked.cards?.length||0,ok:true});
+      const memoryVersion=noteVersion(verified.cards),model=cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider];
+      let context,memoryIds,prompt;
+      const prepare=chunk=>{
+        turns=chunk;refs=turns.map(t=>t.ref);
+        context=notePromptContext(verified.cards,turns,true);
+        memoryIds=context.filter(c=>!c.readOnly).map(c=>c.id);
+        prompt=turnPrompt(n.text,turns,max,false,context,combinedGuide(cfg));
+      };
+      prepare(batch);
+      const first=remaining?batch:regularChunk(batch,cfg.apiProvider,prompt.length,false);
+      if(first!==batch)prepare(first);
+      summaryStep(task,3,refs.length+"턴 · "+apiLabels[cfg.apiProvider]+" AI 응답 대기 중 (기본 "+(cfg.apiProvider==="chatgpt"?30:15)+"분)");
+      const requestChunk=()=>validatedNarrativeRequest(id,prompt,refs,max,false,{stage:"regular",maxTokens:memoryApiProfile(cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]).outputTokens,memoryTask:true,priorNarrative:n.text,qualityBaseChars:n.text.length,qualityBaseRefs:n.refs.length,expectedModel:cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]},(phase,attempt)=>summaryStep(task,phase==="request"?3:4,(remaining?"2/2구간 · ":turns!==batch?"1/2구간 · ":"")+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기 중":"JSON 및 기억 근거 검증 중")),{cards:verified.cards,context,turns});
+      let response;
+      try{response=await requestChunk();}
+      catch(e){
+        if(remaining||turns!==batch||!splitSlowRequest(e,refs,prompt,false)||id!==hostRoomId())throw e;
+        const current=(await getState()).rooms[id];
+        if(!current||current.archiveDraft||current.narrative.updatedAt!==n.updatedAt||noteVersion(current.cards)!==memoryVersion||id!==hostRoomId())throw e;
+        narrativePrefix(current,[...n.refs,...refs]);
+        prepare(regularChunk(batch,cfg.apiProvider,prompt.length,true));
+        response=await requestChunk();
+      }
+      const {raw,parsed:checked}=response;
+      memoryDiag(id,"summary-draft-validated",{turns:refs.length,jsonChars:raw.length,updateCount:checked.updates.length,resultCardCount:checked.cards?.length||0,ok:true});
       // Store a validated response before the network recheck. Applying it still requires a fresh prefix check.
       summaryStep(task,5,"요약 결과 임시 저장 중");
       const state=await getState(),target=state.rooms[id];
@@ -9164,9 +9368,16 @@
       const after=(await reconcileArchive(id,true,(page,count)=>summaryStep(task,6,"변경 여부 확인 · "+page+"페이지 · "+count+"개 메시지"))).room;
       if(after.archiveDraft?.createdAt!==draft.createdAt||after.archiveDraft.stale||after.narrative.updatedAt!==n.updatedAt||noteVersion(after.cards)!==memoryVersion)throw Error("기준 자료 변경 · 자동 반영 중단");
       narrativePrefix(after,[...n.refs,...refs]);
-      if(!cfg.reviewCards){summaryStep(task,7,"서사 요약·기억 노트 반영 중","apply-source");await commitArchiveDraft(id,raw,false,task,after.archiveLedger.verifiedAt);const result={kind:"saved",message:refs.length+"턴 요약 완료 · 서사 요약과 기억 노트에 반영했어요."+(checked.reviews.length?" · 검토 대기 "+checked.reviews.length+"건":"")};endSummaryTask(task,"success",result.message,null,"saved");return result;}
-      summaryStep(task,7,"검토 대기 초안 준비 완료","review-ready");const result={kind:"review",message:refs.length+"턴 요약 완료 · 검토 대기 초안에서 확인하세요."+(checked.reviews.length?" · 문제 항목 "+checked.reviews.length+"건 별도 보관":"")};endSummaryTask(task,"success",result.message,null,"review");showToast(result.message);return result;
-    }catch(e){if(ownTask){endSummaryTask(task,"error","자동 요약 실패 · "+task.detail+" · "+(e.message||"알 수 없는 오류"),e);}throw e;}
+      if(!cfg.reviewCards){summaryStep(task,7,"서사 요약·기억 노트 반영 중","apply-source");await commitArchiveDraft(id,raw,false,task,after.archiveLedger.verifiedAt);
+        if(turns!==batch){
+          const nextRoom=(await getState()).rooms[id];
+          if(id!==hostRoomId()||!nextRoom||nextRoom.narrative.refs.length!==n.refs.length+refs.length)throw Error("대화 변경 · 앞 구간 저장 완료");
+          narrativePrefix(nextRoom,[...n.refs,...batch.map(t=>t.ref)]);
+          return await generateVerifiedSummary(id,nextRoom,true,task,false,{model,refs:batch.slice(turns.length).map(t=>t.ref),done:refs.length});
+        }
+        const result={kind:"saved",message:((remaining?.done||0)+refs.length)+"턴 요약 완료 · 서사 요약과 기억 노트에 반영했어요."+(checked.reviews.length?" · 검토 대기 "+checked.reviews.length+"건":"")};endSummaryTask(task,"success",result.message,null,"saved");return result;}
+      summaryStep(task,7,"검토 대기 초안 준비 완료","review-ready");const result={kind:"review",message:refs.length+"턴 요약 완료 · 검토 대기 초안에서 확인하세요."+(turns!==batch?" 앞 구간을 저장한 뒤 지금 요약하기를 눌러 남은 "+(batch.length-turns.length)+"턴을 이어가세요.":"")+(checked.reviews.length?" · 문제 항목 "+checked.reviews.length+"건 별도 보관":"")};endSummaryTask(task,"success",result.message,null,"review");showToast(result.message);return result;
+    }catch(e){if(remaining&&e instanceof Error)e.message="앞 "+remaining.done+"턴 저장 완료 · 남은 구간은 지금 요약하기로 이어가세요. "+e.message;if(ownTask){endSummaryTask(task,"error","자동 요약 실패 · "+task.detail+" · "+(e.message||"알 수 없는 오류"),e);}throw e;}
     finally{if(ownTask&&panelOpen()&&!parentActionBusy&&id===hostRoomId()){try{await refreshPanel();}catch(e){console.warn("[제로북] 요약 화면 갱신 실패",e.message);}}}
   }
   async function commitArchiveDraft(id,raw,confirmApply=true,task=null,verifiedAt=0){
@@ -9177,7 +9388,7 @@
       const value=parseNarrativeResult(raw,draft.refs,draft.max,false,!!draft.memoryVersion);if(confirmApply&&!confirm("이 누적 서사 요약으로 교체할까요?"))return;
       if(confirmApply||!verifiedAt||room.archiveLedger.verifiedAt!==verifiedAt||!canReuseSummarySource(id,room))await reconcileArchive(id,true,task?(page,count)=>summaryStep(task,7,"반영 전 원문 확인 · "+page+"페이지 · "+count+"개 메시지","apply-source"):undefined);summaryStep(task,7,"서사 요약·기억 노트 저장 중");const state=await getState(),target=state.rooms[id];
       if(id!==hostRoomId()||!target||target.archiveDraft?.createdAt!==draft.createdAt||target.archiveDraft.stale||target.narrative.updatedAt!==draft.baseVersion||draft.memoryVersion&&noteVersion(target.cards)!==draft.memoryVersion)throw Error("서사·분류형 기억 또는 초안 변경");
-      narrativePrefix(target,[...draft.baseRefs,...draft.refs]);const stamp=now();captureMemoryRevision(target,"서사 갱신 전");target.segments=addSegment(target.segments,value.segment,draft.refs,stamp);if(draft.memoryVersion)target.cards=applyNoteUpdates(target.cards,value.updates,draft.memoryIds,stamp);applyNarrative(target,value.summary,draft.baseText,draft.baseRefs,draft.refs,stamp);target.archiveDraft=null;target.summaryStatus={state:"success",message:"서사 요약 완료 · "+draft.refs.length+"턴 추가",updatedAt:stamp};target.updatedAt=stamp;await saveRoomCheckpoint(state,id,"누적 서사 요약 저장");memoryDiag(id,"classified-updated",{count:value.updates.length});status("서사 요약·분류형 기억 갱신 완료");return;
+      narrativePrefix(target,[...draft.baseRefs,...draft.refs]);const stamp=now();captureMemoryRevision(target,"서사 갱신 전");target.segments=addSegment(target.segments,value.segment,draft.refs,stamp);if(draft.memoryVersion)target.cards=applyNoteUpdates(target.cards,value.updates,draft.memoryIds,stamp,archiveTurns(target.archiveLedger.rows).filter(t=>!isOoc(t.user)).slice(draft.baseRefs.length,draft.baseRefs.length+draft.refs.length));applyNarrative(target,value.summary,draft.baseText,draft.baseRefs,draft.refs,stamp);target.archiveDraft=null;target.summaryStatus={state:"success",message:"서사 요약 완료 · "+draft.refs.length+"턴 추가",updatedAt:stamp};target.updatedAt=stamp;await saveRoomCheckpoint(state,id,"누적 서사 요약 저장");memoryDiag(id,"classified-updated",{count:value.updates.length});status("서사 요약·분류형 기억 갱신 완료");return;
     }
     const cards=parseArchiveCards(raw,draft.refs);
     if(confirmApply&&!confirm("검토한 기억 카드 "+cards.length+"개를 저장할까요?"))return;
@@ -9343,7 +9554,7 @@
     if(!confirm(draft.memoryVersion?"서사 요약과 신규·변경 분류형 기억을 반영할까요? 로어북은 유지됩니다.":"누적 서사 요약만 교체할까요? 분류형 기억과 로어북은 유지됩니다."))return;
     const state=await getState(),target=state.rooms[id];
     if(id!==hostRoomId()||!target||target.archiveDraft?.createdAt!==draft.createdAt||target.archiveDraft.stale||target.narrative.updatedAt!==draft.baseVersion||draft.memoryVersion&&noteVersion(target.cards)!==draft.memoryVersion)throw Error("원문·기억 또는 초안 변경");
-    const stamp=now();captureMemoryRevision(target,"서사 갱신 전");target.segments=addSegment(target.segments,value.segment,draft.refs,stamp);if(draft.memoryVersion)target.cards=applyNoteUpdates(target.cards,value.updates,draft.memoryIds,stamp);applyNarrative(target,value.summary,draft.baseText,draft.baseRefs,draft.refs,stamp);target.narrative.manual=true;target.archiveDraft=null;target.summaryStatus={state:"success",message:"수동 서사 요약 완료 · "+draft.refs.length+"턴",updatedAt:stamp};target.updatedAt=stamp;await saveRoomCheckpoint(state,id,"수동 서사 요약 저장");document.getElementById("zlm-text-summary").value="";clearManualCompare();status("서사 요약 저장 완료");
+    const stamp=now();captureMemoryRevision(target,"서사 갱신 전");target.segments=addSegment(target.segments,value.segment,draft.refs,stamp);if(draft.memoryVersion)target.cards=applyNoteUpdates(target.cards,value.updates,draft.memoryIds,stamp,archiveTurns(target.archiveLedger.rows).filter(t=>!isOoc(t.user)).slice(draft.baseRefs.length,draft.baseRefs.length+draft.refs.length));applyNarrative(target,value.summary,draft.baseText,draft.baseRefs,draft.refs,stamp);target.narrative.manual=true;target.archiveDraft=null;target.summaryStatus={state:"success",message:"수동 서사 요약 완료 · "+draft.refs.length+"턴",updatedAt:stamp};target.updatedAt=stamp;await saveRoomCheckpoint(state,id,"수동 서사 요약 저장");document.getElementById("zlm-text-summary").value="";clearManualCompare();status("서사 요약 저장 완료");
   }
 
   async function refreshArchiveEngine(room,settings){

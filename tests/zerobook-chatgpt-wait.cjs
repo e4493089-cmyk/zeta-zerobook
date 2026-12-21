@@ -7,9 +7,10 @@ const doc={getElementById:id=>id==='zlm-summary-state'?parent:null,createElement
 const watch=Function('document','hostRoomId','Date','setInterval','clearInterval',src.slice(start,end)+';return watchChatGPTSummary')(doc,()=>room,{now:()=>now},fn=>tick=fn,()=>tick=null);
 const opts={summaryRoomId:'a',stage:'initial'};
 const stop=watch(opts);
-assert.match(active.textContent,/0분 00초.*10분/);
+assert.match(active.textContent,/0분 00초.*30분/);
 now=120000;tick();assert.match(active.textContent,/2분 00초.*기다려/);
 now=300000;tick();assert.match(active.textContent,/5분 00초.*오류 제보/);
+Object.assign(opts,{received:500,unit:"B",deadline:2000000});tick();assert.match(active.textContent,/500B 수신.*60분/);
 room='b';tick();assert(!active);
 room='a';tick();assert(active);
 stop();assert(!tick&&!active);
