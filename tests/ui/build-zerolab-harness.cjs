@@ -19,6 +19,8 @@ function extract(start) {
 }
 const engine = pick(/\/\/ ZEROBOOK_ADDON_ENGINE_BEGIN[\s\S]*?\/\/ ZEROBOOK_ADDON_ENGINE_END/, "engine block");
 const notifyCss = src.split("\n").filter(l => (/#zlm-notify|@keyframes zbn-in/.test(l) || /^\s*\.zlm-(field|check)\b/.test(l)) && !/selector|excluded/i.test(l) && !l.includes("STUDIO_UI_SELECTOR")).join("\n");
+// The engine block reads this core constant (it sits outside the block in the real script).
+const sharedGuide = pick(/^ *const RP_SOURCE_GUIDE=.*$/m, "RP_SOURCE_GUIDE");
 const notifyJs = ["function diagReason(", "function zbNoticeFeature(", "function zbRedact(", "function zbNotify("].map(extract).join("\n");
 
 // Serve every file the catalog points at, keyed by repo-relative path.
@@ -121,6 +123,7 @@ const askAI=async(user,json,model,opts)=>{
   return JSON.stringify(ANSWERS[H.nextPreset||p]||{});
 };
 ${notifyJs}
+${sharedGuide}
 const zbNoticeState={items:new Map(),recent:[]};
 ${engine}
 window.H=H;

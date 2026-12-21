@@ -113,5 +113,18 @@ const sseDone = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"ok\"
   const src2 = src.slice(src.indexOf("async function maybeGenerateArchiveDraft("));
   assert.match(src2.slice(0, 4000), /reason==="model-not-found"\)summaryBackoff\.set\(id,\{refusedKey:await refusedSummaryKey\(current\)/, "model-not-found pauses automatic summaries");
   assert.match(src.slice(src.indexOf("async function refusedSummaryKey("), src.indexOf("async function refusedSummaryKey(") + 400), /cfg\.apiModels\?\.\[cfg\.apiProvider\]/, "the pause key includes the model, so choosing another model resumes");
+
+  // ---- worst-case number of requests a failing summary part can cost ----
+  vm.runInContext(extract("function apiRetryDelay("), ctx);
+  const sends = e => { let n = 1; for (let a = 0; ctx.apiRetryDelay(e, a) > 0; a++) n++; return n; };
+  const E = (props) => Object.assign(Error("x"), props);
+  assert.equal(sends(E({ zlmRetry: true, zlmHttp: 503 })), 3, "503: first try + 2 retries");
+  for (const status of [408, 429, 500, 502, 504]) assert.equal(sends(E({ zlmRetry: true, zlmHttp: status })), 2, status + ": first try + 1 retry");
+  assert.equal(sends(E({ zlmRetry: true, zlmWaitMs: 3000 })), 2, "a connection that dropped quickly is retried once");
+  assert.equal(sends(E({ zlmRetry: true, zlmWaitMs: 145000 })), 2, "a drop after a couple of minutes is still retried once");
+  assert.equal(sends(E({ zlmRetry: true, zlmWaitMs: 900000 })), 1, "a silent drop after 15 minutes is not paid for twice");
+  assert.equal(sends(E({ zlmRetry: true, zlmHttp: 408, zlmWaitMs: 900000 })), 2, "an explicit HTTP 408 answer is still retried once");
+  assert.equal(sends(E({ zlmHttp: 401 })), 1, "auth errors are never retried");
+  assert.equal(sends(E({ zlmRetry: true, zlmHttp: 503, zlmRetryAfter: 120000 })), 1, "a long Retry-After is left to the user");
   console.log("api failure matrix ok");
 })().catch(e => { console.error(e); process.exit(1); });
