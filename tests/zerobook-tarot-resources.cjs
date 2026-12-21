@@ -52,7 +52,7 @@ const ctx = vm.createContext({
     return { status: 200, responseText: fs.readFileSync(fp, "utf8") };
   }
 });
-vm.runInContext(block[0], ctx);
+vm.runInContext(require("./addon-dependencies.cjs")(betaSrc) + block[0], ctx);
 
 // 1. Verify 78 cards + 79 static SVGs + 1:1 mapping + LICENSE.md
 assert.equal(deck.length, 78, "tarot-78.json must have 78 cards");

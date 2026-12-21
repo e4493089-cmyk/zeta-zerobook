@@ -21,7 +21,7 @@ const line = start => { const i = src.indexOf(start); assert.ok(i >= 0, "missing
 
 const store = new Map(), calls = [], usage = [];
 let clock = 1.8e12, routes = {};
-const ctx = {
+const ctx = { runtimeDiag() {},
   console, URL, URLSearchParams, TextEncoder, TextDecoder, btoa, atob, crypto: webcrypto,
   EDITION: { title: "zerobook-beta" }, STORE: { secrets: "secrets" }, apiPresets: { chatgpt: [["gpt-5", "GPT-5"]] },
   now: () => clock,
@@ -39,6 +39,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 vm.runInContext(
+  extract("function summaryVariants(") + extract("async function memoryRequest(") + extract("function loginDiag(") +
   line("const API_PROVIDERS=") +
   "async function getSecrets(){" + extract("async function getSecrets()").replace(/^async function getSecrets\(\) \{/, "").replace(/\}$/, "") + "}" +
   extract("function selectedApiKey(") + extract("function openRouterError(") + extract("function responseLimitError(") + extract("function annotateProviderError(") + extract("function providerUsageRow(") +

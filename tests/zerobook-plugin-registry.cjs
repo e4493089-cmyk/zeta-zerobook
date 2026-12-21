@@ -19,7 +19,7 @@ function extract(start) {
 
 const fns = ["sameSnapshot", "pluginData", "plainPluginRegistry", "pluginPayload", "pluginResult", "carrierAttachment", "snapshotTextTarget", "plainNarrator",
   "hasCarrierMetadata", "multiCarrier", "sameSpeaker", "sameBubbleText", "sameMultiCarrier", "keptChoices", "keptAsset", "keptInfoBox", "keptExtra", "infoBoxesIn",
-  "trailingInfoBoxes", "trailingAssets", "assetTextTarget", "choiceTextTarget", "editableTarget", "journalTextTarget", "sameCarrierPart", "carrierDifference",
+  "trailingInfoBoxes", "trailingAssets", "assetTextTarget", "choiceTextTarget", "editableTarget", "mixedPluginContents","pluginTextTarget","unchangedResults","journalTextTarget", "sameCarrierPart", "carrierDifference",
   "carrierTextDiff", "verifyCarrierPart"];
 const env = { db: {}, events: [], steps: [] };
 const api = vm.runInNewContext(
@@ -84,7 +84,7 @@ const reply = (extra = {}, contents = [line, box]) => ({ cyoa: null, snapshotIma
 
   // ---- wiring ----
   assert.ok(src.includes('j.registry=clone(target.plugins)'), "journal records the registry");
-  assert.ok(src.includes('if(!j&&plainPluginRegistry(target.plugins)&&await get("zetaMemory.v2.pluginBlockPaused."+roomId,false))'), "paused rooms skip");
+  assert.ok(src.includes('if(!j&&(mixed||plainPluginRegistry(target.plugins))&&await get("zetaMemory.v2.pluginBlockPaused."+roomId,false))'), "paused rooms skip");
   assert.ok(src.includes('pluginPaused:"플러그인 정보 유지 확인 실패 · 오류 제보 필요"'), "status label");
   assert.ok(src.includes('"snapshotPaused","infoBoxPaused","pluginPaused"'), "counts as a failure outcome");
   console.log("plugin registry passed");

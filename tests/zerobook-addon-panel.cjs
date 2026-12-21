@@ -251,7 +251,7 @@ const ctx = vm.createContext({
 });
 
 vm.runInContext(
-  engineBlock[0] + "\n" + selectTabMatch[0] + "\n" + openPanelMatch[0] +
+  require("./addon-dependencies.cjs")(betaSrc) + engineBlock[0] + "\n" + selectTabMatch[0] + "\n" + openPanelMatch[0] +
   "\nfunction __getAddonInst(){return addonEngineInst;}\nfunction __getArchiveTab(){return archiveTab;}\n",
   ctx
 );

@@ -95,7 +95,7 @@ const raw = JSON.stringify({ summary: "새 서사 요약 본문", segment: "새 
 
   // ---- wiring ----
   assert.ok(src.includes('else if(/너무 짧아요/.test(r.reason))actions.append(mgButton("그래도 저장","summary-review-accept",r.id));'), "button only on the short-summary hold");
-  assert.ok(src.includes('else if(action==="summary-review-accept"){await archiveSerial(()=>acceptHeldSummary(hostRoomId(),button.dataset.cardId,'), "click handler");
+  assert.ok(src.includes('else if(action==="summary-review-accept"){await queueInRoom(()=>acceptHeldSummary(checkedRoom(),button.dataset.cardId,'), "click handler");
   assert.ok(src.includes('DIAG_ENUMS.action=["summary-review-accept",'), "diagnostic action name");
   assert.ok(extract("async function resolveSummaryReview(").includes("전체 응답은 새 기억으로 직접 저장할 수 없습니다."), "the old save path for other responses is unchanged");
   console.log("summary hold passed");

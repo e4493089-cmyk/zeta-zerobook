@@ -40,7 +40,7 @@ function loadValidator() {
     inChatFrame: false,
     panelSheets: [],
   };
-  vm.runInNewContext(src.slice(b0, b1), ctx, { filename: "addon-engine-tarot-test.js" });
+  vm.runInNewContext(require("./addon-dependencies.cjs")(src) + src.slice(b0, b1), ctx, { filename: "addon-engine-tarot-test.js" });
   return ctx;
 }
 
@@ -108,7 +108,7 @@ assert.equal(catEntry.resources.cards.sha256, crypto.createHash("sha256").update
 
 // 7. Beta bundle integrity
 assert.ok(betaSrc.includes('"tarot-app"'), "zerobook-beta.user.js must include tarot-app runtime");
-assert.ok(betaSrc.includes("ARCANA TAROT"), "zerobook-beta.user.js must include ARCANA TAROT brand");
+assert.ok(betaSrc.includes(String`class=\\"brand-name\\">ARCANA</span>`), "zerobook-beta.user.js must include ARCANA TAROT brand");
 
 // 8. 3.2.0: one font family, a small type scale, and no card encyclopedia
 {
@@ -125,9 +125,9 @@ assert.ok(betaSrc.includes("ARCANA TAROT"), "zerobook-beta.user.js must include 
   assert.ok(/\.zta-nav\{[^}]*grid-template-columns:repeat\(3,1fr\)/.test(css), "three menu columns");
   const core = betaSrc.slice(betaSrc.indexOf("// ZEROBOOK_ADDON_ENGINE_BEGIN"));
   assert.ok(!/const rDex=|dex:rDex|dexSuit|dexSrch|dexLim/.test(core), "encyclopedia code removed from the runtime");
-  assert.ok(core.includes('imW.style.cssText="width:168px;height:281px;aspect-ratio:2/3.35;'), "card zoom image has an explicit height so the text below does not overlap it");
+  assert.ok(core.includes(".card-front img,.bonus-card-art img{width:100%;height:100%;display:block;object-fit:contain}") && core.includes(".card-front img{position:absolute;inset:0}") && core.includes("void loadCard(card.id).then") && core.includes("if(url)image.src=url;else box.textContent=card.ko"), "deck image is bounded by the card face with a text fallback");
   assert.ok(!core.includes("favCards.includes"), "card favorites only existed for the encyclopedia");
-  assert.ok(core.includes("favCards:isA(r.favCards)?r.favCards:[]"), "saved data keeps the old field");
+  assert.ok(core.includes("await addonRawWrite(key,{...old,...data})"), "saved data keeps the old field");
 }
 
 console.log("PASS zerobook-tarot-app");

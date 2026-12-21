@@ -22,9 +22,9 @@ const ctx=vm.createContext({
   AbortController,ui:{records:[]},busy:{replaceChildren(){}},SP(){},B(){},parseModelJson:JSON.parse,
   askAI:async(user,json,model,opt)=>{assert.equal(opt.purpose,"addon");requests.push(opt.systemPrompt+"\n"+user);return "{}";}
 });
-vm.runInContext(part("const ADDON_REF_CARD_TYPES=","const ADDON_AI_GUIDE=")+
+vm.runInContext(require("./addon-dependencies.cjs")(src)+part("const ADDON_REF_CARD_TYPES=","const ADDON_AI_GUIDE=")+
   part("function addonRefOnce(","// Crash-safe, multi-tab")+
-  part("const runAi=async(k,ins,o)=>","if(isTA){\nconst CATS")+
+  part("const runAi=async(k,ins,o)=>","if(isTA){\nconst deckRec")+
   part("function buildAddonPrompt(","async function requestGeneration(")+"\nthis.run=runAi;",ctx);
 function count(text,token,n){assert.equal(text.split(token).length-1,n,token);}
 async function run(k,scope="all"){
@@ -37,7 +37,7 @@ async function run(k,scope="all"){
 (async()=>{
   for(const name of ["community-reaction","love-it","couple-tarot"]){
     ctx.preset=require("../addons/"+name+"/preset.json");
-    ctx.PR=ctx.preset.app.prompts;
+    ctx.app=ctx.preset.app;ctx.isTA=name==="couple-tarot";ctx.PR=ctx.app.prompts;
     for(const k of Object.keys(ctx.PR)){
       const text=await run(k), expected=k==="recommendSpread"?0:1;
       for(const marker of ["STORY_MARKER","PERSON_MARKER","BOND_MARKER","FIRST_TURN","NEXT_TURN"])count(text,marker,expected);

@@ -76,9 +76,28 @@ function setup(s, { version = "1.2.3", edition = { id: "stable", title: "제로�
   const e = setup(src, { version: "1.9.26", remote: "1.10.0" }); await e.ctx.zbUpdateCheck();
   assert.deepEqual(e.popups, ["1.10.0"], "1.10.0 is newer than 1.9.26");
 
-  // iOS loader updates itself: no request, no popup.
+  // iOS checks every 30 minutes and shares the result with the loader.
   const f = setup(src, { ios: true }); await f.ctx.zbUpdateCheck();
-  assert.equal(f.calls.length + f.popups.length, 0, "iOS loader skips the update notice");
+  assert.deepEqual(f.popups, ["1.2.4"]);
+  assert.equal(f.store.get("zerobook.ios.loader.runtime.v1.notice").latest,"1.2.4");
+  f.tick(1799999);await f.ctx.zbUpdateCheck();assert.equal(f.calls.length,1);
+  f.tick(1);await f.ctx.zbUpdateCheck();assert.equal(f.calls.length,2);assert.equal(f.popups.length,1);
+
+  // One timer survives repeated checks. A read marker is local to the edition.
+  const dot = setup(src);
+  let timers = 0;
+  dot.ctx.setInterval = () => ++timers;
+  dot.ctx.paintLauncherAlert = () => {};
+  vm.runInContext(extract(src,"function readUpdateDot("),dot.ctx);
+  await dot.ctx.zbUpdateCheck();
+  assert.equal(dot.ctx.ZBU.unread,"1.2.4");
+  dot.ctx.readUpdateDot();
+  await Promise.resolve();
+  assert.equal(dot.store.get(dot.ctx.ZBU.readKey),"1.2.4");
+  for(let i=0;i<128;i++) await dot.ctx.zbUpdateCheck();
+  assert.equal(dot.ctx.ZBU.unread,"");
+  assert.equal(timers,1);
+  assert.equal(dot.calls.length,1);
 
   // A broken remote answer does not throw and does not show anything.
   const g = setup(src); g.ctx.request = async () => { throw Error("network"); };
@@ -91,6 +110,12 @@ function setup(s, { version = "1.2.3", edition = { id: "stable", title: "제로�
   await h.ctx.zbUpdateCheck();
   assert.equal(h.calls[0].url, "https://raw.githubusercontent.com/e4493089-cmyk/zeta-zerobook/beta/zerobook-beta.user.js", "beta reads the beta branch file");
 
+  const iosBeta = setup(beta, { ios: true, edition: {id:"beta",catalogBranch:"beta",title:"zerobook-beta"} });
+  await iosBeta.ctx.zbUpdateCheck();
+  assert.deepEqual(iosBeta.popups, ["1.2.4"]);
+  assert.equal(iosBeta.store.get("zerobook.ios.loader.beta.runtime.v1.notice").latest,"1.2.4");
+  assert(!iosBeta.store.has("zerobook.ios.loader.runtime.v1.notice"));
+  assert.equal(iosBeta.calls[0].url,h.calls[0].url+"?check=1000000000000");
   // Static wiring: room entry starts the check, panel header has the red "!" and hidden tip.
   assert.ok(extract(src, "async function onRoomChange(").includes("void zbUpdateCheck();"), "room entry checks for updates");
   assert.ok(src.includes('<span class="zlm-version">v${ZEROBOOK_VERSION}</span><span class="zlm-update-wrap" id="zlm-update-wrap" hidden><button type="button" aria-label="새 버전 있음">!</button>'), "red ! sits by the panel version");

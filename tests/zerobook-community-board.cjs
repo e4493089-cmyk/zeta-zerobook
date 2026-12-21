@@ -38,7 +38,7 @@ function loadValidator() {
     inChatFrame: false,
     panelSheets: [],
   };
-  vm.runInNewContext(src.slice(b0, b1), ctx, { filename: "addon-engine-cb-test.js" });
+  vm.runInNewContext(require("./addon-dependencies.cjs")(src) + src.slice(b0, b1), ctx, { filename: "addon-engine-cb-test.js" });
   return ctx;
 }
 
@@ -84,8 +84,8 @@ assert.ok(preset.app.prompts.genBatch.includes("{{input.slotPlan}}"), "C-2/C-6: 
 assert.ok(preset.output.schema.posts.item.persona, "C-2: schema must include persona field");
 
 // 6. C-3: Engine transmits prompt.system & defaults to spicy/high/6
-assert.ok(src.includes("systemPrompt:ADDON_FIXED_SAFETY+\"\\n\"+fill(preset.prompt.system)"), "C-3: runAi must transmit preset.prompt.system");
-assert.ok(src.includes('postCount:6,postLength:"random",commentCount:"random",vibe:"spicy",swearLevel:"high"'), "C-3: defaults must be spicy/high/6");
+assert.ok(src.includes("systemPrompt:ADDON_FIXED_SAFETY+\"\\n\"+fill(o.boardSystem||preset.prompt.system)"), "C-3: runAi must transmit preset.prompt.system");
+assert.ok(src.includes('postCount:officialBoard?"auto":6,postLength:"random",commentCount:"random",vibe:"spicy",swearLevel:"high"'), "C-3: defaults must be spicy/high/6");
 
 // 7. C-4, C-5, C-7, C-8, C-9, C-10 engine & CSS invariants
 assert.ok(!src.includes("p.likes>=20"), "C-4: likes>=20 hot-post rule must be removed");

@@ -3700,7 +3700,9 @@
   async function saveCard(){
     const id=roomIdFromUrl();if(!id)throw Error("현재 방 없음");
     if(libraryEditing&&libraryEditing.roomId!==id)throw Error("편집 중 방이 변경되었습니다.");
-    const state=await getState(),room=state.rooms[id]||=normalizeRoom({},id),value=k=>document.getElementById("zlm-card-"+k).value;
+    const state=await getState();
+    if(id!==hostRoomId())throw Error("대화방이 변경되어 작업을 취소했어요.");
+    const room=state.rooms[id]||=normalizeRoom({},id),value=k=>document.getElementById("zlm-card-"+k).value;
     const c={id:libraryEditing?.id||uid("card"),collection:archiveTab==="classified"?"memory":archiveTab==="ooc"?"ooc":"lore",source:libraryEditing?.source==="legacy"?"manual-legacy":libraryEditing?.source||"manual",sourceRefs:libraryEditing?.sourceRefs||[],...(libraryEditing?.evidenceScope==="chunk"?{evidenceScope:"chunk"}:{}),importId:libraryEditing?.importId||"",importRefs:libraryEditing?.importRefs||[],stale:libraryEditing?.stale===true,createdAt:libraryEditing?.createdAt||now(),updatedAt:now(),deleted:false,type:value("type"),title:value("title").trim(),body:value("body").trim(),date:value("date").trim(),keywords:value("keywords").trim(),mode:value("mode"),locked:document.getElementById("zlm-card-lock").checked,retention:retentionTurns(value("retention")),importance:memoryImportance(value("importance")),life:memoryLife(value("life")),people:memoryNames(value("people")),knows:memoryNames(value("knows")),uncertain:memoryNames(value("uncertain"))};
     c.availability=memoryAvailability(value("availability"));c.rules=normalizeLoreRules({required:value("required"),excluded:value("excluded"),scan:document.getElementById("zlm-card-scan").checked?3:0,all:document.getElementById("zlm-card-all").checked,cooldown:value("cooldown")});c.notKnows=memoryNames(value("not-knows"));c.knowledgeDetail=value("knowledge-detail").trim().slice(0,2000);c.supersededBy=c.availability==="superseded"?(room.cards.find(x=>x.id===c.id)?.supersededBy||""):"";
     if(c.type==="ooc"){c.mode="off";c.source="manual";c.sourceRefs=[];c.stale=false;c.oocChat={user:document.getElementById("zlm-ooc-user").value.trim(),reply:document.getElementById("zlm-ooc-reply").value.trim(),legacy:c.body};c.body=[c.oocChat.legacy,c.oocChat.user,c.oocChat.reply].filter(Boolean).join("\n\n");}
@@ -3712,7 +3714,8 @@
     room.cards=normalizeCards([...room.cards,c]);room.updatedAt=now();await saveState(state,c.type==="ooc"?"OOC 보관":"개별 기억 저장");const origin=recordEditorOrigin;resetCardEditor();document.getElementById("zlm-card-editor").open=false;if(origin)selectArchiveTab(origin);status("저장했어요.");
   }
   async function deleteCard(cardId){
-    const id=roomIdFromUrl(),state=await getState(),room=state.rooms[id];if(!room)throw Error("현재 방 없음");
+    const id=roomIdFromUrl(),state=await getState(),room=state.rooms[id];
+    if(!id||id!==hostRoomId())throw Error("대화방이 변경되어 작업을 취소했어요.");if(!room)throw Error("현재 방 없음");
     const c=visibleCards(room).find(x=>x.id===cardId);if(!c)return;
     if(!confirm("이 자료를 삭제할까요? 기존 요약 원문은 복구 기록으로 유지됩니다."))return;
     room.cards=normalizeCards([...room.cards,{...c,deleted:true,updatedAt:now()}]);room.updatedAt=now();await saveState(state,"개별 기억 삭제");
@@ -5831,13 +5834,13 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["말풍선이 여러 개일 때 기억을 더 잘 붙여요","첫 말풍선 맨 앞의 빈 줄이나 띄어쓰기만 줄어든 경우를 구분해요."],["보관 중인 요약을 홈에서 열 수 있어요","기존 요약 이어 쓰기를 누르면 서사로 이동해요. 바뀐 턴을 보고 요약을 유지할지 고르세요."],["긴 대화를 더 작게 나눠요","Gemini로 긴 대화를 요약할 때 더 일찍 나눠요. 오래 기다리다 끊긴 요청도 나눠서 다시 시도할 수 있어요. 요청 횟수와 비용이 늘 수 있어요."],["ChatGPT 로그인 안내를 고쳤어요","로그인 코드가 만료되면 이전 주소를 비우고 새 주소를 받는 방법을 알려 드려요."]];
+    const changes=[["방이 바뀌면 대기 중인 작업을 멈춰요","초안을 적용하거나 버릴 때, 같은 기억을 합칠 때 다른 방의 기록이 바뀌지 않도록 고쳤어요."],["새 버전 알림을 다시 표시해요","업데이트가 있으면 제로북 버튼에 빨간 점이 떠요. 창을 열면 그 버전의 점이 사라져요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
     }
     const ok=add("button","확인","display:block;width:100%;border:0;background:#292a36;color:white;border-radius:12px;margin:18px 0 0;padding:12px;font:inherit;font-weight:650;cursor:pointer");
-    ok.type="button";ok.onclick=()=>dialog.close();
+    ok.type="button";ok.onclick=()=>{ZBU.installed=false;paintLauncherAlert();dialog.close();};
     dialog.addEventListener("close",()=>dialog.remove(),{once:true});
     document.body.appendChild(dialog);
     try{dialog.showModal();}catch(e){dialog.remove();throw e;}
@@ -5854,7 +5857,7 @@
       const existing=seen||await get(ZBU.key,null)||await get(STORE.settings,null);
       if(editionConflict||!hostRoomId())return;
       if(document.hidden){document.addEventListener("visibilitychange",showInstalledRelease,{once:true});return;}
-      if(existing)renderReleaseNotice();
+      if(existing){renderReleaseNotice();ZBU.installed=true;if(typeof paintLauncherAlert==="function")paintLauncherAlert();}
       await set(key,ZEROBOOK_VERSION);
       releaseNoticeDone=true;
     };
@@ -5864,7 +5867,16 @@
     }catch(e){console.warn("[제로북] 업데이트 안내를 표시하지 못했어요.",e?.name);}
     finally{releaseNoticeBusy=false;}
   }
-  const ZBU={key:"zetaMemory.v2.updateNotice",gap:288e5,url:"https://raw.githubusercontent.com/e4493089-cmyk/zeta-zerobook/"+(EDITION.catalogBranch||"main")+"/"+(EDITION.id==="beta"?"zerobook-beta":"zerobook")+".user.js",latest:"",busy:0,timer:0};
+  const ZBU={key:"zetaMemory.v2.updateNotice",gap:288e5,url:"https://raw.githubusercontent.com/e4493089-cmyk/zeta-zerobook/"+(EDITION.catalogBranch||"main")+"/"+(EDITION.id==="beta"?"zerobook-beta":"zerobook")+".user.js",latest:"",unread:"",seen:"",installed:false,readKey:"zetaMemory.v2.updateRead."+EDITION.id,busy:0,timer:0};
+  function readUpdateDot(){
+    const v=ZBU.unread;
+    ZBU.installed=false;
+    if(v){
+      ZBU.unread="";ZBU.seen=v;
+      void Promise.resolve().then(()=>set(ZBU.readKey,v)).catch(()=>{ZBU.seen="";});
+    }
+    paintLauncherAlert();
+  }
   const zbNewer=(a,b)=>{const p=v=>String(v||"").split(".").map(n=>parseInt(n,10)||0),x=p(a),y=p(b);for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);return false;};
   const zbOpenUpdate=()=>{if(typeof __zerobookUpdateV1==="function"){void __zerobookUpdateV1(ZBU.latest);return;}if(typeof __zerobookSceneV1!=="undefined"){alert("iOS 로더를 최신 버전으로 업데이트한 뒤 제타를 새로고침해 주세요.");return;}try{window.open(ZBU.url,"_blank","noopener");}catch(_){}};
   function paintUpdateBadge(){
@@ -5885,7 +5897,15 @@
     try{
       const r=await get(key,null),rec=r&&typeof r==="object"?{...r}:{},t=now();
       if(!(t-Number(rec.checkedAt||0)<(ios?18e5:ZBU.gap))){rec.checkedAt=t;try{const res=await request({url:ZBU.url+(ios?"?check="+t:""),headers:{Range:"bytes=0-4095"},anonymous:true,timeout:15000});const v=res.status<300&&String(res.responseText).match(/^\/\/ @version\s+(\d{1,4}\.\d{1,4}\.\d{1,4})\s*$/m)?.[1];if(v)rec.latest=v;}catch(_){}}
-      ZBU.latest=zbNewer(rec.latest,ZEROBOOK_VERSION)?String(rec.latest):"";paintUpdateBadge();
+      ZBU.latest=zbNewer(rec.latest,ZEROBOOK_VERSION)?String(rec.latest):"";
+      const seen=ZBU.latest?await get(ZBU.readKey,""):"";
+      ZBU.unread=ZBU.latest&&zbNewer(ZBU.latest,seen)&&zbNewer(ZBU.latest,ZBU.seen)?ZBU.latest:"";
+      paintUpdateBadge();
+      if(typeof paintLauncherAlert==="function"){
+        const panel=document.getElementById("zlm-overlay");
+        if(panel&&!panel.hidden&&ZBU.unread)readUpdateDot();
+        else paintLauncherAlert();
+      }
       if(ZBU.latest&&hostRoomId()&&document.body&&!(t-Number(rec.shownAt||0)<ZBU.gap)){rec.shownAt=t;zbUpdatePopup(ZBU.latest);}
       await set(key,rec);
     }catch(_){}finally{ZBU.busy=0;}
@@ -6497,7 +6517,12 @@
   function paintLauncherAlert(button=document.getElementById("zlm-button")?.shadowRoot?.querySelector("button")){
     if(!button)return;
     const on=!!launcherAlert&&launcherAlert.roomId===hostRoomId();
-    if(on){button.dataset.alert="1";button.title="제로북 · "+launcherAlert.message;button.setAttribute("aria-label","제로북 열기 · 확인할 알림 있음");}
+    const update=typeof ZBU!=="undefined"&&(ZBU.unread?"새 버전 v"+ZBU.unread+" 있음":ZBU.installed?"업데이트 완료":"");
+    if(on||update){
+      const label=[on&&launcherAlert.message,update].filter(Boolean).join(" · ");
+      button.dataset.alert="1";button.title="제로북 · "+label;
+      button.setAttribute("aria-label","제로북 열기 · "+(update?(on?"확인할 알림 있음 · ":"")+update:"확인할 알림 있음"));
+    }
     else if(button.dataset.alert){delete button.dataset.alert;button.title="제로북";button.setAttribute("aria-label","제로북 열기");}
   }
   function setLauncherAlert(message){
@@ -11972,7 +11997,7 @@ if(root)await initAddonEngine(root);
 }catch(_){}
 }// ZEROBOOK_ADDON_ENGINE_END
 
-  async function openPanel() { if(inChatFrame||!hostRoomId())return; if (!document.body) return setTimeout(openPanel, 30); ensurePanel(); const ov=document.getElementById("zlm-overlay"); ov.hidden = false; clearLauncherAlert(); if(typeof paintUpdateBadge==="function")paintUpdateBadge(); await refreshPanel(); if(archiveTab==="addons"){ov.querySelector("#zlm-addon-manager")?.refreshAddons?.();void initAddonEngine(ov.querySelector("#zlm-addon-engine")).catch(e=>runtimeDiag("addon-error",{reason:diagReason(e)}));} }
+  async function openPanel() { if(inChatFrame||!hostRoomId())return; if (!document.body) return setTimeout(openPanel, 30); ensurePanel(); const ov=document.getElementById("zlm-overlay"); ov.hidden = false; clearLauncherAlert(); if(typeof readUpdateDot==="function")readUpdateDot(); if(typeof paintUpdateBadge==="function")paintUpdateBadge(); await refreshPanel(); if(archiveTab==="addons"){ov.querySelector("#zlm-addon-manager")?.refreshAddons?.();void initAddonEngine(ov.querySelector("#zlm-addon-engine")).catch(e=>runtimeDiag("addon-error",{reason:diagReason(e)}));} }
   function injectionWidgetData(record){
     const n=v=>Number.isFinite(v)&&v>=0?Math.floor(v):0;
     const carrier=record?.carrier,user=record?.user;
@@ -12358,6 +12383,7 @@ if(root)await initAddonEngine(root);
     const roomId = roomIdFromUrl(); if (!roomId) throw new Error("현재 방이 없습니다.");
     if (!confirm("이 방의 최근 대화, 요약 대기열, 장기기억을 로컬에서 삭제할까요? 다른 기기나 제타 서버의 대화에는 영향을 주지 않습니다.")) return false;
     const state = await getState(), room = state.rooms[roomId];
+    if(!roomId||roomId!==hostRoomId())throw Error("대화방이 변경되어 작업을 취소했어요.");
     for (const t of room?.turns || []) state.tombstones.push({ id: t.turnId, timestamp: now(), type: "turn" });
     delete state.rooms[roomId]; await saveState(state, "방 삭제"); await clearInjectionHistory(roomId); await Promise.resolve(deleteValue(echoBackupKey(roomId))); await deleteRoomAddonData(roomId).catch(()=>{}); return true;
   }
@@ -13355,6 +13381,7 @@ if(root)await initAddonEngine(root);
   }
   async function commitArchiveDraft(id,raw,confirmApply=true,task=null,verifiedAt=0){
     let room=(await getState()).rooms[id],draft=room?.archiveDraft;
+    if(id!==hostRoomId())throw Error("대화방이 변경되어 작업을 취소했어요.");
     if(!draft||draft.stale)throw Error("유효한 초안이 없습니다.");
     if(["text","manual-json","narrative-manual"].includes(draft.format))throw Error("홈에서 ③ JSON 가져오기를 누르세요.");
     if(draft.format==="narrative-api"){
@@ -13367,7 +13394,7 @@ if(root)await initAddonEngine(root);
     if(confirmApply&&!confirm("검토한 기억 카드 "+cards.length+"개를 저장할까요?"))return;
     await reconcileArchive(id,true);
     const state=await getState();room=state.rooms[id];
-    if(!room||room.archiveDraft?.createdAt!==draft.createdAt||room.archiveDraft.stale||draft.refs.some(ref=>!archiveFreshRefs(room).has(ref)))throw Error("원문 또는 초안이 변경되었습니다. 다시 생성하세요.");
+    if(id!==hostRoomId()||!room||room.archiveDraft?.createdAt!==draft.createdAt||room.archiveDraft.stale||draft.refs.some(ref=>!archiveFreshRefs(room).has(ref)))throw Error("원문 또는 초안이 변경되었습니다. 다시 생성하세요.");
     const stamp=now();
     const generated=cards.map(c=>({...c,id:"evidence-"+hashText(JSON.stringify([c.type,c.title,c.sourceRefs])),mode:"auto",source:"archive-ai",createdAt:stamp,updatedAt:stamp,deleted:false,stale:false}));
     room.cards=normalizeCards([...room.cards,...generated]);
@@ -13769,50 +13796,56 @@ if(root)await initAddonEngine(root);
       if(parentActionBusy)return;
       parentActionBusy=true;audit=beginDiagAction(hostRoomId(),action);
       button.disabled = true;if(button.hasAttribute("data-dirty-save"))saveInFlight=button;
-      if (action === "refresh") { await importDomTurns(roomIdFromUrl()); await refreshPanel(); status("현재 기억 상태를 새로고침했습니다."); return; }
+      const clickedRoom=hostRoomId(),clickedGeneration=roomGeneration;
+      function checkedRoom(){
+        if(!clickedRoom||hostRoomId()!==clickedRoom||roomGeneration!==clickedGeneration)throw Error("대화방이 변경되어 작업을 취소했어요.");
+        return clickedRoom;
+      }
+      const queueInRoom=work=>archiveSerial(()=>{checkedRoom();return work();});
+      if (action === "refresh") { await importDomTurns(checkedRoom()); await refreshPanel(); status("현재 기억 상태를 새로고침했습니다."); return; }
       else if(action==="rename-room"){await renameCurrentRoom();}
-      else if(action==="cancel-aux-story"||action==="cancel-aux-lore"){await archiveSerial(()=>discardAuxBuild(hostRoomId(),action==="cancel-aux-story"?"story":"lore"));}
-      else if(action==="summary-review-retry"){await archiveSerial(()=>retrySummaryReview(hostRoomId(),button.dataset.cardId,button.closest("[data-review-id]")?.querySelector("textarea")?.value||""));}
-      else if(action==="summary-review-accept"){await archiveSerial(()=>acceptHeldSummary(hostRoomId(),button.dataset.cardId,button.closest("[data-review-id]")?.querySelector("textarea")?.value||""));}
-      else if(action==="summary-review-save"||action==="summary-review-discard"){const discard=action==="summary-review-discard";if(discard&&!confirm("이 검토 항목만 폐기할까요?"))return;await archiveSerial(()=>resolveSummaryReview(hostRoomId(),button.dataset.cardId,button.closest("[data-review-id]")?.querySelector("textarea")?.value||"",discard));}
+      else if(action==="cancel-aux-story"||action==="cancel-aux-lore"){await queueInRoom(()=>discardAuxBuild(checkedRoom(),action==="cancel-aux-story"?"story":"lore"));}
+      else if(action==="summary-review-retry"){await queueInRoom(()=>retrySummaryReview(checkedRoom(),button.dataset.cardId,button.closest("[data-review-id]")?.querySelector("textarea")?.value||""));}
+      else if(action==="summary-review-accept"){await queueInRoom(()=>acceptHeldSummary(checkedRoom(),button.dataset.cardId,button.closest("[data-review-id]")?.querySelector("textarea")?.value||""));}
+      else if(action==="summary-review-save"||action==="summary-review-discard"){const discard=action==="summary-review-discard";if(discard&&!confirm("이 검토 항목만 폐기할까요?"))return;await queueInRoom(()=>resolveSummaryReview(checkedRoom(),button.dataset.cardId,button.closest("[data-review-id]")?.querySelector("textarea")?.value||"",discard));}
       else if(action==="save-user-note"){if(await saveUserNote())status("유저노트를 저장했습니다.");return;}
       else if(action==="save-status"){if(await saveStatusSettings())status("상태창 설정을 저장했습니다.");return;}
       else if(action==="open-legacy-ooc"){selectArchiveTab("ooc");return;}
-      else if(action==="collect-dialogue"){const id=hostRoomId();if(!id)throw Error("대화방에서 사용하세요.");status("대화 원문 수집 중…");const result=await archiveSerial(()=>reconcileArchive(id,true,(page,count)=>{if(id===hostRoomId())status("대화 수집 중 · "+page+"페이지 · 메시지 "+count+"개");}));status("전체 대화 "+archiveTurns(result.room.archiveLedger.rows).length+"턴 수집 완료");}
-      else if(action==="draft-compare"){paintDraftCompare((await getState()).rooms[hostRoomId()]);return;}
+      else if(action==="collect-dialogue"){const id=checkedRoom();if(!id)throw Error("대화방에서 사용하세요.");status("대화 원문 수집 중…");const result=await queueInRoom(()=>reconcileArchive(id,true,(page,count)=>{if(id===hostRoomId()&&roomGeneration===clickedGeneration)status("대화 수집 중 · "+page+"페이지 · 메시지 "+count+"개");}));status("전체 대화 "+archiveTurns(result.room.archiveLedger.rows).length+"턴 수집 완료");}
+      else if(action==="draft-compare"){paintDraftCompare((await getState()).rooms[checkedRoom()]);return;}
       else if(action==="batch-toggle"||action==="batch-all"||action==="batch-none"){if(action==="batch-toggle"){batchEnabled=!batchEnabled;batchSelection.clear();}else if(action==="batch-all")batchSelection=new Set(batchVisible.map(c=>c.id));else batchSelection.clear();renderCardLibrary(archiveLibraryRoom);return;}
-      else if(action==="batch-apply"||action==="batch-delete"){const id=hostRoomId(),ids=[...batchSelection];if(!ids.length)throw Error("카드를 선택하세요.");const [field,val]=document.getElementById("zlm-batch-field").value.split(":");const patch=action==="batch-delete"?{deleted:true}:{[field]:field==="locked"?val==="true":field==="importance"||field==="retention"?Number(val):val};if(!confirm(ids.length+"개 카드 "+(action==="batch-delete"?"삭제":"수정")+" · 변경 전 로컬 사본을 저장합니다. 진행할까요?"))return;await archiveSerial(()=>saveManagementCards(id,batchVersion,(cards,stamp)=>bulkChangeCards(cards,ids,patch,stamp),"일괄 기억 변경"));batchSelection.clear();status(ids.length+"개 카드 처리 완료");}
+      else if(action==="batch-apply"||action==="batch-delete"){const id=checkedRoom(),ids=[...batchSelection];if(!ids.length)throw Error("카드를 선택하세요.");const [field,val]=document.getElementById("zlm-batch-field").value.split(":");const patch=action==="batch-delete"?{deleted:true}:{[field]:field==="locked"?val==="true":field==="importance"||field==="retention"?Number(val):val};if(!confirm(ids.length+"개 카드 "+(action==="batch-delete"?"삭제":"수정")+" · 변경 전 로컬 사본을 저장합니다. 진행할까요?"))return;await queueInRoom(()=>saveManagementCards(id,batchVersion,(cards,stamp)=>bulkChangeCards(cards,ids,patch,stamp),"일괄 기억 변경"));batchSelection.clear();status(ids.length+"개 카드 처리 완료");}
       else if(action==="find-similar"){renderSimilarPairs();return;}
-      else if(action==="merge-similar"){const id=hostRoomId(),body=button.closest("details").querySelector("textarea").value;if(!confirm("첫 카드에 선택한 본문과 양쪽 근거를 통합하고, 두 번째 카드는 삭제 표시할까요? 통합 카드는 AI 수정 잠금됩니다."))return;await archiveSerial(()=>saveManagementCards(id,similarVersion,(cards,stamp)=>mergeMemoryPair(cards,button.dataset.cardId,button.dataset.otherId,body,stamp),"유사 기억 병합"));document.getElementById("zlm-similar-results").replaceChildren();status("선택한 기억 병합 완료");}
+      else if(action==="merge-similar"){const id=checkedRoom(),body=button.closest("details").querySelector("textarea").value;if(!confirm("첫 카드에 선택한 본문과 양쪽 근거를 통합하고, 두 번째 카드는 삭제 표시할까요? 통합 카드는 AI 수정 잠금됩니다."))return;await queueInRoom(()=>saveManagementCards(id,similarVersion,(cards,stamp)=>mergeMemoryPair(cards,button.dataset.cardId,button.dataset.otherId,body,stamp),"유사 기억 병합"));document.getElementById("zlm-similar-results").replaceChildren();status("선택한 기억 병합 완료");}
       else if(action.startsWith("guide-"))await manageGuides(action);
-      else if(action==="new-spine"||action==="new-episode"||action==="new-record"){const origin=archiveTab,type=action==="new-spine"?"spine":action==="new-episode"?"episode":button.dataset.recordType;if(!NOTE_TYPES.includes(type))throw Error("기억 분류 오류");if(type==="state"){const room=(await getState()).rooms[hostRoomId()],prior=currentStateCard(managementCards(room).filter(c=>noteKind(c)&&!c.stale&&memoryAvailability(c.availability)==="active"));if(prior){openRecordEditor(prior);return;}}selectArchiveTab("classified");resetCardEditor();document.getElementById("zlm-card-type").value=type;document.getElementById("zlm-card-mode").value=noteDefaultMode(type);if(type==="state")document.getElementById("zlm-card-title").value="현재 상태";updateOocEditorMode();rememberSaveForm("save-card");recordEditorOrigin=["people","world","engine"].includes(origin)?origin:null;document.getElementById("zlm-card-editor").open=true;document.getElementById("zlm-card-editor").scrollIntoView({block:"nearest"});return;}
-      else if(action==="record-edit"||action==="record-source"){const room=(await getState()).rooms[hostRoomId()],c=room&&visibleCards(room).find(x=>x.id===button.dataset.cardId);if(!c)throw Error("기록 없음");if(action==="record-edit")openRecordEditor(c);else{selectArchiveTab("classified");await showCardSource(c.id);}return;}
-      else if(action==="knowledge-save"){const id=hostRoomId(),name=button.dataset.person,choice=button.closest(".zlm-person-row").querySelector("select").value;if(!confirm(name+"의 인지 기록을 수정할까요? 이 카드는 AI 수정 잠금됩니다."))return;await archiveSerial(()=>saveManagementCards(id,button.dataset.version,(cards,stamp)=>changeKnowledge(cards,button.dataset.cardId,name,choice,stamp),"인지 정보 수정"));status("인지 정보 저장");}
-      else if(action==="build-story-records"){await archiveSerial(()=>buildStoryRecords(hostRoomId()));return;}
-      else if(action==="apply-story-records"){await archiveSerial(()=>applyStoryRecords(hostRoomId()));}
+      else if(action==="new-spine"||action==="new-episode"||action==="new-record"){const origin=archiveTab,type=action==="new-spine"?"spine":action==="new-episode"?"episode":button.dataset.recordType;if(!NOTE_TYPES.includes(type))throw Error("기억 분류 오류");if(type==="state"){const room=(await getState()).rooms[checkedRoom()],prior=currentStateCard(managementCards(room).filter(c=>noteKind(c)&&!c.stale&&memoryAvailability(c.availability)==="active"));if(prior){openRecordEditor(prior);return;}}selectArchiveTab("classified");resetCardEditor();document.getElementById("zlm-card-type").value=type;document.getElementById("zlm-card-mode").value=noteDefaultMode(type);if(type==="state")document.getElementById("zlm-card-title").value="현재 상태";updateOocEditorMode();rememberSaveForm("save-card");recordEditorOrigin=["people","world","engine"].includes(origin)?origin:null;document.getElementById("zlm-card-editor").open=true;document.getElementById("zlm-card-editor").scrollIntoView({block:"nearest"});return;}
+      else if(action==="record-edit"||action==="record-source"){const room=(await getState()).rooms[checkedRoom()],c=room&&visibleCards(room).find(x=>x.id===button.dataset.cardId);if(!c)throw Error("기록 없음");if(action==="record-edit")openRecordEditor(c);else{selectArchiveTab("classified");await showCardSource(c.id);}return;}
+      else if(action==="knowledge-save"){const id=checkedRoom(),name=button.dataset.person,choice=button.closest(".zlm-person-row").querySelector("select").value;if(!confirm(name+"의 인지 기록을 수정할까요? 이 카드는 AI 수정 잠금됩니다."))return;await queueInRoom(()=>saveManagementCards(id,button.dataset.version,(cards,stamp)=>changeKnowledge(cards,button.dataset.cardId,name,choice,stamp),"인지 정보 수정"));status("인지 정보 저장");}
+      else if(action==="build-story-records"){await queueInRoom(()=>buildStoryRecords(checkedRoom()));return;}
+      else if(action==="apply-story-records"){await queueInRoom(()=>applyStoryRecords(checkedRoom()));}
       else if(action==="save-engine"){const submitted=saveFormSnapshot("save-engine"),[interval,max,guide]=JSON.parse(submitted);await patchSettings(()=>({summaryInterval:archiveInterval(interval),narrativeMax:narrativeMax(max),summaryGuide:summaryGuide(guide)}));markSaveComplete("save-engine",submitted);status("자동 요약 설정 저장 완료");}
-      else if(action==="analyze-lore"){const id=hostRoomId();await archiveSerial(()=>analyzeLorebook(id));}
-      else if(action==="redo-narrative"){const id=hostRoomId();await archiveSerial(()=>exportTextBuild(id,true));}
-      else if(action==="reconcile-engine"){const result=await archiveSerial(()=>reconcileArchive(hostRoomId(),true));status("대화 수집 완료 · 변경 "+result.diff.changed.length+"개");}
-      else if(action==="generate-engine"){const result=await runSummaryQueue(hostRoomId(),true);if(result?.kind==="review"||result?.kind==="stale-draft"){selectArchiveTab("engine");await refreshPanel();const box=document.getElementById("zlm-draft-review-box");if(box&&!box.hidden){box.open=true;box.scrollIntoView({block:"nearest"});}return;}if(result?.kind==="manual-draft"){selectArchiveTab("overview");document.getElementById("zlm-text-build").open=true;}if(result?.kind==="busy")return;}
-      else if(action==="manual-engine"||action==="text-packet"||action==="manual-packet"||action==="export-full-prompt"){const id=hostRoomId();await archiveSerial(()=>exportTextBuild(id));}
+      else if(action==="analyze-lore"){const id=checkedRoom();await queueInRoom(()=>analyzeLorebook(id));}
+      else if(action==="redo-narrative"){const id=checkedRoom();await queueInRoom(()=>exportTextBuild(id,true));}
+      else if(action==="reconcile-engine"){const result=await queueInRoom(()=>reconcileArchive(checkedRoom(),true));status("대화 수집 완료 · 변경 "+result.diff.changed.length+"개");}
+      else if(action==="generate-engine"){const result=await runSummaryQueue(checkedRoom(),true);if(result?.kind==="review"||result?.kind==="stale-draft"){selectArchiveTab("engine");await refreshPanel();const box=document.getElementById("zlm-draft-review-box");if(box&&!box.hidden){box.open=true;box.scrollIntoView({block:"nearest"});}return;}if(result?.kind==="manual-draft"){selectArchiveTab("overview");document.getElementById("zlm-text-build").open=true;}if(result?.kind==="busy")return;}
+      else if(action==="manual-engine"||action==="text-packet"||action==="manual-packet"||action==="export-full-prompt"){const id=checkedRoom();await queueInRoom(()=>exportTextBuild(id));}
       else if(action==="text-paste"||action==="manual-import"){selectArchiveTab("overview");document.getElementById("zlm-text-build").open=true;document.getElementById("zlm-text-build").scrollIntoView({block:"nearest"});document.getElementById("zlm-text-summary").focus();return;}
       else if(action==="choose-result-file"){document.getElementById("zlm-result-file").click();return;}
-      else if(action==="save-text-build"){const id=hostRoomId(),raw=document.getElementById("zlm-text-summary").value;await archiveSerial(()=>savePastedBuild(id,raw));}
-      else if(action==="apply-engine"){let raw=document.getElementById("zlm-engine-draft").value;const room=(await getState()).rooms[hostRoomId()];if(room?.archiveDraft?.format==="narrative-api"){if(draftPreviewKey!==hashText(raw)||document.getElementById("zlm-draft-compare").dataset.draftId!==String(room.archiveDraft.createdAt))throw Error("먼저 비교 갱신을 실행하세요.");if(Array.isArray(JSON.parse(stripFence(raw)).updates)){const chosen=[...document.querySelectorAll("#zlm-draft-compare [data-update-index]:checked")].map(x=>Number(x.dataset.updateIndex));raw=selectedDraftRaw(raw,chosen);}}await archiveSerial(()=>commitArchiveDraft(hostRoomId(),raw));}
-      else if(action==="discard-engine"){if(confirm("미적용 초안을 폐기할까요?"))await archiveSerial(async()=>{const st=await getState(),rm=st.rooms[hostRoomId()];if(rm){rm.archiveDraft=null;rm.updatedAt=now();await saveState(st,"초안 폐기");}});}
+      else if(action==="save-text-build"){const id=checkedRoom(),raw=document.getElementById("zlm-text-summary").value;await queueInRoom(()=>savePastedBuild(id,raw));}
+      else if(action==="apply-engine"){let raw=document.getElementById("zlm-engine-draft").value;const room=(await getState()).rooms[checkedRoom()];if(room?.archiveDraft?.format==="narrative-api"){if(draftPreviewKey!==hashText(raw)||document.getElementById("zlm-draft-compare").dataset.draftId!==String(room.archiveDraft.createdAt))throw Error("먼저 비교 갱신을 실행하세요.");if(Array.isArray(JSON.parse(stripFence(raw)).updates)){const chosen=[...document.querySelectorAll("#zlm-draft-compare [data-update-index]:checked")].map(x=>Number(x.dataset.updateIndex));raw=selectedDraftRaw(raw,chosen);}}await queueInRoom(()=>commitArchiveDraft(checkedRoom(),raw));}
+      else if(action==="discard-engine"){if(confirm("미적용 초안을 폐기할까요?"))await queueInRoom(async()=>{const st=await getState(),rm=st.rooms[checkedRoom()];if(rm){rm.archiveDraft=null;rm.updatedAt=now();await saveState(st,"초안 폐기");}});}
       else if(action==="export-bookmarks")await exportBookmarks();
       else if(action==="export-chat")await downloadArchiveChat(false);
-      else if(action==="pin-bookmark"){await archiveSerial(()=>pinBookmarkedMemory(hostRoomId()));}
+      else if(action==="pin-bookmark"){await queueInRoom(()=>pinBookmarkedMemory(checkedRoom()));}
       else if(action==="choose-chat-import"){document.getElementById("zlm-chat-import-file").click();return;}
-      else if(action==="continue-chat-import"){const id=hostRoomId();if(confirm("남은 대화 분류를 설정한 AI API로 계속할까요?"))await archiveSerial(()=>runImportedBuild(id));}
-      else if(action==="cancel-chat-import"){const id=hostRoomId();if(confirm("진행 중인 파일 분류만 취소할까요? 기존 기억은 유지됩니다."))await archiveSerial(async()=>{const st=await getState(),room=st.rooms[id];if(room){room.importBuild=null;room.updatedAt=now();await saveState(st,"대화 가져오기 취소");}});}
-      else if(action==="cancel-initial"){await archiveSerial(()=>cancelInitialBuild(hostRoomId()));}
-      else if (action === "collect-full") { await saveMainForm(); const id=hostRoomId(),result = await archiveSerial(()=>collectFullHistory(id)); status(result.paused?`${result.next}/${result.chunks}구간 저장 · 일시정지됨 · 이어하기 가능`:result.rebuilt === false ? "전체 기억 다시 만들기를 취소했어요." : (result.message||`전체 기억 만들기 완료 · ${result.found}턴 · ${result.chunks}구간`)); }
-      else if (action === "collect-past") { const result = await collectPastTurns(roomIdFromUrl()); status(`과거 대화 수집 완료 · 화면에서 ${result.found}턴 확인 · 새로 ${result.added}턴 저장`); }
-      else if (action === "restore-carrier") { const result=await requestCarrierRestore(roomIdFromUrl()); if(result)status(result); }
+      else if(action==="continue-chat-import"){const id=checkedRoom();if(confirm("남은 대화 분류를 설정한 AI API로 계속할까요?"))await queueInRoom(()=>runImportedBuild(id));}
+      else if(action==="cancel-chat-import"){if(confirm("진행 중인 파일 분류만 취소할까요? 기존 기억은 유지됩니다."))await queueInRoom(async()=>{const st=await getState(),room=st.rooms[checkedRoom()];if(room){room.importBuild=null;room.updatedAt=now();await saveState(st,"대화 가져오기 취소");}});}
+      else if(action==="cancel-initial"){await queueInRoom(()=>cancelInitialBuild(checkedRoom()));}
+      else if (action === "collect-full") { await saveMainForm(); const id=checkedRoom(),result = await queueInRoom(()=>collectFullHistory(id)); status(result.paused?`${result.next}/${result.chunks}구간 저장 · 일시정지됨 · 이어하기 가능`:result.rebuilt === false ? "전체 기억 다시 만들기를 취소했어요." : (result.message||`전체 기억 만들기 완료 · ${result.found}턴 · ${result.chunks}구간`)); }
+      else if (action === "collect-past") { const result = await collectPastTurns(checkedRoom()); status(`과거 대화 수집 완료 · 화면에서 ${result.found}턴 확인 · 새로 ${result.added}턴 저장`); }
+      else if (action === "restore-carrier") { const result=await requestCarrierRestore(checkedRoom()); if(result)status(result); }
       else if(action==="copy-echo-original"){
-        const id=hostRoomId(),backup=id&&await get(echoBackupKey(id),null);
+        const id=checkedRoom(),backup=id&&await get(echoBackupKey(id),null);
         if(id!==hostRoomId())return;
         if(!backup?.contents?.length){status("이 방에는 복제문 정리 전 백업이 없어요.");return;}
         const box=document.createElement("textarea");box.readOnly=true;box.style.cssText="width:100%;min-height:180px";
@@ -13820,49 +13853,49 @@ if(root)await initAddonEngine(root);
         document.getElementById("zlm-carrier-status").replaceChildren(document.createTextNode("정리 전 답변 · 기억 원문 포함 · "+new Date(backup.at).toLocaleString()),box);
         box.focus();return;
       }
-      else if (action === "copy-carrier-original") { const active=await get(carrierKey(roomIdFromUrl()),null),j=active||await get(detachedCarrierKey(roomIdFromUrl()),null); if(!j){status("현재 복원용 AI 답변 백업이 없어요.");return;} const box=document.createElement("textarea");box.value=j.original;box.readOnly=true;box.style.cssText="width:100%;min-height:180px";const target=document.getElementById("zlm-carrier-status");target.replaceChildren(document.createTextNode(active?"원문 백업 (직접 복사 가능)":"복원하지 못한 이전 답변의 원문 백업 (직접 복사 가능)"),box);box.select();return; }
+      else if (action === "copy-carrier-original") { const active=await get(carrierKey(checkedRoom()),null),j=active||await get(detachedCarrierKey(checkedRoom()),null); if(!j){status("현재 복원용 AI 답변 백업이 없어요.");return;} const box=document.createElement("textarea");box.value=j.original;box.readOnly=true;box.style.cssText="width:100%;min-height:180px";const target=document.getElementById("zlm-carrier-status");target.replaceChildren(document.createTextNode(active?"원문 백업 (직접 복사 가능)":"복원하지 못한 이전 답변의 원문 백업 (직접 복사 가능)"),box);box.select();return; }
       else if (action === "save-memory") { await saveMemoryDocument(); status("장기기억을 저장했습니다."); }
       else if (action === "summarize") {
-        const id = roomIdFromUrl();
+        const id = checkedRoom();
         const room = (await getState()).rooms[id];
         if (!room) throw new Error("현재 대화방을 확인하세요.");
         const [cfg,keys]=await Promise.all([getSettings(),getSecrets()]);if(!selectedApiKey(cfg,keys))throw Error("자동 요약 API 키가 없습니다.");
         await runSummaryQueue(id, true);
       }
-      else if (action === "delete-room") { if(await get(carrierKey(roomIdFromUrl()),null))throw Error("먼저 답변 기억 원문을 복원하세요."); if (await deleteRoom()) status("방 데이터를 삭제했습니다."); }
+      else if (action === "delete-room") { if(await get(carrierKey(checkedRoom()),null))throw Error("먼저 답변 기억 원문을 복원하세요."); checkedRoom(); if (await deleteRoom()) status("방 데이터를 삭제했습니다."); }
       else if (action === "save-main") { await saveMainForm(); status("API 모델 및 연결 설정 저장 완료"); }
       else if (action === "gpt-login") { const url=await prepareLogin();try{window.open(url,"_blank","noopener");}catch(_){} status("ChatGPT 로그인 화면을 열었어요. 창이 안 열리면 '로그인 화면 열기'를 누르세요."); }
       else if (action === "gpt-finish") { const input=document.getElementById("zlm-gpt-paste"),who=await gptLoginFinish(input.value).catch(e=>{if(e.zlmCode==="invalid_grant"){input.value="";input.dispatchEvent(new Event("input"));}throw e;});input.value="";input.dispatchEvent(new Event("input"));document.getElementById("zlm-gpt-paste-row").hidden=true;apiFormCache.keys.chatgpt=who||"login";updateProviderFields(document); status("ChatGPT 연결 완료 · 모델을 고르고 설정 저장을 누르세요."); }
       else if (action === "gpt-logout") { await gptLogout();apiFormCache.keys.chatgpt="";updateProviderFields(document); status("ChatGPT 로그아웃 완료"); }
       else if (action === "test-ai") { await saveMainForm(); status("선택한 API 연결 시험 중…"); const reply = await askAI("Connection test. Return only OK.",false,"",{maxTokens:128}); if (!String(reply || "").trim()) throw new Error("요약 모델 응답이 비어 있습니다."); status("선택한 요약 모델 연결에 성공했습니다."); showToast("요약 모델 연결 성공"); }
       else if (action === "new-card") {resetCardEditor();if(archiveTab==="ooc"){document.getElementById("zlm-card-type").value="ooc";document.getElementById("zlm-card-mode").value="off";document.getElementById("zlm-card-editor-label").textContent="OOC 추가";updateOocEditorMode();}document.getElementById("zlm-card-editor").open=true;document.getElementById("zlm-card-editor").scrollIntoView({block:"nearest"});return;}
-      else if(action==="edit-card"){const room=(await getState()).rooms[roomIdFromUrl()];const c=room&&visibleCards(room).find(x=>x.id===button.dataset.cardId);if(!c)throw Error("자료 없음");fillCardEditor(c);return;}
+      else if(action==="edit-card"){const room=(await getState()).rooms[checkedRoom()];const c=room&&visibleCards(room).find(x=>x.id===button.dataset.cardId);if(!c)throw Error("자료 없음");fillCardEditor(c);return;}
       else if(action==="card-source"){await showCardSource(button.dataset.cardId);return;}
-      else if(action==="card-review"){await archiveSerial(()=>reviewMemoryCard(hostRoomId(),button.dataset.cardId));}
-      else if(action==="merge-exact"){const st=await getState(),room=st.rooms[hostRoomId()];if(!room)throw Error("방 없음");const v=mergeExactDuplicates(room.cards,now());if(!v.removed)throw Error("완전히 동일한 중복 카드가 없습니다.");if(confirm(v.removed+"개 중복 카드의 근거를 통합할까요? 원본은 삭제 표시로 보존됩니다.")){captureMemoryRevision(room,"중복 병합 전");room.cards=v.cards;room.updatedAt=now();await saveState(st,"중복 기억 병합");status(v.removed+"개 중복 병합 완료");}}
-      else if(action==="view-memory-revision"||action==="restore-memory-revision"){const id=hostRoomId(),key=document.getElementById("zlm-memory-history").value;const st=await getState(),room=st.rooms[id],entry=room?.memoryHistory.find(x=>x.id===key);if(!entry){status(room?.memoryHistory?.length?"위 목록에서 이전 기억을 먼저 선택하세요.":"저장된 이전 기억이 아직 없어요.");return;}if(action==="view-memory-revision"){document.getElementById("zlm-memory-history-view").textContent=entry.narrative.text+"\n\n"+entry.cards.map(c=>c.title+"\n"+c.body).join("\n\n");return;}if(confirm(entry.narrative.refs.length+"턴 시점으로 자동 요약·AI 기억을 복원할까요? 수동·잠금·삭제 자료와 원문은 유지됩니다.")){await archiveSerial(async()=>{await reconcileArchive(id,true);const next=await getState(),target=next.rooms[id],v=target?.memoryHistory.find(x=>x.id===key);if(!v||id!==hostRoomId())throw Error("복원 대상 변경");restoreMemoryRevision(target,v,now());await saveRoomCheckpoint(next,id,"기억 이전 버전 복원");});status("원문 검증 후 기억 복원 완료");}}
-      else if(action==="compress-segments"){await archiveSerial(()=>compressSegmentsForRoom(hostRoomId()));status("중간 요약 생성 완료");}
+      else if(action==="card-review"){await queueInRoom(()=>reviewMemoryCard(checkedRoom(),button.dataset.cardId));}
+      else if(action==="merge-exact"){const st=await getState(),room=st.rooms[checkedRoom()];if(!room)throw Error("방 없음");const v=mergeExactDuplicates(room.cards,now());if(!v.removed)throw Error("완전히 동일한 중복 카드가 없습니다.");if(confirm(v.removed+"개 중복 카드의 근거를 통합할까요? 원본은 삭제 표시로 보존됩니다.")){captureMemoryRevision(room,"중복 병합 전");room.cards=v.cards;room.updatedAt=now();await saveState(st,"중복 기억 병합");status(v.removed+"개 중복 병합 완료");}}
+      else if(action==="view-memory-revision"||action==="restore-memory-revision"){const id=checkedRoom(),key=document.getElementById("zlm-memory-history").value;const st=await getState(),room=st.rooms[checkedRoom()],entry=room?.memoryHistory.find(x=>x.id===key);if(!entry){status(room?.memoryHistory?.length?"위 목록에서 이전 기억을 먼저 선택하세요.":"저장된 이전 기억이 아직 없어요.");return;}if(action==="view-memory-revision"){document.getElementById("zlm-memory-history-view").textContent=entry.narrative.text+"\n\n"+entry.cards.map(c=>c.title+"\n"+c.body).join("\n\n");return;}if(confirm(entry.narrative.refs.length+"턴 시점으로 자동 요약·AI 기억을 복원할까요? 수동·잠금·삭제 자료와 원문은 유지됩니다.")){await queueInRoom(async()=>{await reconcileArchive(id,true);const next=await getState(),target=next.rooms[id],v=target?.memoryHistory.find(x=>x.id===key);if(!v||id!==hostRoomId())throw Error("복원 대상 변경");restoreMemoryRevision(target,v,now());await saveRoomCheckpoint(next,id,"기억 이전 버전 복원");});status("원문 검증 후 기억 복원 완료");}}
+      else if(action==="compress-segments"){await queueInRoom(()=>compressSegmentsForRoom(checkedRoom()));status("중간 요약 생성 완료");}
       else if(action==="save-card")await saveCard();
       else if(action==="delete-card")await deleteCard(button.dataset.cardId);
       else if(action==="organize-cards"||action==="compress-cards"){await organizeCards(action==="compress-cards"?"compress":"organize");return;}
       else if(action==="import-cards")await importCards();
-      else if(action==="memory-diag-check"){await checkMemoryDiagnosis(hostRoomId());return;}
+      else if(action==="memory-diag-check"){await checkMemoryDiagnosis(checkedRoom());return;}
       else if(action==="memory-diag-report"){await openDiagnosticReport();return;}
-      else if(action==="memory-diag-clear"){const id=hostRoomId();if(id&&confirm("현재 방의 진단 로그만 지울까요? 기억과 원문은 유지됩니다.")){await diagWrites.get(id);await set(memoryDiagKey(id),[]);diagRuntime.length=0;try{sessionStorage.removeItem(REPORT_SESSION_KEY);}catch(_){}runtimeDiag("diag-clear");status("진단 기록 삭제 완료");}}
-      else if(action==="semantic-save"){await saveSemanticSetting(hostRoomId());status("의미검색 설정 확인");}
-      else if(action==="semantic-build"){await archiveSerial(()=>buildSemanticIndex(hostRoomId()));}
-      else if(action==="semantic-clear"){const id=hostRoomId();if(id&&confirm("의미검색 인덱스만 삭제할까요? 기억 원문은 유지됩니다.")){await writeSemanticIndex(id,{});semanticQueryCache.delete(id);}}
+      else if(action==="memory-diag-clear"){const id=checkedRoom();if(id&&confirm("현재 방의 진단 로그만 지울까요? 기억과 원문은 유지됩니다.")){await diagWrites.get(id);await set(memoryDiagKey(id),[]);diagRuntime.length=0;try{sessionStorage.removeItem(REPORT_SESSION_KEY);}catch(_){}runtimeDiag("diag-clear");status("진단 기록 삭제 완료");}}
+      else if(action==="semantic-save"){await saveSemanticSetting(checkedRoom());status("의미검색 설정 확인");}
+      else if(action==="semantic-build"){await queueInRoom(()=>buildSemanticIndex(checkedRoom()));}
+      else if(action==="semantic-clear"){const id=checkedRoom();if(id&&confirm("의미검색 인덱스만 삭제할까요? 기억 원문은 유지됩니다.")){await writeSemanticIndex(id,{});semanticQueryCache.delete(id);}}
       else if(action==="cloud-save"){await saveCloudForm();status("클라우드 설정 확인");}
-      else if(action==="cloud-upload"){const id=hostRoomId(),cfg=await getCloudSettings();if(confirm("현재 방의 원문과 기억을 암호화해 개인 클라우드에 업로드할까요?")){await uploadCloudRoom(id,await getState(),cfg);status("클라우드 백업 저장 확인");}}
+      else if(action==="cloud-upload"){const id=checkedRoom(),cfg=await getCloudSettings();if(confirm("현재 방의 원문과 기억을 암호화해 개인 클라우드에 업로드할까요?")){await uploadCloudRoom(id,await getState(),cfg);status("클라우드 백업 저장 확인");}}
       else if(action==="cloud-list"){await listCloudBackups();return;}
-      else if(action==="cloud-restore"){await archiveSerial(restoreCloudBackup);}
+      else if(action==="cloud-restore"){await queueInRoom(restoreCloudBackup);}
       else if(action==="storage-idb"||action==="storage-gm"){await archiveSerial(()=>switchArchiveStorage(action==="storage-idb"?"idb":"gm"));status("현재 저장소: "+await storageBackend());}
       else if(action==="storage-legacy"){await resetToLegacyStorage();status("저장소 선택 확인");}
       else if(action==="carry-room"){
-        const id=hostRoomId(),sourceId=document.getElementById("zlm-carry-source").value;
+        const id=checkedRoom(),sourceId=document.getElementById("zlm-carry-source").value;
         const branch=document.getElementById("zlm-carry-branch").checked;
         if(!sourceId||sourceId===id)throw Error("원본 방을 선택하세요.");
-        await archiveSerial(async()=>{
+        await queueInRoom(async()=>{
           if(branch)await reconcileArchive(id,true);
           const st=await getState(),target=st.rooms[id]||=normalizeRoom({},id),source=st.rooms[sourceId];
           if(!source||id!==hostRoomId())throw Error("대화방 변경");

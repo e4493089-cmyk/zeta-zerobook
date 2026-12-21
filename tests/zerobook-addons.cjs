@@ -25,6 +25,7 @@ async function check(s){
     const window={confirm:()=>true},getSettings=async()=>({apiProvider:"openrouter",apiModels:{openrouter:"test"}});
     const ZAE_SVG={gear:'<svg></svg>'};
     const askAI=async(p,j,m,o)=>{vars.calls++;vars.model=o.expectedModel;return "수정"};
+    ${require("./addon-dependencies.cjs")(s)}
     ${s.slice(start,end+5)}
     return manageAddons;
   `)(vars,{createElement:()=>new Node()});
