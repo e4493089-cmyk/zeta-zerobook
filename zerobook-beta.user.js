@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.50
+// @version      1.10.51
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.50"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.51"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -1560,12 +1560,22 @@
   const GPT_PENDING="zetaMemory.v2.chatgptPending",GPT_HOST="zetaMemory.v2.chatgptHost",GPT_MODELS="zetaMemory.v2.chatgptModels";
   const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
   const unb64u=x=>Uint8Array.from(atob(String(x).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+  DIAG_EVENTS.add("chatgpt-login");
+  DIAG_ENUMS.loginStage=["address","exchange","identity","permission","save","models","refresh"];
+  DIAG_ENUMS.loginFailure=["expired","client","denied","request","network","timeout","other"];
+  function loginDiag(stage,error){
+    const code=error?.zlmCode;
+    const loginFailure=code==="invalid_grant"||code==="invalid_refresh_token"?"expired":code==="invalid_client"?"client":code==="access_denied"?"denied":code==="invalid_request"?"request":["network","timeout"].includes(error?.zlmReason)?error.zlmReason:"other";
+    runtimeDiag("chatgpt-login",{api:"chatgpt",loginStage:stage,ok:!error,...(error?{loginFailure,status:error.zlmHttp||0}:{})});
+  }
   async function gptForm(url,fields){
     const res=await request({method:"POST",url,api:"chatgpt",headers:{"Content-Type":"application/x-www-form-urlencoded",Accept:"application/json"},data:new URLSearchParams(fields).toString(),anonymous:true,timeout:30000});
     let j=null;try{j=JSON.parse(res.responseText);}catch(_){}
     if(res.status>=200&&res.status<300)return j||{};
     const code=String(typeof j?.error==="string"?j.error:j?.error?.code||"").slice(0,60);
-    throw Object.assign(Error("ChatGPT 로그인 서버 오류 · HTTP "+res.status+(code?" · "+code:"")),{zlmCode:code});
+    const error=Object.assign(Error("ChatGPT 로그인 서버 오류 · HTTP "+res.status+(res.status===400?" · 로그인 버튼부터 다시 시작하고 새 주소를 붙여 넣어 주세요.":"")),{zlmCode:code,zlmHttp:res.status,zlmReason:"http-"+res.status});
+    if(fields.grant_type==="refresh_token")loginDiag("refresh",error);
+    throw error;
   }
   async function gptStore(t,base){
     await serializedMutation("settings",async()=>{const s=await get(STORE.secrets,{});const next={...s};
@@ -1595,6 +1605,8 @@
     return c;
   }
   async function gptLoginFinish(pasted){
+    let stage="address";
+    try{
     const p=await get(GPT_PENDING,null);if(!p?.state)throw Error("ChatGPT 로그인 버튼을 먼저 눌러 주세요.");
     let q;try{q=new URL(String(pasted).trim()).searchParams;}catch(_){throw Error("로그인 뒤 열린 http://127.0.0.1… 주소를 통째로 붙여 넣어 주세요.");}
     if(q.get("state")!==p.state)throw Error("이번 로그인 주소가 아니에요. 로그인 버튼부터 다시 해 주세요.");
@@ -1602,13 +1614,24 @@
     const given=q.get("client_id"),clientId=p.clientId||given,code=q.get("code");
     if(p.clientId&&given&&given!==p.clientId)throw Error("다른 앱의 로그인 주소예요. 로그인 버튼부터 다시 해 주세요.");
     if(!clientId||!code)throw Error("주소에 로그인 정보가 없어요. 주소를 통째로 붙여 넣어 주세요.");
+    stage="exchange";
     let t;try{t=await gptForm(GPT_AUTH+"/api/accounts/oauth/token",{grant_type:"authorization_code",client_id:clientId,code,code_verifier:p.verifier,redirect_uri:GPT_REDIRECT,resource:GPT_API});}
-    catch(e){if(e.zlmCode==="invalid_grant"){await set(GPT_PENDING,null);throw Error("로그인 코드가 만료됐어요. 로그인 버튼부터 다시 해 주세요.");}throw e;}
+    catch(e){
+      if(e.zlmHttp===400&&(await get(GPT_PENDING,null))?.state===p.state)await set(GPT_PENDING,null);
+      if(e.zlmCode==="invalid_grant")e.message="로그인 코드가 만료됐거나 이미 사용됐어요. 로그인 버튼부터 다시 해 주세요.";
+      throw e;
+    }
+    stage="identity";
     const who=await gptVerifyId(t.id_token,clientId,p.nonce),scope=t.scope||q.get("scope")||"";
+    stage="permission";
     if(!scope.split(/\s+/).includes(GPT_USE))throw Error("구독 사용 권한이 승인되지 않았어요. 연결 화면에서 승인해 주세요.");
+    stage="save";
     await gptStore({...t,scope},{clientId,email:String(who.email||"").slice(0,120)});await set(GPT_PENDING,null);
-    await gptLoadModels().catch(()=>{});
+    loginDiag(stage);
+    await gptLoadModels().catch(e=>loginDiag("models",e));
     return String(who.email||"").slice(0,120);
+    }catch(e){loginDiag(stage,e);throw e;}
+
   }
   let gptRefreshing=null;
   async function gptToken(stale=""){
@@ -1779,7 +1802,7 @@
         throwIfBuildPaused(options.signal);
         const delay=options.retryTransient===true?apiRetryDelay(e,attempt):0;
         if(!delay||id!==roomIdFromUrl()){
-          if(attempt>0&&id===roomIdFromUrl()&&options.stage==="initial"&&
+          if(attempt>0&&id===roomIdFromUrl()&&["initial","regular"].includes(options.stage)&&
              (e.zlmHttp===408||e.zlmReason==="network"&&e.zlmWaitMs>=20000))e.zlmRepeatedTimeout=true;
           throw e;
         }
@@ -5663,7 +5686,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["대화를 동시에 저장할 때 다시 확인해요","화면과 서버에서 대화를 모으다 저장이 겹치면 최신 기록을 읽고 한 번 더 시도해요."],["주입 결과를 조금 더 기다려요","저장한 글이 바로 보이지 않으면 같은 내용을 다시 쓰지 않고 서버에서 다시 읽어요."],["Drive 백업을 불러오기 쉽게 고쳤어요","연결이 잠깐 끊기면 다시 받아요. 백업을 열 수 없을 때는 확인할 내용을 알려 드려요."],["긴 요약이 멈추면 나눠서 요청해요","전체 기억을 만들다 큰 요청이 계속 늦어지면 이번 구간만 둘로 나눠요. 추가 AI 사용량이 생길 수 있어요."],["외부 AI 결과를 더 잘 읽어요","JSON 코드 앞뒤에 짧은 설명이 있어도 결과가 하나면 읽을 수 있어요."]];
+    const changes=[["긴 요약은 두 번에 나눠요","Gemini에 보낼 내용이 길면 미리 나눠요. 일반 요약도 오래 기다리다 끊기면 나눠서 다시 요청할 수 있어요. AI 사용량이 늘 수 있어요."],["요약 검토를 켜셨나요?","앞부분을 확인하고 저장한 뒤 지금 요약하기를 누르면 나머지를 이어갈 수 있어요."],["ChatGPT 로그인 오류를 더 쉽게 확인해요","오류 제보에 로그인이 막힌 단계를 남겨요. 로그인 주소와 인증 코드는 보내지 않아요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -13081,7 +13104,11 @@ if(root)await initAddonEngine(root);
     const message="자동 요약이 실행되지 않았어요 · "+check.message;
     showToast(message);setLauncherAlert(message);
   }
-  async function generateVerifiedSummary(id,room,force,task,sourceReady){
+  function regularChunk(turns,provider,chars,retry){
+    if(turns.length<2||(!retry&&(provider!=="gemini"||chars<36000)))return turns;
+    return turns.slice(0,Math.ceil(turns.length/2));
+  }
+  async function generateVerifiedSummary(id,room,force,task,sourceReady,remaining=null){
     let ownTask=false;
     try{
       summaryStep(task,2,"요약 조건과 기존 초안 확인 중","conditions");
@@ -13089,16 +13116,45 @@ if(root)await initAddonEngine(root);
       traceDiag(id,"summary-eligibility",{outcome:check.kind,blocker:check.blocker||"none",force,provider:cfg.apiProvider,hasApiKey:!!selectedApiKey(cfg,keys),initialComplete:!!room.fullImport.completedAt,initialBuild:!!room.initialBuild,hasDraft:!!room.archiveDraft,draftStale:!!room.archiveDraft?.stale,draftFormat:room.archiveDraft?.format||"none",autoSummary:cfg.autoCards!==false,autoReview:!!cfg.reviewCards,summaryInterval:archiveInterval(cfg.summaryInterval),targetTurns:check.turns?.length||0,pendingRpTurns:Math.max(0,archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user)).length-(room.narrative?.refs?.length||0))});
       if(check.kind!=="ready"){if(task)endSummaryTask(task,"idle",check.message,null,check.kind);else noticeAutoSummaryBlocked(id,cfg,check);return check;}
       if(!task){if(summaryTask?.state==="running")return {kind:"busy",message:"다른 요약 작업 진행 중"};task=beginSummaryTask(id,"자동 요약");ownTask=true;}
-      const {n,turns}=check,refs=turns.map(t=>t.ref),max=narrativeTarget(cfg);
+      const n=check.n,max=narrativeTarget(cfg);
+      let turns=check.turns;
+      if(remaining){
+        if(remaining.model!==cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]||remaining.refs.some((r,i)=>turns[i]?.ref!==r))throw Error("대화 또는 모델 변경 · 앞 구간은 저장했어요.");
+        turns=turns.slice(0,remaining.refs.length);
+      }
+      const batch=turns;
+      let refs=turns.map(t=>t.ref);
       summaryStep(task,2,refs.length+"턴 · 수집된 원문 확인 중");
       const latestRoom=(await getState()).rooms[id];
       const verified=sourceReady&&latestRoom?.archiveLedger?.verifiedAt===room.archiveLedger.verifiedAt&&canReuseSummarySource(id,latestRoom)?latestRoom:(await reconcileForSummary(id,(page,count)=>summaryStep(task,2,refs.length+"턴 · 추가 원문 확인 "+page+"페이지 · "+count+"개 메시지"))).room;
       narrativePrefix(verified,[...n.refs,...refs]);
       if(verified.narrative.updatedAt!==n.updatedAt)throw Error("기존 서사 변경");
       memoryDiag(id,"summary-draft-start",{turns:refs.length,baseChars:n.text.length,maxChars:max});
-      const context=notePromptContext(verified.cards,turns,true),memoryVersion=noteVersion(verified.cards),memoryIds=context.filter(c=>!c.readOnly).map(c=>c.id);
+      const memoryVersion=noteVersion(verified.cards),model=cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider];
+      let context,memoryIds,prompt;
+      const prepare=chunk=>{
+        turns=chunk;refs=turns.map(t=>t.ref);
+        context=notePromptContext(verified.cards,turns,true);
+        memoryIds=context.filter(c=>!c.readOnly).map(c=>c.id);
+        prompt=turnPrompt(n.text,turns,max,false,context,combinedGuide(cfg));
+      };
+      prepare(batch);
+      const first=remaining?batch:regularChunk(batch,cfg.apiProvider,prompt.length,false);
+      if(first!==batch)prepare(first);
       summaryStep(task,3,refs.length+"턴 · "+apiLabels[cfg.apiProvider]+" AI 응답 대기 중 (요청 제한 "+(cfg.apiProvider==="chatgpt"?10:cfg.apiProvider==="openrouter"?5:3)+"분)");
-      const {raw,parsed:checked}=await validatedNarrativeRequest(id,turnPrompt(n.text,turns,max,false,context,combinedGuide(cfg)),refs,max,false,{maxTokens:memoryApiProfile(cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]).outputTokens,memoryTask:true,priorNarrative:n.text,qualityBaseChars:n.text.length,qualityBaseRefs:n.refs.length,expectedModel:cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]},(phase,attempt)=>summaryStep(task,phase==="request"?3:4,(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기 중":"JSON 및 기억 근거 검증 중")),{cards:verified.cards,context});memoryDiag(id,"summary-draft-validated",{turns:refs.length,jsonChars:raw.length,updateCount:checked.updates.length,resultCardCount:checked.cards?.length||0,ok:true});
+      const requestChunk=()=>validatedNarrativeRequest(id,prompt,refs,max,false,{stage:"regular",maxTokens:memoryApiProfile(cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]).outputTokens,memoryTask:true,priorNarrative:n.text,qualityBaseChars:n.text.length,qualityBaseRefs:n.refs.length,expectedModel:cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]},(phase,attempt)=>summaryStep(task,phase==="request"?3:4,(remaining?"2/2구간 · ":turns!==batch?"1/2구간 · ":"")+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기 중":"JSON 및 기억 근거 검증 중")),{cards:verified.cards,context});
+      let response;
+      try{response=await requestChunk();}
+      catch(e){
+        if(remaining||turns!==batch||!splitSlowRequest(e,refs,prompt,false)||id!==hostRoomId())throw e;
+        const current=(await getState()).rooms[id];
+        if(!current||current.archiveDraft||current.narrative.updatedAt!==n.updatedAt||noteVersion(current.cards)!==memoryVersion||id!==hostRoomId())throw e;
+        narrativePrefix(current,[...n.refs,...refs]);
+        prepare(regularChunk(batch,cfg.apiProvider,prompt.length,true));
+        response=await requestChunk();
+      }
+      const {raw,parsed:checked}=response;
+      memoryDiag(id,"summary-draft-validated",{turns:refs.length,jsonChars:raw.length,updateCount:checked.updates.length,resultCardCount:checked.cards?.length||0,ok:true});
       // Store a validated response before the network recheck. Applying it still requires a fresh prefix check.
       summaryStep(task,5,"요약 결과 임시 저장 중");
       const state=await getState(),target=state.rooms[id];
@@ -13116,9 +13172,16 @@ if(root)await initAddonEngine(root);
       const after=(await reconcileArchive(id,true,(page,count)=>summaryStep(task,6,"변경 여부 확인 · "+page+"페이지 · "+count+"개 메시지"))).room;
       if(after.archiveDraft?.createdAt!==draft.createdAt||after.archiveDraft.stale||after.narrative.updatedAt!==n.updatedAt||noteVersion(after.cards)!==memoryVersion)throw Error("기준 자료 변경 · 자동 반영 중단");
       narrativePrefix(after,[...n.refs,...refs]);
-      if(!cfg.reviewCards){summaryStep(task,7,"서사 요약·기억 노트 반영 중","apply-source");await commitArchiveDraft(id,raw,false,task,after.archiveLedger.verifiedAt);const result={kind:"saved",message:refs.length+"턴 요약 완료 · 서사 요약과 기억 노트에 반영했어요."+(checked.reviews.length?" · 검토 대기 "+checked.reviews.length+"건":"")};endSummaryTask(task,"success",result.message,null,"saved");return result;}
-      summaryStep(task,7,"검토 대기 초안 준비 완료","review-ready");const result={kind:"review",message:refs.length+"턴 요약 완료 · 검토 대기 초안에서 확인하세요."+(checked.reviews.length?" · 문제 항목 "+checked.reviews.length+"건 별도 보관":"")};endSummaryTask(task,"success",result.message,null,"review");showToast(result.message);return result;
-    }catch(e){if(ownTask){endSummaryTask(task,"error","자동 요약 실패 · "+task.detail+" · "+(e.message||"알 수 없는 오류"),e);}throw e;}
+      if(!cfg.reviewCards){summaryStep(task,7,"서사 요약·기억 노트 반영 중","apply-source");await commitArchiveDraft(id,raw,false,task,after.archiveLedger.verifiedAt);
+        if(turns!==batch){
+          const nextRoom=(await getState()).rooms[id];
+          if(id!==hostRoomId()||!nextRoom||nextRoom.narrative.refs.length!==n.refs.length+refs.length)throw Error("대화 변경 · 앞 구간 저장 완료");
+          narrativePrefix(nextRoom,[...n.refs,...batch.map(t=>t.ref)]);
+          return await generateVerifiedSummary(id,nextRoom,true,task,false,{model,refs:batch.slice(turns.length).map(t=>t.ref),done:refs.length});
+        }
+        const result={kind:"saved",message:((remaining?.done||0)+refs.length)+"턴 요약 완료 · 서사 요약과 기억 노트에 반영했어요."+(checked.reviews.length?" · 검토 대기 "+checked.reviews.length+"건":"")};endSummaryTask(task,"success",result.message,null,"saved");return result;}
+      summaryStep(task,7,"검토 대기 초안 준비 완료","review-ready");const result={kind:"review",message:refs.length+"턴 요약 완료 · 검토 대기 초안에서 확인하세요."+(turns!==batch?" 앞 구간을 저장한 뒤 지금 요약하기를 눌러 남은 "+(batch.length-turns.length)+"턴을 이어가세요.":"")+(checked.reviews.length?" · 문제 항목 "+checked.reviews.length+"건 별도 보관":"")};endSummaryTask(task,"success",result.message,null,"review");showToast(result.message);return result;
+    }catch(e){if(remaining&&e instanceof Error)e.message="앞 "+remaining.done+"턴 저장 완료 · 남은 구간은 지금 요약하기로 이어가세요. "+e.message;if(ownTask){endSummaryTask(task,"error","자동 요약 실패 · "+task.detail+" · "+(e.message||"알 수 없는 오류"),e);}throw e;}
     finally{if(ownTask&&panelOpen()&&!parentActionBusy&&id===hostRoomId()){try{await refreshPanel();}catch(e){console.warn("[제로북] 요약 화면 갱신 실패",e.message);}}}
   }
   async function commitArchiveDraft(id,raw,confirmApply=true,task=null,verifiedAt=0){
