@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.53
+// @version      1.10.54
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.53"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.54"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -472,9 +472,14 @@
   function memoryApiProfile(modelKey){
     const key=String(modelKey||"").toLowerCase();
     const match=key.match(/^(?:gemini\/|vertex\/|openrouter\/google\/)(gemini-(?:2\.5|3(?:\.[0-9]+)?)-(?:flash(?:-lite)?|pro)(?:-preview(?:-\d{2}-\d{2})?)?)(?::free)?$/);
-    if(!match)return {sourceChars:30000,turns:60,promptChars:65000,outputTokens:INITIAL_MAX_OUTPUT_TOKENS,thinking:null};
+    const base={sourceChars:20000,turns:32,promptChars:46000,outputTokens:INITIAL_MAX_OUTPUT_TOKENS,thinking:null};
+    if(!match){
+      if(/^(chatgpt|openai)\/|^openrouter\/openai\//.test(key))return {...base,sourceChars:16000,turns:24,promptChars:40000};
+      if(/^(anthropic\/|openrouter\/anthropic\/)/.test(key))return {...base,sourceChars:18000,turns:28,promptChars:42000};
+      return base;
+    }
     const name=match[1],thinking=/^gemini-3(?:\.|-)/.test(name)?(/flash-lite/.test(name)?"minimal":"low"):null;
-    return {sourceChars:48000,turns:80,promptChars:100000,outputTokens:16384,thinking};
+    return {...base,...(/flash/.test(name)?{sourceChars:28000,turns:48,promptChars:55000}:{}),outputTokens:16384,thinking};
   }
   const SHOW_INJECTED_CONTEXT = false;
   const CARRIER_START = '<!-- ZETA_LOCAL_MEMORY_V1\n';
@@ -1470,11 +1475,28 @@
       const fail=(kind,response)=>finish(false,response,kind);
       runtimeDiag("api-transport-start",{api,timeoutMs:options.timeout||45000,requestChars:typeof options.data==="string"?options.data.length:0,taskStage:"request"});
       if(signal?.aborted){abort();return;}signal?.addEventListener("abort",abort,{once:true});
-      timer=setTimeout(()=>{fail("timeout");try{handle?.abort?.();}catch(_){}},options.timeout||45000);
+      const limit=options.timeout||45000,ceiling=options.progressLimit||limit;
+      let deadline=started+limit,received=0;
+      const expire=()=>{
+        if(done)return;
+        const left=deadline-Date.now();
+        if(left>0){timer=setTimeout(expire,left);return;}
+        fail("timeout");try{handle?.abort?.();}catch(_){}
+      };
+      const progress=event=>{
+        if(done||!options.progressLimit)return;
+        let count=Number(event?.loaded)||0,unit="B";
+        if(!count){try{count=event?.responseText?.length||0;unit="자";}catch(_){return;}}
+        if(!Number.isFinite(count)||count<=received)return;
+        received=count;
+        deadline=Math.min(started+ceiling,Math.max(deadline,Date.now()+300000));
+        options.onReceive?.(count,unit,deadline);
+      };
+      timer=setTimeout(expire,limit);
       try {
         handle=GM_xmlhttpRequest({
           method: options.method || "GET",url:options.url,headers:options.headers||{},data:options.data,
-          timeout:options.timeout||45000,responseType:options.responseType,anonymous:options.anonymous===true,
+          timeout:ceiling,responseType:options.responseType,anonymous:options.anonymous===true,...(options.progressLimit?{onprogress:progress}:{}),
           onload:response=>Number(response?.status)>0?finish(true,response):fail("network",response),
           ontimeout:response=>fail("timeout",response),
           onabort:response=>fail("abort",response),
@@ -1510,7 +1532,7 @@
     if(thinking)config.thinkingConfig={thinkingLevel:thinking.toUpperCase()};
     const reqPayload={contents:[{role:"user",parts:[{text:userText}]}],generationConfig:config};
     if(sys&&!gemma)reqPayload.systemInstruction={parts:[{text:sys}]};
-    const res=await request({method:"POST",url:(vertex?"https://aiplatform.googleapis.com/v1/publishers/google/models/":"https://generativelanguage.googleapis.com/v1beta/models/")+encodeURIComponent(model)+":generateContent",headers:{"x-goog-api-key":key,"Content-Type":"application/json"},data:JSON.stringify(reqPayload),timeout:180000,signal:options.signal});
+    const res=await memoryRequest(options,vertex?"Vertex AI":"Gemini",{method:"POST",url:(vertex?"https://aiplatform.googleapis.com/v1/publishers/google/models/":"https://generativelanguage.googleapis.com/v1beta/models/")+encodeURIComponent(model)+":generateContent",headers:{"x-goog-api-key":key,"Content-Type":"application/json"},data:JSON.stringify(reqPayload),timeout:180000,signal:options.signal});
     if(res.status<200||res.status>=300){
       let providerStatus="unknown";try{const v=JSON.parse(res.responseText)?.error?.status;if(DIAG_ENUMS.providerStatus.includes(v))providerStatus=v;}catch(_){}
       traceDiag(options.usageRoomId,"api-response-meta",{provider:vertex?"vertex":"gemini",model:(vertex?"vertex/":"gemini/")+model,status:res.status,providerStatus,ok:false});
@@ -1532,7 +1554,7 @@
     // Refusals on these models retry on a fallback model server-side; thinking stays at the model's default.
     const fb=/^claude-(?:fable-5-[12]|opus-5(?:-5)?|sonnet-5-5)$/.test(model),sys=String(options.systemPrompt||"").trim();
     const body={model,max_tokens:apiOutCap(options),messages:[{role:"user",content:String(prompt||"")+(jsonMode?jsonOnly:"")}],...(sys?{system:sys}:{}),...(Number(options.maxTokens)>0&&options.maxTokens<1024?{output_config:{effort:"low"}}:{}),...(fb?{fallbacks:"default"}:{})};
-    const res=await request({method:"POST",url:"https://api.anthropic.com/v1/messages",headers:{"x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true","Content-Type":"application/json",...(fb?{"anthropic-beta":"server-side-fallback-2026-07-01"}:{})},data:JSON.stringify(body),timeout:600000,anonymous:true,signal:options.signal});
+    const res=await memoryRequest(options,"Claude",{method:"POST",url:"https://api.anthropic.com/v1/messages",headers:{"x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true","Content-Type":"application/json",...(fb?{"anthropic-beta":"server-side-fallback-2026-07-01"}:{})},data:JSON.stringify(body),timeout:600000,anonymous:true,signal:options.signal});
     if(res.status<200||res.status>=300)throw annotateProviderError(openRouterError(res.status,res.responseText,"Claude API"),res);
     let j;try{j=JSON.parse(res.responseText);}catch(_){throw Error("Claude 응답 형식 오류 · JSON을 읽을 수 없습니다.");}
     const text=(Array.isArray(j?.content)?j.content:[]).filter(b=>b?.type==="text").map(b=>b.text).join("");
@@ -1545,7 +1567,7 @@
     const key=secrets.openaiKey;if(!key)throw Error("OpenAI API 키를 먼저 저장하세요.");
     if(!/^[a-zA-Z0-9._:-]{1,80}$/.test(model))throw Object.assign(Error("OpenAI 모델 ID를 확인하세요."),{zlmReason:"invalid-model-id"});
     const sys=String(options.systemPrompt||"").trim(),messages=[...(sys?[{role:"system",content:sys}]:[]),{role:"user",content:String(prompt||"")+(jsonMode?jsonOnly:"")}];
-    const res=await request({method:"POST",url:"https://api.openai.com/v1/chat/completions",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},data:JSON.stringify({model,messages,max_completion_tokens:apiOutCap(options),...(jsonMode?{response_format:{type:"json_object"}}:{})}),timeout:600000,anonymous:true,signal:options.signal});
+    const res=await memoryRequest(options,"OpenAI",{method:"POST",url:"https://api.openai.com/v1/chat/completions",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},data:JSON.stringify({model,messages,max_completion_tokens:apiOutCap(options),...(jsonMode?{response_format:{type:"json_object"}}:{})}),timeout:600000,anonymous:true,signal:options.signal});
     if(res.status<200||res.status>=300)throw annotateProviderError(openRouterError(res.status,res.responseText,"OpenAI API"),res);
     let j;try{j=JSON.parse(res.responseText);}catch(_){throw Error("OpenAI 응답 형식 오류 · JSON을 읽을 수 없습니다.");}
     const choice=j?.choices?.[0],text=choice?.message?.content;
@@ -1663,6 +1685,16 @@
     if(status===401||code==="subscription_sharing_user_not_eligible")e.zlmReason="api-auth-or-key";
     return e;
   }
+  async function memoryRequest(options,provider,details){
+    if(!options.memoryTask)return request(details);
+    const minutes=provider==="ChatGPT"?30:15;
+    const view={...options,provider,minutes,summaryRoomId:options.summaryRoomId||options.usageRoomId};
+    const stop=view.summaryRoomId?watchChatGPTSummary(view):null;
+    try{
+      return await request({...details,timeout:minutes*60000,progressLimit:minutes*120000,
+        onReceive:(count,unit,deadline)=>{view.received=count;view.unit=unit;view.deadline=deadline;}});
+    }finally{stop?.();}
+  }
   function watchChatGPTSummary(options){
     let node=null;
     const start=Date.now();
@@ -1679,7 +1711,9 @@
       }
       const sec=Math.max(0,Math.floor((Date.now()-start)/1000));
       const hint=sec>=300?"응답이 오래 걸리고 있어요. 시간 초과가 반복되면 설정에서 오류 제보를 보내 주세요.":sec>=120?"평소보다 오래 걸릴 수 있어요. 다시 누르지 말고 기다려 주세요.":"";
-      node.textContent="ChatGPT 응답 대기 "+Math.floor(sec/60)+"분 "+String(sec%60).padStart(2,"0")+"초 · 요청당 최대 10분"+(hint?" · "+hint:"");
+      const minutes=options.minutes||30,extended=options.deadline>start+minutes*60000;
+      const amount=options.received?" · "+options.received.toLocaleString()+options.unit+" 수신":"";
+      node.textContent=(options.provider||"ChatGPT")+(options.received?" 응답 수신 중 ":" 응답 대기 ")+Math.floor(sec/60)+"분 "+String(sec%60).padStart(2,"0")+"초"+amount+" · "+(extended?"연장 중 · 최대 "+minutes*2+"분":"기본 "+minutes+"분")+(hint&&!options.received?" · "+hint:"");
     };
     paint();const timer=setInterval(paint,1000);
     return ()=>{clearInterval(timer);clear();};
@@ -1687,13 +1721,19 @@
   async function askChatGPT(prompt,jsonMode,model,options){
     if(!/^[a-zA-Z0-9._:-]{1,80}$/.test(model))throw Object.assign(Error("ChatGPT 모델을 다시 골라 주세요."),{zlmReason:"invalid-model-id"});
     const sys=(String(options.systemPrompt||"").trim()+(jsonMode?jsonOnly:"")).trim();
-    const call=async token=>{
-      const stop=options.summaryRoomId?watchChatGPTSummary(options):null;
-      try{return await request({method:"POST",url:GPT_API+"/responses",api:"chatgpt",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json",Accept:"text/event-stream"},data:JSON.stringify({model,...(sys?{instructions:sys}:{}),input:[{role:"user",content:String(prompt||"")}],store:false,stream:true}),timeout:600000,anonymous:true,signal:options.signal});}
-      finally{stop?.();}
-    };
-    const token=await gptToken();let res=await call(token);
-    if(res.status===401)res=await call(await gptToken(token));
+    let low=options.memoryTask===true,refreshed=false,token=await gptToken(),res;
+    for(;;){
+      res=await memoryRequest(options,"ChatGPT",{method:"POST",url:GPT_API+"/responses",api:"chatgpt",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json",Accept:"text/event-stream"},data:JSON.stringify({model,...(sys?{instructions:sys}:{}),input:[{role:"user",content:String(prompt||"")}],store:false,stream:true,...(low?{reasoning:{effort:"low"}}:{})}),timeout:600000,anonymous:true,signal:options.signal});
+      if(res.status===401&&!refreshed){refreshed=true;token=await gptToken(token);continue;}
+      if(low&&[400,422].includes(res.status)){
+        let detail="";
+        try{const data=JSON.parse(res.responseText),err=data?.error||data;detail=[err.param,err.code,err.message,typeof err==="string"?err:""].join(" ");}catch(_){}
+        if(/\breasoning(?:[._ ]effort)?\b/i.test(detail)&&/unsupported|not (?:allowed|supported|available)|does not support|invalid|unknown|unrecognized/i.test(detail)){
+          low=false;continue;
+        }
+      }
+      break;
+    }
     if(res.status<200||res.status>=300){let code="";try{const j=JSON.parse(res.responseText);code=j?.error?.code||j?.code||"";}catch(_){}throw annotateProviderError(gptError(res.status,code),res);}
     let text="",done=false,cut="",u={};
     for(const line of String(res.responseText).split(/\r?\n/)){
@@ -1817,6 +1857,7 @@
     const provider=settings.apiProvider;
     if(provider==="none")throw Error("API 연결을 선택하거나 수동 요약을 사용하세요.");
     model=settings.apiModels[provider];
+    if(options.memoryTask&&jsonMode)prompt="Use compact JSON without indentation. Keep every required field, source number and factual detail. Omit unused optional fields. Do not repeat unchanged records.\n"+prompt;
     if(provider==="gemini"||provider==="vertex")return askGemini(prompt,jsonMode,model,options,secrets,provider==="vertex");
     if(provider==="anthropic")return askClaude(prompt,jsonMode,model,options,secrets);
     if(provider==="openai")return askOpenAI(prompt,jsonMode,model,options,secrets);
@@ -1831,7 +1872,7 @@
     if (jsonMode) body.response_format = { type: "json_object" };
     const thinking=options.memoryTask?memoryApiProfile("openrouter/"+model).thinking:null;
     if(thinking)body.reasoning={effort:thinking,exclude:true};
-    let response = await request({ method: "POST", url: "https://openrouter.ai/api/v1/chat/completions", headers: {
+    let response = await memoryRequest(options,"OpenRouter",{ method: "POST", url: "https://openrouter.ai/api/v1/chat/completions", headers: {
       Authorization: `Bearer ${secrets.openRouterKey}`, "Content-Type": "application/json", "HTTP-Referer": "https://zeta-ai.io", "X-Title": "Zeta External Long Memory"
     }, data: JSON.stringify(body), timeout: 300000,signal:options.signal });
     if(response.status<200||response.status>=300)throw annotateProviderError(openRouterError(response.status,response.responseText),response);
@@ -2120,7 +2161,7 @@
     const profile=memoryApiProfile(model),cap=mode==="manual"?450000:profile.sourceChars,parts=[];let refs=[],size=0;
     for(const t of turns){
       const cost=t.user.length+t.ai.length+100;
-      if(cost>cap)throw Error("단일 턴이 작업자료 한도를 초과합니다. 원문을 자르지 않았습니다.");
+      if(cost>(mode==="api"?Math.max(48000,cap):cap))throw Error("단일 턴이 작업자료 한도를 초과합니다. 원문을 자르지 않았습니다.");
       if(refs.length&&(size+cost>cap||mode==="api"&&refs.length>=profile.turns)){parts.push(refs);refs=[];size=0;}
       refs.push(t.ref);size+=cost;
     }
@@ -2158,7 +2199,8 @@
   }
   function shouldSplitBuild(prompt,turns,model=""){
     const input=turns.reduce((n,t)=>n+String(t.user||"").length+String(t.ai||"").length,0);
-    return turns.length>1&&prompt.length>memoryApiProfile(model).promptChars&&input>12000;
+    const profile=memoryApiProfile(model);
+    return turns.length>1&&(turns.length>profile.turns||input>profile.sourceChars||(prompt.length>profile.promptChars&&input>12000));
   }
   async function persistBuildChange(id,field,job,next,reason){
     const state=await getState(),room=state.rooms[id],current=room?.[field];
@@ -5768,7 +5810,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["기억이 크게 바뀌면 확인해요","AI가 중요한 내용을 많이 줄이거나 누가 비밀을 아는지 바꿀 때, 의심스러운 변경은 검토함에 남겨요."],["정정한 내용은 관련 기억도 함께 살펴봐요","대화에서 잘못된 사실을 정정하면 AI에게 관련 사건과 인물 기록도 함께 고쳐 달라고 해요."],["관계가 바뀐 과정을 남겨요","예전 관계는 짧게 남기고 최근 변화는 더 자세히 보관해요."],["오래된 사건은 골라서 보내요","AI 요약 때 최근 사건과 지금 대화에 관련된 사건을 우선 보내요. 생략한 기록은 그대로 남아요."]];
+    const changes=[["ChatGPT 요약은 생각을 적게 해요","추론 강도를 낮게 요청해요. 이 옵션을 지원하지 않으면 빼고 다시 요청해요."],["긴 답변은 더 기다려요","ChatGPT 구독 요약은 기본 30분, 다른 AI 요약은 15분 기다려요. 응답이 계속 오면 최대 두 배까지 늘어나요."],["받은 양을 확인할 수 있어요","브라우저가 알려 주는 경우에만 받은 양을 표시해요."],["처음부터 대화를 나눠서 정리해요","모델에 따라 한 번에 보내는 양을 줄였어요. 요청 횟수와 비용이 늘 수 있어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -13232,7 +13274,7 @@ if(root)await initAddonEngine(root);
       prepare(batch);
       const first=remaining?batch:regularChunk(batch,cfg.apiProvider,prompt.length,false);
       if(first!==batch)prepare(first);
-      summaryStep(task,3,refs.length+"턴 · "+apiLabels[cfg.apiProvider]+" AI 응답 대기 중 (요청 제한 "+(cfg.apiProvider==="chatgpt"?10:cfg.apiProvider==="openrouter"?5:3)+"분)");
+      summaryStep(task,3,refs.length+"턴 · "+apiLabels[cfg.apiProvider]+" AI 응답 대기 중 (기본 "+(cfg.apiProvider==="chatgpt"?30:15)+"분)");
       const requestChunk=()=>validatedNarrativeRequest(id,prompt,refs,max,false,{stage:"regular",maxTokens:memoryApiProfile(cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]).outputTokens,memoryTask:true,priorNarrative:n.text,qualityBaseChars:n.text.length,qualityBaseRefs:n.refs.length,expectedModel:cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]},(phase,attempt)=>summaryStep(task,phase==="request"?3:4,(remaining?"2/2구간 · ":turns!==batch?"1/2구간 · ":"")+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기 중":"JSON 및 기억 근거 검증 중")),{cards:verified.cards,context,turns});
       let response;
       try{response=await requestChunk();}

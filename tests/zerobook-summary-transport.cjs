@@ -1,0 +1,30 @@
+const assert=require("node:assert/strict"),vm=require("node:vm"),s=require("node:fs").readFileSync(__dirname+"/../zerobook.user.js","utf8");
+let now=0,task,req,aborted=false;
+const c={URL,Date:{now:()=>now},INITIAL_MAX_OUTPUT_TOKENS:10000,runtimeDiag(){},diagnosticPerf(){},apiTransportError:k=>Error(k),buildPauseError:()=>Error("pause"),setTimeout:(f,ms)=>task={f,ms},clearTimeout(){},GM_xmlhttpRequest:r=>{req=r;return {abort(){aborted=true}}},GPT_API:"https://api.openai.com/v1",jsonOnly:"",gptToken:async()=>"mock",recordApiUsage(){},logApiResponseMeta(){},gptError:s=>Error(String(s)),annotateProviderError:e=>e};
+vm.createContext(c);
+for(const name of ["memoryApiProfile","buildPlan","shouldSplitBuild","request","memoryRequest","askChatGPT"]){
+ const i=s.search(new RegExp("^  (?:async )?function "+name+"\\(","m"));assert(i>=0,name);
+ vm.runInContext(s.slice(i,s.indexOf("\n  }",i)+4),c);
+}
+(async()=>{
+ const turns=Array.from({length:50},(_,i)=>({ref:i,user:"x",ai:"y"}));
+ for(const [model,size] of [["chatgpt/gpt-5",24],["anthropic/claude",28],["gemini/gemini-3-flash",48],["gemini/gemini-3-pro",32]]){
+  const parts=c.buildPlan(turns,"api",model);
+  assert.equal(parts[0].length,size);assert.equal(parts.flat().join(),turns.map(t=>t.ref).join());
+ }
+ assert.equal(c.buildPlan([{user:"x",ai:"y".repeat(27000),ref:1}],"api","chatgpt/gpt-5").length,1);
+ const options={memoryTask:true},d={url:"https://api.openai.com/v1/responses",timeout:600000};
+ const p=c.memoryRequest(options,"ChatGPT",d);
+ assert.equal(task.ms,1800000);assert.equal(req.timeout,3600000);
+ now=1799000;req.onprogress({loaded:800});now=1800000;task.f();assert.equal(task.ms,299000);
+ now=2098000;req.onprogress({loaded:800});now=2099000;task.f();await assert.rejects(p,/timeout/);assert(aborted);
+ now=0;const q=c.memoryRequest(options,"Gemini",d);assert.equal(task.ms,900000);
+ for(now=200000;now<1800000;now+=200000)req.onprogress({loaded:now});
+ now=1800000;task.f();await assert.rejects(q,/timeout/);
+ let calls=[],code=400,field="reasoning.effort";
+ c.request=async r=>{calls.push(JSON.parse(r.data));return calls.length===1?{status:code,responseText:JSON.stringify({error:{param:field,code:"unsupported_parameter"}})}:{status:200,responseText:'data: {"type":"response.output_text.delta","delta":"ok"}\ndata: {"type":"response.completed"}'}};
+ assert.equal(await c.askChatGPT("x",true,"mock",options),"ok");
+ assert.equal(calls.length,2);assert.equal(calls[0].reasoning.effort,"low");assert(!calls[1].reasoning);
+ calls=[];field="model";await assert.rejects(c.askChatGPT("x",true,"mock",options),/400/);assert.equal(calls.length,1);
+ calls=[];await assert.rejects(c.askChatGPT("x",true,"mock",{purpose:"addon"}),/400/);assert(!calls[0].reasoning);
+})().catch(e=>{console.error(e);process.exitCode=1});
