@@ -83,6 +83,22 @@ function setup(s, { version = "1.2.3", edition = { id: "stable", title: "제로�
   f.tick(1799999);await f.ctx.zbUpdateCheck();assert.equal(f.calls.length,1);
   f.tick(1);await f.ctx.zbUpdateCheck();assert.equal(f.calls.length,2);assert.equal(f.popups.length,1);
 
+  // One timer survives repeated checks. A read marker is local to the edition.
+  const dot = setup(src);
+  let timers = 0;
+  dot.ctx.setInterval = () => ++timers;
+  dot.ctx.paintLauncherAlert = () => {};
+  vm.runInContext(extract(src,"function readUpdateDot("),dot.ctx);
+  await dot.ctx.zbUpdateCheck();
+  assert.equal(dot.ctx.ZBU.unread,"1.2.4");
+  dot.ctx.readUpdateDot();
+  await Promise.resolve();
+  assert.equal(dot.store.get(dot.ctx.ZBU.readKey),"1.2.4");
+  for(let i=0;i<128;i++) await dot.ctx.zbUpdateCheck();
+  assert.equal(dot.ctx.ZBU.unread,"");
+  assert.equal(timers,1);
+  assert.equal(dot.calls.length,1);
+
   // A broken remote answer does not throw and does not show anything.
   const g = setup(src); g.ctx.request = async () => { throw Error("network"); };
   await g.ctx.zbUpdateCheck();

@@ -1,5 +1,10 @@
 const assert=require("node:assert/strict"),src=require("node:fs").readFileSync(__dirname+"/../zerobook.user.js","utf8");
-const code=src.slice(src.indexOf("  async function askGemini("),src.indexOf("  const apiUsageKey="));
+function fn(name){
+  const start=src.search(new RegExp("^  (?:async )?function "+name+"\\(","m"));
+  assert(start>=0,name);
+  return src.slice(start,src.indexOf("\n  }",start)+4);
+}
+const code=["summaryVariants","memoryRequest","askGemini"].map(fn).join("\n");
 const calls=[];
 const ask=Function("request","logApiResponseMeta","recordApiUsage","memoryApiProfile",code+";return askGemini")(async o=>{
   calls.push(o);
