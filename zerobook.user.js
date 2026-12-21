@@ -472,14 +472,14 @@
   function memoryApiProfile(modelKey){
     const key=String(modelKey||"").toLowerCase();
     const match=key.match(/^(?:gemini\/|vertex\/|openrouter\/google\/)(gemini-(?:2\.5|3(?:\.[0-9]+)?)-(?:flash(?:-lite)?|pro)(?:-preview(?:-\d{2}-\d{2})?)?)(?::free)?$/);
-    const base={sourceChars:20000,turns:32,promptChars:46000,outputTokens:INITIAL_MAX_OUTPUT_TOKENS,thinking:null};
+    const base={sourceChars:20000,turns:32,promptChars:46000,outputTokens:INITIAL_MAX_OUTPUT_TOKENS};
     if(!match){
       if(/^(chatgpt|openai)\/|^openrouter\/openai\//.test(key))return {...base,sourceChars:16000,turns:24,promptChars:40000};
       if(/^(anthropic\/|openrouter\/anthropic\/)/.test(key))return {...base,sourceChars:18000,turns:28,promptChars:42000};
       return base;
     }
-    const name=match[1],thinking=/^gemini-3(?:\.|-)/.test(name)?(/flash-lite/.test(name)?"minimal":"low"):null;
-    return {...base,...(/flash/.test(name)?{sourceChars:28000,turns:48,promptChars:55000}:{}),outputTokens:16384,thinking};
+    const name=match[1];
+    return {...base,...(/flash/.test(name)?{sourceChars:28000,turns:48,promptChars:55000}:{}),outputTokens:16384};
   }
   const SHOW_INJECTED_CONTEXT = false;
   const CARRIER_START = '<!-- ZETA_LOCAL_MEMORY_V1\n';
@@ -1528,8 +1528,6 @@
       else config.responseMimeType="application/json";
     }
     if(Number(options.maxTokens)>0)config.maxOutputTokens=Math.floor(Number(options.maxTokens));
-    const thinking=options.memoryTask?memoryApiProfile((vertex?"vertex/":"gemini/")+model).thinking:null;
-    if(thinking)config.thinkingConfig={thinkingLevel:thinking.toUpperCase()};
     const reqPayload={contents:[{role:"user",parts:[{text:userText}]}],generationConfig:config};
     if(sys&&!gemma)reqPayload.systemInstruction={parts:[{text:sys}]};
     const res=await memoryRequest(options,vertex?"Vertex AI":"Gemini",{method:"POST",url:(vertex?"https://aiplatform.googleapis.com/v1/publishers/google/models/":"https://generativelanguage.googleapis.com/v1beta/models/")+encodeURIComponent(model)+":generateContent",headers:{"x-goog-api-key":key,"Content-Type":"application/json"},data:JSON.stringify(reqPayload),timeout:180000,signal:options.signal});
@@ -1685,15 +1683,41 @@
     if(status===401||code==="subscription_sharing_user_not_eligible")e.zlmReason="api-auth-or-key";
     return e;
   }
+  function summaryVariants(provider,details){
+    if(!details.data)return [];
+    const body=JSON.parse(details.data),model=String(body.model||"").toLowerCase();
+    const levels=/^(?:openai\/)?o[134]/.test(model)?["low"]:/^(?:openai\/)?gpt-5(?:-|$)/.test(model)?["minimal","low"]:["none","low"];
+    if(provider==="OpenRouter")return levels.map(effort=>({...body,reasoning:{effort,exclude:true}}));
+    if(provider==="OpenAI"||provider==="ChatGPT"){
+      if(/^gpt-[1-4]/.test(model))return [];
+      return levels.map(effort=>provider==="OpenAI"?{...body,reasoning_effort:effort}:{...body,reasoning:{effort}});
+    }
+    if(provider==="Claude")return [{...body,thinking:{type:"disabled"}},{...body,output_config:{...body.output_config,effort:"low"}}];
+    if(provider==="Gemini"||provider==="Vertex AI"){
+      const id=details.url.split("/models/").pop().toLowerCase();
+      if(!/^gemini-[2-9]/.test(id)||/^gemini-2(?!\.5)/.test(id))return [];
+      const configs=id.startsWith("gemini-2.5")?[{thinkingBudget:id.includes("pro")?128:0}]:
+        (/^gemini-3[^:]*-pro/.test(id)?["LOW"]:["MINIMAL","LOW"]).map(thinkingLevel=>({thinkingLevel}));
+      return configs.map(thinkingConfig=>({...body,generationConfig:{...body.generationConfig,thinkingConfig}}));
+    }
+    return [];
+  }
   async function memoryRequest(options,provider,details){
     if(!options.memoryTask)return request(details);
     const minutes=provider==="ChatGPT"?30:15;
-    const view={...options,provider,minutes,summaryRoomId:options.summaryRoomId||options.usageRoomId};
-    const stop=view.summaryRoomId?watchChatGPTSummary(view):null;
-    try{
-      return await request({...details,timeout:minutes*60000,progressLimit:minutes*120000,
-        onReceive:(count,unit,deadline)=>{view.received=count;view.unit=unit;view.deadline=deadline;}});
-    }finally{stop?.();}
+    for(const variant of [...summaryVariants(provider,details),null]){
+      if(options.signal?.aborted)throw buildPauseError();
+      const view={...options,provider,minutes,summaryRoomId:options.summaryRoomId||options.usageRoomId};
+      const stop=view.summaryRoomId?watchChatGPTSummary(view):null;
+      try{
+        const res=await request({...details,...(variant?{data:JSON.stringify(variant)}:{}),timeout:minutes*60000,progressLimit:minutes*120000,
+          onReceive:(count,unit,deadline)=>{view.received=count;view.unit=unit;view.deadline=deadline;}});
+        if(!variant||![400,422].includes(res.status))return res;
+        let detail="";
+        try{const data=JSON.parse(res.responseText),err=data?.error||data;detail=[err.param,err.code,err.message,err.metadata?.raw,typeof err==="string"?err:""].join(" ");}catch(_){return res;}
+        if(!/reasoning|thinking|output_config|\beffort\b/i.test(detail)||!/unsupported|not (?:allowed|supported|available|permitted)|does not support|invalid|unknown|unrecognized|must be|only supports|extra inputs/i.test(detail))return res;
+      }finally{stop?.();}
+    }
   }
   function watchChatGPTSummary(options){
     let node=null;
@@ -1721,17 +1745,10 @@
   async function askChatGPT(prompt,jsonMode,model,options){
     if(!/^[a-zA-Z0-9._:-]{1,80}$/.test(model))throw Object.assign(Error("ChatGPT 모델을 다시 골라 주세요."),{zlmReason:"invalid-model-id"});
     const sys=(String(options.systemPrompt||"").trim()+(jsonMode?jsonOnly:"")).trim();
-    let low=options.memoryTask===true,refreshed=false,token=await gptToken(),res;
+    let refreshed=false,token=await gptToken(),res;
     for(;;){
-      res=await memoryRequest(options,"ChatGPT",{method:"POST",url:GPT_API+"/responses",api:"chatgpt",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json",Accept:"text/event-stream"},data:JSON.stringify({model,...(sys?{instructions:sys}:{}),input:[{role:"user",content:String(prompt||"")}],store:false,stream:true,...(low?{reasoning:{effort:"low"}}:{})}),timeout:600000,anonymous:true,signal:options.signal});
+      res=await memoryRequest(options,"ChatGPT",{method:"POST",url:GPT_API+"/responses",api:"chatgpt",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json",Accept:"text/event-stream"},data:JSON.stringify({model,...(sys?{instructions:sys}:{}),input:[{role:"user",content:String(prompt||"")}],store:false,stream:true}),timeout:600000,anonymous:true,signal:options.signal});
       if(res.status===401&&!refreshed){refreshed=true;token=await gptToken(token);continue;}
-      if(low&&[400,422].includes(res.status)){
-        let detail="";
-        try{const data=JSON.parse(res.responseText),err=data?.error||data;detail=[err.param,err.code,err.message,typeof err==="string"?err:""].join(" ");}catch(_){}
-        if(/\breasoning(?:[._ ]effort)?\b/i.test(detail)&&/unsupported|not (?:allowed|supported|available)|does not support|invalid|unknown|unrecognized/i.test(detail)){
-          low=false;continue;
-        }
-      }
       break;
     }
     if(res.status<200||res.status>=300){let code="";try{const j=JSON.parse(res.responseText);code=j?.error?.code||j?.code||"";}catch(_){}throw annotateProviderError(gptError(res.status,code),res);}
@@ -1870,8 +1887,6 @@
     const body = { model: model || settings.ongoingModel, temperature: temp, messages };
     if (Number(options.maxTokens) > 0) body.max_tokens = Math.floor(Number(options.maxTokens));
     if (jsonMode) body.response_format = { type: "json_object" };
-    const thinking=options.memoryTask?memoryApiProfile("openrouter/"+model).thinking:null;
-    if(thinking)body.reasoning={effort:thinking,exclude:true};
     let response = await memoryRequest(options,"OpenRouter",{ method: "POST", url: "https://openrouter.ai/api/v1/chat/completions", headers: {
       Authorization: `Bearer ${secrets.openRouterKey}`, "Content-Type": "application/json", "HTTP-Referer": "https://zeta-ai.io", "X-Title": "Zeta External Long Memory"
     }, data: JSON.stringify(body), timeout: 300000,signal:options.signal });
@@ -5810,7 +5825,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["ChatGPT 요약은 생각을 적게 해요","추론 강도를 낮게 요청해요. 이 옵션을 지원하지 않으면 빼고 다시 요청해요."],["긴 답변은 더 기다려요","ChatGPT 구독 요약은 기본 30분, 다른 AI 요약은 15분 기다려요. 응답이 계속 오면 최대 두 배까지 늘어나요."],["받은 양을 확인할 수 있어요","브라우저가 알려 주는 경우에만 받은 양을 표시해요."],["처음부터 대화를 나눠서 정리해요","모델에 따라 한 번에 보내는 양을 줄였어요. 요청 횟수와 비용이 늘 수 있어요."]];
+    const changes=[["요약할 때 AI가 생각하는 양을 줄였어요","처음 기억을 만들 때도, 새 대화를 정리할 때도 가능한 한 짧게 생각하도록 요청해요."],["모델에 맞춰 자동으로 조절해요","AI가 이 설정을 거절하면 다른 단계나 기본 설정으로 다시 시도해요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");

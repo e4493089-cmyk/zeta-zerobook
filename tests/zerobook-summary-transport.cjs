@@ -2,7 +2,7 @@ const assert=require("node:assert/strict"),vm=require("node:vm"),s=require("node
 let now=0,task,req,aborted=false;
 const c={URL,Date:{now:()=>now},INITIAL_MAX_OUTPUT_TOKENS:10000,runtimeDiag(){},diagnosticPerf(){},apiTransportError:k=>Error(k),buildPauseError:()=>Error("pause"),setTimeout:(f,ms)=>task={f,ms},clearTimeout(){},GM_xmlhttpRequest:r=>{req=r;return {abort(){aborted=true}}},GPT_API:"https://api.openai.com/v1",jsonOnly:"",gptToken:async()=>"mock",recordApiUsage(){},logApiResponseMeta(){},gptError:s=>Error(String(s)),annotateProviderError:e=>e};
 vm.createContext(c);
-for(const name of ["memoryApiProfile","buildPlan","shouldSplitBuild","request","memoryRequest","askChatGPT"]){
+for(const name of ["memoryApiProfile","buildPlan","shouldSplitBuild","request","summaryVariants","memoryRequest","askChatGPT"]){
  const i=s.search(new RegExp("^  (?:async )?function "+name+"\\(","m"));assert(i>=0,name);
  vm.runInContext(s.slice(i,s.indexOf("\n  }",i)+4),c);
 }
@@ -22,9 +22,15 @@ for(const name of ["memoryApiProfile","buildPlan","shouldSplitBuild","request","
  for(now=200000;now<1800000;now+=200000)req.onprogress({loaded:now});
  now=1800000;task.f();await assert.rejects(q,/timeout/);
  let calls=[],code=400,field="reasoning.effort";
- c.request=async r=>{calls.push(JSON.parse(r.data));return calls.length===1?{status:code,responseText:JSON.stringify({error:{param:field,code:"unsupported_parameter"}})}:{status:200,responseText:'data: {"type":"response.output_text.delta","delta":"ok"}\ndata: {"type":"response.completed"}'}};
+ c.request=async r=>{calls.push(JSON.parse(r.data));return calls.length<=2?{status:code,responseText:JSON.stringify({error:{param:field,code:"unsupported_parameter"}})}:{status:200,responseText:'data: {"type":"response.output_text.delta","delta":"ok"}\ndata: {"type":"response.completed"}'}};
  assert.equal(await c.askChatGPT("x",true,"mock",options),"ok");
- assert.equal(calls.length,2);assert.equal(calls[0].reasoning.effort,"low");assert(!calls[1].reasoning);
+ assert.equal(calls.length,3);assert.equal(calls[0].reasoning.effort,"none");assert.equal(calls[1].reasoning.effort,"low");assert(!calls[2].reasoning);
+ const first=(provider,model)=>c.summaryVariants(provider,{data:JSON.stringify({model}),url:"/models/"+model+":generateContent"})[0];
+ for(const id of ["openai/gpt-6.2-sol","anthropic/claude-sonnet-5.5"])assert.equal(first("OpenRouter",id).reasoning.effort,"none");
+ assert.equal(first("Claude","claude-sonnet-4").thinking.type,"disabled");
+ assert.equal(first("OpenAI","gpt-5.1").reasoning_effort,"none");
+ assert.equal(first("Gemini","gemini-2.5-pro").generationConfig.thinkingConfig.thinkingBudget,128);
+ assert.equal(first("Vertex AI","gemini-3-flash").generationConfig.thinkingConfig.thinkingLevel,"MINIMAL");
  calls=[];field="model";await assert.rejects(c.askChatGPT("x",true,"mock",options),/400/);assert.equal(calls.length,1);
  calls=[];await assert.rejects(c.askChatGPT("x",true,"mock",{purpose:"addon"}),/400/);assert(!calls[0].reasoning);
 })().catch(e=>{console.error(e);process.exitCode=1});
