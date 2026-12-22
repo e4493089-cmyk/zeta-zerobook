@@ -97,3 +97,21 @@
 - 관련 기억 선별: 이름이 맞는 사건이 예산을 모두 차지해 인물 기록·약속·고정 기록이 빠짐(P1, 수정).
 - 재작성 목표 불일치로 가득 찬 요약이 거의 매 갱신마다 전체 재작성(P2, 수정).
 - 15분 시간 초과 후 분할 재전송(P1, 수정).
+
+## 2026-12-22 최종 오류 수정 지시서 (Claude · 로컬 커밋, 푸시 없음)
+
+### 이번에 재현하고 고친 결함
+- **P0 삭제한 기억이 같은 근거로 다시 생성됨** — `normalizeCards`가 `deletedBy/deletedReason/deletedEvidence`를 버림. 수정 후 저장·새로고침·백업·복원·구 기기 병합을 거쳐도 유지(`tests/ui/delete-regeneration.cjs`, 수정 전 빌드에서 실패 확인).
+- **P1 시간 초과 뒤 분할 재전송(중복 과금)** — 시간 기반 분할(`splitSlowRequest`) 삭제. 답 없이 20초 이상 기다린 요청은 자동 재전송·분할 금지, 명확한 입력 초과(413·문맥 초과·길이 초과)만 분할. 실제 구축 루프를 모의 서버로 실행(`tests/ui/build-loop-timeouts.cjs`, 대기 20초~30분 × 끊김/시간 초과/503/408/일부 응답/정상).
+- **P1 모델 한도 오류** — 정확한 ID 표(`docs/MODEL_LIMITS.md`). gpt-5-chat-latest 400k→128k, 미등록·미래 모델 128k. 요청 본문 출력 한도와 용량 함수 일치 확인.
+- 프롬프트: 의미가 겹치는 문장 5개 제거(-1.6%), 끌 수 있음.
+
+### 테스트 신뢰도 감사 (이번 점검)
+- 전수 검색: `normalizeCards: x=>x` 같은 항등 대체를 쓰는 단위 시험이 `zerobook-memory-delta/select/continuity.cjs` 3개. 이 시험들은 병합·선별 논리만 격리해서 보는 용도로 남기고, 실제 정규화·저장·복원을 지나는 `tests/ui/memory-real-flow.cjs`(추가·수정·해결·보호 기록·거부 ID·삭제 규칙·인물별 지식·근거·중요도·고정 상태가 저장→백업→복원 후 동일, 정규화 두 번 적용해도 동일)와 `tests/ui/delete-regeneration.cjs`를 추가했다. 삭제하거나 기준을 낮춘 시험은 없다.
+- 소스 문자열만 확인하는 시험: `zerobook-settings-help.cjs`(도움말 문구), `addon-dependencies.cjs`. 문구 확인 용도라 유지.
+- 의도적 명세 변경(기대값 수정): `zerobook-api-failures`(145초 끊김 재시도 2→1), `diagnostic-recovery`·`summary-split-login`·`no-double-bill`(시간 기반 분할 삭제), `model-capacity`(gpt-5 400k→272k, 미래 모델 1M→128k).
+- 모의 서버 한계: 실제 서버의 과금 여부와 HTTP 408/클라이언트 시간 초과 구분은 모의로 확인할 수 없다(실환경 확인 필요).
+
+### 데이터 필드 보존 점검
+- `knows/notKnows/uncertain/suspects/mistaken/hiding/knowledgeDetail/importance/life/sourceRefs/pinned/locked/source/people`: 저장→백업 파일→복원 후 동일(`memory-real-flow.cjs`).
+- 삭제 정보: 위와 같음. 관계 흔적(relation trace)·`initialChunk` 설정·진단 `requestId`: 각각 `zerobook-memory-delta`·`ui/settings-roundtrip`(설정 왕복)·`zerobook-diag-request-id`가 확인한다.
