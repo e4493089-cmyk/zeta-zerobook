@@ -1461,6 +1461,7 @@
     // is transient; callers that opt into retryTransient retry it once.
     if(!code&&kind==="network"&&!permission)error.zlmRetry=true;
     error.zlmWaitMs=elapsed;
+    if(requestMayHaveBeenGenerated(error))error.message+=" · 답을 받기 전에 연결이 끊겨서 AI가 이미 답을 만들었을 수 있어요. 비용이 두 번 나가지 않게 자동으로 다시 보내지 않았어요. 사용 기록을 확인한 뒤 '이어하기'를 눌러 주세요. 구간이 너무 커서 오래 걸린다면 설정에서 최초 요약 구간을 줄여 보세요.";
     return error;
   }
   function buildPauseError(){const e=new Error("일시정지 · 완료 구간 보존");e.zlmPaused=true;return e;}
@@ -1837,8 +1838,14 @@
     }
     return error;
   }
+  // One rule for every automatic resend. A request that was sent and then ended with no HTTP answer after the first
+  // seconds may be running (and billed) on the server: it is never sent again on its own. Only a connection that failed
+  // within seconds, before anything could have been processed, may be retried once.
+  function requestMayHaveBeenGenerated(error){return !error?.zlmHttp&&Number(error?.zlmWaitMs)>=20000&&error?.zlmReason!=="request-aborted";}
   function apiRetryDelay(error,attempt){
     if(!error?.zlmRetry||attempt>=1)return 0;
+    // A connection that dropped with no HTTP answer after a long wait most likely already generated (and billed) the reply: ask the user instead of paying twice.
+    if(requestMayHaveBeenGenerated(error))return 0;
     if(Number(error.zlmRetryAfter)>60000)return 0;
     const base=Number(error.zlmHttp)===503?10000:4000;
     return Math.max(Math.round(base*2**attempt*(1+Math.random()*.25)),Number(error.zlmRetryAfter)||0);
@@ -1859,8 +1866,6 @@
         throwIfBuildPaused(options.signal);
         const delay=options.retryTransient===true?apiRetryDelay(e,attempt):0;
         if(!delay||id!==roomIdFromUrl()){
-          if(attempt>0&&id===roomIdFromUrl()&&["initial","regular"].includes(options.stage)&&
-             (e.zlmHttp===408||e.zlmReason==="network"&&e.zlmWaitMs>=20000))e.zlmRepeatedTimeout=true;
           throw e;
         }
         traceDiag(id,"api-retry",{transportAttempt:attempt+1,retryDelayMs:delay,status:e.zlmHttp,reason:diagReason(e),model:modelKey});options.onRetry?.(attempt+1,delay,e);
@@ -2351,12 +2356,7 @@
     room.initialBuild=null;room.updatedAt=now();room.summaryStatus={state:"idle",message:"기억 만들기 취소 · 기존 기억 유지",updatedAt:now()};await saveState(state,"전체 구축 취소");
   }
   async function collectFullHistory(roomId){return withBuildRun(roomId,"initial",run=>collectFullHistoryNow(roomId,run));}
-  function splitSlowRequest(error,refs,prompt,alreadySplit){
-    return !alreadySplit&&refs.length>1&&(prompt.length>=12000||error.zlmWaitMs>=900000)&&
-      (error.zlmRepeatedTimeout===true||error.zlmReason==="timeout"&&error.zlmWaitMs>=20000);
-  }
   async function collectFullHistoryNow(roomId,run){
-    let slowSplit=false;
     if(!roomId)throw Error("현재 대화방을 확인할 수 없습니다.");
     const cfg=await getSettings(),keys=await getSecrets();
     if(!selectedApiKey(cfg,keys))throw Error("API 연결을 먼저 설정하세요.");
@@ -2399,12 +2399,6 @@
       }catch(error){
         if(error.zlmPaused)return pausedBuildResult(job);
         if(received)try{await retainFailedApiResponse(roomId,received,refs,error,{});}catch(e){console.warn("[제로북] 응답 보관 실패",e.message);}
-        if(splitSlowRequest(error,refs,prompt,slowSplit)){
-          slowSplit=true;
-          job=await persistBuildChange(roomId,"initialBuild",job,splitBuildPart(job),"응답 지연 구간 분할");
-          liveSummaryStatus("응답이 늦어 이번 구간만 둘로 나눠 다시 요청해요. 저장한 구간은 유지돼요.","running");
-          continue;
-        }
         if(refs.length>1&&error.zlmSplit){job=await persistBuildChange(roomId,"initialBuild",job,splitBuildPart(job),"AI 입력 한도 초과 구간 분할");traceDiag(roomId,"initial-split",{part:job.next+1,parts:job.parts.length,turns:refs.length,reason:diagReason(error),ok:true});liveSummaryStatus("현재 구간을 둘로 나눠 이어서 처리합니다. · 완료 구간 보존","running");continue;}
         const message=label+" 실패 · "+prompt.length.toLocaleString()+"자 · "+error.message+" · 완료 구간 보존";
         const state=await getState(),room=state.rooms[roomId];
@@ -9373,7 +9367,8 @@
       let response;
       try{response=await requestChunk();}
       catch(e){
-        if(remaining||turns!==batch||!splitSlowRequest(e,refs,prompt,false)||id!==hostRoomId())throw e;
+        // Only an explicit input-limit answer splits the part; a slow or dropped request is never split and resent on its own.
+        if(remaining||turns!==batch||!e.zlmSplit||id!==hostRoomId())throw e;
         const current=(await getState()).rooms[id];
         if(!current||current.archiveDraft||current.narrative.updatedAt!==n.updatedAt||noteVersion(current.cards)!==memoryVersion||id!==hostRoomId())throw e;
         narrativePrefix(current,[...n.refs,...refs]);
