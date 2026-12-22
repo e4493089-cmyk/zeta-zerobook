@@ -1,7 +1,7 @@
 {
   "catalogVersion": 1,
-  "deploy": 22,
-  "commit": "407fb96707539a6ade4e8538bac2ca5ce11da308",
+  "deploy": 23,
+  "commit": "db4bd145a5fcd71f33c9281becc3960a1d8a7118",
   "icons": {
     "coffee": {
       "file": "addons/resources/icons/coffee.svg",
