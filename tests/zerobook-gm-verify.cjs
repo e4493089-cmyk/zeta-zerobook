@@ -33,6 +33,11 @@ vm.runInContext([extract("function diagnosticKey("), extract("async function ver
   store.set(S, JSON.stringify({ revision: 9 }));
   ctx.writeValue = async () => {};
   await ctx.gm("write", S, { revision: 5 });
+  // same content, other key order / a copy: kept, not lost
+  ctx.readValue = async (k) => ({ note: "x", a: 1, nested: { z: 1, y: 2 } });
+  ctx.writeValue = async () => {};
+  await ctx.gm("write", T, { a: 1, nested: { y: 2, z: 1 }, note: "x" });
+  await assert.rejects(ctx.gm("write", T, { a: 1, nested: { y: 3, z: 1 }, note: "x" }), /저장 버전 확인 실패/, "different content still fails");
   // unrelated keys are not read back
   let reads = 0; ctx.readValue = async () => { reads++; return null; };
   await ctx.gm("write", "zetaMemory.v2.other", { z: 1 });

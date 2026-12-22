@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.9.49
+// @version      1.9.50
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.9.49"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.9.50"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -338,10 +338,14 @@
   }
   // A manager that acknowledges a write but does not keep it (seen on mobile browsers) made saved memories and notes
   // silently revert on reload while the screen said "saved". Read the value back; only an older or different value fails.
-  async function verifyGMWrite(kind,key,value){
+  async function verifyGMWrite(kind,key,value,snapshot){
+    // Compare a canonical form (sorted keys, JSON round trip) taken BEFORE the write: some managers return keys in another
+    // order or hand back a copy, which made kept settings look lost (1.9.45–1.9.49 false "저장 결과 확인 실패").
+    const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,n)=>(o[n]=x[n],o),{}):x);
+    const wanted=snapshot===undefined?canon(value):canon(JSON.parse(snapshot));
     for(let attempt=0;attempt<2;attempt++){
       let saved;try{saved=await readValue(key,null);}catch(_){return;}
-      if(kind==="state"?Number(saved?.revision||0)>=Number(value?.revision||0):JSON.stringify(saved)===JSON.stringify(value))return;
+      if(kind==="state"?Number(saved?.revision||0)>=Number(value?.revision||0):canon(saved)===wanted)return;
       if(!attempt)await new Promise(resolve=>setTimeout(resolve,150));
     }
     throw Error("저장 버전 확인 실패 · 이 브라우저의 Tampermonkey가 값을 유지하지 못했어요. 설정에서 저장소를 IndexedDB로 바꾸고 전체 백업을 받아 두세요.");
@@ -349,8 +353,9 @@
   async function diagnosticGM(operation,key,value){
     const start=Date.now(),read=operation==="read";
     try{
+      const kind=read?"":diagnosticKey(key),snapshot=kind==="settings"?JSON.stringify(value):undefined;
       const result=read?await readValue(key,value):await writeValue(key,value);
-      if(!read){const kind=diagnosticKey(key);if(kind==="state"||kind==="settings")await verifyGMWrite(kind,key,value);}
+      if(!read&&(kind==="state"||kind==="settings"))await verifyGMWrite(kind,key,value,snapshot);
       try{
         const elapsedMs=diagnosticPerf(read?"gmRead":"gmWrite",start,true);
         if(elapsedMs>=3000)runtimeDiag("gm-slow",{operation,key:diagnosticKey(key),elapsedMs,ok:true});
@@ -4123,11 +4128,11 @@
       a.position==="NARRATOR"&&!a.speakerName&&!b.speakerName);
   }
   // The edit endpoint parses "@name: text" and drops spaces at the start of each
-  // bubble (diagnostics: leading-space, expected N / actual N-1). Accept only that.
+  // bubble, newlines included (diagnostics: leading-space, expected N / actual N-2). Accept only that.
   function sameBubbleText(actual,expected){
     if(typeof actual!=="string"||typeof expected!=="string")return false;
     const a=actual.replace(/\r\n/g,"\n"),b=expected.replace(/\r\n/g,"\n");
-    return a===b||a===b.replace(/^[^\S\r\n]+/,"");
+    return a===b||a===b.replace(/^\s+/,"");
   }
   function sameMultiCarrier(value,j,text){
     const c=value?.contents,p=j.parts;
@@ -5870,7 +5875,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["주입문이 화면에 보이면 보고서에 남겨요","기억 주입문이 가려지지 않고 대화에 그대로 보이는 경우, 몇 군데인지만 오류 보고서에 적어요. 대화 내용은 들어가지 않아요."]];
+    const changes=[["저장했는데 실패로 뜨던 문제를 고쳤어요","설정·노트를 저장한 뒤 값이 달라 보인다며 ‘저장 결과 확인 실패’가 잘못 뜨던 경우를 줄였어요."],["주입 확인이 줄바꿈 때문에 실패하던 문제를 고쳤어요","말풍선 맨 앞 공백이나 줄바꿈이 서버에서 지워져도 주입 성공으로 인정해요. 글 중간·끝 차이는 그대로 실패로 봐요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
