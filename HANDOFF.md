@@ -45,6 +45,18 @@
 - 버전을 올릴 때마다 `changes`를 해당 판에서 실제로 달라진 내용으로 교체한다. 지난 안내, 테스트 결과, 내부 작업 기록은 싣지 않는다. 안정판에는 베타 전용 기능을 소개하지 않는다.
 - `showInstalledRelease()`로 업데이트 후 처음 대화방을 열 때 버전별 한 번만 표시한다. 첫 설치, 새로고침, 방 이동, 여러 탭에서 중복 표시되지 않는지 확인한다. 설치 전 새 버전 알림과 구분한다.
 
+## 2026-12-22 · beta 1.10.61 최종 오류 수정 1~3단계 (Claude · 로컬 커밋, 푸시 없음)
+
+**1단계 삭제한 기억 재생성(P0)** · 커밋 6e8ef49. `normalizeCards`가 삭제 정보를 버려서 같은 근거로 다시 만들어지던 문제. `deletionMeta`로 `deletedBy/deletedReason/deletedEvidence`를 보존, 사용자 삭제는 `deletedBy:"user"`. `tests/ui/delete-regeneration.cjs`가 실제 함수로 생성→삭제→저장→새로고침→같은 근거 차단→새 근거 허용→백업·복원→구 기기 병합→주입 제외까지 확인(수정 전 빌드에서 실패 확인).
+
+**2단계 시간 초과 중복 과금(P1)** · 커밋 25df410. `splitSlowRequest`와 10분 규칙 삭제. 답을 받기 전 20초 이상 기다리다 끊긴 요청은 자동 재전송·자동 분할 모두 금지(`requestMayHaveBeenGenerated`, 기준 `NO_ANSWER_SAFE_MS` 20초는 코드에 숫자로 인라인). 20초 미만 실패는 1회 재시도, HTTP 408 응답은 1회 재시도, 자동 분할은 길이 초과·413·문맥 초과 오류(`zlmSplit`)에서만. 완료 구간 보존, 직접 "이어하기". 검증: `zerobook-call-flow.cjs`(8개 대기시간 × 끊김/시간초과/503/408/일부응답/정상 전송 횟수 표), `tests/ui/build-loop-timeouts.cjs`(실제 `collectFullHistory` 루프를 모의 서버로 실행, 가짜 시계). **의도한 명세 변경**: `zerobook-api-failures`(145초 끊김 재시도 2→1), `diagnostic-recovery`, `summary-split-login`, `no-double-bill`의 옛 분할 기대를 삭제·재작성(기준을 낮춘 것이 아니라 정책이 바뀐 것).
+- 한계: 모의 서버라 실제 서버 과금 여부, 실제 HTTP 408 vs 클라이언트 시간 초과 구분(GM은 둘 다 응답 없음으로 보임), 연결 전 실패 vs 전송 후 끊김은 대기시간으로만 구분한다. 실환경 확인 필요.
+
+**3단계 모델 한도** · `docs/MODEL_LIMITS.md`에 표·출처·날짜. `modelIdRules`를 정확한 ID 표로 교체(접두사·세대 추정 삭제). 미등록·미래 모델은 128,000. gpt-5 계열 입력 272,000, gpt-5-chat-latest 128,000. 요청 본문 출력 한도와 `modelCapacity()` 일치를 UI 시험이 확인. **호출 수 변화**: OpenAI API 1,200자×10,000턴 109→164회(ChatGPT 구독과 같아짐), 그 외 불변. `zerobook-model-capacity.cjs`의 기대값 일부(gpt-5 400k, 미래 모델 1M)는 의도적으로 변경.
+- 미확인: ChatGPT 구독 경로의 실제 한도(공식 문서 없음), gemma/gpt-5-mini 출력 상한은 보수값.
+
+**남은 단계**: 4 프롬프트·JSON 구조 최적화(전후 측정), 5 데이터 정합성·테스트 신뢰도 감사(`zerobook-memory-delta.cjs`의 `normalizeCards:x=>x` 대체), 6 CSS·레거시 정리와 6개 폭 스크린샷, 7 복합 스트레스·stable 비교·최종 보고. 코어 크기 가드(28%)는 여전히 +54%로 실패(기존 상태).
+
 ## 2026-12-22 · beta 1.10.61 전체 점검 후속 (Claude)
 
 - **고친 것**: ChatGPT 모델 사용 불가 응답이 `code` 없이 `detail`/`error.message` 문장(예: 모델 미지원)으로 오면 `model_not_found`로 분류. 이때 모델 목록을 한 번 다시 불러와 선택창을 갱신. 자동 요약은 `model-not-found`에서 `refusedKey`(모델 포함) 기준으로 멈추고, 모델을 바꾸거나 직접 요약하면 재개(자동 모델 변경 없음). 진단 `model` 값에 28자 이상 영숫자 연속(붙여넣은 키 형태)이 있으면 제외.

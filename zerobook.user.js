@@ -495,24 +495,27 @@
   // recognised gets the conservative 128k / profile output instead of a large-window guess. OpenRouter publishes the
   // real numbers; they are fetched once, cached for a day and override the id rules (modelMeta).
   const modelMeta=new Map(),MODEL_META_KEY="zetaMemory.v2.modelMeta",MODEL_META_AGE=86400000;
+  // Only ids whose limits were read from official pages are listed (2026-12-22; docs/MODEL_LIMITS.md has the sources).
+  // [connection, exact id pattern, input tokens, output tokens we request]. Everything else gets the conservative
+  // default: a new or unlisted model is never assumed to have a large window.
   function modelIdRules(provider,id){
-    const m=String(id||"").toLowerCase().replace(/^.*\//,""),big=1000000;
-    if(provider==="gemini"||provider==="vertex"||/^google\//.test(String(id||"").toLowerCase())&&/gemini/.test(m)){
-      if(/gemma/.test(m))return {ctx:128000,out:8192};
-      return /^gemini-(?:1\.5|[2-9](?:\.\d+)?)/.test(m)?{ctx:big,out:32768}:{ctx:128000,out:8192};
-    }
-    if(provider==="chatgpt")return /^gpt-5/.test(m)?{ctx:272000,out:24000}:{ctx:128000,out:16000};
-    if(provider==="openai"||/^openai\//.test(String(id||"").toLowerCase())){
-      if(/^gpt-5/.test(m))return {ctx:provider==="openai"?400000:128000,out:24000};
-      if(/^gpt-4\.1/.test(m))return {ctx:big,out:24000};
-      if(/^o[34]/.test(m))return {ctx:200000,out:24000};
-      return {ctx:128000,out:16000};
-    }
-    if(provider==="anthropic"||/^anthropic\//.test(String(id||"").toLowerCase())){
-      const wide=/claude-(?:opus|sonnet)-4-[6-9]|claude-(?:opus|sonnet|fable|mythos|haiku)-(?:[5-9]|\d\d)/.test(m);
-      return {ctx:wide?big:200000,out:0};
-    }
-    return {ctx:128000,out:0};
+    const MODEL_LIMITS=[
+      ["openai",/^gpt-5(?:-mini)?$/,272000,24000],     // 400k window, 272k input cap, 128k output
+      ["openai",/^gpt-5-chat-latest$/,128000,16384],   // 128k window, 16,384 output
+      ["openai",/^gpt-4\.1$/,1000000,24000],          // 1,047,576 window (rounded down), 32,768 output
+      ["openai",/^o3$/,200000,24000],                  // 200k window, 100k output
+      ["chatgpt",/^gpt-5$/,272000,24000],              // subscription login: same 272k input cap as the API
+      ["gemini",/^gemma-/,128000,8192],
+      ["gemini",/^gemini-(?:2\.5|3(?:\.\d+)?|4(?:\.\d+)?)-/,1000000,32768],  // 1,048,576 window (rounded down), 65,536 output
+      ["anthropic",/^claude-(?:fable-5(?:-[12])?|mythos-5(?:-[12])?|opus-5(?:-5)?|opus-4-[678]|sonnet-5(?:-5)?|sonnet-4-6|haiku-5-5)(?:-\d{8})?$/,1000000,0],
+      ["anthropic",/^claude-(?:haiku-4-5|sonnet-4-5|opus-4-5)(?:-\d{8})?$/,200000,0]
+  ];
+    let p=provider,m=String(id||"").toLowerCase();
+    if(p==="openrouter"){const [vendor,...rest]=m.split("/");p={google:"gemini",openai:"openai",anthropic:"anthropic"}[vendor]||"";m=rest.join("/");}
+    if(p==="vertex")p="gemini";
+    if(p==="anthropic")m=m.replace(/(\d)\.(\d)/g,"$1-$2");
+    const hit=MODEL_LIMITS.find(([c,re])=>c===p&&re.test(m));
+    return hit?{ctx:hit[2],out:hit[3]}:{ctx:128000,out:0};
   }
   function modelCapacity(modelKey){
     const key=String(modelKey||"").toLowerCase(),slash=key.indexOf("/"),provider=key.slice(0,slash),id=key.slice(slash+1);
@@ -5977,7 +5980,8 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["쓸 수 없는 ChatGPT 모델은 계속 묻지 않아요","고른 모델을 쓸 수 없으면 대화가 늘어나도 같은 요청을 자꾸 보내지 않아요. 모델을 바꾸거나 다시 로그인하거나 직접 요약을 누르면 다시 시도해요."],["작은 화면에서 버튼이 잘리지 않아요","휴대폰처럼 좁은 화면에서는 한 줄에 다 안 들어가는 버튼이 다음 줄로 내려와요. 작은 버튼도 누르기 쉽게 커졌어요."],["요약이 가득 차도 덜 막혀요","저장된 요약이 거의 가득 차면 AI에게 여유를 남기고 줄여 달라고 해요. 그래서 요약이 너무 짧게 돌아오는 일이 줄어요."],["오래 끊긴 요청은 다시 보내지 않아요","10분 넘게 기다리다 연결이 끊기면 같은 요청을 자동으로 또 보내지 않아요. 비용이 두 번 나가는 걸 막아요."],["오류 제보가 더 정확하고 안전해요","요약하던 구간 번호와 자동으로 다시 시도한 횟수를 그 요청 기준으로 정확히 보내요. 모델 이름 칸에 키를 잘못 붙여 넣어도 제보에 실리지 않아요."],["짧은 대화는 더 적은 횟수로 요약해요","한 번에 보내는 글자 수는 그대로 두고, 짧은 말이 많은 대화에서만 한 번에 묶는 턴 수를 늘렸어요."],["처음 요약을 훨씬 적은 횟수로 끝내요","연결한 모델이 한 번에 읽을 수 있는 양에 맞춰 더 많은 대화를 한꺼번에 보내요. 설정에서 한 번에 처리할 턴 수(자동·30·50·100·200·직접 입력)를 고를 수 있고, 시작 전에 예상 요청 횟수와 입력량을 보여줘요. 요청이 너무 크다고 거절되면 그 구간만 반으로 나눠 이어서 해요."],["답 없이 끊긴 요청은 다시 보내지 않아요","답을 받기 전에 20초 넘게 기다리다 끊기면 AI가 이미 답을 만들었을 수 있어요. 비용이 두 번 나가지 않게 같은 내용을 다시 보내지도, 쪼개서 보내지도 않아요. 끝난 구간은 그대로 두고 직접 이어하기를 눌러 주세요."],["전체 기억 만들기 전에 미리 알려줘요","시작하기 전에 전체 턴 수, 선택한 모델, 예상 요청 횟수와 입력량을 보여줘요. 요금은 계정마다 달라서 계산하지 않아요."],["기억 정리가 더 안전해져요","AI가 기억을 고치거나 지울 때 새 대화에서 확인된 근거가 있어야 해요. 지운 기억은 복구할 수 있게 남기고, 내가 고정하거나 직접 고친 기억은 건드리지 않아요."],["요약이 가득 차도 덜 다시 써요","거의 가득 찬 요약을 줄이는 목표를 하나로 맞춰서, 매번 전체를 다시 쓰지 않고 새 내용을 더 오래 덧붙여요."]];
+    const changes=[["쓸 수 없는 ChatGPT 모델은 계속 묻지 않아요","고른 모델을 쓸 수 없으면 대화가 늘어나도 같은 요청을 자꾸 보내지 않아요. 모델을 바꾸거나 다시 로그인하거나 직접 요약을 누르면 다시 시도해요."],["작은 화면에서 버튼이 잘리지 않아요","휴대폰처럼 좁은 화면에서는 한 줄에 다 안 들어가는 버튼이 다음 줄로 내려와요. 작은 버튼도 누르기 쉽게 커졌어요."],["요약이 가득 차도 덜 막혀요","저장된 요약이 거의 가득 차면 AI에게 여유를 남기고 줄여 달라고 해요. 그래서 요약이 너무 짧게 돌아오는 일이 줄어요."],["오류 제보가 더 정확하고 안전해요","요약하던 구간 번호와 자동으로 다시 시도한 횟수를 그 요청 기준으로 정확히 보내요. 모델 이름 칸에 키를 잘못 붙여 넣어도 제보에 실리지 않아요."],["짧은 대화는 더 적은 횟수로 요약해요","한 번에 보내는 글자 수는 그대로 두고, 짧은 말이 많은 대화에서만 한 번에 묶는 턴 수를 늘렸어요."],["처음 요약을 훨씬 적은 횟수로 끝내요","연결한 모델이 한 번에 읽을 수 있는 양에 맞춰 더 많은 대화를 한꺼번에 보내요. 설정에서 한 번에 처리할 턴 수(자동·30·50·100·200·직접 입력)를 고를 수 있고, 시작 전에 예상 요청 횟수와 입력량을 보여줘요. 요청이 너무 크다고 거절되면 그 구간만 반으로 나눠 이어서 해요."],["모델 한도를 공식 문서 기준으로 바로잡았어요","GPT-5는 입력 27만 토큰까지, gpt-5-chat-latest는 12.8만 토큰까지로 계산해요. 목록에 없는 새 모델은 작은 한도부터 시작해서 한 번에 너무 많이 보내지 않아요."],
+    ["답 없이 끊긴 요청은 다시 보내지 않아요","답을 받기 전에 20초 넘게 기다리다 끊기면 AI가 이미 답을 만들었을 수 있어요. 비용이 두 번 나가지 않게 같은 내용을 다시 보내지도, 쪼개서 보내지도 않아요. 끝난 구간은 그대로 두고 직접 이어하기를 눌러 주세요."],["전체 기억 만들기 전에 미리 알려줘요","시작하기 전에 전체 턴 수, 선택한 모델, 예상 요청 횟수와 입력량을 보여줘요. 요금은 계정마다 달라서 계산하지 않아요."],["기억 정리가 더 안전해져요","AI가 기억을 고치거나 지울 때 새 대화에서 확인된 근거가 있어야 해요. 지운 기억은 복구할 수 있게 남기고, 내가 고정하거나 직접 고친 기억은 건드리지 않아요."],["요약이 가득 차도 덜 다시 써요","거의 가득 찬 요약을 줄이는 목표를 하나로 맞춰서, 매번 전체를 다시 쓰지 않고 새 내용을 더 오래 덧붙여요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");

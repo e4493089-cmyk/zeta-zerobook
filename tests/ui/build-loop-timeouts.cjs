@@ -12,7 +12,7 @@ const root=path.resolve(__dirname,'../..');
  s=s.replace(rec,rec+'if(window.__testRoom)return getState().then(state=>({room:state.rooms[id],state}));');
  const startHook='  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startBookUI';
  assert.ok(s.includes(startHook));
- s=s.replace(startHook,'  window.testBook={collectFullHistory,getState,saveState,emptyState,normalizeRoom,set,get,STORE,getSettings};'+startHook);
+ s=s.replace(startHook,'  window.testBook={modelCapacity,memoryApiProfile,collectFullHistory,getState,saveState,emptyState,normalizeRoom,set,get,STORE,getSettings};'+startHook);
  const p=await b.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message.slice(0,200)));p.on('dialog',d=>d.accept());
  await p.addInitScript(()=>{const real=Date.now.bind(Date);window.__off=0;Date.now=()=>real()+window.__off;});
  await p.route('**/*',route=>route.request().isNavigationRequest()?route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>'}):route.abort());
@@ -22,7 +22,7 @@ const root=path.resolve(__dirname,'../..');
   Object.assign(window,{GM_getValue:(k,v)=>m.get(k)??v,GM_setValue:(k,v)=>m.set(k,v),GM_deleteValue:k=>m.delete(k),GM_listValues:()=>[...m.keys()],
    GM_xmlhttpRequest:r=>{
     if(!/api\.openai\.com\/v1\/chat\/completions/.test(r.url)){queueMicrotask(()=>r.onerror?.({status:0}));return {abort(){}};}
-    const i=window.__sent.length,step=window.__script[Math.min(i,window.__script.length-1)];window.__sent.push(step.kind);(window.__heads=window.__heads||[]).push(String(r.data).slice(0,0)+(()=>{try{const j=JSON.parse(r.data);const m=j.messages?.at(-1)?.content||'';return m.length+' '+(/Recover missing structured memory/.test(m)?'RECOVER':/Summarize ONLY/.test(m)?'APPEND':'FULL')+' '+m.slice(0,60).replace(/\n/g,' ');}catch(_){return ''}})());
+    const i=window.__sent.length,step=window.__script[Math.min(i,window.__script.length-1)];window.__sent.push(step.kind);try{(window.__tokens=window.__tokens||[]).push(JSON.parse(r.data).max_completion_tokens);}catch(_){}(window.__heads=window.__heads||[]).push(String(r.data).slice(0,0)+(()=>{try{const j=JSON.parse(r.data);const m=j.messages?.at(-1)?.content||'';return m.length+' '+(/Recover missing structured memory/.test(m)?'RECOVER':/Summarize ONLY/.test(m)?'APPEND':'FULL')+' '+m.slice(0,60).replace(/\n/g,' ');}catch(_){return ''}})());
     queueMicrotask(()=>{
      window.__off+=step.takes||1000;
      if(step.kind==='ok')return r.onload({status:200,responseText:JSON.stringify({choices:[{finish_reason:'stop',message:{content:step.content()}}],usage:{}}),responseHeaders:''});
@@ -58,6 +58,9 @@ const root=path.resolve(__dirname,'../..');
  const secs=[20,60,145,300,599,600,900,1800];
  const r0=await run('정상(모든 구간 성공)',[{kind:'ok'}]);if(process.env.HEADS)console.log((await p.evaluate(()=>window.__heads)).slice(0,4));
  assert.ok(r0.sent>=2,'several parts were really sent ('+r0.sent+')');
+ // the output limit in the request body is the one the plan and the settings estimate use
+ if(true){const T=await p.evaluate(async()=>{const cap=window.testBook.modelCapacity('openai/gpt-5').outputTokens;return {cap,sent:[...new Set(window.__tokens)]};});
+  console.log('request max_completion_tokens',JSON.stringify(T));assert.equal(T.sent.length,1);assert.equal(T.sent[0],T.cap,'body output limit equals modelCapacity');}
  const total=r0.sent;
  for(const sec of secs){
   const ms=sec*1000;
