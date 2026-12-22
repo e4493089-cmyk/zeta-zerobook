@@ -4117,11 +4117,14 @@
       const part=c[i],tail=i===p.length-1?suffix:"";
       if(part?.type!==old.type||!sameSpeaker(part,old))return false;
       if(sameBubbleText(part.text,old.text+tail))return true;
-      // A server-normalized first bubble can lose leading blank lines or part of its indentation.
-      if(i===0&&p.length>1&&typeof part.text==="string"&&typeof old.text==="string"){
+      // A server-normalized bubble can lose leading blank lines or part of its indentation.
+      if(p.length>1&&typeof part.text==="string"&&typeof old.text==="string"){
         const before=old.text.replace(/\r\n/g,"\n"),after=part.text.replace(/\r\n/g,"\n");
-        const removed=before.length-after.length;
-        if(removed>0&&after.trim()&&/^[ \t\n\u00a0]+$/.test(before.slice(0,removed))&&before.slice(removed)===after)return true;
+        const leadingLoss=suffix=>{
+          const removed=before.length+suffix.length-after.length;
+          return removed>0&&removed<before.length&&before.slice(removed).trim()&&/^[ \t\n\u00a0]+$/.test(before.slice(0,removed))&&before.slice(removed)+suffix===after;
+        };
+        if(leadingLoss(tail)||tail.startsWith("\n\n"+CARRIER_START)&&tail.endsWith(CARRIER_END)&&leadingLoss(tail.slice(1)))return true;
       }
       // Accept a collapsed separator only at the boundary of a complete memory block.
       return tail.startsWith("\n\n")&&tail.startsWith("\n\n"+CARRIER_START)&&tail.endsWith(CARRIER_END)&&
