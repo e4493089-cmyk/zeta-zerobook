@@ -4,7 +4,8 @@
 "use strict";
 const assert = require("node:assert/strict"), fs = require("node:fs");
 const root = __dirname + "/../";
-for (const d of ["community-reaction", "love-it", "couple-tarot"]) {
+// (the 웹소 and 러브잇 presets keep the typefaces of their own mockups; only the Zero Lab chrome is checked here)
+for (const d of ["couple-tarot"]) {
   const css = JSON.stringify(JSON.parse(fs.readFileSync(root + "addons/" + d + "/preset.json", "utf8")));
   assert.ok(!/SUIT|Suit/i.test(css.replace(/ZLM Pretendard/g, "")), d + ": no SUIT font");
   const families = [...css.matchAll(/(?:font-family|--font-main):\s*(\\"[^,;]*)/g)].map(m => m[1]);
@@ -14,5 +15,6 @@ for (const d of ["community-reaction", "love-it", "couple-tarot"]) {
 const src = fs.readFileSync(root + "zerobook.user.js", "utf8");
 assert.ok(/@font-face\{font-family:"ZLM Pretendard Variable";/.test(src), "document-level ZLM Pretendard Variable");
 assert.ok(/#zlm-zerolab-bar\{[^}]*font-family:"ZLM Pretendard Variable"/.test(src), "toolbar uses Pretendard");
+assert.ok(/#zlm-zerolab-host\{font-family:"ZLM Pretendard Variable"/.test(src), "settings window / sheets host uses Pretendard");
 assert.ok(/#zlm-button,#zlm-overlay,#zlm-toast,#zlm-notify\{font-family:"ZLM Pretendard Variable"/.test(src), "manager/overlay uses Pretendard");
 console.log("zero lab fonts ok");
