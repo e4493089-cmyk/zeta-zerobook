@@ -39,7 +39,7 @@ const line = start => { const i = src.indexOf(start); assert.ok(i >= 0, "missing
 function build(room, query, retained = {}) {
   const ctx = vm.createContext({
     CARD_TYPES: { event: "사건" }, ctx: null,
-    normalizeInjectionBudget: () => ({ mode: "auto", caps: {}, counts: {} }),
+    normalizeInjectionBudget: () => ({ mode: "auto", caps: {}, counts: {}, preset: "legacy", items: {}, chain: { depth: 0, max: 4 }, alwaysShare: 30 }),
     normalizeNarrative: n => n || { text: "", stale: false, refs: [] },
     archiveFreshRefs: () => null,
     visibleCards: r => r.cards,

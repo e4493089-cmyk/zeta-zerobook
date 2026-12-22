@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.62
+// @version      1.10.63
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.62"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.63"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -633,10 +633,21 @@
   }
   const INJECTION_GROUPS={fixed:{label:"고정 설정",color:"#9a86b1",cap:2000},state:{label:"현재 상태",color:"#c3a171",cap:2000},narrative:{label:"서사 요약",color:"#7896a8",cap:6000},pinned:{label:"상시 기억",color:"#83a99a",cap:4000},memory:{label:"관련 기억",color:"#879bc1",cap:10000},lore:{label:"로어북",color:"#b98b9a",cap:6000}};
   const INJECTION_COUNTS={recent:{label:"최근 사건 최대 개수",value:2},related:{label:"관련 기억 최대 개수",value:12},lore:{label:"로어북 최대 발동 개수",value:10}};
+  // Which kind of memory each switch controls. "lore" is the keyword lorebook collection, the rest are memory notes by type.
+  const INJECT_ITEMS={narrative:{label:"장기기억 요약",levels:["on","off"]},lore:{label:"로어북",levels:["on","off"]},characters:{label:"인물 카드",levels:["on","related","off"],types:["character","speech","knowledge"]},relations:{label:"관계 카드",levels:["on","related","off"],types:["relation"]},timeline:{label:"타임라인",levels:["on","related","off"],types:["event","episode","milestone","spine"]},state:{label:"고정 설정·현재 상태",levels:["on","off"],types:["fixed","state"]},threads:{label:"진행 중 사건·약속",levels:["on","related","off"],types:["thread"]},world:{label:"장소·세계관·물품",levels:["on","related","off"],types:["place","world","item","quote"]}};
+  const INJECT_ITEM_OF=Object.fromEntries(Object.entries(INJECT_ITEMS).flatMap(([k,d])=>(d.types||[]).map(t=>[t,k])));
+  const INJECTION_PRESETS={
+    legacy:{label:"기존 방식",items:{narrative:"on",lore:"on",characters:"on",relations:"on",timeline:"on",state:"on",threads:"on",world:"on"}},
+    mixed:{label:"혼합형",items:{narrative:"on",lore:"on",characters:"on",relations:"on",timeline:"on",state:"on",threads:"related",world:"on"}},
+    lore:{label:"로어북 전용",items:{narrative:"off",lore:"on",characters:"related",relations:"related",timeline:"related",state:"on",threads:"on",world:"related"}},
+    custom:{label:"사용자 지정",items:{}}
+  };
   function normalizeInjectionBudget(raw){
     const v=raw&&typeof raw==="object"?raw:{};
     const bounded=(x,f,max)=>typeof x==="number"&&Number.isFinite(x)?Math.max(0,Math.min(max,Math.floor(x))):f;
-    return {mode:v.mode==="custom"?"custom":"auto",caps:Object.fromEntries(Object.entries(INJECTION_GROUPS).map(([k,d])=>[k,bounded(v.caps?.[k],d.cap,50000)])),counts:Object.fromEntries(Object.entries(INJECTION_COUNTS).map(([k,d])=>[k,bounded(v.counts?.[k],d.value,100)]))};
+    const preset=Object.hasOwn(INJECTION_PRESETS,v.preset)?v.preset:"legacy",items=preset==="custom"?Object.fromEntries(Object.entries(INJECT_ITEMS).map(([k,d])=>{const x=v.items?.[k];return [k,d.levels.includes(x)?x:"on"];})):{...INJECTION_PRESETS[preset].items};
+    const chain=v.chain&&typeof v.chain==="object"?v.chain:{};
+    return {mode:v.mode==="custom"?"custom":"auto",caps:Object.fromEntries(Object.entries(INJECTION_GROUPS).map(([k,d])=>[k,bounded(v.caps?.[k],d.cap,50000)])),counts:Object.fromEntries(Object.entries(INJECTION_COUNTS).map(([k,d])=>[k,bounded(v.counts?.[k],d.value,100)])),preset,items,chain:{depth:Math.max(0,Math.min(2,bounded(chain.depth,1,2))),max:Math.max(1,Math.min(12,bounded(chain.max,4,12)))},alwaysShare:Math.max(5,Math.min(100,bounded(v.alwaysShare,30,100)))};
   }
   function carrierEscapeComment(t){return String(t).replace(/-->/g,"—>").replace(/<!--/g,"<—").replace(/(^|\n)([^\S\r\n]*)@([^:\r\n]{0,100}):/g,(_,line,pad,name)=>line+pad+"화자 "+name+"：");}
   const CARRIER_MAX_BYTES = 114000;
@@ -2660,12 +2671,50 @@
   function memoryAvailability(v){return ["active","archived","superseded"].includes(v)?v:"active";}
   function loreRuleText(v){return String(v||"").trim().slice(0,500);}
   function normalizeLoreRules(v){return {required:loreRuleText(v?.required),excluded:loreRuleText(v?.excluded),scan:Number(v?.scan)>0?3:0,all:v?.all===true,cooldown:Math.max(0,Math.min(100,Math.floor(Number(v?.cooldown)||0)))};}
-  function loreActivation(c,q,context,held){
+  // Keyword matching that respects Korean word edges: a name matches before a particle (민지는, 민지와) or after a
+  // family name (김민지), but not inside another word (자민지, 민지아빠). Latin keys need non-alphanumeric edges.
+  const KO_SURNAMES="김이박최정강조윤장임한오서신권황안송전홍고문양손배백허유남심노하곽성차주우구나류";
+  const KO_PARTICLES=/^(?:에게서|으로부터|에게|에서|으로|까지|부터|처럼|보다|이랑|하고|한테|께서|이나|이다|이야|이고|이며|입니다|이에요|예요|이네|네|은|는|이|가|을|를|의|도|만|와|과|에|로|께|랑|야|아|여|나|들|님|씨)+(?![가-힣])|^(?:이었|하|했|한|할|해|되|됐|된|될|였)[가-힣]{0,4}(?![가-힣])/u;
+  function termInText(hay,k,flex=false){
+    if(!k||!k.trim())return false;
+    const isH=ch=>/[가-힣]/.test(ch),isA=ch=>/[a-z0-9]/i.test(ch),first=k[0],last=k[k.length-1];
+    // flex: the keyword may be written with or without its inner spaces (새벽 시장 / 새벽시장).
+    const re=flex?new RegExp(Array.from(k.replace(/\s+/g,"")).map(ch=>ch.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("[ \\t]*"),"gu"):null;
+    const found=[];
+    if(re){for(let m=re.exec(hay);m;m=re.exec(hay)){found.push([m.index,m[0].length]);if(m[0].length===0)re.lastIndex++;}}
+    else for(let i=hay.indexOf(k);i>=0;i=hay.indexOf(k,i+1))found.push([i,k.length]);
+    for(const [i,len] of found){
+      const before=hay[i-1]||"",rest=hay.slice(i+len),next=rest[0]||"";
+      const startOk=!before||(isH(first)?!isH(before)||k.length===2&&KO_SURNAMES.includes(before):isA(first)?!isA(before):true);
+      const endOk=!next||(isH(last)?!isH(next)||KO_PARTICLES.test(rest):isA(last)?!isA(next):true);
+      if(startOk&&endOk)return true;
+    }
+    return false;
+  }
+  // Cards a recalled card points at: explicit links, plus people, places and items its text names.
+  function chainLinks(src,active,byId,limit){
+    const out=[],seen=new Set([src.id]),add=t=>{if(t&&!seen.has(t.id)&&t.mode==="auto"){seen.add(t.id);out.push(t);}};
+    for(const id of src.links||[])add(byId.get(id));
+    const hay=(String(src.title||"")+"\n"+String(src.body||"")+"\n"+(src.people||[]).join(" ")).normalize("NFKC").toLowerCase(),names=new Set((src.people||[]).map(x=>String(x).normalize("NFKC").toLowerCase()));
+    for(const t of active){
+      if(out.length>=limit)break;
+      if(seen.has(t.id)||t.mode!=="auto"||!["character","relation","knowledge","place","world","item"].includes(t.type)||noteKind(src)&&t.type===src.type)continue;
+      const keys=[t.title,...(t.people||[])].map(x=>String(x||"").normalize("NFKC").toLowerCase()).filter(x=>x.length>=2);
+      if(keys.some(k=>names.has(k)||termInText(hay,k)))add(t);
+    }
+    return out.slice(0,limit);
+  }
+  function loreActivation(c,q,context,held,strict=false){
     const rules=normalizeLoreRules(c.rules),terms=loreTerms(c.keywords);if(held&&typeof held==="object"&&held.holding===false)return {ok:false,reason:"재발동 대기 · "+Math.max(0,held.cooldownUntil-held.count)+"턴"};
     const ctx=rules.scan?String(context||"").normalize("NFKC").toLowerCase():"",search=q+"\n"+ctx;
     // Keep message boundaries and punctuation intact. Short terms need exact spacing.
     let compactSearch;
     const matches=k=>{
+      if(strict){
+        if(termInText(search,k))return true;
+        const compact=k.replace(/[ \t]+/g,"");
+        return /^[가-힣]{3,}$/.test(compact)&&termInText(search,k,true);
+      }
       if(search.includes(k))return true;
       const compact=k.replace(/[ \t]+/g,"");
       if(!/^[가-힣]{3,}$/.test(compact))return false;
@@ -3024,6 +3073,7 @@
       next.mistaken=memoryNames(c.mistaken).filter(n=>next.uncertain.includes(n));
       next.suspects=memoryNames(c.suspects).filter(n=>next.uncertain.includes(n)&&!next.mistaken.includes(n));
       for(const k of ["suspects","mistaken","hiding"])if(!next[k].length)delete next[k];
+      {const links=[...new Set((Array.isArray(c.links)?c.links:[]).filter(x=>typeof x==="string"&&x&&x!==c.id).map(x=>x.slice(0,200)))].slice(0,8);if(links.length)next.links=links;}
       if(next.type==="relation"&&c.relationTrace?.length){const history=relationTrace(c.relationTrace);if(history.length)next.relationTrace=history;}
       const old=byId.get(next.id);
       if(!old||next.updatedAt>old.updatedAt||next.updatedAt===old.updatedAt&&next.deleted)byId.set(next.id,next);
@@ -3602,9 +3652,12 @@
   }
   function memoryWithCards(room,query,allowed,contextOverride=null,retained={},semantic={},budget=null,brief=false,addonMemories=null,onlyLore=false){
     const policy=normalizeInjectionBudget(budget),custom=policy.mode==="custom",counts={recent:0,related:0,lore:0},selectedIds=new Set();
+    // Anything other than the legacy preset uses the item switches, the flexible lorebook share, strict Korean matching and chaining.
+    const v2=policy.preset!=="legacy",items=policy.items,alwaysCap=Math.max(800,Math.floor(allowed*policy.alwaysShare/100)),narrativeOff=v2&&items.narrative==="off";
+    const itemOf=c=>noteKind(c)?(INJECT_ITEM_OF[c.type]||"world"):"lore";
     const n=normalizeNarrative(room.narrative),q=String(query||"").normalize("NFKC").toLowerCase(),picked=[],skipped=[],valid=room.archiveLedger?.verifiedAt?archiveFreshRefs(room):null;
     const context=contextOverride===null?(room.turns||[]).filter(t=>!isOoc(t.user)).slice(-3).map(t=>clean(t.user)+"\n"+clean(t.ai)).join("\n"):String(contextOverride);
-    const summary=n.text&&!n.stale&&(!valid||n.refs.every(ref=>valid.has(ref)))?n.text:"";
+    const summary=!narrativeOff&&n.text&&!n.stale&&(!valid||n.refs.every(ref=>valid.has(ref)))?n.text:"";
     const groups={fixed:[],state:[],narrative:[],pinned:[],lore:[],memory:[]},headers={fixed:"고정 설정",state:"현재 상태",narrative:"지난 사건",pinned:"상시 기억",lore:"로어북",memory:"관련 기록"};
     const visible=visibleCards(room),guard=sceneKnowledgeGuard(visible.filter(c=>!valid||!c.sourceRefs?.some(r=>!valid.has(r))),context),autoBodies=new Set(),sources=new Map();
     const normalizedBody=c=>c.body.normalize("NFKC").trim().replace(/\s+/g," ");
@@ -3624,6 +3677,7 @@
       const escaped=carrierEscapeComment("\n"+value).length-1;
       const groupCost=(groupCosts.get(group)||0)+escaped+(groups[group].length?2:headers[group].length+1);
       if(custom&&groupCost>policy.caps[group]){skipped.push({id:c.id,title:c.title,reason:"분류별 글자 수 상한"});return false;}
+      if(v2&&group==="pinned"&&groupCost>alwaysCap){skipped.push({id:c.id,title:c.title,reason:"상시 기억 비율 초과"});return false;}
       const extra=escaped+(groups[group].length?2:headers[group].length+1+(used?2:0));
       if(used+extra>allowed){skipped.push({id:c.id,title:c.title,reason:"용량 초과"});return false;}
       groupCosts.set(group,groupCost);
@@ -3635,13 +3689,13 @@
     const blockedRefs=new Set();
     const active=visible.filter(c=>{
       if(c.type==="ooc"||c.deleted)return false;
-      const reason=c.stale||valid&&c.sourceRefs?.some(ref=>!valid.has(ref))||room.archiveLegacyStale&&["legacy","manual-legacy"].includes(c.source)?"원문 변경 · 검증 필요":memoryAvailability(c.availability)!=="active"?(c.availability==="superseded"?"대체된 기억":"보관함"):c.mode==="off"?"주입 꺼짐":guard(c);
+      const reason=c.stale||valid&&c.sourceRefs?.some(ref=>!valid.has(ref))||room.archiveLegacyStale&&["legacy","manual-legacy"].includes(c.source)?"원문 변경 · 검증 필요":memoryAvailability(c.availability)!=="active"?(c.availability==="superseded"?"대체된 기억":"보관함"):c.mode==="off"?"주입 꺼짐":v2&&items[itemOf(c)]==="off"?"주입 꺼짐 · "+INJECT_ITEMS[itemOf(c)].label:guard(c);
       if(reason){if(c.type==="knowledge"||c.notKnows?.length)for(const ref of c.sourceRefs||[])blockedRefs.add(ref);skipped.push({id:c.id,title:c.title,reason});return false;}return true;
-    });
+    }).map(c=>v2&&c.mode==="always"&&!isLocked(c)&&items[itemOf(c)]==="related"?{...c,mode:"auto"}:c);
     if(onlyLore){
       // Between full blocks only lorebook entries whose keywords appear now (or are still retained) are added.
       for(const c of active.filter(c=>!noteKind(c)).sort((a,b)=>memoryImportance(b.importance)-memoryImportance(a.importance)||b.updatedAt-a.updatedAt)){
-        const result=loreActivation(c,q,context,retained[c.id]||false);
+        const result=loreActivation(c,q,context,retained[c.id]||false,v2);
         if(result.ok)add("lore",c,result.reason);else skipped.push({id:c.id,title:c.title,reason:result.reason});
       }
       const loreText=groups.lore.length?headers.lore+"\n"+groups.lore.join("\n\n"):"";
@@ -3656,12 +3710,12 @@
       const score=combined>0?(combined+(memoryImportance(c.importance)-1)*0.7+Number(open)*1.5)*(past?0.7:1):0;
       return {...row,local:row.score,score};
     }).sort((a,b)=>b.score-a.score||memoryImportance(b.c.importance)-memoryImportance(a.c.importance));
-    const pinned=notes.filter(c=>c.mode==="always").sort((a,b)=>memoryImportance(b.importance)-memoryImportance(a.importance)||b.updatedAt-a.updatedAt);
+    const pinned=notes.filter(c=>c.mode==="always").sort((a,b)=>(v2?Number(isLocked(b))-Number(isLocked(a)):0)||memoryImportance(b.importance)-memoryImportance(a.importance)||b.updatedAt-a.updatedAt);
     for(const c of activeNotes.filter(c=>c.type==="state"&&!c.importId&&c.id!==currentState?.id))skipped.push({id:c.id,title:c.title,reason:"최신 현재 상태 우선"});
     for(const c of pinned.filter(c=>c.type==="fixed"))add("fixed",c,"상시");
     if(currentState?.mode==="always")add("state",currentState,"상시");
     for(const c of pinned.filter(c=>c.type==="state"&&c.importId))add("pinned",c,"상시 · 이전 대화");
-    if(n.text&&!summary)skipped.push({title:"서사 요약",reason:"원문 변경 · 재구축 필요"});
+    if(n.text&&!summary)skipped.push({title:"서사 요약",reason:narrativeOff?"주입 꺼짐 · 장기기억 요약":"원문 변경 · 재구축 필요"});
     const layers=summary&&valid&&room.segments?.length?turnLayers(room.segments,n.refs,blockedRefs):{detail:[],middle:[]};
     const roomLeft=allowed-used-headers.narrative.length-1-(used?2:0);
     const storyCap=custom?Math.min(roomLeft,policy.caps.narrative-headers.narrative.length-1):brief?Math.min(roomLeft,850):roomLeft;
@@ -3671,6 +3725,14 @@
     for(const c of pinned.filter(c=>!["fixed","state"].includes(c.type)))add("pinned",c,"상시");
     // Always-on items retain their original budget; only automatic recall is reduced.
     if(brief&&!custom)allowed=Math.min(allowed,Math.max(1500,used+350));
+    if(v2&&items.threads==="on"){
+      // Unresolved events and promises stay in view without a keyword, a few at a time.
+      let kept=0;
+      for(const c of notes.filter(c=>c.type==="thread"&&c.mode==="auto"&&["active","planned","pending"].includes(c.life)&&!selectedIds.has(c.id)).sort((a,b)=>memoryImportance(b.importance)-memoryImportance(a.importance)||b.updatedAt-a.updatedAt)){
+        if(kept>=3)break;
+        if(add("memory",c,"진행 중 사건 유지"))kept++;
+      }
+    }
     const shortTerm=new Set();
     if(!custom){
       const latest=new Set(archiveTurns(room.archiveLedger?.rows||[]).slice(-6).map(t=>t.ref));
@@ -3685,7 +3747,7 @@
     }
     const loreQueue=[];
     for(const c of active.filter(c=>!noteKind(c)).sort((a,b)=>memoryImportance(b.importance)-memoryImportance(a.importance)||b.updatedAt-a.updatedAt)){
-      const result=loreActivation(c,q,context,retained[c.id]||false);
+      const result=loreActivation(c,q,context,retained[c.id]||false,v2);
       if(!result.ok)skipped.push({id:c.id,title:c.title,reason:result.reason});
       else if(custom||c.mode==="always")add("lore",c,result.reason);
       else loreQueue.push({c,reason:result.reason});
@@ -3697,8 +3759,25 @@
       if(!reason){skipped.push({id:c.id,title:c.title,reason:"관련성 부족"});continue;}
       queues[shortTerm.has(c.id)?"recent":"related"].push({c,reason});
     }
+    if(v2&&policy.chain.depth>0){
+      // Linked memories follow the ones just recalled: bounded depth and count, no repeats, same budget.
+      const byId=new Map(active.map(c=>[c.id,c])),queued=new Set([...selectedIds,...Object.values(queues).flat().map(x=>x.c.id)]);
+      let frontier=Object.values(queues).flat().map(x=>x.c),added=0;
+      for(let depth=0;depth<policy.chain.depth&&frontier.length&&added<policy.chain.max;depth++){
+        const next=[];
+        for(const from of frontier){
+          for(const t of chainLinks(from,active,byId,3)){
+            if(added>=policy.chain.max)break;
+            if(queued.has(t.id))continue;
+            queued.add(t.id);added++;next.push(t);
+            queues[noteKind(t)?"related":"lore"].push({c:t,reason:"연결 · "+from.title});
+          }
+        }
+        frontier=next;
+      }
+    }
     // Soft allocations protect each active category; give all unused capacity back in pass two.
-    const free=Math.max(0,allowed-used),weights={recent:3,related:4,lore:3};
+    const free=Math.max(0,allowed-used),weights={recent:3,related:4,lore:narrativeOff?5:3};
     const keys=Object.keys(queues).filter(k=>queues[k].length);
     const total=keys.reduce((sum,k)=>sum+weights[k],0),overflow=[],overlap=[];
     const include=({c,reason},k)=>{
@@ -6055,7 +6134,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["제로랩 도구 모음을 어디로든 옮길 수 있어요","위쪽 점 세 개를 잡고 화면 어디로든 끌어서 옮겨요. 오른쪽 끝에 가까이 두면 다시 오른쪽에 붙어요."],["제로랩 설정 창이 더 깔끔해졌어요","글자 줄 간격과 머리글, 버튼, 즐겨찾기 별과 설정 아이콘 모양을 다듬었어요. 스토어의 필터 버튼은 작은 화면에서도 한 줄로 보여요."],["러브잇 '책갈피'가 '모아보기'로 바뀌었어요","달력 화면의 칸 이름을 뜻이 더 잘 보이게 바꿨어요."],["제로랩 업데이트가 막히던 문제를 고쳤어요","스토어에서 웹소 반응을 업데이트할 때 '해시 불일치' 알림이 뜨며 멈추던 문제를 고쳤어요."]];
+    const changes=[["기억 주입 방식을 고를 수 있어요","'분류별 주입 용량'에서 기존 방식, 혼합형, 로어북 전용, 사용자 지정 중에서 고르고 요약·로어북·인물·관계·타임라인을 항목별로 켜고 끌 수 있어요. 기본값은 기존 방식이라 업데이트만으로 바뀌지 않아요. 끈 항목도 수집과 저장은 계속돼요."],["로어북이 필요한 만큼 들어가요","요약을 끄면 로어북 글자 수를 고정하지 않고 남는 용량을 써요. 한국어 조사와 띄어쓰기를 구분해 '민지'가 '자민지'에 걸리지 않아요."],["연결된 기억이 함께 와요","불러온 기억이 이름을 언급한 인물·관계·장소를 최대 4개까지 같이 넣어요. 주입 현황에서 방식과 추정 토큰도 볼 수 있어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -12432,6 +12511,8 @@ if(root)await initAddonEngine(root);
 }// ZEROBOOK_ADDON_ENGINE_END
 
   async function openPanel() { if(inChatFrame||!hostRoomId())return; if (!document.body) return setTimeout(openPanel, 30); ensurePanel(); const ov=document.getElementById("zlm-overlay"); ov.hidden = false; clearLauncherAlert(); if(typeof readUpdateDot==="function")readUpdateDot(); if(typeof paintUpdateBadge==="function")paintUpdateBadge(); await refreshPanel(); if(archiveTab==="addons"){ov.querySelector("#zlm-addon-manager")?.refreshAddons?.();void initAddonEngine(ov.querySelector("#zlm-addon-engine")).catch(e=>runtimeDiag("addon-error",{reason:diagReason(e)}));} }
+  // Characters are not tokens and the real count depends on the model, so this is only a rough Korean-text range.
+  function estimateTokenRange(chars){const n=Number.isFinite(chars)&&chars>0?chars:0;return [Math.round(n*.5),Math.round(n*1.3)];}
   function injectionWidgetData(record){
     const n=v=>Number.isFinite(v)&&v>=0?Math.floor(v):0;
     const carrier=record?.carrier,user=record?.user;
@@ -12460,6 +12541,7 @@ if(root)await initAddonEngine(root);
       row("기억 주입량",fmt(d.added)+" / "+fmt(d.limit));
       const bar=mgEl("div","zlm-injection-big-track");drawBar(bar,true);content.append(bar);
       row("원래 답변·예약 용량",fmt(d.original));row("남은 용량",fmt(d.remaining));
+      {const used=normalizeInjectionBudget(record.carrier?.budget),range=estimateTokenRange(d.added);row("주입 방식",INJECTION_PRESETS[used.preset].label);row("추정 토큰","약 "+range[0].toLocaleString()+"~"+range[1].toLocaleString()+" (한국어 기준 대략 범위)");}
       content.append(mgEl("div","zlm-injection-rule"));
       for(const x of d.sections)row(x.label,x.cap===null?fmt(x.chars):x.chars.toLocaleString()+" / "+fmt(x.cap),x.color);
     }else content.append(mgEl("p","zlm-injection-note",record.enabled?"이 턴의 답변 기억 주입량은 검증되지 않았어요.":"이 턴은 자동 주입이 꺼져 있었어요."));
@@ -12736,12 +12818,29 @@ if(root)await initAddonEngine(root);
       document.getElementById(field==="autoCards"?"zlm-auto-cards":"zlm-review-cards").checked=cfg[field]!==false;
     }
   }
+  const INJECT_LEVEL_TEXT={on:"켜짐",related:"관련 장면에서만",off:"끔"};
+  const INJECTION_PRESET_NOTE={
+    legacy:"기존과 같은 방식으로 넣습니다. 업데이트로 바뀌지 않습니다.",
+    mixed:"요약과 로어북을 함께 쓰고, 같은 근거의 기억은 한 번만 넣습니다. 로어북 글자 수는 고정하지 않고 남는 용량을 씁니다.",
+    lore:"장기기억 요약은 넣지 않습니다. 기억 수집·저장·요약 생성은 그대로 이어집니다. 현재 장면에 맞는 로어북과 기억만 넣고, 걸리는 것이 없으면 아무것도 넣지 않습니다(전체 요약으로 대체하지 않음).",
+    custom:"항목별로 직접 고른 대로 넣습니다."
+  };
+  function injectionPolicyHtml(){
+    const options=Object.entries(INJECTION_PRESETS).map(([k,d])=>'<option value="'+k+'">'+d.label+'</option>').join("");
+    const rows=Object.entries(INJECT_ITEMS).map(([k,d])=>'<label class="zlm-field"><span>'+d.label+'</span><select data-inject-item="'+k+'">'+d.levels.map(l=>'<option value="'+l+'">'+INJECT_LEVEL_TEXT[l]+'</option>').join("")+'</select></label>').join("");
+    return '<label class="zlm-field"><span>주입 방식</span><select id="zlm-injection-preset">'+options+'</select></label><p class="zlm-setting-hint" id="zlm-injection-preset-note"></p><div class="zlm-injection-budget-grid" id="zlm-injection-items">'+rows+'</div><div class="zlm-injection-budget-grid"><label class="zlm-field"><span>연쇄 호출</span><select id="zlm-injection-chain"><option value="0">끔</option><option value="1">1단계</option><option value="2">2단계</option></select></label><label class="zlm-field"><span>상시 기억 최대 비율 (%)</span><input type="number" min="5" max="100" step="1" id="zlm-injection-always-share"></label></div><p class="zlm-setting-hint">항목을 바꾸면 사용자 지정이 됩니다. 끈 항목도 수집·저장·갱신은 계속되고 주입만 멈춥니다. 연쇄 호출은 불러온 기억과 이어진 인물·관계·장소를 최대 4개까지 함께 넣습니다.</p>';
+  }
   let injectionBudgetFormRoom=null,injectionBudgetPending=0;
   function paintInjectionBudgetForm(id,budget,force=false){
     const root=document.getElementById("zlm-injection-budget");if(!root)return;
     if(!force&&id===injectionBudgetFormRoom&&injectionBudgetPending)return;
     injectionBudgetFormRoom=id;const p=normalizeInjectionBudget(budget);
     root.querySelector("#zlm-injection-budget-mode").value=p.mode;
+    root.querySelector("#zlm-injection-preset").value=p.preset;
+    root.querySelector("#zlm-injection-preset-note").textContent=INJECTION_PRESET_NOTE[p.preset];
+    for(const el of root.querySelectorAll("[data-inject-item]"))el.value=p.items[el.dataset.injectItem];
+    root.querySelector("#zlm-injection-chain").value=String(p.chain.depth);
+    if(force||document.activeElement!==root.querySelector("#zlm-injection-always-share"))root.querySelector("#zlm-injection-always-share").value=p.alwaysShare;
     root.querySelector("#zlm-injection-custom").hidden=p.mode!=="custom";
     for(const el of root.querySelectorAll("[data-budget-cap]"))if(force||document.activeElement!==el||el.dataset.room!==id){el.value=p.caps[el.dataset.budgetCap];el.dataset.room=id||"";}
     for(const el of root.querySelectorAll("[data-budget-count]"))if(force||document.activeElement!==el||el.dataset.room!==id){el.value=p.counts[el.dataset.budgetCount];el.dataset.room=id||"";}
@@ -12749,7 +12848,7 @@ if(root)await initAddonEngine(root);
   }
   function setupInjectionBudgetForm(root){
     const box=document.createElement("details");box.id="zlm-injection-budget";box.className="zlm-compact-details";
-    box.innerHTML='<summary>분류별 주입 용량</summary><label class="zlm-field"><span>배분 방식</span><select id="zlm-injection-budget-mode"><option value="auto">자동 배분</option><option value="custom">직접 설정</option></select></label><div id="zlm-injection-custom" hidden><div class="zlm-injection-budget-grid">'+Object.entries(INJECTION_GROUPS).map(([k,v])=>'<label class="zlm-field"><span>'+v.label+' (자)</span><input type="number" min="0" max="50000" step="1" data-budget-cap="'+k+'" value="'+v.cap+'"></label>').join("")+'</div><div class="zlm-injection-budget-grid">'+Object.entries(INJECTION_COUNTS).map(([k,v])=>'<label class="zlm-field"><span>'+v.label+'</span><input type="number" min="0" max="100" step="1" data-budget-count="'+k+'" value="'+v.value+'"></label>').join("")+'</div><p class="zlm-setting-hint">0은 해당 항목 제외. 최근 사건과 관련 기억은 같은 글자 수 상한을 사용합니다. 긴 카드는 잘라 넣지 않으며 서사 상한은 요약 최대 글자 수보다 여유 있게 설정하세요.</p></div><div class="zlm-actions"><button type="button" class="zlm-btn" id="zlm-injection-budget-reset">기본값 복원</button></div>';
+    box.innerHTML='<summary>분류별 주입 용량</summary>'+injectionPolicyHtml()+'<label class="zlm-field"><span>배분 방식</span><select id="zlm-injection-budget-mode"><option value="auto">자동 배분</option><option value="custom">직접 설정</option></select></label><div id="zlm-injection-custom" hidden><div class="zlm-injection-budget-grid">'+Object.entries(INJECTION_GROUPS).map(([k,v])=>'<label class="zlm-field"><span>'+v.label+' (자)</span><input type="number" min="0" max="50000" step="1" data-budget-cap="'+k+'" value="'+v.cap+'"></label>').join("")+'</div><div class="zlm-injection-budget-grid">'+Object.entries(INJECTION_COUNTS).map(([k,v])=>'<label class="zlm-field"><span>'+v.label+'</span><input type="number" min="0" max="100" step="1" data-budget-count="'+k+'" value="'+v.value+'"></label>').join("")+'</div><p class="zlm-setting-hint">0은 해당 항목 제외. 최근 사건과 관련 기억은 같은 글자 수 상한을 사용합니다. 긴 카드는 잘라 넣지 않으며 서사 상한은 요약 최대 글자 수보다 여유 있게 설정하세요.</p></div><div class="zlm-actions"><button type="button" class="zlm-btn" id="zlm-injection-budget-reset">기본값 복원</button></div>';
     root.querySelector("#zlm-capacity-warning").after(box);
     const persist=(change,reset=false)=>{
       const id=roomIdFromUrl();if(!id||id!==injectionBudgetFormRoom)return;
@@ -12764,7 +12863,11 @@ if(root)await initAddonEngine(root);
       });
     };
     const mode=box.querySelector("#zlm-injection-budget-mode");mode.onchange=()=>{const value=mode.value;box.querySelector("#zlm-injection-custom").hidden=value!=="custom";persist(p=>{p.mode=value;});};
-    for(const el of box.querySelectorAll("input"))el.onchange=()=>{const key=el.dataset.budgetCap||el.dataset.budgetCount,field=el.dataset.budgetCap?"caps":"counts",value=el.valueAsNumber;if(!Number.isFinite(value)){void getSettings().then(cfg=>paintInjectionBudgetForm(roomIdFromUrl(),carrierOptions(cfg,roomIdFromUrl()).budget,true));return;}const next=Math.max(0,Math.min(field==="caps"?50000:100,Math.floor(value)));el.value=next;persist(p=>{p[field][key]=next;});};
+    box.querySelector("#zlm-injection-preset").onchange=e=>{const value=e.target.value;persist(p=>{p.preset=value;p.items=value==="custom"?{...p.items}:{...INJECTION_PRESETS[value].items};});};
+    for(const el of box.querySelectorAll("[data-inject-item]"))el.onchange=()=>{const key=el.dataset.injectItem,value=el.value;persist(p=>{p.items={...p.items,[key]:value};p.preset="custom";});};
+    box.querySelector("#zlm-injection-chain").onchange=e=>{const depth=Number(e.target.value);persist(p=>{p.chain={...p.chain,depth};});};
+    box.querySelector("#zlm-injection-always-share").onchange=e=>{const value=e.target.valueAsNumber;if(!Number.isFinite(value)){void getSettings().then(cfg=>paintInjectionBudgetForm(roomIdFromUrl(),carrierOptions(cfg,roomIdFromUrl()).budget,true));return;}const share=Math.max(5,Math.min(100,Math.floor(value)));e.target.value=share;persist(p=>{p.alwaysShare=share;});};
+    for(const el of box.querySelectorAll("input[data-budget-cap],input[data-budget-count]"))el.onchange=()=>{const key=el.dataset.budgetCap||el.dataset.budgetCount,field=el.dataset.budgetCap?"caps":"counts",value=el.valueAsNumber;if(!Number.isFinite(value)){void getSettings().then(cfg=>paintInjectionBudgetForm(roomIdFromUrl(),carrierOptions(cfg,roomIdFromUrl()).budget,true));return;}const next=Math.max(0,Math.min(field==="caps"?50000:100,Math.floor(value)));el.value=next;persist(p=>{p[field][key]=next;});};
     box.querySelector("#zlm-injection-budget-reset").onclick=()=>{persist(p=>Object.assign(p,normalizeInjectionBudget(null)),true);};
   }
   function bindQuickSettings(root){
