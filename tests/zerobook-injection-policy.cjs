@@ -189,7 +189,7 @@ const ids = r => r.picked.map(p => p.id);
   // 4A/4B: names do not match inside other words, 4C: common endings still match
   for (const [k, t] of [["민지", "도장민지가 왔다"], ["민지", "지하민지"], ["시장", "미술전시장에 갔다"], ["민지", "민지한복을 입었다"], ["민지", "민지해변에 갔다"], ["민지", "민지아들이 왔다"], ["문", "문하생이 왔다"], ["문", "문해력이 좋다"]])
     assert.ok(!la(k, t), "no match: " + k + " in " + t);
-  for (const [k, t] of [["민지", "김민지가 웃었다"], ["민지", "민지한테서 들었다"], ["민지", "민지인데 어떡해"], ["민지", "민지잖아"], ["민지", "민지라도 불러"], ["민지", "민지조차 몰랐다"], ["민지", "민지들은 갔다"], ["폐업", "가게가 폐업했다"], ["민지", "민지에게서 들었다"]])
+  for (const [k, t] of [["민지", "김민지가 웃었다"], ["민지", "민지한테서 들었다"], ["민지", "민지인데 어떡해"], ["민지", "민지잖아"], ["민지", "민지라도 불러"], ["민지", "민지조차 몰랐다"], ["민지", "민지들은 갔다"], ["폐업", "가게가 폐업했다"], ["민지", "민지에게서 들었다"], ["민지", "민지님들은 오셨다"], ["민지", "민지인가 봐"], ["폐업", "가게가 폐업했으면 좋겠다"]])
     assert.ok(la(k, t), "match: " + k + " in " + t);
   // 5A: with the custom split a recalled lorebook entry still pulls its linked card
   {
@@ -208,6 +208,7 @@ const ids = r => r.picked.map(p => p.id);
     const room = R([T("ev1", "event", "축제", "축제 이야기", { keywords: "축제", links: ["lo_ex"] }), L("lo_ex", "폐업가게", "비밀 가게", "가게", { rules: { excluded: "폐업" } })]);
     const budget = { preset: "lore", chain: { depth: 1, max: 4 } };
     assert.ok(!ids(ctx.memoryWithCards(room, "축제는 폐업했다", 6000, "", {}, {}, budget)).includes("lo_ex"), "excluded keyword blocks a link");
+    assert.equal(ctx.memoryWithCards(room, "축제는 폐업했다", 6000, "", {}, {}, budget).skipped.filter(s => s.id === "lo_ex").length, 1, "a blocked link is listed once");
     assert.ok(ids(ctx.memoryWithCards(room, "축제 이야기", 6000, "", {}, {}, budget)).includes("lo_ex"), "without the excluded keyword the link works");
     const waiting = { lo_ex: { holding: false, cooldownUntil: 10, count: 1 } };
     assert.ok(!ids(ctx.memoryWithCards(room, "축제 이야기", 6000, "", waiting, {}, budget)).includes("lo_ex"), "waiting time blocks a link");

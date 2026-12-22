@@ -2675,7 +2675,7 @@
   // family name (김민지), but not inside another word (자민지, 민지아빠). Latin keys need non-alphanumeric edges.
   const KO_SURNAMES="김이박최정강조윤장임한오서신권황안송전홍고문양손배백허유남심노하곽성차주우구나류";
   // Particles and endings that may follow a name. Verb endings are listed, not open-ended (민지한복 is another word).
-  const KO_PARTICLES=/^(?:들|님|씨)?(?:한테서|에게서|으로부터|에게|에서|으로|까지|부터|처럼|보다|이랑|하고|한테|께서|이나|이다|이야|이고|이며|입니다|이에요|예요|이네|이라고|이라는|이라서|이라도|이란|라고|라는|라서|라도|조차|마저|밖에|인데요|인데|잖아요|잖아|뿐|네|은|는|이|가|을|를|의|도|만|와|과|에|로|께|랑|야|아|여|나){0,3}(?![가-힣])|^(?:이었|였|했|하|해|한|할|되|됐|된|될)(?:다|던|어요|어서|어|는|고|며|면|서|지만|지|나|네|을|겠다|습니다|으니|니)?(?![가-힣])/u;
+  const KO_PARTICLES=/^(?:(?:님|씨)?들?)(?:한테서|에게서|으로부터|에게|에서|으로|까지|부터|처럼|보다|이랑|하고|한테|께서|이나|이다|이야|이고|이며|입니다|이에요|예요|이네|이라고|이라는|이라서|이라도|이란|라고|라는|라서|라도|조차|마저|밖에|인데요|인데|인가|인지|잖아요|잖아|뿐|네|은|는|이|가|을|를|의|도|만|와|과|에|로|께|랑|야|아|여|나){0,3}(?![가-힣])|^(?:이었|였|했|하|해|한|할|되|됐|된|될)(?:다|던|어요|어서|어|는|고|며|면|서|지만|지|나|네|을|겠다|습니다|으니|으면|니)?(?![가-힣])/u;
   function termInText(hay,k,flex=false){
     if(!k||!k.trim())return false;
     const isH=ch=>/[가-힣]/.test(ch),isA=ch=>/[a-z0-9]/i.test(ch),first=k[0],last=k[k.length-1];
@@ -3777,7 +3777,7 @@
             if(added>=policy.chain.max)break;
             if(queued.has(t.id))continue;
             // A linked lorebook entry still obeys its own excluded/required keywords and waiting time.
-            if(!noteKind(t)){const result=loreActivation(t,q,context,retained[t.id]||false,true,true);if(!result.ok){skipped.push({id:t.id,title:t.title,reason:result.reason});queued.add(t.id);continue;}}
+            if(!noteKind(t)){const result=loreActivation(t,q,context,retained[t.id]||false,true,true);if(!result.ok){if(!skipped.some(x=>x.id===t.id))skipped.push({id:t.id,title:t.title,reason:result.reason});queued.add(t.id);continue;}}
             queued.add(t.id);added++;next.push(t);
             queues[noteKind(t)?"related":"lore"].push({c:t,reason:"연결 · "+from.title});
           }
@@ -6143,7 +6143,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["새 주입 방식의 오류를 고쳤어요","연쇄 호출이 직접 설정에서도 동작하고, 제외 키워드·재발동 대기를 지켜요. 사용자가 고정한 카드가 먼저 자리를 얻고, 상시 비율은 설정한 값 그대로 적용돼요."],["한국어 키워드 판정을 다듬었어요","도장민지·민지한복처럼 다른 단어 안의 이름은 걸리지 않고, 민지인데·민지잖아처럼 자주 쓰는 어미는 걸려요."],["기존 방식에서는 쓸 수 없는 항목을 잠가 뒀어요","연쇄 호출과 상시 기억 비율은 다른 주입 방식을 골랐을 때만 바꿀 수 있어요."]];
+    const changes=[["주입 현황의 제외 목록 중복을 없앴어요","연쇄로 걸러진 로어북이 제외 목록에 두 줄로 나오던 것을 한 줄로 고쳤어요."],["한국어 어미 판정을 조금 더 다듬었어요","민지님들·민지인가·폐업했으면처럼 자주 쓰는 형태도 키워드로 인식해요. 민지아들·민지한복처럼 다른 단어는 계속 걸리지 않아요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
