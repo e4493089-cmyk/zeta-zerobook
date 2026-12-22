@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.61
+// @version      1.10.62
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.61"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.62"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -546,38 +546,68 @@
     return {contextTokens,outputTokens,known:!!meta||rule.ctx>128000||rule.out>0};
   }
   // OpenRouter: one public list a day. Gemini and Claude: one free "get model" call per model a day with the saved key
-  // (it is not an AI call and costs nothing). A failure keeps the last good value and the id table stays in place.
-  const MODEL_META_KEY2="zetaMemory.v2.modelMeta2",modelMetaFail=new Map();
+  // (it is not an AI call and costs nothing). Every entry remembers WHEN it was fetched (memory and storage alike), so a
+  // tab that stays open past 24 hours asks again. A failure keeps the last good value and waits MODEL_META_RETRY before the
+  // next try (a different key counts as a new connection and is tried at once); a bad answer never overwrites a good cache;
+  // simultaneous callers for one model share a single request. The id table stays in place underneath all of this.
+  const MODEL_META_KEY2="zetaMemory.v2.modelMeta2",MODEL_META_RETRY=600000,modelMetaFail=new Map(),modelMetaAt=new Map(),modelMetaBusy=new Map();
+  function modelMetaFresh(modelKey){
+    const key=String(modelKey||"").toLowerCase(),age=Date.now()-(modelMetaAt.get(key)||0);
+    return modelMeta.has(key)&&age>=0&&age<MODEL_META_AGE;
+  }
+  function modelMetaShared(name,run){
+    if(modelMetaBusy.has(name))return modelMetaBusy.get(name);
+    const p=Promise.resolve().then(run).finally(()=>modelMetaBusy.delete(name));
+    modelMetaBusy.set(name,p);return p;
+  }
+  async function openRouterModels(){
+    const raw=await get(MODEL_META_KEY,null).catch(()=>null),old=raw&&Number.isFinite(raw.at)&&raw.models&&typeof raw.models==="object"?raw:null,age=old?Date.now()-old.at:-1;
+    if(old&&age>=0&&age<MODEL_META_AGE)return old;
+    if((modelMetaFail.get("openrouter:list")?.at||0)>Date.now()-MODEL_META_RETRY)return old;
+    return modelMetaShared("openrouter:list",async()=>{
+      try{
+        const res=await request({url:"https://openrouter.ai/api/v1/models",headers:{Accept:"application/json"},anonymous:true,timeout:30000});
+        const list=(JSON.parse(res.responseText)?.data||[]),models={};
+        if(!Array.isArray(list))throw Error("bad model list");
+        for(const m of list.slice(0,2000)){const mid=typeof m?.id==="string"?m.id.toLowerCase().slice(0,120):"",v=validModelMeta(m?.context_length,m?.top_provider?.max_completion_tokens);if(mid&&v)models[mid]=[v.contextTokens,v.outputTokens];}
+        const n=Object.keys(models).length;
+        if(!n)throw Error("empty model list");
+        if(old&&Object.keys(old.models).length>=20&&n<Object.keys(old.models).length/2)throw Error("model list shrank");
+        const next={at:Date.now(),models};modelMetaFail.delete("openrouter:list");try{await set(MODEL_META_KEY,next);}catch(_){}return next;   // a storage error never throws away a good answer
+      }catch(e){modelMetaFail.set("openrouter:list",{at:Date.now()});console.warn("[제로북] 모델 정보 조회 실패 · 기본 한도 사용",e.message);return old;}
+    });
+  }
   async function loadModelMeta(modelKey){
-    const key=String(modelKey||"").toLowerCase();if(modelMeta.has(key))return modelMeta.get(key);
-    const slash=key.indexOf("/"),provider=key.slice(0,slash),id=key.slice(slash+1);
-    let stale=null;
+    const key=String(modelKey||"").toLowerCase();
+    if(modelMetaFresh(key))return modelMeta.get(key);
+    return modelMetaShared("model:"+key,()=>loadModelMetaNow(key));
+  }
+  async function loadModelMetaNow(key){
+    const slash=key.indexOf("/"),provider=key.slice(0,slash),id=key.slice(slash+1),keep=(v,at)=>{if(v){modelMeta.set(key,v);modelMetaAt.set(key,at);}};
     try{
       if(provider==="openrouter"){
-        let cache=await get(MODEL_META_KEY,null);
-        if(!cache||!cache.at||Date.now()-cache.at>MODEL_META_AGE||!cache.models){
-          const res=await request({url:"https://openrouter.ai/api/v1/models",headers:{Accept:"application/json"},anonymous:true,timeout:30000});
-          const list=(JSON.parse(res.responseText)?.data||[]),models={};
-          for(const m of list.slice(0,2000)){const mid=typeof m?.id==="string"?m.id.toLowerCase().slice(0,120):"",v=validModelMeta(m?.context_length,m?.top_provider?.max_completion_tokens);if(mid&&v)models[mid]=[v.contextTokens,v.outputTokens];}
-          if(!Object.keys(models).length)throw Error("empty model list");cache={at:Date.now(),models};await set(MODEL_META_KEY,cache);
-        }
-        for(const [mid,v] of Object.entries(cache.models||{}))if(("openrouter/"+mid)===key){const ok=validModelMeta(v[0],v[1]);if(ok)modelMeta.set(key,ok);}
+        const cache=await openRouterModels(),v=cache&&Object.prototype.hasOwnProperty.call(cache.models,id)?cache.models[id]:null,ok=v&&validModelMeta(v[0],v[1]);
+        if(ok)keep(ok,cache.at);
       }else if((provider==="gemini"||provider==="anthropic")&&/^[a-z0-9][a-z0-9._-]{0,99}$/.test(id)){
-        const cache=await get(MODEL_META_KEY2,{})||{},hit=cache[key];stale=hit?validModelMeta(hit.c,hit.o):null;
-        if(hit&&Date.now()-hit.at<MODEL_META_AGE){const ok=validModelMeta(hit.c,hit.o);if(ok)modelMeta.set(key,ok);return modelMeta.get(key)||null;}
-        if((modelMetaFail.get(key)||0)>Date.now()-600000){const old=hit&&validModelMeta(hit.c,hit.o);if(old)modelMeta.set(key,old);return modelMeta.get(key)||null;}
-        const secrets=await getSecrets(),apiKey=provider==="gemini"?secrets.geminiKey:secrets.anthropicKey;
+        const cache=await get(MODEL_META_KEY2,{}).catch(()=>({}))||{},hit=Number.isFinite(cache[key]?.at)?cache[key]:null,old=hit?validModelMeta(hit.c,hit.o):null,age=hit?Date.now()-hit.at:-1;
+        if(old&&age>=0&&age<MODEL_META_AGE){keep(old,hit.at);return modelMeta.get(key)||null;}
+        if(old&&!modelMeta.has(key))keep(old,hit.at);   // last good value stays in use while we try again
+        const secrets=await getSecrets(),apiKey=provider==="gemini"?secrets.geminiKey:secrets.anthropicKey,fp=apiKey?apiKey.length+":"+String(apiKey).slice(-4):"";
+        const failed=modelMetaFail.get(key);
+        if(failed&&failed.at>Date.now()-MODEL_META_RETRY&&failed.fp===fp)return modelMeta.get(key)||null;
         let ok=null;
-        if(apiKey){
-          const res=provider==="gemini"
-            ?await request({url:"https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(id),headers:{"x-goog-api-key":apiKey,Accept:"application/json"},anonymous:true,timeout:20000})
-            :await request({url:"https://api.anthropic.com/v1/models/"+encodeURIComponent(id),headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true",Accept:"application/json"},anonymous:true,timeout:20000});
-          if(res.status>=200&&res.status<300){const j=JSON.parse(res.responseText)||{};ok=provider==="gemini"?validModelMeta(j.inputTokenLimit,j.outputTokenLimit):validModelMeta(j.max_input_tokens,j.max_tokens);}
-        }
-        if(ok){const next={...cache,[key]:{at:Date.now(),c:ok.contextTokens,o:ok.outputTokens}},keys=Object.keys(next);for(const k of keys.slice(0,Math.max(0,keys.length-40)))delete next[k];await set(MODEL_META_KEY2,next);modelMeta.set(key,ok);}
-        else{modelMetaFail.set(key,Date.now());const old=hit&&validModelMeta(hit.c,hit.o);if(old)modelMeta.set(key,old);}
+        try{
+          if(apiKey){
+            const res=provider==="gemini"
+              ?await request({url:"https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(id),headers:{"x-goog-api-key":apiKey,Accept:"application/json"},anonymous:true,timeout:20000})
+              :await request({url:"https://api.anthropic.com/v1/models/"+encodeURIComponent(id),headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true",Accept:"application/json"},anonymous:true,timeout:20000});
+            if(res.status>=200&&res.status<300){const j=JSON.parse(res.responseText)||{};ok=provider==="gemini"?validModelMeta(j.inputTokenLimit,j.outputTokenLimit):validModelMeta(j.max_input_tokens,j.max_tokens);}
+          }
+        }catch(e){console.warn("[제로북] 모델 정보 조회 실패 · 기본 한도 사용",e.message);}
+        if(ok){const now=Date.now(),next={...cache,[key]:{at:now,c:ok.contextTokens,o:ok.outputTokens}},keys=Object.keys(next);for(const k of keys.slice(0,Math.max(0,keys.length-40)))delete next[k];keep(ok,now);modelMetaFail.delete(key);try{await set(MODEL_META_KEY2,next);}catch(_){}}
+        else modelMetaFail.set(key,{at:Date.now(),fp});
       }
-    }catch(e){modelMetaFail.set(key,Date.now());if(stale&&!modelMeta.has(key))modelMeta.set(key,stale);console.warn("[제로북] 모델 정보 조회 실패 · 기본 한도 사용",e.message);}
+    }catch(e){modelMetaFail.set(key,{at:Date.now(),fp:""});console.warn("[제로북] 모델 정보 조회 실패 · 기본 한도 사용",e.message);}
     return modelMeta.get(key)||null;
   }
   function initialOutputTokens(modelKey){return modelCapacity(modelKey).outputTokens;}
@@ -6025,8 +6055,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["새 AI 모델도 알맞은 양으로 보내요","Claude 5.6, GPT-6 계열, 새 Gemini 모델처럼 공식 문서로 확인한 모델은 한 번에 더 많이 보내서 요청 횟수가 줄어요. 확인하지 못한 새 모델은 안전하게 적게 보내요. 이 때문에 요청이 늘 수 있어요."],["제로랩 툴바와 설정 창이 새 모양이 되었어요","툴바가 화면 오른쪽의 둥근 막대로 바뀌었어요. 위쪽 점 세 개를 잡고 위아래로 옮길 수 있어요. 설정 창은 내 모듈, 스토어, 데이터 관리 세 칸으로 나뉘었고, 앱 기록은 모듈별로 지울 수 있어요."],["웹소 반응 화면이 새 모양이 되었어요","게시판, 내가 쓴 글, 설정 칸이 생겼어요. 글을 옆으로 밀어 앞뒤 글로 넘기고, 스포일러 가리기와 글자 크기를 바꿀 수 있어요."],["쓸 수 없는 ChatGPT 모델은 계속 묻지 않아요","고른 모델을 쓸 수 없으면 대화가 늘어나도 같은 요청을 자꾸 보내지 않아요. 모델을 바꾸거나 다시 로그인하거나 직접 요약을 누르면 다시 시도해요."],["작은 화면에서 버튼이 잘리지 않아요","휴대폰처럼 좁은 화면에서는 한 줄에 다 안 들어가는 버튼이 다음 줄로 내려와요. 작은 버튼도 누르기 쉽게 커졌어요."],["요약이 가득 차도 덜 막혀요","저장된 요약이 거의 가득 차면 AI에게 여유를 남기고 줄여 달라고 해요. 그래서 요약이 너무 짧게 돌아오는 일이 줄어요."],["오류 제보가 더 정확하고 안전해요","요약하던 구간 번호와 자동으로 다시 시도한 횟수를 그 요청 기준으로 정확히 보내요. 모델 이름 칸에 키를 잘못 붙여 넣어도 제보에 실리지 않아요."],["짧은 대화는 더 적은 횟수로 요약해요","한 번에 보내는 글자 수는 그대로 두고, 짧은 말이 많은 대화에서만 한 번에 묶는 턴 수를 늘렸어요."],["처음 요약을 훨씬 적은 횟수로 끝내요","연결한 모델이 한 번에 읽을 수 있는 양에 맞춰 더 많은 대화를 한꺼번에 보내요. 설정에서 한 번에 처리할 턴 수(자동·30·50·100·200·직접 입력)를 고를 수 있고, 시작 전에 예상 요청 횟수와 입력량을 보여줘요. 요청이 너무 크다고 거절되면 그 구간만 반으로 나눠 이어서 해요."],["모델 한도를 공식 문서 기준으로 바로잡았어요","GPT-5는 입력 27만 토큰까지, gpt-5-chat-latest는 12.8만 토큰까지로 계산해요. 목록에 없는 새 모델은 작은 한도부터 시작해서 한 번에 너무 많이 보내지 않아요."],
-    ["답 없이 끊긴 요청은 다시 보내지 않아요","답을 받기 전에 20초 넘게 기다리다 끊기면 AI가 이미 답을 만들었을 수 있어요. 비용이 두 번 나가지 않게 같은 내용을 다시 보내지도, 쪼개서 보내지도 않아요. 끝난 구간은 그대로 두고 직접 이어하기를 눌러 주세요."],["전체 기억 만들기 전에 미리 알려줘요","시작하기 전에 전체 턴 수, 선택한 모델, 예상 요청 횟수와 입력량을 보여줘요. 요금은 계정마다 달라서 계산하지 않아요."],["기억 정리가 더 안전해져요","AI가 기억을 고치거나 지울 때 새 대화에서 확인된 근거가 있어야 해요. 지운 기억은 복구할 수 있게 남기고, 내가 고정하거나 직접 고친 기억은 건드리지 않아요."],["요약이 가득 차도 덜 다시 써요","거의 가득 찬 요약을 줄이는 목표를 하나로 맞춰서, 매번 전체를 다시 쓰지 않고 새 내용을 더 오래 덧붙여요."]];
+    const changes=[["제로랩 도구 모음을 어디로든 옮길 수 있어요","위쪽 점 세 개를 잡고 화면 어디로든 끌어서 옮겨요. 오른쪽 끝에 가까이 두면 다시 오른쪽에 붙어요."],["제로랩 설정 창이 더 깔끔해졌어요","글자 줄 간격과 머리글, 버튼, 즐겨찾기 별과 설정 아이콘 모양을 다듬었어요. 스토어의 필터 버튼은 작은 화면에서도 한 줄로 보여요."],["러브잇 '책갈피'가 '모아보기'로 바뀌었어요","달력 화면의 칸 이름을 뜻이 더 잘 보이게 바꿨어요."],["제로랩 업데이트가 막히던 문제를 고쳤어요","스토어에서 웹소 반응을 업데이트할 때 '해시 불일치' 알림이 뜨며 멈추던 문제를 고쳤어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -14010,7 +14039,7 @@ if(root)await initAddonEngine(root);
     const turns=archiveTurns(room?.archiveLedger?.rows||[]).filter(t=>!isOoc(t.user));
     if(provider==="none"){node.textContent="API를 연결하면 예상 호출 횟수와 입력량을 보여드려요.";return;}
     if(!turns.length){node.textContent="수집된 대화가 아직 없어요. 대화를 수집하면 예상 호출 횟수를 보여드려요.";return;}
-    if(["openrouter","gemini","anthropic"].includes(provider)&&!modelMeta.has(model.toLowerCase()))loadModelMeta(model).then(m=>{if(m)renderInitialPlan();});
+    if(["openrouter","gemini","anthropic"].includes(provider)&&!modelMetaFresh(model))loadModelMeta(model).then(m=>{if(m)renderInitialPlan();});
     const e=initialBuildEstimate(turns,model,chunk,narrativeMax(settings.narrativeMax));
     node.textContent=e.error?e.error:"전체 "+e.turns.toLocaleString()+"턴 · 한 번에 약 "+e.perRequest.toLocaleString()+"턴 · 예상 요청 "+e.calls.toLocaleString()+"회 · 입력 약 "+Math.round(e.inputChars/10000).toLocaleString()+"만 자 · 입력량 위험도 "+e.risk+(chunk?" · 모델 한도를 넘는 구간만 자동으로 더 나눠요":" · 모델 입력 한도에 맞춰 자동 조절");
   }

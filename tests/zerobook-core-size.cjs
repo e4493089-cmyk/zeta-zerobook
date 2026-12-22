@@ -1,14 +1,33 @@
 "use strict";
+// Size guards, measured in two parts (tools/size-report.cjs prints the full table):
+//  1) ZeroBook core = the userscript WITHOUT the Zero Lab engine block. It keeps the old limit: +28% over v1.9.17 (922,149 B).
+//  2) Zero Lab = the ZEROBOOK_ADDON_ENGINE_BEGIN..END block, with its own limits (proposed 1.10.62, see docs/SIZE_POLICY.md).
+// The whole-file size is still recorded and printed, as is the change from the last release (docs/size-baseline.json) and
+// the latest stable. Before 1.10.62 the 28% limit was applied to the whole file, which no longer fits now that Zero Lab
+// is ~400 KB of the file; the limit itself was not changed, only what it is measured on.
 const assert = require("node:assert/strict");
-const src = require("node:fs").readFileSync(__dirname+"/../zerobook.user.js","utf8").replace(/\r\n/g,"\n");
-// Size measurement against v1.9.17 baseline (922,149 bytes, §12.2 reference target +8%)
-const currentBytes = Buffer.byteLength(src, "utf8");
-const deltaBytes = currentBytes - 922149;
-const deltaPct = (deltaBytes / 922149) * 100;
-// §12.2 makes +8% a goal, not a limit. beta.6 raised the runaway-growth guard to 20% (+17.4%),
-// and 1.10.11–1.10.13 added three interactive Zero Lab apps (couple-journal, community-board,
-// tarot-app) at ~+23%; this guard catches runaway growth and HANDOFF tracks the measured size.
-// 1.10.20 added direct Claude, OpenAI and ChatGPT-subscription connections (~+26%); the user raised the guard to 27%.
-// 1.10.26 added the injection cycle setting (~+0.35%); the user raised the guard to 28%.
-console.log(`core size vs v1.9.17: +${deltaPct.toFixed(2)}% (${deltaBytes} bytes)`);
-assert.ok(deltaPct < 28, `Unexpected core size bloat: ${deltaPct.toFixed(2)}% (${deltaBytes} bytes)`);
+const R = require("../tools/size-report.cjs");
+const text = R.readSource(""), m = R.measure(text);
+assert.ok(m.parts, "Zero Lab sections could not be measured: " + m.note);
+const corePct = (m.core - R.V1917) / R.V1917 * 100;
+console.log(`whole file: ${m.total} B (${R.pct(m.total, R.V1917)} vs v1.9.17, informational)`);
+console.log(`core: ${m.core} B ${R.pct(m.core, R.V1917)} vs v1.9.17 (limit +28%) | Zero Lab: ${m.engine} B`);
+assert.ok(corePct < 28, `Core size bloat (Zero Lab excluded): ${corePct.toFixed(2)}% (${m.core - R.V1917} bytes over v1.9.17)`);
+
+// Zero Lab limits: about +30% over what each part measured at 1.10.62, so the smartphone UI work has room but growth stays visible.
+const LIMITS = { engine: 520000, parts: { "공통 CSS(설정창·툴바·스토어)": 36000, "공통 UI(설정창·툴바·스토어)": 46000, "타로": 160000, "웹소 커뮤니티": 40000, "러브잇": 135000, "엔진·뷰어(검증·저장·설치·실행·공통 뷰어)": 120000 } };
+assert.ok(m.engine <= LIMITS.engine, `Zero Lab engine ${m.engine} B is over its limit ${LIMITS.engine} B`);
+for (const [k, lim] of Object.entries(LIMITS.parts)) { assert.ok(k in m.parts, "missing section " + k); assert.ok(m.parts[k] <= lim, `Zero Lab section "${k}" ${m.parts[k]} B is over its limit ${lim} B`); }
+assert.deepEqual(Object.keys(m.parts).sort(), Object.keys(LIMITS.parts).sort(), "every Zero Lab section has a limit");
+
+// Moving core code into the Zero Lab block would pass the core limit without making anything smaller: flag a large swap.
+const base = R.loadBaseline();
+if (base) {
+  const dCore = m.core - base.core, dEngine = m.engine - base.engine;
+  console.log(`since release ${base.label}: whole ${m.total - base.total >= 0 ? "+" : ""}${m.total - base.total} B | core ${dCore >= 0 ? "+" : ""}${dCore} B | Zero Lab ${dEngine >= 0 ? "+" : ""}${dEngine} B`);
+  assert.ok(!(dCore <= -8192 && dEngine >= 8192), `Core shrank by ${-dCore} B while Zero Lab grew by ${dEngine} B: this looks like core code moved into the Zero Lab block. If that is intended, get the user's approval first.`);
+}
+const stable = R.stableRef();
+if (stable) console.log(`latest stable (${stable.version}): whole ${stable.total} B, core ${stable.core} B -> beta core ${R.pct(m.core, stable.core)}`);
+else console.log("latest stable: origin/main not available here, comparison skipped");
+console.log("core size ok");

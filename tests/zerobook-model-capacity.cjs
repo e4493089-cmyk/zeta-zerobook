@@ -61,37 +61,7 @@ assert.ok(cap("openai/gpt-6.1-sol")[1] === 24000 && cap("anthropic/claude-opus-5
 // failure paths of the loader keep the last good value and never write an empty list over the cache
 assert.ok(/throw Error\("empty model list"\)/.test(src) && /modelMetaFail/.test(src) && /MODEL_META_KEY2/.test(src));
 // the metadata loader makes at most one list request per day and none per request
-assert.ok(/MODEL_META_AGE=86400000/.test(src) && /modelMeta\.has\(key\)\)return/.test(src));
+assert.ok(/MODEL_META_AGE=86400000/.test(src) && /if\(modelMetaFresh\(key\)\)return/.test(src));   // spec change 1.10.62: the memory copy expires too
 console.log("model capacity ok");
-// loadModelMeta against a mock server: cache, expiry, failure, bad numbers (no real request, no key sent anywhere)
-(async () => {
-  const store = new Map(), calls = [];
-  let mode = "ok", now = 1e12;
-  const sb = { console: { warn() {} }, Date: { now: () => now }, store, calls, JSON, Math, Object, Number, encodeURIComponent, Map };
-  vm.createContext(sb);
-  vm.runInContext(
-    "const modelMeta=new Map(),MODEL_META_KEY='k1',MODEL_META_AGE=86400000;\n" +
-    "const get=async(k,fb)=>store.has(k)?JSON.parse(JSON.stringify(store.get(k))):fb,set=async(k,v)=>{store.set(k,JSON.parse(JSON.stringify(v)));};\n" +
-    "const getSecrets=async()=>({geminiKey:'fake-g',anthropicKey:'fake-a'});\n" +
-    "const request=async o=>{calls.push(o.url);if(globalThis.__mode==='fail')throw Error('net');if(globalThis.__mode==='bad')return {status:200,responseText:JSON.stringify({inputTokenLimit:-1,max_input_tokens:'x'})};" +
-    "if(o.url.includes('generativelanguage'))return {status:200,responseText:JSON.stringify({inputTokenLimit:1048576,outputTokenLimit:65536})};" +
-    "if(o.url.includes('api.anthropic'))return {status:200,responseText:JSON.stringify({max_input_tokens:1000000,max_tokens:128000})};" +
-    "return {status:200,responseText:JSON.stringify({data:globalThis.__list||[]})};};\n" +
-    ["validModelMeta", "loadModelMeta"].map(n => extract((n === "loadModelMeta" ? "async function " : "function ") + n + "(")).join("\n") + "\nconst modelMetaFail=new Map(),MODEL_META_KEY2='k2';this.loadModelMeta=loadModelMeta;this.modelMeta=modelMeta;this.modelMetaFail=modelMetaFail;", sb);
-  const load = (k) => { sb.modelMeta.clear(); return sb.loadModelMeta(k); };
-  sb.__mode = "ok";
-  assert.deepEqual({ ...(await load("gemini/gemini-4-carbon")) }, { contextTokens: 1048576, outputTokens: 65536 });
-  assert.deepEqual({ ...(await load("anthropic/claude-opus-5-6")) }, { contextTokens: 1000000, outputTokens: 128000 });
-  const n = calls.length; await load("gemini/gemini-4-carbon"); assert.equal(calls.length, n, "a fresh cache makes no second request");
-  now += 86400000 + 1; sb.modelMetaFail.clear(); sb.__mode = "fail";
-  assert.equal((await load("gemini/gemini-4-carbon")).contextTokens, 1048576, "expired cache + failed refresh keeps the last good value");
-  assert.ok(calls.length === n + 1 && JSON.parse(JSON.stringify(store.get("k2")))["gemini/gemini-4-carbon"].c === 1048576, "the good cache entry is not overwritten");
-  sb.modelMetaFail.clear(); sb.__mode = "bad";
-  assert.equal((await load("gemini/gemini-new-x")), null, "invalid numbers are ignored");
-  sb.modelMetaFail.clear(); sb.__mode = "ok"; sb.__list = [];
-  store.set("k1", { at: now, models: { "vendor/good": [32768, 4096] } });
-  await load("openrouter/vendor/other"); assert.ok(store.get("k1").models["vendor/good"], "an empty OpenRouter list never wipes the cache");
-  assert.ok(calls.every(u => !/key=|fake-/.test(u)), "no key in any URL");
-  console.log("model metadata loader ok");
-})().catch(e => { console.error(e); process.exit(1); });
-
+// The loader itself (cache, 24h expiry in memory and storage, failure pause, shared requests, reload) is tested in
+// tests/zerobook-model-meta-cache.cjs, which never clears the memory cache between steps (the old test here did, and missed the stale-cache bug).
