@@ -121,7 +121,10 @@ const sseDone = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"ok\"
   assert.equal(sends(E({ zlmRetry: true, zlmHttp: 503 })), 3, "503: first try + 2 retries");
   for (const status of [408, 429, 500, 502, 504]) assert.equal(sends(E({ zlmRetry: true, zlmHttp: status })), 2, status + ": first try + 1 retry");
   assert.equal(sends(E({ zlmRetry: true, zlmWaitMs: 3000 })), 2, "a connection that dropped quickly is retried once");
-  assert.equal(sends(E({ zlmRetry: true, zlmWaitMs: 145000 })), 2, "a drop after a couple of minutes is still retried once");
+  // Deliberate spec change (billing): after 20 seconds without any HTTP answer the request may be running on the server, so it is not sent again on its own.
+  assert.equal(sends(E({ zlmRetry: true, zlmWaitMs: 19999 })), 2, "a drop within 20 seconds (nothing can have been processed) is retried once");
+  assert.equal(sends(E({ zlmRetry: true, zlmWaitMs: 20000 })), 1, "20 seconds without an answer: not paid for twice");
+  assert.equal(sends(E({ zlmRetry: true, zlmWaitMs: 145000 })), 1, "a drop after 145 seconds: not paid for twice");
   assert.equal(sends(E({ zlmRetry: true, zlmWaitMs: 900000 })), 1, "a silent drop after 15 minutes is not paid for twice");
   assert.equal(sends(E({ zlmRetry: true, zlmHttp: 408, zlmWaitMs: 900000 })), 2, "an explicit HTTP 408 answer is still retried once");
   assert.equal(sends(E({ zlmHttp: 401 })), 1, "auth errors are never retried");

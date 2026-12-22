@@ -8,13 +8,13 @@ function extract(name){
 }
 const c={hostRoomId:()=>'r',archiveSourceEpoch:1,diagReason:e=>e.message,setTimeout:fn=>fn(),now:()=>1,console};
 vm.createContext(c);
-for(const name of ['saveState','requestMayHaveBeenGenerated','apiTransportError','retryRoomMutation','readCloudEntry','splitSlowRequest','splitBuildPart','stripFence','parseModelJson','sameBubbleText','putCarrier','invalidateArchive','sameSnapshot','restoreCloudBackup'])
+for(const name of ['saveState','requestMayHaveBeenGenerated','apiTransportError','retryRoomMutation','readCloudEntry','splitBuildPart','stripFence','parseModelJson','sameBubbleText','putCarrier','invalidateArchive','sameSnapshot','restoreCloudBackup'])
  vm.runInContext(extract(name),c);
 (async()=>{
  Object.assign(c,{SCHEMA:1,writeArchiveState:()=>{throw Error('storage-conflict')},runtimeDiag:()=>{},diagnosticPerf:()=>0});
  const stale={revision:15,updatedAt:100,rooms:{}};
  await assert.rejects(c.saveState(stale));assert.equal(stale.revision,15);assert.equal(stale.updatedAt,100);
- const aborted=c.apiTransportError('abort',{},'example',30000);assert.equal(aborted.zlmReason,'request-aborted');assert(!c.splitSlowRequest(aborted,[1,2],'x'.repeat(18000),false));
+ const aborted=c.apiTransportError('abort',{},'example',30000);assert.equal(aborted.zlmReason,'request-aborted');assert(c.requestMayHaveBeenGenerated(aborted)===false);
  let tries=0;
  const retry=()=>{if(!tries++)throw Error('storage-conflict');return 17};
  assert.equal(await c.retryRoomMutation('r',1,retry),17);
@@ -30,8 +30,6 @@ for(const name of ['saveState','requestMayHaveBeenGenerated','apiTransportError'
  await c.restoreCloudBackup();assert.equal(writes,2);
  writes=0;fresh.rooms.r.value=4;await assert.rejects(c.restoreCloudBackup());assert.equal(writes,1);
  const large='x'.repeat(18000),timeout={zlmRepeatedTimeout:true};
- assert(c.splitSlowRequest(timeout,[1,2],large,false));
- for(const args of [[timeout,[1],large,false],[timeout,[1,2],large,true],[{zlmHttp:401},[1,2],large,false],[timeout,[1,2],'abc',false]])assert(!c.splitSlowRequest(...args));
  assert.equal(JSON.stringify(c.splitBuildPart({next:1,parts:[[1],[2,3,4]]}).parts),'[[1],[2,3],[4]]');
  const fence=String.fromCharCode(96).repeat(3),block=fence+'JSON\n{"summary":"ok"}\n'+fence;
  assert.equal(c.parseModelJson('result\n'+block+'\nend').summary,'ok');

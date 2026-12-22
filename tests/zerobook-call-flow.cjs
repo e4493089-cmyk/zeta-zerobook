@@ -32,6 +32,7 @@ const ctx = {
     sent.push({ url: o.url, kind: typeof step === "function" ? "fn" : step.kind }); if (process.env.FLOW_STACK) console.log(new Error("send " + sent.length).stack.split("\n").slice(1, 7).join("\n"));
     clock += step.takes || 1000;
     if (step.kind === "network") throw ctx.apiTransportError("network", {}, "api.openai.com", step.takes || 1000);
+    if (step.kind === "timeout") throw ctx.apiTransportError("timeout", {}, "api.openai.com", step.takes || 1000);
     if (step.kind === "status") return { status: step.status, responseText: JSON.stringify({ error: { message: step.message || "server busy" } }), responseHeaders: step.retryAfter ? "retry-after: " + step.retryAfter : "" };
     return { status: 200, responseText: JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: step.content } }], usage: {} }) };
   }
@@ -62,7 +63,7 @@ async function flow(steps, opts = {}) {
   let outcome;
   try { await run("validatedNarrativeRequest('r'," + JSON.stringify(prompt) + "," + JSON.stringify(refs) + ",6000,false,{stage:'initial',memoryTask:true,expectedModel:'openai/gpt-5',part:2,parts:9" + (opts.extra || "") + "},()=>{})"); outcome = "ok"; }
   catch (e) { outcome = "fail:" + (e.zlmReason || e.zlmHttp || e.message.slice(0, 30)); if (process.env.FLOW_DEBUG) console.log("  ->", e.message.slice(0, 200), "| stubbed:", stubbed.join(","), "| sent:", JSON.stringify(sent)); }
-  const answered = sent.filter(s => s.kind === "ok").length, errorStatus = sent.filter(s => s.kind === "status").length, cut = sent.filter(s => s.kind === "network").length;
+  const answered = sent.filter(s => s.kind === "ok").length, errorStatus = sent.filter(s => s.kind === "status").length, cut = sent.filter(s => s.kind === "network" || s.kind === "timeout").length;
   return { outcome, sent: sent.length, answered, errorStatus, cut, waits: ctx.__waits.length };
 }
 (async () => {
@@ -87,6 +88,24 @@ async function flow(steps, opts = {}) {
   await check("깨진 JSON 뒤 정상", [{ kind: "ok", content: "{broken" }, okStep], { sent: 2, outcome: /^ok$/ });
   // worst case for one part: 503 twice then a broken answer, then 503 three times in the format re-ask
   await check("최악: 503 두 번, 정상이지만 JSON 깨짐, 형식 재요청에서 503 세 번", [{ kind: "status", status: 503 }, { kind: "status", status: 503 }, { kind: "ok", content: "{bad" }, { kind: "status", status: 503 }, { kind: "status", status: 503 }, { kind: "status", status: 503 }], { sent: 6, outcome: /fail/ });
+  // Time x behaviour matrix: how long the request waited before it ended, and how it ended.
+  const matrix = [];
+  const secs = [20, 60, 145, 300, 599, 600, 900, 1800];
+  for (const s of secs) {
+    const ms = s * 1000;
+    const none = await check(s + "초 후 연결 끊김(응답 없음)", [{ kind: "network", takes: ms }], { sent: 1, outcome: /fail/ });
+    const timeout = await check(s + "초 후 시간 초과", [{ kind: "timeout", takes: ms }], { sent: 1, outcome: /fail/ });
+    const http = await check(s + "초 후 HTTP 503", [{ kind: "status", status: 503, takes: ms }], { sent: 3, outcome: /fail/ }, { extra: ",retryTransient:true" });
+    const bad408 = await check(s + "초 후 HTTP 408", [{ kind: "status", status: 408, takes: ms }], { sent: 2, outcome: /fail/ });
+    const partial = await check(s + "초 후 일부만 온 응답(JSON 잘림)", [{ kind: "ok", content: "{\"summary\":\"앞부분만", takes: ms }], { sent: 2, outcome: /fail/ });
+    const normal = await check(s + "초 후 정상 응답", [{ kind: "ok", content: good(1200), takes: ms }], { sent: 1, outcome: /^ok$/ });
+    matrix.push({ 대기: s + "초", 끊김: none.sent, "시간 초과": timeout.sent, 503: http.sent, 408: bad408.sent, "일부 응답": partial.sent, 정상: normal.sent });
+    // none of these errors can start a split-and-resend in the loops: only an explicit input limit can
+    for (const kind of ["network", "timeout"]) assert.ok(!ctx.apiTransportError(kind, {}, "x", ms).zlmSplit, kind + " " + s + "s must not ask for a split");
+  }
+  // a connection that fails within seconds (nothing can have been processed) is retried once
+  await check("19초 후 연결 끊김", [{ kind: "network", takes: 19000 }], { sent: 2, outcome: /fail/ });
+  console.log("대기 시간별 실제 전송 횟수(요약 요청 한 구간 기준)"); console.table(matrix);
   console.table(rows);
   console.log("과금 가능성이 있는 요청은 공급자마다 다르다: 오류 상태 응답은 대개 생성 전에 거절되지만 보장할 수 없고, 응답 없이 끊긴 요청과 정상 응답 뒤 검증 실패는 생성·과금됐을 수 있다.");
   console.log("스텁으로 대체된 항목(브라우저 전용 상수 등):", stubbed.filter(n => /^[A-Z_]{4,}|[a-z][A-Z]/.test(n)).join(",") || "없음");
