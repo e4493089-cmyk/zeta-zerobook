@@ -45,6 +45,13 @@
 - 버전을 올릴 때마다 `changes`를 해당 판에서 실제로 달라진 내용으로 교체한다. 지난 안내, 테스트 결과, 내부 작업 기록은 싣지 않는다. 안정판에는 베타 전용 기능을 소개하지 않는다.
 - `showInstalledRelease()`로 업데이트 후 처음 대화방을 열 때 버전별 한 번만 표시한다. 첫 설치, 새로고침, 방 이동, 여러 탭에서 중복 표시되지 않는지 확인한다. 설치 전 새 버전 알림과 구분한다.
 
+## 2026-12-22 · 안정판 1.9.42 (Claude · 로컬 커밋, 푸시 전)
+
+- **계기**: 실제 방 50턴 시험에서 자동 요약이 "OpenRouter HTTP 400"으로 반복 실패했다. 원인은 오류 설명이 버려져 확인 불가였고, 400은 반복 차단도 되지 않았다.
+- **변경**: `openRouterError`가 400 응답의 `error.message`를 100자 이내로 줄이고 주소·키 모양 문자열을 제거해 "사유"로 덧붙인다(400만). `annotateProviderError`가 "유효하지 않은 모델 ID", "No endpoints found" 등 쓸 수 없는 모델 신호(400·404)를 `model-not-found`로 분류해 기존 `summaryModelBlocks`가 자동 요약을 멈추게 한다. 일반 400은 차단하지 않는다.
+- **검증**: `tests/zerobook-openrouter-400.cjs` 추가, `node tests/run-all.cjs` 42/42. 모의 시험이며 실제 OpenRouter 응답으로는 확인하지 못했다.
+- **남은 일**: 사용자의 실제 400 사유는 이 버전 설치 후 알림에 표시되는 문구로 확인. 푸시와 배포 승인.
+
 ## 2026-12-22 · 안정판 1.9.41 (Claude · 로컬 커밋, 푸시 전)
 
 - **옮긴 것(베타 1.10.62에서 검증된 본체 오류 수정 5건만)**: 직접 삭제한 기억의 삭제 기록 유지(`deletionMeta`, `deletedBy:"user"`), 답을 받기 전에 끊긴 요청의 자동 재전송 제거(`requestMayHaveBeenGenerated`, `splitSlowRequest` 삭제, 입력 한도 응답에서만 구간 분할), 복수 말풍선 앞 공백 손실 판정(`sameMultiCarrier`), 쓸 수 없는 모델의 자동 요약 반복 차단과 ChatGPT 재로그인 때 해제(`summaryModelBlocks`), 진단 기록의 모델명·요청 식별자와 비밀값 거르기(`diagnosticRecord`, `failureDigest`).

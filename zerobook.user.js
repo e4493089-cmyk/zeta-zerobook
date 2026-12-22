@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.9.41
+// @version      1.9.42
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.9.41"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.9.42"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -1510,8 +1510,10 @@
   }
   function openRouterError(status,responseText,label="OpenRouter"){
     const labels={400:"요청 또는 모델 설정 확인",401:"API 키 확인",402:"잔액 또는 키 사용 한도 확인",403:"모델·계정 접근 권한 확인",404:"모델 ID 및 제공 여부 확인",408:"요청 시간 초과",413:"요약 입력 크기 초과",422:"요청 형식 확인",429:"요청 한도 초과",500:"서버 오류",502:"모델 제공자 연결 실패",503:"서비스 일시 불가",504:"게이트웨이 시간 초과",524:"서버 응답 시간 초과",529:"모델 제공자 과부하"};
-    let code="";try{const v=JSON.parse(responseText)?.error?.code;if(typeof v==="number"||typeof v==="string"&&/^[a-zA-Z0-9_-]{1,50}$/.test(v))code=String(v);}catch(_){}
-    return new Error(label+" HTTP "+status+" · "+(labels[status]||"API 오류")+(code&&code!==String(status)?" · 코드 "+code:""));
+    let code="",why="";try{const err=JSON.parse(responseText)?.error,v=err?.code;if(typeof v==="number"||typeof v==="string"&&/^[a-zA-Z0-9_-]{1,50}$/.test(v))code=String(v);
+      // Provider's own reason (e.g. "not a valid model ID"). Keep it short and drop anything shaped like a key, address or long id.
+      if(status===400&&typeof err?.message==="string")why=err.message.replace(/https?:\/\/\S+/gi,"").replace(/\S*[A-Za-z0-9_-]{28,}\S*/g,"").replace(/(?:sk-|AIza|bearer\s|gh[pousr]_|github_pat_|eyJ)\S*/gi,"").replace(/\s+/g," ").trim().slice(0,100);}catch(_){}
+    return new Error(label+" HTTP "+status+" · "+(labels[status]||"API 오류")+(code&&code!==String(status)?" · 코드 "+code:"")+(why?" · 사유 "+why:""));
   }
 
   const apiLabels={none:"연결 안 함",openrouter:"OpenRouter",gemini:"Gemini API",vertex:"Vertex AI",anthropic:"Claude API",openai:"OpenAI API",chatgpt:"ChatGPT 구독"};
@@ -1834,6 +1836,8 @@
       error.message=error.message.replace(/ · 요청 설정 확인$/,"")+" · API 키가 올바르지 않아요. 키를 다시 복사해 저장하세요";
       error.zlmReason="api-auth-or-key";
     }
+    // A model the provider cannot serve will fail identically every time: classify it so the auto-summary pauses instead of repeating.
+    if((status===400||status===404)&&!error.zlmReason&&/not a valid model|invalid model|model[^.]{0,60}(?:not found|does not exist|not available|not supported)|no endpoints found|unknown model|unsupported model/i.test(detail))error.zlmReason="model-not-found";
     if(status===413||status===400&&/context.length|context window|maximum context|input.*too long|input.*token.*limit/i.test(detail))error.zlmSplit=true;
     if([408,429,500,502,503,504,524,529].includes(status)&&!/insufficient (?:credit|fund|balance|quota)|billing|daily quota|per.day|quota.*exhausted.*day|payment required/i.test(detail)){
       error.zlmRetry=true;
