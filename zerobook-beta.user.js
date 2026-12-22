@@ -495,27 +495,43 @@
   // recognised gets the conservative 128k / profile output instead of a large-window guess. OpenRouter publishes the
   // real numbers; they are fetched once, cached for a day and override the id rules (modelMeta).
   const modelMeta=new Map(),MODEL_META_KEY="zetaMemory.v2.modelMeta",MODEL_META_AGE=86400000;
-  // Only ids whose limits were read from official pages are listed (2026-12-22; docs/MODEL_LIMITS.md has the sources).
-  // [connection, exact id pattern, input tokens, output tokens we request]. Everything else gets the conservative
-  // default: a new or unlisted model is never assumed to have a large window.
+  // Priority: 1) numbers the provider itself publishes (modelMeta: OpenRouter list, Gemini models.get, Claude models.get),
+  // 2) this table of exact ids read from official pages (2026-12-22; docs/MODEL_LIMITS.md has every source),
+  // 3) the conservative default. [connection, exact ids, input tokens, output tokens we request]. A new, preview,
+  // experimental or dated id that is not listed is never guessed from its generation number or name.
   function modelIdRules(provider,id){
     const MODEL_LIMITS=[
-      ["openai",/^gpt-5(?:-mini)?$/,272000,24000],     // 400k window, 272k input cap, 128k output
-      ["openai",/^gpt-5-chat-latest$/,128000,16384],   // 128k window, 16,384 output
-      ["openai",/^gpt-4\.1$/,1000000,24000],          // 1,047,576 window (rounded down), 32,768 output
-      ["openai",/^o3$/,200000,24000],                  // 200k window, 100k output
-      ["chatgpt",/^gpt-5$/,272000,24000],              // subscription login: same 272k input cap as the API
-      ["gemini",/^gemma-/,128000,8192],
-      ["gemini",/^gemini-(?:2\.5|3(?:\.\d+)?|4(?:\.\d+)?)-/,1000000,32768],  // 1,048,576 window (rounded down), 65,536 output
-      ["anthropic",/^claude-(?:fable-5(?:-[12])?|mythos-5(?:-[12])?|opus-5(?:-5)?|opus-4-[678]|sonnet-5(?:-5)?|sonnet-4-6|haiku-5-5)(?:-\d{8})?$/,1000000,0],
-      ["anthropic",/^claude-(?:haiku-4-5|sonnet-4-5|opus-4-5)(?:-\d{8})?$/,200000,0]
-  ];
+      ["openai",["gpt-5","gpt-5-mini","gpt-5.4-mini","gpt-5.4-nano"],272000,24000],   // 400k window - 128k output
+      ["openai",["gpt-5-chat-latest"],128000,16384],
+      ["openai",["gpt-6.3-astra","gpt-6.2-astra","gpt-6.2-sol","gpt-6.1-sol","gpt-6.1-terra","gpt-6-luna","gpt-5.5"],922000,24000],  // 1.05M window, 922k max input, 128k output
+      ["openai",["gpt-4.1"],1000000,24000],
+      ["openai",["o3"],200000,24000],
+      ["chatgpt",["gpt-5"],272000,24000],              // subscription login: same 272k input cap as the API
+      ["chatgpt",["gpt-6.1-sol"],500000,24000],        // OpenAI model page: default 500K context for Codex and ChatGPT tasks
+      ["gemini",["gemini-2.5-flash","gemini-2.5-flash-lite","gemini-2.5-pro","gemini-3-flash-preview","gemini-3.1-pro","gemini-3.1-pro-preview","gemini-3.1-flash-lite",
+        "gemini-3.5-flash","gemini-3.5-flash-lite","gemini-3.6-flash","gemini-3.7-flash","gemini-3.8-flash","gemini-4-argon","gemini-4-hydrogen","gemini-4-carbon","gemini-4-neon"],1000000,32768]  // 1,048,576 window, 65,536 output
+    ];
+    const ANTHROPIC_1M=/^claude-(?:fable-5(?:-[12])?|mythos-5(?:-[12])?|opus-5(?:-[56])?|opus-4-[678]|sonnet-5(?:-[56])?|sonnet-4-6|haiku-5-5)$/,ANTHROPIC_200K=/^claude-(?:haiku-4-5|sonnet-4-5|opus-4-5)$/;
     let p=provider,m=String(id||"").toLowerCase();
     if(p==="openrouter"){const [vendor,...rest]=m.split("/");p={google:"gemini",openai:"openai",anthropic:"anthropic"}[vendor]||"";m=rest.join("/");}
     if(p==="vertex")p="gemini";
-    if(p==="anthropic")m=m.replace(/(\d)\.(\d)/g,"$1-$2");
-    const hit=MODEL_LIMITS.find(([c,re])=>c===p&&re.test(m));
+    if(p==="anthropic"){
+      m=m.replace(/(\d)\.(\d)/g,"$1-$2");
+      // a date stamp is accepted only on top of an id that is listed; anything else stays unknown
+      const base=m.replace(/-\d{8}$/,"");
+      if(ANTHROPIC_1M.test(base))return {ctx:1000000,out:0};
+      if(ANTHROPIC_200K.test(base))return {ctx:200000,out:0};
+      return {ctx:128000,out:0};
+    }
+    if(p==="gemini"&&/^gemma-/.test(m))return {ctx:128000,out:8192};   // small window, small answers
+    const hit=MODEL_LIMITS.find(([c,ids])=>c===p&&ids.includes(m));
     return hit?{ctx:hit[2],out:hit[3]}:{ctx:128000,out:0};
+  }
+  // Numbers a provider publishes are only used when they look like real limits.
+  function validModelMeta(c,o){
+    c=Math.floor(Number(c));o=Math.floor(Number(o));
+    if(!(c>=8192&&c<=4000000))return null;
+    return {contextTokens:c,outputTokens:o>=256&&o<=1000000&&o<c?o:0};
   }
   function modelCapacity(modelKey){
     const key=String(modelKey||"").toLowerCase(),slash=key.indexOf("/"),provider=key.slice(0,slash),id=key.slice(slash+1);
@@ -524,22 +540,44 @@
     // OpenRouter without published numbers stays inside what the id rules allow, but never above 200k unverified.
     if(provider==="openrouter"&&!meta)contextTokens=Math.min(contextTokens,200000);
     if(meta?.contextTokens>0)contextTokens=meta.contextTokens;
-    let outputTokens=meta?.outputTokens>0?Math.min(meta.outputTokens,Math.max(4096,Math.floor(contextTokens*.25))):(rule.out||memoryApiProfile(modelKey).outputTokens);
+    // the output we request never exceeds what the provider allows, nor the verified request size in the table
+    const quarter=Math.max(4096,Math.floor(contextTokens*.25));
+    let outputTokens=meta?.outputTokens>0?Math.min(meta.outputTokens,rule.out>0?rule.out:quarter,quarter):(rule.out||memoryApiProfile(modelKey).outputTokens);
     return {contextTokens,outputTokens,known:!!meta||rule.ctx>128000||rule.out>0};
   }
-  // One call per day for the whole OpenRouter list (public endpoint, no key); a failure leaves the id rules in place.
+  // OpenRouter: one public list a day. Gemini and Claude: one free "get model" call per model a day with the saved key
+  // (it is not an AI call and costs nothing). A failure keeps the last good value and the id table stays in place.
+  const MODEL_META_KEY2="zetaMemory.v2.modelMeta2",modelMetaFail=new Map();
   async function loadModelMeta(modelKey){
-    const key=String(modelKey||"").toLowerCase();if(!key.startsWith("openrouter/")||modelMeta.has(key))return modelMeta.get(key)||null;
+    const key=String(modelKey||"").toLowerCase();if(modelMeta.has(key))return modelMeta.get(key);
+    const slash=key.indexOf("/"),provider=key.slice(0,slash),id=key.slice(slash+1);
+    let stale=null;
     try{
-      let cache=await get(MODEL_META_KEY,null);
-      if(!cache||!cache.at||Date.now()-cache.at>MODEL_META_AGE||!cache.models){
-        const res=await request({url:"https://openrouter.ai/api/v1/models",headers:{Accept:"application/json"},anonymous:true,timeout:30000});
-        const list=(JSON.parse(res.responseText)?.data||[]),models={};
-        for(const m of list.slice(0,2000)){const id=typeof m?.id==="string"?m.id.toLowerCase().slice(0,120):"",c=Number(m?.context_length),o=Number(m?.top_provider?.max_completion_tokens);if(id&&c>0)models[id]=[Math.floor(c),o>0?Math.floor(o):0];}
-        cache={at:Date.now(),models};await set(MODEL_META_KEY,cache);
+      if(provider==="openrouter"){
+        let cache=await get(MODEL_META_KEY,null);
+        if(!cache||!cache.at||Date.now()-cache.at>MODEL_META_AGE||!cache.models){
+          const res=await request({url:"https://openrouter.ai/api/v1/models",headers:{Accept:"application/json"},anonymous:true,timeout:30000});
+          const list=(JSON.parse(res.responseText)?.data||[]),models={};
+          for(const m of list.slice(0,2000)){const mid=typeof m?.id==="string"?m.id.toLowerCase().slice(0,120):"",v=validModelMeta(m?.context_length,m?.top_provider?.max_completion_tokens);if(mid&&v)models[mid]=[v.contextTokens,v.outputTokens];}
+          if(!Object.keys(models).length)throw Error("empty model list");cache={at:Date.now(),models};await set(MODEL_META_KEY,cache);
+        }
+        for(const [mid,v] of Object.entries(cache.models||{}))if(("openrouter/"+mid)===key){const ok=validModelMeta(v[0],v[1]);if(ok)modelMeta.set(key,ok);}
+      }else if((provider==="gemini"||provider==="anthropic")&&/^[a-z0-9][a-z0-9._-]{0,99}$/.test(id)){
+        const cache=await get(MODEL_META_KEY2,{})||{},hit=cache[key];stale=hit?validModelMeta(hit.c,hit.o):null;
+        if(hit&&Date.now()-hit.at<MODEL_META_AGE){const ok=validModelMeta(hit.c,hit.o);if(ok)modelMeta.set(key,ok);return modelMeta.get(key)||null;}
+        if((modelMetaFail.get(key)||0)>Date.now()-600000){const old=hit&&validModelMeta(hit.c,hit.o);if(old)modelMeta.set(key,old);return modelMeta.get(key)||null;}
+        const secrets=await getSecrets(),apiKey=provider==="gemini"?secrets.geminiKey:secrets.anthropicKey;
+        let ok=null;
+        if(apiKey){
+          const res=provider==="gemini"
+            ?await request({url:"https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(id),headers:{"x-goog-api-key":apiKey,Accept:"application/json"},anonymous:true,timeout:20000})
+            :await request({url:"https://api.anthropic.com/v1/models/"+encodeURIComponent(id),headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true",Accept:"application/json"},anonymous:true,timeout:20000});
+          if(res.status>=200&&res.status<300){const j=JSON.parse(res.responseText)||{};ok=provider==="gemini"?validModelMeta(j.inputTokenLimit,j.outputTokenLimit):validModelMeta(j.max_input_tokens,j.max_tokens);}
+        }
+        if(ok){const next={...cache,[key]:{at:Date.now(),c:ok.contextTokens,o:ok.outputTokens}},keys=Object.keys(next);for(const k of keys.slice(0,Math.max(0,keys.length-40)))delete next[k];await set(MODEL_META_KEY2,next);modelMeta.set(key,ok);}
+        else{modelMetaFail.set(key,Date.now());const old=hit&&validModelMeta(hit.c,hit.o);if(old)modelMeta.set(key,old);}
       }
-      for(const [id,v] of Object.entries(cache.models||{}))if(("openrouter/"+id)===key)modelMeta.set(key,{contextTokens:v[0],outputTokens:v[1]});
-    }catch(e){console.warn("[제로북] 모델 정보 조회 실패 · 기본 한도 사용",e.message);}
+    }catch(e){modelMetaFail.set(key,Date.now());if(stale&&!modelMeta.has(key))modelMeta.set(key,stale);console.warn("[제로북] 모델 정보 조회 실패 · 기본 한도 사용",e.message);}
     return modelMeta.get(key)||null;
   }
   function initialOutputTokens(modelKey){return modelCapacity(modelKey).outputTokens;}
@@ -13959,7 +13997,7 @@ if(root)await initAddonEngine(root);
     const turns=archiveTurns(room?.archiveLedger?.rows||[]).filter(t=>!isOoc(t.user));
     if(provider==="none"){node.textContent="API를 연결하면 예상 호출 횟수와 입력량을 보여드려요.";return;}
     if(!turns.length){node.textContent="수집된 대화가 아직 없어요. 대화를 수집하면 예상 호출 횟수를 보여드려요.";return;}
-    if(provider==="openrouter"&&!modelMeta.has(model.toLowerCase()))loadModelMeta(model).then(m=>{if(m)renderInitialPlan();});
+    if(["openrouter","gemini","anthropic"].includes(provider)&&!modelMeta.has(model.toLowerCase()))loadModelMeta(model).then(m=>{if(m)renderInitialPlan();});
     const e=initialBuildEstimate(turns,model,chunk,narrativeMax(settings.narrativeMax));
     node.textContent=e.error?e.error:"전체 "+e.turns.toLocaleString()+"턴 · 한 번에 약 "+e.perRequest.toLocaleString()+"턴 · 예상 요청 "+e.calls.toLocaleString()+"회 · 입력 약 "+Math.round(e.inputChars/10000).toLocaleString()+"만 자 · 입력량 위험도 "+e.risk+(chunk?" · 모델 한도를 넘는 구간만 자동으로 더 나눠요":" · 모델 입력 한도에 맞춰 자동 조절");
   }
