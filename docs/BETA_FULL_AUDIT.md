@@ -115,3 +115,26 @@
 ### 데이터 필드 보존 점검
 - `knows/notKnows/uncertain/suspects/mistaken/hiding/knowledgeDetail/importance/life/sourceRefs/pinned/locked/source/people`: 저장→백업 파일→복원 후 동일(`memory-real-flow.cjs`).
 - 삭제 정보: 위와 같음. 관계 흔적(relation trace)·`initialChunk` 설정·진단 `requestId`: 각각 `zerobook-memory-delta`·`ui/settings-roundtrip`(설정 왕복)·`zerobook-diag-request-id`가 확인한다.
+
+### CSS·코어 크기 (측정만 · 수정 보류)
+- 패널 CSS는 실행할 때 `panelSheets` 여러 문자열을 이어 붙여 만든다(결합 후 126,960자, 규칙 1,200개). 같은 선택자·같은 맥락에서 뒤 규칙이 덮어쓰는 선언을 `tools/css-dedup.cjs`로 계산하면 **257개, 4,444자(3.5%)**. 이전에 적었던 "덮어쓰이는 67KB"는 선택자만 비슷한 규칙을 센 값이라 실제로는 4.4KB였다.
+- 기본 `!important` 626개, z-index 값 20가지, `prefers-color-scheme` 0. 제거 근거(시각 비교로 확인한 같은 결과)가 없는 `!important`·z-index 정리는 하지 않았다.
+- 4.4KB를 소스에 되돌려 적으려면 시트마다 흩어진 문자열을 고쳐야 하고(앞뒤 시트가 서로 덮어씀) 효과는 코어 +54%에 비해 0.3%라서 이번에는 **적용하지 않았다**. CSS를 바꾸지 않았으므로 전후 화면 캡처는 달라질 수 없고, 6개 폭 배치 시험(`tests/ui/panel-sweep.cjs`)은 통과한다. 코어 크기 가드(28%)는 그대로 두며 +54%로 실패한다.
+
+### 레거시·임시 한도 검토
+- 오래된 모델 입력 한도·API 시간 초과 우회·분할 재전송: 3단계에서 정확한 ID 표와 20초 규칙으로 대체(삭제 근거와 시험은 위).
+- 남긴 것: `migrateLegacy`·`convertLegacyRooms`·`legacyCards`·`archiveLegacyStale`(이전 버전 데이터 읽기용 마이그레이션), `legacyDiagnosticPayload`(서버가 새 형식을 거절할 때 한 번 쓰는 호환 경로). 이전 데이터를 잃을 수 있어서 회귀 시험 없이 지우지 않는다.
+
+### 복합 상황 시험 (실제 구축 루프, 모의 서버 · 가짜 시계)
+`tests/ui/build-loop-timeouts.cjs`가 실제 `collectFullHistory`로 확인: 응답 대기 중 취소 → 같은 구간 재전송 없음·끝낸 구간 보존 → 다시 시작하면 남은 구간만 전송(7구간 중 6회). 저장 공간 부족(`QuotaExceededError`)은 오류로 알려지고 이전 기록이 그대로 남으며 반쯤 저장된 기억이 없음. 요청 본문의 출력 한도는 `modelCapacity()`와 같음(gpt-5 = 24,000). 계획 구간 수와 실제 전송 수가 같음(400턴 × 약 1,200자, OpenAI API 7구간 → 7회).
+- 아직 실행해서 확인하지 못한 것: 여러 탭 동시 사용, 절전·백그라운드 복귀, 네트워크 전환, 자동 주입 중 리롤·방 이동·답변 수정, 서버 저장 성공 후 재조회 실패, 제로랩 앱 종료 후 타이머·자원(이전 시험은 `idle-activity`·`zerolab-apps`로 일부 확인). 실환경 확인 필요.
+
+### 안정판(main 1.9.27) 대 beta 비교
+| 항목 | 안정판 | beta | 이식 필요 |
+|---|---|---|---|
+| 크기·함수 | 885,907자 · 함수 679 | 1,345,374자 · 함수 881 | — |
+| 안정판에만 있는 코드 | v1.9.18~1.9.27(InfoBox 코드블록 재구성, Firefox 잠금 거부 대체, 안전 정책 거부 문구·30분 중지, Gemini 잘못된 키, 업데이트 알림) | 같은 식별자·동작이 beta에 모두 있음(`infoBoxMarkdown`, `webLocksUnusable`, `content-blocked`, `summaryBackoff`, `API_KEY_INVALID` 확인) | 없음 |
+| main에만 있는 커밋 | README(.en/.ja)·저장소 링크·HANDOFF 문서·버전 표기 21개 | — | 코드 아님 |
+| 함수 이름 차이 | `action`, `zbNewer`, `zbOpenUpdate`가 main에만 있는 이름(업데이트 알림 구현 차이) | beta에는 `zbNewer`, `zbOpenUpdate`가 다른 위치에 있음 | 확인 필요 |
+| beta에만 있는 수정 | — | 변경분 기억 op, 삭제 정보 보존, 시간 초과 재전송 금지, 모델 한도 표, 큰 입력 구간 계획, 요청 번호 진단 | 안정판에는 AI 변경분 갱신·분할 재전송·모델 한도 표가 없어 같은 결함이 없음. 이식 대상 아님 |
+| 제로랩 | 코드 없음 | beta 한정 | 코드 경계: 제로랩은 beta에서만 유지 |

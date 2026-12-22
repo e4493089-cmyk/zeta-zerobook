@@ -12,17 +12,18 @@ const root=path.resolve(__dirname,'../..');
  s=s.replace(rec,rec+'if(window.__testRoom)return getState().then(state=>({room:state.rooms[id],state}));');
  const startHook='  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startBookUI';
  assert.ok(s.includes(startHook));
- s=s.replace(startHook,'  window.testBook={modelCapacity,memoryApiProfile,collectFullHistory,getState,saveState,emptyState,normalizeRoom,set,get,STORE,getSettings};'+startHook);
+ s=s.replace(startHook,'  window.testBook={storageBackend,requestBuildPause,modelCapacity,memoryApiProfile,collectFullHistory,getState,saveState,emptyState,normalizeRoom,set,get,STORE,getSettings};'+startHook);
  const p=await b.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message.slice(0,200)));p.on('dialog',d=>d.accept());
  await p.addInitScript(()=>{const real=Date.now.bind(Date);window.__off=0;Date.now=()=>real()+window.__off;});
  await p.route('**/*',route=>route.request().isNavigationRequest()?route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>'}):route.abort());
  await p.goto('https://zeta-ai.io/ko/rooms/demo');
  await p.evaluate(()=>{
   let m=new Map();window.__sent=[];window.__script=[];
-  Object.assign(window,{GM_getValue:(k,v)=>m.get(k)??v,GM_setValue:(k,v)=>m.set(k,v),GM_deleteValue:k=>m.delete(k),GM_listValues:()=>[...m.keys()],
+  Object.assign(window,{GM_getValue:(k,v)=>m.get(k)??v,GM_setValue:(k,v)=>{if(window.__failWrites)throw new DOMException('disk full','QuotaExceededError');m.set(k,v)},GM_deleteValue:k=>m.delete(k),GM_listValues:()=>[...m.keys()],
    GM_xmlhttpRequest:r=>{
     if(!/api\.openai\.com\/v1\/chat\/completions/.test(r.url)){queueMicrotask(()=>r.onerror?.({status:0}));return {abort(){}};}
     const i=window.__sent.length,step=window.__script[Math.min(i,window.__script.length-1)];window.__sent.push(step.kind);try{(window.__tokens=window.__tokens||[]).push(JSON.parse(r.data).max_completion_tokens);}catch(_){}(window.__heads=window.__heads||[]).push(String(r.data).slice(0,0)+(()=>{try{const j=JSON.parse(r.data);const m=j.messages?.at(-1)?.content||'';return m.length+' '+(/Recover missing structured memory/.test(m)?'RECOVER':/Summarize ONLY/.test(m)?'APPEND':'FULL')+' '+m.slice(0,60).replace(/\n/g,' ');}catch(_){return ''}})());
+    if(step.kind==='hang'){window.__hung=r;return {abort(){queueMicrotask(()=>r.onabort?.({}))}};}
     queueMicrotask(()=>{
      window.__off+=step.takes||1000;
      if(step.kind==='ok')return r.onload({status:200,responseText:JSON.stringify({choices:[{finish_reason:'stop',message:{content:step.content()}}],usage:{}}),responseHeaders:''});
@@ -75,6 +76,36 @@ const root=path.resolve(__dirname,'../..');
  assert.ok(quick.sent>=3,'a connection that failed within seconds is retried once');
  const busy=await run('503이 계속됨',[{kind:'ok'},{kind:'status',status:503}]);
  assert.equal(busy.sent,4,'503: first part + 3 tries of the second');
+
+ // --- compound situations on the same real loop ---------------------------------------------------------------------
+ // 1) cancel while a slow answer is pending: nothing is resent, the finished part stays, and the next run continues there
+ const cancel=await p.evaluate(async([goodSrc])=>{
+  const ok=eval(goodSrc);window.__script=[{kind:'ok',content:ok},{kind:'hang'}];window.__sent=[];await window.__seed();
+  const T=window.testBook;let error='';
+  const job=T.collectFullHistory('demo').catch(e=>{error=String(e.message).slice(0,120)});
+  for(let i=0;i<200&&window.__sent.length<2;i++)await new Promise(r=>setTimeout(r,10));
+  const paused=T.requestBuildPause('initial','demo');
+  await job;
+  const mid=(await T.getState()).rooms.demo.initialBuild;
+  const first={sent:window.__sent.length,paused,next:mid?.next,parts:mid?.parts?.length};
+  // 2) "reload" (state lives in storage): run again with healthy answers; only the remaining parts are sent
+  window.__script=[{kind:'ok',content:ok}];window.__sent=[];
+  let err2='';try{await T.collectFullHistory('demo');}catch(e){err2=String(e.message).slice(0,120);}
+  return {first,error,resumeSent:window.__sent.length,err2};
+ },[good]);
+ console.log('취소/이어하기',JSON.stringify(cancel));
+ assert.equal(cancel.first.sent,2,'the cancelled part was sent once and not resent');assert.ok(cancel.first.paused);assert.equal(cancel.first.next,1,'the finished part is kept');
+ assert.equal(cancel.resumeSent,cancel.first.parts-1,'resume sends only the parts that are left ('+cancel.resumeSent+' of '+cancel.first.parts+')');
+ // 3) storage refuses a write (full): the error shows, the stored memory is the one before
+ const full=await p.evaluate(async()=>{
+  const T=window.testBook;await window.__seed();window.__backend=await T.storageBackend();const before=JSON.stringify((await T.getState()).rooms.demo.archiveLedger.rows.length);
+  window.__failWrites=true;
+  let err='';try{const st=await T.getState();st.rooms.demo.cards=[{id:'x',type:'event',title:'t',body:'b',source:'memory-ai',collection:'memory'}];await T.saveState(st,'시험');}catch(e){err=String(e.message).slice(0,60);}
+  window.__failWrites=false;const after=await T.getState();
+  return {backend:window.__backend,err,rows:JSON.stringify(after.rooms.demo.archiveLedger.rows.length)===before,cards:after.rooms.demo.cards.length};
+ });
+ console.log('저장 공간 부족',JSON.stringify(full));
+ assert.ok(full.err,'a refused write is reported');assert.ok(full.rows,'the earlier conversation record is intact');assert.equal(full.cards,0,'the failed write left no half-saved memory');
  assert.deepEqual(errors,[],'no script errors');
  console.log('build loop timeouts ok');
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
