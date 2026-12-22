@@ -10,7 +10,7 @@ const c = {
 };
 vm.createContext(c);
 const i = src.indexOf("function applyNoteUpdates("); assert(i >= 0);
-vm.runInContext(src.slice(i, src.indexOf("\n  }\n  function noteDeltaInstructions", i) + 4), c);
+vm.runInContext(src.slice(i, src.indexOf("\n  }\n  // PROMPT_TRIM_EMPTY_CONTEXT", i) + 4), c);
 const card = (id, title, extra = {}) => ({ id, type: "event", title, body: title + " 내용", people: [], updatedAt: 1, source: "memory-ai", sourceRefs: ["t1"], knows: [], notKnows: [], uncertain: [], life: "active", ...extra });
 const store = [card("a", "지도 발견", { people: ["하린"] }), card("b", "약속", { life: "pending", people: ["도윤"] }), card("c", "사용자 수정", { source: "user" }), card("d", "고정", { locked: true })];
 store.push(card("e", "하린", { type: "character", people: ["하린"] }), card("f", "현재 상태", { type: "state" }));

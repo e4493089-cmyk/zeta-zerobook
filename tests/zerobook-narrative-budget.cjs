@@ -14,7 +14,7 @@ function extract(start) {
 }
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(extract("function narrativeQuality(") + extract("function preserveNarrative(") + extract("function turnAppendBudget(")+extract("function narrativeBudgetHint("), ctx);
+vm.runInContext(extract("function narrativeQuality(") + extract("function preserveNarrative(") + extract("function consolidationTarget(")+extract("function turnAppendBudget(")+extract("function narrativeBudgetHint("), ctx);
 
 // The two shortfalls from real reports: the floor is exactly half of the old text, so the model had cut it by more than half.
 for (const [base, got, floor] of [[9824, 1756, 4912], [5990, 679, 2995]]) {
