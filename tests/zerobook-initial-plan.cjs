@@ -17,7 +17,7 @@ const line = re => { const m = src.match(re); assert.ok(m, "missing " + re); ret
 const ctx = { console, now: () => Date.now() };
 vm.createContext(ctx);
 vm.runInContext(line(/^ *const INITIAL_MAX_OUTPUT_TOKENS.*$/m) + line(/^ *const modelMeta=new Map.*$/m) + line(/^ *const INITIAL_LADDER=.*$/m) + line(/^ *const INITIAL_FIXED_TOKENS=.*$/m) + line(/^ *const clone *=.*$/m) +
-  ["initialChunkTurns", "memoryApiProfile", "modelIdRules", "modelCapacity", "initialOutputTokens", "initialCaps", "buildPlan", "buildCheckpoint", "recoverBuildPlan", "splitBuildPart", "adaptBuildPlan", "promptOverWindow", "singleTurnOverflow", "shouldSplitBuild", "makeInitialJob", "partInputChars", "initialBuildEstimate"].map(n => extract("function " + n + "(")).join("\n") +
+  ["initialChunkTurns", "memoryApiProfile", "modelIdRules", "modelCapacity", "initialOutputTokens", "initialCaps", "buildPlan", "buildCheckpoint", "recoverBuildPlan", "splitBuildPart", "adaptBuildPlan", "promptOverWindow", "singleTurnOverflow", "shouldSplitBuild", "makeInitialJob", "partInputChars", "initialBuildEstimate", "initialStartNotice"].map(n => extract("function " + n + "(")).join("\n") +
   "\nthis.uid=p=>p+'1';", ctx);
 
 const models = [["gemini/gemini-3.5-flash-lite", "Gemini"], ["chatgpt/gpt-5", "ChatGPT 구독"], ["openai/gpt-5", "OpenAI API"], ["anthropic/claude-opus-5-5", "Claude 5.x"], ["anthropic/claude-sonnet-4-5", "Claude 4.x"], ["openrouter/vendor/model", "OpenRouter 기타"]];
@@ -157,5 +157,12 @@ console.log("전체 계획 시간 " + (Date.now() - t0all) + "ms");
   assert.equal(ctx.singleTurnOverflow("x".repeat(1000), one, model, job), "");
   assert.match(ctx.singleTurnOverflow("x".repeat(window + 5000), one, model, job), /원문은 자르지 않았어요/);
   assert.equal(ctx.singleTurnOverflow("x".repeat(window + 5000), make(2, 1000), model, job), "", "several turns are split instead");
+}
+// The notice shown before a full build starts
+{
+  const model = "chatgpt/gpt-5", list = make(1000, 1200), job = ctx.makeInitialJob(list, "api", model, { chunkTurns: 0, narrativeMax: 6000 });
+  const text = ctx.initialStartNotice(list, job, model);
+  for (const part of ["전체 대화 1,000턴", "선택한 모델 chatgpt · gpt-5", "한 번에 약", "예상 요청", "예상 입력 약", "입력량 위험도", "요금은"]) assert.ok(text.includes(part), part);
+  assert.ok(!/원|\$|달러/.test(text.replace("요금은 계정과 모델에 따라 달라서 계산하지 않았어요.", "")), "no invented price");
 }
 console.log("initial plan ok");
