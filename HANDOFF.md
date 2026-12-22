@@ -45,6 +45,13 @@
 - 버전을 올릴 때마다 `changes`를 해당 판에서 실제로 달라진 내용으로 교체한다. 지난 안내, 테스트 결과, 내부 작업 기록은 싣지 않는다. 안정판에는 베타 전용 기능을 소개하지 않는다.
 - `showInstalledRelease()`로 업데이트 후 처음 대화방을 열 때 버전별 한 번만 표시한다. 첫 설치, 새로고침, 방 이동, 여러 탭에서 중복 표시되지 않는지 확인한다. 설치 전 새 버전 알림과 구분한다.
 
+## 2026-12-22 · 안정판 1.9.47 (Claude · 로컬 커밋, 푸시 전)
+
+- **진단 보고서 7건 점검(구조만, 대화 원문 미기록)**: 1.9.41 5건·1.9.40 2건, Userscripts(아이폰) 5건·Tampermonkey 2건. 공통으로 보인 것: ① 주입 실패 `carrier-error source-changed-or-mismatch`가 1~3건씩, 일부는 `multi-write-error`이며 말풍선 1개(`parts:1`)인 답변에서도 발생. ② `completion-error reason:other`가 5건 보고서 중 4건(`other`는 어떤 분류에도 안 걸린 메시지라 원인 미상). ③ 아이폰 Userscripts 보고서 3건에서 `archive-save storage-conflict` 후 바로 재시도해 성공(정상 동작). ④ Gemini `http-503` 반복(요청 54k자), `http-404`(방 메시지 조회) 1건, `network` 8건(1.9.40 Tampermonkey).
+- **핵심 한계**: 주입 실패 때 어디가 달랐는지(말풍선 수·위치·화자·본문)는 앱의 주입 기록 화면에는 나오지만 진단 보고서에는 안 적혀 보고서만으로 원인을 가를 수 없었다. 코드에는 "주입문 전체가 별도 해설 말풍선으로 붙는 경우(개수+1)"만 허용하고 있어, 제보의 빈 말풍선·말풍선 수 불일치는 그 모양에서 벗어난 서버 저장 결과로 추정(미확인).
+- **변경**: `multi-write-error`·`carrier-error`에 차이 종류(`detailCode`: parts/position/speaker/text/metadata/type/missing, 본문 없음)를 기록. 검증 기준은 느슨하게 하지 않음. `tests/zerobook-carrier-detail.cjs` 추가, `node tests/run-all.cjs` 46/46(모의). 안내 팝업 교체.
+- **남은 일**: 1.9.46·1.9.47 푸시 승인, 새 버전 보고서로 말풍선 수 불일치의 차이 종류 확인 후 수정. `completion-error: other` 메시지 분류 보강 필요.
+
 ## 2026-12-22 · 안정판 1.9.46 (Claude · 로컬 커밋, 푸시 전)
 
 - **OpenRouter 400의 실제 원인 확인**: 1.9.42의 사유 표시로 사용자 방에서 `Reasoning is mandatory for this endpoint and cannot be disabled.`가 확인됨. 요약 요청은 `reasoning.effort="none"` 변형을 먼저 보내는데, 이 모델은 추론을 끌 수 없다고 400으로 거절. `memoryRequest`가 "다음 변형으로 넘어갈 거절"을 `unsupported|not supported|invalid|must be…`로만 판정해 이 문구를 놓쳐, 다음 변형(`low`)과 원래 본문으로 넘어가지 않고 자동 요약 전체가 실패했다.
