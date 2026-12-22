@@ -166,7 +166,7 @@ assert.match(src, /e\.zlmMissing=true;throw e;/);
 // A dropped API connection is a network error, not an API key error.
 {
   const ctx = {};
-  vm.runInNewContext(extract("function apiTransportError(") + ";this.f=apiTransportError;", ctx);
+  vm.runInNewContext(extract("function requestMayHaveBeenGenerated(") + extract("function apiTransportError(") + ";this.f=apiTransportError;", ctx);
   assert.equal(ctx.f("network", {}, "openrouter.ai", 145000).zlmReason, "network");
   assert.equal(ctx.f("timeout", {}, "openrouter.ai", 45000).zlmReason, "timeout");
   assert.equal(ctx.f("network", { error: "Refused to connect: not allowed by @connect" }, "x", 10).zlmReason, "api-auth-or-key");
