@@ -124,4 +124,26 @@ console.log("전체 계획 시간 " + (Date.now() - t0all) + "ms");
   assert.ok(small.calls > e.calls, "a small-window model needs more requests even when 200 turns are wished");
   assert.ok(ctx.initialBuildEstimate([{ ref: "x", user: "a", ai: "b".repeat(300000) }], "chatgpt/gpt-5", 0, 6000).error, "one turn larger than any request is reported, not cut");
 }
+// Stress: random refusals, random model limits and random stop/resume while building. Whatever happens, every turn is
+// sent exactly once, in order, and the loop always ends (seeded, so a failure can be repeated).
+{
+  let seed = 12345; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (let round = 0; round < 60; round++) {
+    const model = models[Math.floor(rnd() * models.length)][0], n = 50 + Math.floor(rnd() * 1500), len = [300, 1200, 3000][Math.floor(rnd() * 3)];
+    const list = make(n, len), byRef = new Map(list.map(t => [t.ref, t])), limit = 8000 + Math.floor(rnd() * 150000);
+    let job = ctx.makeInitialJob(list, "api", model, { chunkTurns: [0, 30, 100, 1000][Math.floor(rnd() * 4)], narrativeMax: 6000 }), steps = 0;
+    const sent = [];
+    while (job.next < job.parts.length) {
+      assert.ok(++steps < 5000, "the loop must end (round " + round + ")");
+      const part = job.parts[job.next].map(r => byRef.get(r)), size = ctx.partInputChars(part);
+      if (size > limit || rnd() < .05) {
+        if (part.length <= 1) { if (size > limit) { sent.push(...part.map(t => t.ref)); job = { ...job, next: job.next + 1 }; } continue; }
+        job = ctx.adaptBuildPlan(job, list, size); continue;
+      }
+      sent.push(...job.parts[job.next]); job = { ...job, next: job.next + 1 };
+      if (rnd() < .1) job = JSON.parse(JSON.stringify(job)); // stop and resume from the stored job
+    }
+    assert.equal(sent.join("|"), list.map(t => t.ref).join("|"), "round " + round + ": every turn sent once, in order");
+  }
+}
 console.log("initial plan ok");
