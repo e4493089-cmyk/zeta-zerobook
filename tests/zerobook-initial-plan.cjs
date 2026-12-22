@@ -16,8 +16,8 @@ function extract(start) {
 const line = re => { const m = src.match(re); assert.ok(m, "missing " + re); return m[0] + "\n"; };
 const ctx = { console, now: () => Date.now() };
 vm.createContext(ctx);
-vm.runInContext(line(/^ *const INITIAL_MAX_OUTPUT_TOKENS.*$/m) + line(/^ *const INITIAL_LADDER=.*$/m) + line(/^ *const INITIAL_FIXED_TOKENS=.*$/m) + line(/^ *const clone *=.*$/m) +
-  ["initialChunkTurns", "memoryApiProfile", "modelCapacity", "initialOutputTokens", "initialCaps", "buildPlan", "buildCheckpoint", "recoverBuildPlan", "splitBuildPart", "adaptBuildPlan", "shouldSplitBuild", "makeInitialJob", "partInputChars", "initialBuildEstimate"].map(n => extract("function " + n + "(")).join("\n") +
+vm.runInContext(line(/^ *const INITIAL_MAX_OUTPUT_TOKENS.*$/m) + line(/^ *const modelMeta=new Map.*$/m) + line(/^ *const INITIAL_LADDER=.*$/m) + line(/^ *const INITIAL_FIXED_TOKENS=.*$/m) + line(/^ *const clone *=.*$/m) +
+  ["initialChunkTurns", "memoryApiProfile", "modelIdRules", "modelCapacity", "initialOutputTokens", "initialCaps", "buildPlan", "buildCheckpoint", "recoverBuildPlan", "splitBuildPart", "adaptBuildPlan", "promptOverWindow", "singleTurnOverflow", "shouldSplitBuild", "makeInitialJob", "partInputChars", "initialBuildEstimate"].map(n => extract("function " + n + "(")).join("\n") +
   "\nthis.uid=p=>p+'1';", ctx);
 
 const models = [["gemini/gemini-3.5-flash-lite", "Gemini"], ["chatgpt/gpt-5", "ChatGPT 구독"], ["openai/gpt-5", "OpenAI API"], ["anthropic/claude-opus-5-5", "Claude 5.x"], ["anthropic/claude-sonnet-4-5", "Claude 4.x"], ["openrouter/vendor/model", "OpenRouter 기타"]];
@@ -145,5 +145,17 @@ console.log("전체 계획 시간 " + (Date.now() - t0all) + "ms");
     }
     assert.equal(sent.join("|"), list.map(t => t.ref).join("|"), "round " + round + ": every turn sent once, in order");
   }
+}
+// The finished prompt, not only the conversation text, decides: a small conversation with a huge context block is split;
+// a single turn that cannot fit is reported, never cut.
+{
+  const model = "openrouter/vendor/model", job = ctx.makeInitialJob(make(100, 1000), "api", model, { chunkTurns: 0, narrativeMax: 6000 });
+  const part = make(10, 1000), window = Math.floor(128000 * .5 > 0 ? Math.min(128000, 200000) * .5 : 0);
+  assert.equal(ctx.shouldSplitBuild("x".repeat(1000), part, model, job), false, "a normal prompt is not split");
+  assert.equal(ctx.shouldSplitBuild("x".repeat(window + 5000), part, model, job), true, "a huge finished prompt is split although the turns are small");
+  const one = make(1, 1000);
+  assert.equal(ctx.singleTurnOverflow("x".repeat(1000), one, model, job), "");
+  assert.match(ctx.singleTurnOverflow("x".repeat(window + 5000), one, model, job), /원문은 자르지 않았어요/);
+  assert.equal(ctx.singleTurnOverflow("x".repeat(window + 5000), make(2, 1000), model, job), "", "several turns are split instead");
 }
 console.log("initial plan ok");

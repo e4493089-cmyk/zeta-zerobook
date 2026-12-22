@@ -491,23 +491,55 @@
   const INITIAL_FIXED_TOKENS=12000,INITIAL_AUTO_CEILING=160000,INITIAL_HARD_CEILING=220000,INITIAL_PROMPT_CHARS=9500;
   function initialChunkTurns(value){const n=Math.floor(Number(value));return Number.isFinite(n)&&n>0?Math.max(5,Math.min(1000,n)):0;}
   // Context window (tokens) per connection. Unknown models get the small, safe window.
+  // Context and output limits come from the real model id, never from the provider name alone. An id that is not
+  // recognised gets the conservative 128k / profile output instead of a large-window guess. OpenRouter publishes the
+  // real numbers; they are fetched once, cached for a day and override the id rules (modelMeta).
+  const modelMeta=new Map(),MODEL_META_KEY="zetaMemory.v2.modelMeta",MODEL_META_AGE=86400000;
+  function modelIdRules(provider,id){
+    const m=String(id||"").toLowerCase().replace(/^.*\//,""),big=1000000;
+    if(provider==="gemini"||provider==="vertex"||/^google\//.test(String(id||"").toLowerCase())&&/gemini/.test(m)){
+      if(/gemma/.test(m))return {ctx:128000,out:8192};
+      return /^gemini-(?:1\.5|[2-9](?:\.\d+)?)/.test(m)?{ctx:big,out:32768}:{ctx:128000,out:8192};
+    }
+    if(provider==="chatgpt")return /^gpt-5/.test(m)?{ctx:272000,out:24000}:{ctx:128000,out:16000};
+    if(provider==="openai"||/^openai\//.test(String(id||"").toLowerCase())){
+      if(/^gpt-5/.test(m))return {ctx:provider==="openai"?400000:128000,out:24000};
+      if(/^gpt-4\.1/.test(m))return {ctx:big,out:24000};
+      if(/^o[34]/.test(m))return {ctx:200000,out:24000};
+      return {ctx:128000,out:16000};
+    }
+    if(provider==="anthropic"||/^anthropic\//.test(String(id||"").toLowerCase())){
+      const wide=/claude-(?:opus|sonnet)-4-[6-9]|claude-(?:opus|sonnet|fable|mythos|haiku)-(?:[5-9]|\d\d)/.test(m);
+      return {ctx:wide?big:200000,out:0};
+    }
+    return {ctx:128000,out:0};
+  }
   function modelCapacity(modelKey){
-    const key=String(modelKey||"").toLowerCase();
-    let contextTokens=128000;
-    if(/^(?:gemini|vertex)\/|^openrouter\/google\//.test(key))contextTokens=1000000;
-    else if(key.startsWith("chatgpt/"))contextTokens=272000;
-    else if(key.startsWith("openai/"))contextTokens=400000;
-    else if(key.startsWith("anthropic/"))contextTokens=/claude-(?:opus|sonnet|fable|mythos)-5/.test(key)?1000000:200000;
-    else if(/^openrouter\/anthropic\//.test(key))contextTokens=200000;
-    return {contextTokens,outputTokens:initialOutputTokens(modelKey)};
+    const key=String(modelKey||"").toLowerCase(),slash=key.indexOf("/"),provider=key.slice(0,slash),id=key.slice(slash+1);
+    const rule=modelIdRules(provider,id),meta=modelMeta.get(key);
+    let contextTokens=rule.ctx;
+    // OpenRouter without published numbers stays inside what the id rules allow, but never above 200k unverified.
+    if(provider==="openrouter"&&!meta)contextTokens=Math.min(contextTokens,200000);
+    if(meta?.contextTokens>0)contextTokens=meta.contextTokens;
+    let outputTokens=meta?.outputTokens>0?Math.min(meta.outputTokens,Math.max(4096,Math.floor(contextTokens*.25))):(rule.out||memoryApiProfile(modelKey).outputTokens);
+    return {contextTokens,outputTokens,known:!!meta||rule.ctx>128000||rule.out>0};
   }
-  // Bigger requests also need room to answer; the connections that stream or accept long outputs get more.
-  function initialOutputTokens(modelKey){
-    const key=String(modelKey||"").toLowerCase();
-    if(/^(?:gemini|vertex)\/|^openrouter\/google\//.test(key))return 32768;
-    if(/^(?:chatgpt|openai)\/|^openrouter\/openai\//.test(key))return 24000;
-    return memoryApiProfile(modelKey).outputTokens;
+  // One call per day for the whole OpenRouter list (public endpoint, no key); a failure leaves the id rules in place.
+  async function loadModelMeta(modelKey){
+    const key=String(modelKey||"").toLowerCase();if(!key.startsWith("openrouter/")||modelMeta.has(key))return modelMeta.get(key)||null;
+    try{
+      let cache=await get(MODEL_META_KEY,null);
+      if(!cache||!cache.at||Date.now()-cache.at>MODEL_META_AGE||!cache.models){
+        const res=await request({url:"https://openrouter.ai/api/v1/models",headers:{Accept:"application/json"},anonymous:true,timeout:30000});
+        const list=(JSON.parse(res.responseText)?.data||[]),models={};
+        for(const m of list.slice(0,2000)){const id=typeof m?.id==="string"?m.id.toLowerCase().slice(0,120):"",c=Number(m?.context_length),o=Number(m?.top_provider?.max_completion_tokens);if(id&&c>0)models[id]=[Math.floor(c),o>0?Math.floor(o):0];}
+        cache={at:Date.now(),models};await set(MODEL_META_KEY,cache);
+      }
+      for(const [id,v] of Object.entries(cache.models||{}))if(("openrouter/"+id)===key)modelMeta.set(key,{contextTokens:v[0],outputTokens:v[1]});
+    }catch(e){console.warn("[제로북] 모델 정보 조회 실패 · 기본 한도 사용",e.message);}
+    return modelMeta.get(key)||null;
   }
+  function initialOutputTokens(modelKey){return modelCapacity(modelKey).outputTokens;}
   // A character is counted as a whole token (Korean is usually cheaper, Claude is not). Automatic sizing plans half of
   // the window; a size the user asked for may use three quarters. Nothing larger is ever sent.
   function initialCaps(modelKey,chunkTurns=0,narrativeChars=20000){
@@ -2260,7 +2292,7 @@
     const mid=Math.ceil(refs.length/2),parts=[...job.parts.slice(0,job.next),refs.slice(0,mid),refs.slice(mid),...job.parts.slice(job.next+1)];
     return {...job,stagedResponse:null,parts,updatedAt:now()};
   }
-  async function initialSizing(){const cfg=await getSettings();return {chunkTurns:initialChunkTurns(cfg.initialChunk),narrativeMax:narrativeMax(cfg.narrativeMax)};}
+  async function initialSizing(){const cfg=await getSettings();await loadModelMeta(cfg.apiProvider+"/"+cfg.apiModels?.[cfg.apiProvider]);return {chunkTurns:initialChunkTurns(cfg.initialChunk),narrativeMax:narrativeMax(cfg.narrativeMax)};}
   // A request that failed on size or time: halve that part and plan the parts after it with a cap that fits what the model just refused.
   function adaptBuildPlan(job,turns,inputChars){
     const split=splitBuildPart(job);if(!split)return null;
@@ -2269,9 +2301,19 @@
     if(restTurns.some(t=>!t))return {...split,charCap:cap};
     return {...split,charCap:cap,parts:[...head,...(restTurns.length?buildPlan(restTurns,job.mode,job.model,{large:true,chunkTurns:job.chunkTurns,narrativeMax:job.narrativeMax,charCap:cap}):[])]};
   }
+  // The finished prompt (instructions, earlier summary, people/relations/world context, evidence, schema and the
+  // conversation itself) plus the room kept for the answer must fit the model window. Characters count as tokens.
+  function promptOverWindow(prompt,model,job){
+    const c=modelCapacity(model),window=Math.floor(c.contextTokens*(Number(job?.chunkTurns)>0?.75:.5))-c.outputTokens;
+    return String(prompt||"").length>window;
+  }
+  function singleTurnOverflow(prompt,part,model,job){
+    if(!job?.large||part.length!==1||!promptOverWindow(prompt,model,job))return "";
+    return "한 턴이 모델이 한 번에 읽을 수 있는 양을 넘어요 ("+String(prompt).length.toLocaleString()+"자). 원문은 자르지 않았어요. 창이 더 큰 모델로 바꾸거나 해당 턴을 줄인 뒤 이어하기를 눌러 주세요";
+  }
   function shouldSplitBuild(prompt,turns,model="",job=null){
     const input=turns.reduce((n,t)=>n+String(t.user||"").length+String(t.ai||"").length,0);
-    if(job?.large){const caps=initialCaps(model,job.chunkTurns,job.narrativeMax);return turns.length>1&&input>Math.min(Number(job.charCap)||Infinity,caps.hardChars);}
+    if(job?.large){const caps=initialCaps(model,job.chunkTurns,job.narrativeMax);return turns.length>1&&(input>Math.min(Number(job.charCap)||Infinity,caps.hardChars)||promptOverWindow(prompt,model,job));}
     const profile=memoryApiProfile(model);
     return turns.length>1&&(turns.length>profile.turns||input>profile.sourceChars||(prompt.length>profile.promptChars&&input>12000));
   }
@@ -2435,6 +2477,7 @@
       liveSummaryStatus(label+" · "+part.length+"턴 처리 중","running");
       let received=null;
       try{
+        const overflow=singleTurnOverflow(prompt,part,model,job);if(overflow)throw Error(overflow);
         const cacheKey=hashText(JSON.stringify([model,prompt,refs])),saved=job.stagedResponse;
         let prepared=null;
         if(saved?.key===cacheKey&&typeof saved.raw==="string"){
@@ -12778,6 +12821,7 @@ if(root)await initAddonEngine(root);
       if(shouldSplitBuild(prompt,turns,model,job)){job=await persistBuildChange(id,"importBuild",job,adaptBuildPlan(job,job.turns||turns,partInputChars(turns)),"파일 분류 입력 크기 조정");continue;}
       status("대화 가져오기 · "+(job.next+1)+"/"+job.parts.length+"구간 자동 분류");
       memoryDiag(id,"import-analysis-start",{part:job.next+1,parts:job.parts.length,turns:turns.length});
+      const overflow=singleTurnOverflow(prompt,turns,model,job);if(overflow){status(overflow,true);return;}
       let result,received;
       try{traceDiag(id,"import-part-stage",{taskStage:"import-api",part:job.next+1,parts:job.parts.length,turns:turns.length,provider:cfg.apiProvider});const checked=await validatedNarrativeRequest(id,prompt,refs,max,true,{maxTokens:job.large?initialOutputTokens(model):memoryApiProfile(model).outputTokens,part:job.next+1,parts:job.parts.length,stage:"initial",memoryTask:true,priorNarrative:job.summary??"",qualityBaseChars:String(job.summary||"").length,qualityBaseRefs:job.parts.slice(0,job.next).flat().length,reviewImportId:job.id,expectedModel:model,signal:run.controller.signal},(phase,attempt,chars)=>{status("대화 파일 "+(job.next+1)+"/"+job.parts.length+"구간 · "+(attempt>1?"형식 오류 재요청 · ":"")+(phase==="request"?"AI 응답 대기":"JSON 검증"));traceDiag(id,"import-part-stage",{taskStage:phase==="request"?"import-api":"import-validate",part:job.next+1,attempts:attempt,...(chars?{jsonChars:chars}:{})});},{cards:job.memoryCards||[],context,turns});result=checked.parsed;received=checked.originalRaw||checked.raw;}
       catch(e){if(e.zlmPaused){status(buildPausedMessage(job));return;}if(e.zlmSplit&&refs.length>1){job=await persistBuildChange(id,"importBuild",job,adaptBuildPlan(job,job.turns||turns,partInputChars(turns)),"파일 분류 출력/입력 한도 분할");status("AI 한도 도달 · 현재 구간을 나눠 다시 처리합니다.");continue;}memoryDiag(id,"import-analysis-error",{reason:diagReason(e),part:job.next+1});throw e;}
@@ -12804,7 +12848,7 @@ if(root)await initAddonEngine(root);
     const raw=await file.text();
     let userName="";
     if(format==="txt"){userName=prompt("TXT에는 역할 ID가 없어 사용자 화자 이름이 필요합니다. @나: 라면 나, @채연우: 라면 채연우를 입력하세요. 동일 이름의 NPC나 사용자 지문은 구분이 부정확할 수 있으므로 JSON 내보내기를 권장합니다.","나");if(userName===null)return;}
-    const turns=importedTurns(raw,format,userName),digest=await importedDigest(turns),model=cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider],job=importedJob(turns,digest,file.name,model,{chunkTurns:initialChunkTurns(cfg.initialChunk),narrativeMax:narrativeMax(cfg.narrativeMax)});
+    const turns=importedTurns(raw,format,userName),digest=await importedDigest(turns),model=cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider],loaded=await loadModelMeta(cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]),job=importedJob(turns,digest,file.name,model,{chunkTurns:initialChunkTurns(cfg.initialChunk),narrativeMax:narrativeMax(cfg.narrativeMax)});
     if(!confirm("완료된 RP "+turns.length+"턴을 "+job.parts.length+"회 요약 API 요청으로 자동 분류할까요? 파일 원문이 설정한 AI 제공자에게 전달됩니다. 현재 방 원문·턴 수·서사 요약은 바꾸지 않고 별도 기억으로 추가합니다."))return;
     const state=await getState(),room=state.rooms[id]||=normalizeRoom({},id);
     if(id!==hostRoomId()||room.importBuild)throw Error("현재 방 변경 또는 기존 가져오기 진행 중");
@@ -13675,6 +13719,7 @@ if(root)await initAddonEngine(root);
     const turns=archiveTurns(room?.archiveLedger?.rows||[]).filter(t=>!isOoc(t.user));
     if(provider==="none"){node.textContent="API를 연결하면 예상 호출 횟수와 입력량을 보여드려요.";return;}
     if(!turns.length){node.textContent="수집된 대화가 아직 없어요. 대화를 수집하면 예상 호출 횟수를 보여드려요.";return;}
+    if(provider==="openrouter"&&!modelMeta.has(model.toLowerCase()))loadModelMeta(model).then(m=>{if(m)renderInitialPlan();});
     const e=initialBuildEstimate(turns,model,chunk,narrativeMax(settings.narrativeMax));
     node.textContent=e.error?e.error:"전체 "+e.turns.toLocaleString()+"턴 · 한 번에 약 "+e.perRequest.toLocaleString()+"턴 · 예상 요청 "+e.calls.toLocaleString()+"회 · 입력 약 "+Math.round(e.inputChars/10000).toLocaleString()+"만 자 · 입력량 위험도 "+e.risk+(chunk?" · 모델 한도를 넘는 구간만 자동으로 더 나눠요":" · 모델 입력 한도에 맞춰 자동 조절");
   }
