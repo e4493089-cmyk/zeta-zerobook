@@ -45,6 +45,17 @@
 - 버전을 올릴 때마다 `changes`를 해당 판에서 실제로 달라진 내용으로 교체한다. 지난 안내, 테스트 결과, 내부 작업 기록은 싣지 않는다. 안정판에는 베타 전용 기능을 소개하지 않는다.
 - `showInstalledRelease()`로 업데이트 후 처음 대화방을 열 때 버전별 한 번만 표시한다. 첫 설치, 새로고침, 방 이동, 여러 탭에서 중복 표시되지 않는지 확인한다. 설치 전 새 버전 알림과 구분한다.
 
+## 2026-12-22 · beta 1.10.61 배포 전 최종 보완 (Claude · 로컬 커밋, 푸시는 사용자 승인 범위에서 beta만)
+
+- **모델 한도**: Gemini 정규식 제거, 정확한 ID 표(`modelIdRules`) + 공급자 메타데이터(`loadModelMeta`: OpenRouter·Gemini `models.get`·Claude `models/{id}`, 24시간 캐시·값 검증·실패 시 마지막 정상값). 새 Claude 5.6, GPT-6 계열 등록, ChatGPT 구독은 GPT-6.1 Sol만 500K(문서 근거)로 올리고 나머지는 128K. 근거와 확인일은 `docs/MODEL_LIMITS.md`. 시험: `zerobook-model-capacity.cjs`(없는/미래/날짜·preview ID 128K, 메타데이터 모의 서버). 의도적 명세 변경: 정규식으로 인정하던 `gemini-3-unknown`류가 128K가 됨, `modelCapacity`의 출력은 공급자 값과 표 값 중 작은 쪽.
+- **호출 수 측정**: `node tools/measure-initial-calls.cjs [평균자수] [턴]`. 1,200자×10,000턴에서 Claude Opus 5.6, GPT-6.1 Sol(API·ChatGPT)이 435→82회.
+- **안정판 비교 기준 정정**: 로컬 main이 아니라 origin/main 1.9.40. `tools/check-common.cjs` 수정(분류형, `--all/--diff/--json`), 7개 공통 함수 분석과 이관 계획은 `docs/STABLE_PORT_1.10.61.md`. 안정판은 건드리지 않았다.
+- **코어 크기**: 측정만 했다(+58.66%, 엔진 제외 +14.4%). 가드 28%는 유지, 대안은 `docs/BETA_FULL_AUDIT.md`.
+- **모의 시험 추가**: `tests/zerobook-mock-lifecycle.cjs`(두 탭 락, 백그라운드 복귀, 클라우드 확인 실패, 복원 시 삭제 유지).
+- **팝업**: 새 항목 1개("새 AI 모델도 알맞은 양으로 보내요").
+- **검증**: `node tests/run-all.cjs` 70/71(코어 크기만 실패, 알려진 항목), UI 시험 zerolab-apps·panel-sweep·long-use·offline-panel·build-loop-timeouts·delete-regeneration 통과, 안정판 1.9.40 자체 시험 34/34, `git diff --check` 깨끗, 베타 파일 구문 검사 통과.
+- **남은 일 / 미확인**: 실제 모델 품질(큰 창으로 요약했을 때), 실기기·실제 제타·실제 Drive, Vertex 전용 문서의 모델별 수치(Gemini 문서와 같다고 본 것), ChatGPT 구독의 모델별 실제 한도, 코어 크기 정책 결정(사용자), 버튼이 없는 기능 목록(웹소·툴바)의 추가 여부 논의.
+
 ## 2026-12-22 · beta 1.10.61 러브잇 새 시안 적용 (Claude · 로컬 커밋, 푸시 없음)
 
 - 기존 러브잇은 같은 시안의 이전 판이었다. 새 시안에서 달라진 것만 반영했다: 문답 이동 막대(이전/다음, `n / N` 목록 열기, 완료·대기 표시), 분류 배지, 일기 이동 막대와 공감 하트 목록, 하트만 있는 공감 버튼, 홈의 "N/N 완료" 표시와 "새 문답과 일기 생성하기" 버튼, 설정의 "기록만 비우기 (빈 화면 보기)" 문구.
