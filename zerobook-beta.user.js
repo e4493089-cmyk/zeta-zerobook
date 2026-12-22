@@ -2952,11 +2952,17 @@
   function timelineCards(room){
     const order=chronologyOrder(room);return normalizeCards(room?.cards).filter(c=>noteKind(c)&&["event","milestone","thread"].includes(c.type)&&!c.deleted&&!c.stale).sort((a,b)=>compareChronology(a,b,order));
   }
+  // Who deleted a record and on what proof. Losing this lets the same evidence create the record again.
+  function deletionMeta(c){
+    const by=c.deletedBy==="ai-delta"?"ai-delta":c.deletedBy==="user"?"user":"";
+    if(!by&&!c.deletedReason&&!Array.isArray(c.deletedEvidence))return {};
+    return {...(by?{deletedBy:by}:{}),...(typeof c.deletedReason==="string"&&c.deletedReason?{deletedReason:c.deletedReason.slice(0,300)}:{}),...(Array.isArray(c.deletedEvidence)&&c.deletedEvidence.length?{deletedEvidence:c.deletedEvidence.filter(x=>typeof x==="string").slice(0,200)}:{})};
+  }
   function normalizeCards(input){
     const byId=new Map();
     for(const c of Array.isArray(input)?input:[]){
       if(!c||typeof c!=="object"||typeof c.id!=="string"||!Object.hasOwn(CARD_TYPES,c.type))continue;
-      const next={id:c.id,type:c.type,locked:c.locked===true,retention:retentionTurns(c.retention),importance:memoryImportance(c.importance),life:memoryLife(c.life),availability:memoryAvailability(c.availability),supersededBy:typeof c.supersededBy==="string"?c.supersededBy.slice(0,200):"",rules:normalizeLoreRules(c.rules),people:memoryNames(c.people),knows:memoryNames(c.knows),uncertain:memoryNames(c.uncertain),notKnows:memoryNames(c.notKnows),knowledgeDetail:String(c.knowledgeDetail||"").slice(0,2000),collection:c.type==="ooc"?"ooc":c.collection==="memory"?"memory":"lore",title:String(c.title||"").slice(0,200),body:String(c.body||""),...(c.type==="ooc"&&c.oocChat&&typeof c.oocChat==="object"?{oocChat:{user:String(c.oocChat.user||""),reply:String(c.oocChat.reply||""),legacy:String(c.oocChat.legacy||"")}}:{}),date:String(c.date||"").slice(0,80),keywords:String(c.keywords||"").slice(0,500),mode:c.type==="ooc"?"off":Object.hasOwn(CARD_MODES,c.mode)?c.mode:"auto",source:String(c.source||"manual"),sourceRefs:Array.isArray(c.sourceRefs)?c.sourceRefs.filter(x=>typeof x==="string"):[],...(c.evidenceScope==="chunk"?{evidenceScope:"chunk"}:{}),importId:typeof c.importId==="string"?c.importId:"",importRefs:Array.isArray(c.importRefs)?c.importRefs.filter(x=>typeof x==="string"):[],stale:c.stale===true,createdAt:Number(c.createdAt)||0,updatedAt:Number(c.updatedAt)||0,deleted:c.deleted===true};
+      const next={id:c.id,type:c.type,locked:c.locked===true,retention:retentionTurns(c.retention),importance:memoryImportance(c.importance),life:memoryLife(c.life),availability:memoryAvailability(c.availability),supersededBy:typeof c.supersededBy==="string"?c.supersededBy.slice(0,200):"",rules:normalizeLoreRules(c.rules),people:memoryNames(c.people),knows:memoryNames(c.knows),uncertain:memoryNames(c.uncertain),notKnows:memoryNames(c.notKnows),knowledgeDetail:String(c.knowledgeDetail||"").slice(0,2000),collection:c.type==="ooc"?"ooc":c.collection==="memory"?"memory":"lore",title:String(c.title||"").slice(0,200),body:String(c.body||""),...(c.type==="ooc"&&c.oocChat&&typeof c.oocChat==="object"?{oocChat:{user:String(c.oocChat.user||""),reply:String(c.oocChat.reply||""),legacy:String(c.oocChat.legacy||"")}}:{}),date:String(c.date||"").slice(0,80),keywords:String(c.keywords||"").slice(0,500),mode:c.type==="ooc"?"off":Object.hasOwn(CARD_MODES,c.mode)?c.mode:"auto",source:String(c.source||"manual"),sourceRefs:Array.isArray(c.sourceRefs)?c.sourceRefs.filter(x=>typeof x==="string"):[],...(c.evidenceScope==="chunk"?{evidenceScope:"chunk"}:{}),importId:typeof c.importId==="string"?c.importId:"",importRefs:Array.isArray(c.importRefs)?c.importRefs.filter(x=>typeof x==="string"):[],stale:c.stale===true,createdAt:Number(c.createdAt)||0,updatedAt:Number(c.updatedAt)||0,deleted:c.deleted===true,...(c.deleted===true?deletionMeta(c):{})};
       // Keep older knows/uncertain fields compatible with existing exports and AI responses.
       next.hiding=memoryNames(c.hiding).filter(n=>next.knows.includes(n));
       next.mistaken=memoryNames(c.mistaken).filter(n=>next.uncertain.includes(n));
@@ -3855,7 +3861,7 @@
     if(!id||id!==hostRoomId())throw Error("대화방이 변경되어 작업을 취소했어요.");if(!room)throw Error("현재 방 없음");
     const c=visibleCards(room).find(x=>x.id===cardId);if(!c)return;
     if(!confirm("이 자료를 삭제할까요? 기존 요약 원문은 복구 기록으로 유지됩니다."))return;
-    room.cards=normalizeCards([...room.cards,{...c,deleted:true,updatedAt:now()}]);room.updatedAt=now();await saveState(state,"개별 기억 삭제");
+    room.cards=normalizeCards([...room.cards,{...c,deleted:true,deletedBy:"user",updatedAt:now()}]);room.updatedAt=now();await saveState(state,"개별 기억 삭제");
   }
   async function organizeCards(mode){
     const id=roomIdFromUrl(),state=await getState(),room=state.rooms[id];if(!room)throw Error("현재 방 없음");
