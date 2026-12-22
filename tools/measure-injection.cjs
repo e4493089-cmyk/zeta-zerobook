@@ -68,7 +68,7 @@ function measure(turns, allowed) {
   return rows;
 }
 const out = [];
-for (const [turns, allowed] of [[200, 6000], [1000, 6000], [2000, 6000], [2000, 20000]]) {
+for (const [turns, allowed] of [[200, 6000], [1000, 6000], [2000, 6000], [2000, 10000], [2000, 20000]]) {
   const t = Date.now();
   console.log("\n## 가상 대화 " + turns + "턴 · 주입 한도 " + allowed + "자 (카드 약 " + Math.floor(turns / 4 + 40) + "개)");
   const rows = measure(turns, allowed);

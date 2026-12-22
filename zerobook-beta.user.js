@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.63
+// @version      1.10.64
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.63"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.64"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -2674,7 +2674,8 @@
   // Keyword matching that respects Korean word edges: a name matches before a particle (민지는, 민지와) or after a
   // family name (김민지), but not inside another word (자민지, 민지아빠). Latin keys need non-alphanumeric edges.
   const KO_SURNAMES="김이박최정강조윤장임한오서신권황안송전홍고문양손배백허유남심노하곽성차주우구나류";
-  const KO_PARTICLES=/^(?:에게서|으로부터|에게|에서|으로|까지|부터|처럼|보다|이랑|하고|한테|께서|이나|이다|이야|이고|이며|입니다|이에요|예요|이네|네|은|는|이|가|을|를|의|도|만|와|과|에|로|께|랑|야|아|여|나|들|님|씨)+(?![가-힣])|^(?:이었|하|했|한|할|해|되|됐|된|될|였)[가-힣]{0,4}(?![가-힣])/u;
+  // Particles and endings that may follow a name. Verb endings are listed, not open-ended (민지한복 is another word).
+  const KO_PARTICLES=/^(?:들|님|씨)?(?:한테서|에게서|으로부터|에게|에서|으로|까지|부터|처럼|보다|이랑|하고|한테|께서|이나|이다|이야|이고|이며|입니다|이에요|예요|이네|이라고|이라는|이라서|이라도|이란|라고|라는|라서|라도|조차|마저|밖에|인데요|인데|잖아요|잖아|뿐|네|은|는|이|가|을|를|의|도|만|와|과|에|로|께|랑|야|아|여|나){0,3}(?![가-힣])|^(?:이었|였|했|하|해|한|할|되|됐|된|될)(?:다|던|어요|어서|어|는|고|며|면|서|지만|지|나|네|을|겠다|습니다|으니|니)?(?![가-힣])/u;
   function termInText(hay,k,flex=false){
     if(!k||!k.trim())return false;
     const isH=ch=>/[가-힣]/.test(ch),isA=ch=>/[a-z0-9]/i.test(ch),first=k[0],last=k[k.length-1];
@@ -2685,16 +2686,16 @@
     else for(let i=hay.indexOf(k);i>=0;i=hay.indexOf(k,i+1))found.push([i,k.length]);
     for(const [i,len] of found){
       const before=hay[i-1]||"",rest=hay.slice(i+len),next=rest[0]||"";
-      const startOk=!before||(isH(first)?!isH(before)||k.length===2&&KO_SURNAMES.includes(before):isA(first)?!isA(before):true);
+      const startOk=!before||(isH(first)?!isH(before)||k.length===2&&KO_SURNAMES.includes(before)&&!isH(hay[i-2]||""):isA(first)?!isA(before):true);
       const endOk=!next||(isH(last)?!isH(next)||KO_PARTICLES.test(rest):isA(last)?!isA(next):true);
       if(startOk&&endOk)return true;
     }
     return false;
   }
   // Cards a recalled card points at: explicit links, plus people, places and items its text names.
-  function chainLinks(src,active,byId,limit){
-    const out=[],seen=new Set([src.id]),add=t=>{if(t&&!seen.has(t.id)&&t.mode==="auto"){seen.add(t.id);out.push(t);}};
-    for(const id of src.links||[])add(byId.get(id));
+  function chainLinks(src,active,byId,limit,skip=null){
+    const out=[],seen=new Set([src.id,...(skip||[])]),add=t=>{if(t&&!seen.has(t.id)&&t.mode==="auto"){seen.add(t.id);out.push(t);}};
+    for(const id of src.links||[]){if(out.length>=limit)break;add(byId.get(id));}
     const hay=(String(src.title||"")+"\n"+String(src.body||"")+"\n"+(src.people||[]).join(" ")).normalize("NFKC").toLowerCase(),names=new Set((src.people||[]).map(x=>String(x).normalize("NFKC").toLowerCase()));
     for(const t of active){
       if(out.length>=limit)break;
@@ -2704,7 +2705,7 @@
     }
     return out.slice(0,limit);
   }
-  function loreActivation(c,q,context,held,strict=false){
+  function loreActivation(c,q,context,held,strict=false,linked=false){
     const rules=normalizeLoreRules(c.rules),terms=loreTerms(c.keywords);if(held&&typeof held==="object"&&held.holding===false)return {ok:false,reason:"재발동 대기 · "+Math.max(0,held.cooldownUntil-held.count)+"턴"};
     const ctx=rules.scan?String(context||"").normalize("NFKC").toLowerCase():"",search=q+"\n"+ctx;
     // Keep message boundaries and punctuation intact. Short terms need exact spacing.
@@ -2725,6 +2726,7 @@
     if(blocked.length)return {ok:false,reason:"제외 키워드 · "+blocked.join(", ")};
     const missing=loreTerms(rules.required).filter(k=>!matches(k));
     if(missing.length)return {ok:false,reason:"필수 키워드 부족 · "+missing.join(", ")};
+    if(linked)return {ok:true,reason:"연결"};
     const hit=terms.filter(matches);
     if(terms.length&&(rules.all?hit.length===terms.length:hit.length>0))return {ok:true,reason:"발동 키워드 · "+hit.join(", ")};
     if(terms.length&&held)return {ok:true,reason:"연속 유지"};
@@ -3653,7 +3655,7 @@
   function memoryWithCards(room,query,allowed,contextOverride=null,retained={},semantic={},budget=null,brief=false,addonMemories=null,onlyLore=false){
     const policy=normalizeInjectionBudget(budget),custom=policy.mode==="custom",counts={recent:0,related:0,lore:0},selectedIds=new Set();
     // Anything other than the legacy preset uses the item switches, the flexible lorebook share, strict Korean matching and chaining.
-    const v2=policy.preset!=="legacy",items=policy.items,alwaysCap=Math.max(800,Math.floor(allowed*policy.alwaysShare/100)),narrativeOff=v2&&items.narrative==="off";
+    const v2=policy.preset!=="legacy",items=policy.items,alwaysCap=Math.floor(allowed*policy.alwaysShare/100),narrativeOff=v2&&items.narrative==="off";
     const itemOf=c=>noteKind(c)?(INJECT_ITEM_OF[c.type]||"world"):"lore";
     const n=normalizeNarrative(room.narrative),q=String(query||"").normalize("NFKC").toLowerCase(),picked=[],skipped=[],valid=room.archiveLedger?.verifiedAt?archiveFreshRefs(room):null;
     const context=contextOverride===null?(room.turns||[]).filter(t=>!isOoc(t.user)).slice(-3).map(t=>clean(t.user)+"\n"+clean(t.ai)).join("\n"):String(contextOverride);
@@ -3714,7 +3716,9 @@
     for(const c of activeNotes.filter(c=>c.type==="state"&&!c.importId&&c.id!==currentState?.id))skipped.push({id:c.id,title:c.title,reason:"최신 현재 상태 우선"});
     for(const c of pinned.filter(c=>c.type==="fixed"))add("fixed",c,"상시");
     if(currentState?.mode==="always")add("state",currentState,"상시");
-    for(const c of pinned.filter(c=>c.type==="state"&&c.importId))add("pinned",c,"상시 · 이전 대화");
+    // Imported state cards only go first for the legacy preset; otherwise user-locked cards keep their place.
+    const importedState=pinned.filter(c=>c.type==="state"&&c.importId),importedFirst=v2?importedState.filter(isLocked):importedState;
+    for(const c of importedFirst)add("pinned",c,"상시 · 이전 대화");
     if(n.text&&!summary)skipped.push({title:"서사 요약",reason:narrativeOff?"주입 꺼짐 · 장기기억 요약":"원문 변경 · 재구축 필요"});
     const layers=summary&&valid&&room.segments?.length?turnLayers(room.segments,n.refs,blockedRefs):{detail:[],middle:[]};
     const roomLeft=allowed-used-headers.narrative.length-1-(used?2:0);
@@ -3723,6 +3727,7 @@
     if(injectedStory)add("narrative",{id:"narrative",title:"서사 요약",type:"narrative",body:injectedStory},summary===injectedStory?"상시":"공간에 맞춘 턴별 서사");
     else if(summary)skipped.push({title:"서사 요약",reason:"주입 공간 부족"});
     for(const c of pinned.filter(c=>!["fixed","state"].includes(c.type)))add("pinned",c,"상시");
+    if(v2)for(const c of importedState.filter(c=>!isLocked(c)))add("pinned",c,"상시 · 이전 대화");
     // Always-on items retain their original budget; only automatic recall is reduced.
     if(brief&&!custom)allowed=Math.min(allowed,Math.max(1500,used+350));
     if(v2&&items.threads==="on"){
@@ -3762,13 +3767,17 @@
     if(v2&&policy.chain.depth>0){
       // Linked memories follow the ones just recalled: bounded depth and count, no repeats, same budget.
       const byId=new Map(active.map(c=>[c.id,c])),queued=new Set([...selectedIds,...Object.values(queues).flat().map(x=>x.c.id)]);
-      let frontier=Object.values(queues).flat().map(x=>x.c),added=0;
+      // Seeds: everything queued plus the cards already taken directly (custom split, recent events); kept open threads do not pull more in.
+      const direct=picked.filter(p=>!["narrative","fixed","state","pinned"].includes(p.section)&&p.reason!=="진행 중 사건 유지").map(p=>byId.get(p.id)).filter(Boolean);
+      let frontier=[...Object.values(queues).flat().map(x=>x.c),...direct],added=0;
       for(let depth=0;depth<policy.chain.depth&&frontier.length&&added<policy.chain.max;depth++){
         const next=[];
         for(const from of frontier){
-          for(const t of chainLinks(from,active,byId,3)){
+          for(const t of chainLinks(from,active,byId,3,queued)){
             if(added>=policy.chain.max)break;
             if(queued.has(t.id))continue;
+            // A linked lorebook entry still obeys its own excluded/required keywords and waiting time.
+            if(!noteKind(t)){const result=loreActivation(t,q,context,retained[t.id]||false,true,true);if(!result.ok){skipped.push({id:t.id,title:t.title,reason:result.reason});queued.add(t.id);continue;}}
             queued.add(t.id);added++;next.push(t);
             queues[noteKind(t)?"related":"lore"].push({c:t,reason:"연결 · "+from.title});
           }
@@ -6134,7 +6143,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["기억 주입 방식을 고를 수 있어요","'분류별 주입 용량'에서 기존 방식, 혼합형, 로어북 전용, 사용자 지정 중에서 고르고 요약·로어북·인물·관계·타임라인을 항목별로 켜고 끌 수 있어요. 기본값은 기존 방식이라 업데이트만으로 바뀌지 않아요. 끈 항목도 수집과 저장은 계속돼요."],["로어북이 필요한 만큼 들어가요","요약을 끄면 로어북 글자 수를 고정하지 않고 남는 용량을 써요. 한국어 조사와 띄어쓰기를 구분해 '민지'가 '자민지'에 걸리지 않아요."],["연결된 기억이 함께 와요","불러온 기억이 이름을 언급한 인물·관계·장소를 최대 4개까지 같이 넣어요. 주입 현황에서 방식과 추정 토큰도 볼 수 있어요."]];
+    const changes=[["새 주입 방식의 오류를 고쳤어요","연쇄 호출이 직접 설정에서도 동작하고, 제외 키워드·재발동 대기를 지켜요. 사용자가 고정한 카드가 먼저 자리를 얻고, 상시 비율은 설정한 값 그대로 적용돼요."],["한국어 키워드 판정을 다듬었어요","도장민지·민지한복처럼 다른 단어 안의 이름은 걸리지 않고, 민지인데·민지잖아처럼 자주 쓰는 어미는 걸려요."],["기존 방식에서는 쓸 수 없는 항목을 잠가 뒀어요","연쇄 호출과 상시 기억 비율은 다른 주입 방식을 골랐을 때만 바꿀 수 있어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -12845,6 +12854,8 @@ if(root)await initAddonEngine(root);
     for(const el of root.querySelectorAll("[data-budget-cap]"))if(force||document.activeElement!==el||el.dataset.room!==id){el.value=p.caps[el.dataset.budgetCap];el.dataset.room=id||"";}
     for(const el of root.querySelectorAll("[data-budget-count]"))if(force||document.activeElement!==el||el.dataset.room!==id){el.value=p.counts[el.dataset.budgetCount];el.dataset.room=id||"";}
     for(const el of root.querySelectorAll("input,select,button"))el.disabled=!id;
+    // The legacy preset ignores chaining and the pinned share; show that instead of accepting values that do nothing.
+    if(p.preset==="legacy"){for(const sel of ["#zlm-injection-chain","#zlm-injection-always-share"])root.querySelector(sel).disabled=true;root.querySelector("#zlm-injection-preset-note").textContent+=" 연쇄 호출·상시 기억 비율은 다른 방식을 고르면 적용돼요.";}
   }
   function setupInjectionBudgetForm(root){
     const box=document.createElement("details");box.id="zlm-injection-budget";box.className="zlm-compact-details";

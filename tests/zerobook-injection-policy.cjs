@@ -170,4 +170,47 @@ const ids = r => r.picked.map(p => p.id);
   for (const k of Object.keys(ctx.INJECT_ITEMS)) assert.ok(html.includes('data-inject-item="' + k + '"'), "switch for " + k);
   for (const k of Object.keys(ctx.INJECTION_PRESETS)) assert.ok(html.includes('value="' + k + '"'), "preset " + k);
 }
+// ---- review findings (Gemini review of 6f235f9), each reproduced before it was fixed ----
+{
+  const R = cards => ({ cards, turns: [], narrative: { text: "", refs: [], stale: false } });
+  const la = (k, t, rules = {}) => ctx.loreActivation({ id: "x", keywords: k, rules }, t, "", false, true).ok;
+  // 3A: the pinned share is exactly the setting (no hidden 800-character floor)
+  {
+    const cards = []; for (let i = 0; i < 5; i++) cards.push(T("p" + i, "world", "상시" + i, "가".repeat(150), { mode: "always" }));
+    const r = ctx.memoryWithCards(R(cards), "무관", 10000, "", {}, {}, { preset: "mixed", alwaysShare: 5 });
+    assert.ok((r.sectionTexts.pinned || "").length <= 500, "5% of 10000 is at most 500 characters");
+  }
+  // 3B: a card the user locked is not pushed out by an imported old-room state card
+  {
+    const cards = [T("imp1", "state", "이전방 상태", "나".repeat(760), { mode: "always", importId: "old", importance: 1 }), T("lk1", "world", "사용자 고정", "다".repeat(200), { mode: "always", locked: true, importance: 5 })];
+    const r = ctx.memoryWithCards(R(cards), "무관", 10000, "", {}, {}, { preset: "mixed", alwaysShare: 5 });
+    assert.ok(ids(r).includes("lk1"), "locked card kept");
+  }
+  // 4A/4B: names do not match inside other words, 4C: common endings still match
+  for (const [k, t] of [["민지", "도장민지가 왔다"], ["민지", "지하민지"], ["시장", "미술전시장에 갔다"], ["민지", "민지한복을 입었다"], ["민지", "민지해변에 갔다"], ["민지", "민지아들이 왔다"], ["문", "문하생이 왔다"], ["문", "문해력이 좋다"]])
+    assert.ok(!la(k, t), "no match: " + k + " in " + t);
+  for (const [k, t] of [["민지", "김민지가 웃었다"], ["민지", "민지한테서 들었다"], ["민지", "민지인데 어떡해"], ["민지", "민지잖아"], ["민지", "민지라도 불러"], ["민지", "민지조차 몰랐다"], ["민지", "민지들은 갔다"], ["폐업", "가게가 폐업했다"], ["민지", "민지에게서 들었다"]])
+    assert.ok(la(k, t), "match: " + k + " in " + t);
+  // 5A: with the custom split a recalled lorebook entry still pulls its linked card
+  {
+    const room = R([L("lo1", "등불", "민지가 만든 등불", "등불", { links: ["ch1"] }), T("ch1", "character", "민지", "약초 가게 주인", { people: ["민지"] })]);
+    const r = ctx.memoryWithCards(room, "등불이 예쁘다", 6000, "", {}, {}, { preset: "lore", mode: "custom", chain: { depth: 1, max: 4 } });
+    assert.ok(ids(r).includes("ch1"), "linked card follows in custom split");
+  }
+  // 5B: links already queued by the scene do not use up the per-card limit
+  {
+    const room = R([T("ev1", "event", "축제", "축제에서 만났다", { keywords: "축제", links: ["c1", "c2", "c3", "c4"] }), ...["하나", "둘리", "셋째", "넷째"].map((n, i) => T("c" + (i + 1), "character", n, n + " 설명", { keywords: n, people: [n] }))]);
+    const r = ctx.memoryWithCards(room, "축제에 하나 둘리 셋째가 왔다", 6000, "", {}, {}, { preset: "lore", chain: { depth: 1, max: 4 } });
+    assert.ok(ids(r).includes("c4"), "the fourth link is still reached");
+  }
+  // 5C: a linked lorebook entry obeys its excluded keywords and its waiting time
+  {
+    const room = R([T("ev1", "event", "축제", "축제 이야기", { keywords: "축제", links: ["lo_ex"] }), L("lo_ex", "폐업가게", "비밀 가게", "가게", { rules: { excluded: "폐업" } })]);
+    const budget = { preset: "lore", chain: { depth: 1, max: 4 } };
+    assert.ok(!ids(ctx.memoryWithCards(room, "축제는 폐업했다", 6000, "", {}, {}, budget)).includes("lo_ex"), "excluded keyword blocks a link");
+    assert.ok(ids(ctx.memoryWithCards(room, "축제 이야기", 6000, "", {}, {}, budget)).includes("lo_ex"), "without the excluded keyword the link works");
+    const waiting = { lo_ex: { holding: false, cooldownUntil: 10, count: 1 } };
+    assert.ok(!ids(ctx.memoryWithCards(room, "축제 이야기", 6000, "", waiting, {}, budget)).includes("lo_ex"), "waiting time blocks a link");
+  }
+}
 console.log("injection policy ok");
