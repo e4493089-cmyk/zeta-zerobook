@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.9.44
+// @version      1.9.45
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.9.44"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.9.45"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -336,10 +336,21 @@
   function diagnosticKey(key){
     const k=String(key);return k==="zetaMemory.v2.state"?"state":k==="zetaMemory.v2.settings"?"settings":k==="zetaMemory.v2.secrets"?"secrets":k.includes(".snapshots")?"snapshot":k.includes(".carrier.")?"journal":k.includes(".diagnostic.")?"diagnostic":k.includes(".storage")?"storage":"other";
   }
+  // A manager that acknowledges a write but does not keep it (seen on mobile browsers) made saved memories and notes
+  // silently revert on reload while the screen said "saved". Read the value back; only an older or different value fails.
+  async function verifyGMWrite(kind,key,value){
+    for(let attempt=0;attempt<2;attempt++){
+      let saved;try{saved=await readValue(key,null);}catch(_){return;}
+      if(kind==="state"?Number(saved?.revision||0)>=Number(value?.revision||0):JSON.stringify(saved)===JSON.stringify(value))return;
+      if(!attempt)await new Promise(resolve=>setTimeout(resolve,150));
+    }
+    throw Error("저장 버전 확인 실패 · 이 브라우저의 Tampermonkey가 값을 유지하지 못했어요. 설정에서 저장소를 IndexedDB로 바꾸고 전체 백업을 받아 두세요.");
+  }
   async function diagnosticGM(operation,key,value){
     const start=Date.now(),read=operation==="read";
     try{
       const result=read?await readValue(key,value):await writeValue(key,value);
+      if(!read){const kind=diagnosticKey(key);if(kind==="state"||kind==="settings")await verifyGMWrite(kind,key,value);}
       try{
         const elapsedMs=diagnosticPerf(read?"gmRead":"gmWrite",start,true);
         if(elapsedMs>=3000)runtimeDiag("gm-slow",{operation,key:diagnosticKey(key),elapsedMs,ok:true});
@@ -5843,7 +5854,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["자동 요약이 실패한 이유가 보여요","OpenRouter가 요청을 거절하면 알림에 거절 사유를 짧게 함께 보여줘요."],["모델을 못 찾으면 반복하지 않아요","OpenRouter에서 모델 ID가 잘못됐다는 응답이 오면 같은 요청을 되풀이하지 않고, 모델을 바꾸라고 알려줘요."],["알림이 제대로 된 모양으로 떠요","설정을 한 번도 열지 않았어도 알림이 글자만 나열되지 않고 카드 모양으로 떠요."]];
+    const changes=[["저장이 안 됐을 때 알려줘요","브라우저가 저장을 받아 놓고 실제로는 기억하지 못하면, 저장됨이라고 하지 않고 오류와 해결 방법을 알려줘요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
