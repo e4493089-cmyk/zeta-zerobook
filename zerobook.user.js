@@ -142,7 +142,7 @@
   for(const k of ["textParts","nonTextParts","emptyParts","invalidPositionParts","invalidSpeakerParts","metadataParts","markerParts","inlineSpeakerParts","baseRefsCount","summaryFloor","reviewCount","segmentChars"])DIAG_NUMERIC.add(k);
   for(const k of ["multiBlocked","hasCyoa","hasVoice","hasSnapshot","hasFacialImage","hasPlugins","qualitySuspect"])DIAG_BOOLEAN.add(k);
   DIAG_ENUMS.carrierReject=["no-content","reply-attachment","non-text","empty-text","internal-marker","inline-speaker","position","speaker","part-metadata","multi-disabled","multi-blocked","unknown"];
-  DIAG_ENUMS.reason.push("summary-too-short","backup-missing","initial-build-active","no-source-turns","script-range-error");
+  DIAG_ENUMS.reason.push("model-not-found","summary-too-short","backup-missing","initial-build-active","no-source-turns","script-range-error");
   DIAG_EVENTS.add("carrier-shape");DIAG_EVENTS.add("summary-quality");
   DIAG_EVENTS.add("summary-merged");DIAG_EVENTS.add("gm-slow");
   DIAG_ENUMS.reason.push("request-aborted","cloud-format","cloud-decrypt","storage-conflict","storage-unverified","collection-busy");
@@ -1648,6 +1648,7 @@
     if(!scope.split(/\s+/).includes(GPT_USE))throw Error("구독 사용 권한이 승인되지 않았어요. 연결 화면에서 승인해 주세요.");
     stage="save";
     await gptStore({...t,scope},{clientId,email:String(who.email||"").slice(0,120)});await set(GPT_PENDING,null);
+    clearSummaryModelBlocks("chatgpt");
     loginDiag(stage);
     await gptLoadModels().catch(e=>loginDiag("models",e));
     return String(who.email||"").slice(0,120);
@@ -1679,6 +1680,7 @@
     await gptStore(null);await set(GPT_PENDING,null);
   }
   function gptError(status,code){
+    if(code==="model_not_found")return Object.assign(Error("ChatGPT에서 선택한 모델을 사용할 수 없어요. API 설정에서 다른 ChatGPT 모델을 고른 뒤 다시 시도해 주세요."),{zlmReason:"model-not-found"});
     const text={subscription_sharing_usage_limit_exceeded:"ChatGPT 사용 한도에 걸렸어요. ChatGPT 설정 › 사용량을 확인해 주세요.",subscription_sharing_user_not_eligible:"이 계정은 ChatGPT 구독 연결을 쓸 수 없어요."}[code];
     const e=Error(text||(status===401?"ChatGPT 로그인을 다시 해 주세요.":status===429?"ChatGPT 사용 한도에 걸렸어요.":"ChatGPT 오류 · "+(status?"HTTP "+status:"")+(code?" · "+String(code).slice(0,60):"")));
     if(status===401||code==="subscription_sharing_user_not_eligible")e.zlmReason="api-auth-or-key";
@@ -6418,6 +6420,7 @@
     "storage-conflict":["저장 중 기억 변경","다른 작업이 먼저 저장했어요. 수집이 끝난 뒤 새로고침해 주세요."],
     "storage-unverified":["저장 결과 확인 실패","기록을 지우지 말고 다른 제타 탭을 닫은 뒤 새로고침해 최근 기억을 확인하세요."],
     "collection-busy":["다른 수집 작업 진행 중","진행 중인 수집이 끝난 뒤 다시 실행하세요."],
+    "model-not-found":["모델 사용 불가","선택한 모델을 쓸 수 없어요. API 설정에서 모델을 바꾼 뒤 다시 시도하세요."],
     "summary-too-short":["기존 서사가 너무 짧게 요약됨","기존 서사를 유지했어요. 받은 응답을 검토하거나 다른 모델로 다시 시도하세요."],
     "browser-promise-denied":["브라우저 작업 권한 오류","저장한 기억은 삭제하지 마세요. 제로북과 스크립트 관리자를 업데이트하고 새로고침하세요. 반복되면 오류 제보에 브라우저와 작업 이름을 적어 주세요."],
     "response-format":["AI 응답 형식 오류","같은 구간을 다시 실행하세요. 반복되면 다른 모델을 선택하세요."],
@@ -9285,6 +9288,10 @@
     throw Error("AI 응답 검증 실패");
   }
   const summaryBackoff=new Map();
+  // An unusable model is a property of provider+model, not of the turns waiting to be summarized.
+  const summaryModelBlocks=new Map();
+  function summaryModelKey(cfg){return String(cfg.apiProvider||"")+"|"+String(cfg.apiModels?.[cfg.apiProvider]||"");}
+  function clearSummaryModelBlocks(provider){for(const k of [...summaryModelBlocks.keys()])if(!provider||k.startsWith(provider+"|"))summaryModelBlocks.delete(k);}
   // Count completed story turns only. Keep the oldest pending batch intact on retry.
   async function refusedSummaryKey(room){
     const cfg=await getSettings(),n=room.narrative;
@@ -9295,15 +9302,22 @@
     const run=async()=>{
       const current=(await getState()).rooms[id];
       if(id!==hostRoomId()||!current)throw Error("대화방 변경 · 요약 중단");
+      const cfgNow=await getSettings(),modelKey=summaryModelKey(cfgNow),modelBlock=summaryModelBlocks.get(modelKey);
+      for(const k of [...summaryModelBlocks.keys()])if(k!==modelKey)summaryModelBlocks.delete(k); // another model was chosen: the old pause no longer applies
+      if(!force&&modelBlock)return {kind:"paused",message:modelBlock};
       const wait=summaryBackoff.get(id);
       if(!force&&wait&&(wait.until>Date.now()||wait.refusedKey!==undefined&&wait.refusedKey===await refusedSummaryKey(current)))return {kind:"paused",message:wait.message};
       summaryBackoff.delete(id);
       try{
-        return await generateVerifiedSummary(id,current,force,task,sourceReady&&current.archiveLedger.verifiedAt===room.archiveLedger.verifiedAt);
+        const done=await generateVerifiedSummary(id,current,force,task,sourceReady&&current.archiveLedger.verifiedAt===room.archiveLedger.verifiedAt);
+        // Only a real answer lifts the pause; busy / paused / idle results sent nothing to the model.
+        if(done&&(done.kind==="saved"||done.kind==="review"))summaryModelBlocks.delete(modelKey);
+        return done;
       }catch(e){
         const reason=diagReason(e);
         if(["http-408","http-503"].includes(reason))summaryBackoff.set(id,{until:Date.now()+Math.max(60000,Number(e.zlmRetryAfter)||0),message:"요약 서버 응답 대기 중"});
         else if(reason==="content-blocked")summaryBackoff.set(id,{refusedKey:await refusedSummaryKey(current),message:"AI 안전 정책 거부 · 새 대화가 쌓이면 다시 시도해요. 직접 요약도 가능해요."});
+        else if(reason==="model-not-found")summaryModelBlocks.set(modelKey,"선택한 모델을 쓸 수 없어요 · API 설정에서 모델을 바꾸거나 직접 요약을 눌러 다시 시도해요.");
         throw e;
       }
     };

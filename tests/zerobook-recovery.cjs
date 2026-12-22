@@ -4,7 +4,7 @@ const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert(i>=0&&j>i);re
  let room='a',reads=0,calls=0;
  const node={src:'https://frame.pingpong.ai/v2/index.html',__reactFiber$test:{memoizedProps:{roomId:'a',src:'https://frame.pingpong.ai/v2/index.html',request:async d=>{reads++;assert.equal(d.method,'GET');return {ok:true}}}}};
  const page={document:{querySelectorAll:()=>[node]}};
- const deps={firefoxRelay:{installed:false,page:{__zerobookIOSSceneRequest:()=>42}},firefoxPage:page,isVersionedSceneUrl:()=>true,hostRoomId:()=>room,inChatFrame:false,location:{origin:'https://zeta-ai.io'},HOST_ORIGIN:'https://zeta-ai.io',cloneInto:v=>structuredClone(v),getState:async()=>({rooms:{[room]:{archiveLedger:{}}}}),generateVerifiedSummary:async()=>{calls++;throw Error("http-408")},diagReason:e=>e.message};
+ const deps={getSettings:async()=>({apiProvider:'chatgpt',apiModels:{chatgpt:'gpt-5'}}),firefoxRelay:{installed:false,page:{__zerobookIOSSceneRequest:()=>42}},firefoxPage:page,isVersionedSceneUrl:()=>true,hostRoomId:()=>room,inChatFrame:false,location:{origin:'https://zeta-ai.io'},HOST_ORIGIN:'https://zeta-ai.io',cloneInto:v=>structuredClone(v),getState:async()=>({rooms:{[room]:{archiveLedger:{}}}}),generateVerifiedSummary:async()=>{calls++;throw Error("http-408")},diagReason:e=>e.message};
  const api=Function(...Object.keys(deps),[
  cut('  function findSceneRequest(', '  async function requestRoomApi('),
  cut('  function annotateProviderError(', '  async function askAI('),
