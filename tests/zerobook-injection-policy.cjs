@@ -84,10 +84,16 @@ const ids = r => r.picked.map(p => p.id);
 
 // ---- strict Korean keyword matching ----
 {
-  const card = (kw, rules = {}) => ({ id: "x", keywords: kw, rules });
-  const hit = (kw, text, strict = true, rules) => ctx.loreActivation(card(kw, rules), text.normalize("NFKC").toLowerCase(), "", false, strict).ok;
-  for (const t of ["민지는 웃었다", "민지와 걸었다", "민지가", "김민지가 왔다", "그 민지.", "민지", "민지네 집", "민지에게서 들었다"]) assert.ok(hit("민지", t), "matches: " + t);
+  const card = (kw, rules = {}, type) => ({ id: "x", keywords: kw, rules, type });
+  const hit = (kw, text, strict = true, rules, type) => ctx.loreActivation(card(kw, rules, type), text.normalize("NFKC").toLowerCase(), "", false, strict).ok;
+  for (const t of ["민지는 웃었다", "민지와 걸었다", "민지가", "그 민지.", "민지", "민지네 집", "민지에게서 들었다"]) assert.ok(hit("민지", t), "matches: " + t);
   for (const t of ["자민지에 갔다", "민지아빠가 왔다", "민지원이 왔다", "정말민지"]) assert.ok(!hit("민지", t), "no match: " + t);
+  // Spec change (1.10.66): a surname in front is allowed only for keywords of people cards.
+  assert.ok(hit("민지", "김민지가 왔다", true, undefined, "character") && hit("민지", "김민지가 왔다", true, undefined, "relation"), "person card: surname allowed");
+  assert.ok(!hit("민지", "김민지가 왔다") && !hit("민지", "김민지가 왔다", true, undefined, "lore"), "non-person card: no surname");
+  assert.ok(!hit("시장", "전시장에 갔다", true, undefined, "lore") && !hit("시간", "장시간 기다렸다", true, undefined, "lore"), "common nouns are not matched through a surname");
+  assert.ok(hit("시장", "시장에 갔다", true, undefined, "lore") && hit("시간", "시간이 없다", true, undefined, "lore"), "plain place and thing words still match");
+  assert.ok(!hit("민지", "도장민지가 왔다", true, undefined, "character"), "a surname after another syllable stays blocked");
   assert.ok(hit("민지", "민지아빠가 왔다", false), "the legacy matcher still matches inside another word");
   assert.ok(!hit("민", "민주주의가 왔다") && !hit("민", "자민당이 왔다"), "a one-syllable keyword never fires inside another word");
   assert.ok(hit("문", "문을 열었다") && !hit("문", "문제가 생겼다"), "a one-syllable keyword needs a word edge");
@@ -189,8 +195,9 @@ const ids = r => r.picked.map(p => p.id);
   // 4A/4B: names do not match inside other words, 4C: common endings still match
   for (const [k, t] of [["민지", "도장민지가 왔다"], ["민지", "지하민지"], ["시장", "미술전시장에 갔다"], ["민지", "민지한복을 입었다"], ["민지", "민지해변에 갔다"], ["민지", "민지아들이 왔다"], ["문", "문하생이 왔다"], ["문", "문해력이 좋다"]])
     assert.ok(!la(k, t), "no match: " + k + " in " + t);
-  for (const [k, t] of [["민지", "김민지가 웃었다"], ["민지", "민지한테서 들었다"], ["민지", "민지인데 어떡해"], ["민지", "민지잖아"], ["민지", "민지라도 불러"], ["민지", "민지조차 몰랐다"], ["민지", "민지들은 갔다"], ["폐업", "가게가 폐업했다"], ["민지", "민지에게서 들었다"], ["민지", "민지님들은 오셨다"], ["민지", "민지인가 봐"], ["폐업", "가게가 폐업했으면 좋겠다"]])
+  for (const [k, t] of [["민지", "민지한테서 들었다"], ["민지", "민지인데 어떡해"], ["민지", "민지잖아"], ["민지", "민지라도 불러"], ["민지", "민지조차 몰랐다"], ["민지", "민지들은 갔다"], ["폐업", "가게가 폐업했다"], ["민지", "민지에게서 들었다"], ["민지", "민지님들은 오셨다"], ["민지", "민지인가 봐"], ["폐업", "가게가 폐업했으면 좋겠다"]])
     assert.ok(la(k, t), "match: " + k + " in " + t);
+  assert.ok(ctx.loreActivation({ id: "p", type: "character", keywords: "민지", rules: {} }, "김민지가 웃었다", "", false, true).ok, "a people card still matches 김민지");
   // 5A: with the custom split a recalled lorebook entry still pulls its linked card
   {
     const room = R([L("lo1", "등불", "민지가 만든 등불", "등불", { links: ["ch1"] }), T("ch1", "character", "민지", "약초 가게 주인", { people: ["민지"] })]);
@@ -215,3 +222,17 @@ const ids = r => r.picked.map(p => p.id);
   }
 }
 console.log("injection policy ok");
+
+// ---- between-blocks lorebook cap (1.10.66) ----
+{
+  const cards = Array.from({ length: 10 }, (_, i) => L("lc" + i, "카드" + i, "내용".repeat(40), "축제", { importance: 3 }));
+  const room = { cards, turns: [], narrative: { text: "", refs: [] } };
+  const light = (budget) => ctx.memoryWithCards(room, "축제 이야기", 6000, "", {}, {}, budget, false, null, true);
+  const mixed = light({ preset: "mixed" });
+  assert.equal(mixed.picked.length, 4, "new presets add at most 4 lorebook cards between blocks");
+  assert.equal(mixed.skipped.filter(s => s.reason === "사이 턴 상한 초과").length, 6, "the rest are listed with the reason");
+  assert.equal(light({ preset: "legacy" }).picked.length, 10, "legacy keeps adding every matched card");
+  const locked = { cards: [...cards.slice(0, 5), L("lk", "고정", "x", "축제", { locked: true, importance: 1 })], turns: [], narrative: { text: "", refs: [] } };
+  assert.ok(ctx.memoryWithCards(locked, "축제", 6000, "", {}, {}, { preset: "mixed" }, false, null, true).picked.some(p => p.id === "lk"), "a locked card is kept first");
+}
+console.log("light cap ok");
