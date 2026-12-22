@@ -8,7 +8,7 @@ async function check(s){
       const lastTurnInjectionKey=id=>"L"+id,injectionHistoryKey=id=>"H"+id,get=async(k,d)=>db[k]??d;
       const run=async k=>{if(k===fault){if(gate)await gate;else throw Error(k)}done.push(k)};
       const set=async(k,v)=>{await run(k[0]);db[k]=v},refreshInjectionWidget=()=>run("W"),refreshInjectionHistory=()=>run("V");
-      const queueMemoryDiag=(id,event,x)=>{if(event==="carrier-report-error")errors.push(x.reportStage);if(fault==="diag")throw Error("diagnostic")},diagReason=()=>"unknown";
+      const queueMemoryDiag=(id,event,x)=>{if(event==="carrier-report-error")errors.push(x.reportStage);if(fault==="diag")throw Error("diagnostic")},diagReason=()=>"unknown",diagDetail=()=>"";
       const pluginOnly=()=>false,messageTextParts=()=>{if(fault==="parse")throw Error("parse");return ["q"]},speakerAwareText=()=>"a",storeCompletedTurn=()=>run("C"),moveCarrier=()=>run("M");
       class TextDecoder{decode(x){return x||""}}
       const stream=()=>{let first=true;return {clone:()=>({body:{getReader:()=>({read:async()=>first?(first=false,{value:JSON.stringify({event:"CHAT_COMPLETE",requestMessage:{id:"q"},replyMessage:{id:"r"}})}):{done:true}})}})}};

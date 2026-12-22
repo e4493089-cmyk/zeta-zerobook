@@ -4,8 +4,8 @@
 "use strict";
 const assert = require("node:assert/strict");
 const src = require("node:fs").readFileSync(__dirname + "/../zerobook.user.js", "utf8").replace(/\r\n/g, "\n");
-assert.match(src, /memoryDiag\(roomId,"multi-write-error",\{reason:diagReason\(e\),\.\.\.\(e\.carrierDifference\?\{detailCode:e\.carrierDifference\}:\{\}\)\}\)/, "multi-write-error carries the difference kind");
-assert.match(src, /memoryDiag\(roomId,"carrier-error",\{kind:operation,reason:diagReason\(e\),\.\.\.\(e\.carrierDifference\?\{detailCode:e\.carrierDifference\}:\{\}\)\}\)/, "carrier-error carries the difference kind");
+assert.match(src, /memoryDiag\(roomId,"multi-write-error",\{reason:diagReason\(e\),detailCode:diagDetail\(e\),\.\.\.\(e\.carrierDifference\?\{detailCode:e\.carrierDifference\}:\{\}\)\}\)/, "multi-write-error carries the difference kind");
+assert.match(src, /memoryDiag\(roomId,"carrier-error",\{kind:operation,reason:diagReason\(e\),detailCode:diagDetail\(e\),\.\.\.\(e\.carrierDifference\?\{detailCode:e\.carrierDifference\}:\{\}\)\}\)/, "carrier-error carries the difference kind");
 const enums = src.match(/DIAG_ENUMS\.detailCode=\[([^\]]*)\]/)[1];
 for (const k of ["parts", "position", "speaker", "text", "metadata", "type", "missing"]) assert.ok(enums.includes('"' + k + '"'), "allowed detailCode: " + k);
 console.log("carrier-detail ok");

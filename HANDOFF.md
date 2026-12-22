@@ -45,6 +45,13 @@
 - 버전을 올릴 때마다 `changes`를 해당 판에서 실제로 달라진 내용으로 교체한다. 지난 안내, 테스트 결과, 내부 작업 기록은 싣지 않는다. 안정판에는 베타 전용 기능을 소개하지 않는다.
 - `showInstalledRelease()`로 업데이트 후 처음 대화방을 열 때 버전별 한 번만 표시한다. 첫 설치, 새로고침, 방 이동, 여러 탭에서 중복 표시되지 않는지 확인한다. 설치 전 새 버전 알림과 구분한다.
 
+## 2026-12-22 · 안정판 1.9.48 (Claude · 푸시함)
+
+- **계기**: 보고서 7건에서 `source-changed-or-mismatch`와 `other`가 원인을 가리지 못했다. `source-changed-or-mismatch`는 메시지에 `원문|변경|불일치|stale|mismatch`가 있으면 모두 들어가는 통합 분류이고, `carrier-step`(차이 종류·개수·위치) 기록은 7건 모두에 없었다.
+- **변경**: `diagDetail(error)` 추가 — 고정 목록의 `detailCode`만 반환(주입 원문 불일치 `inject-original-mismatch`, 저장 응답 불일치 `save-response-mismatch`, 서버 재조회 불일치 `readback-mismatch`, 저장 거절 후 변경 `rejected-then-changed`, 방·대상 불일치 `room-mismatch`/`target-mismatch`, 주입 차이 종류 `parts` 등, 오류 이름 `err-type/reference/range/syntax/dom/abort/fetch`). `reason:diagReason(e)`를 쓰는 48곳이 `detailCode`도 함께 기록. 메시지 글은 기록하지 않아 화이트리스트(`diagnosticRecord`) 원칙 유지. 안내 팝업 교체.
+- **검증**: `tests/zerobook-diag-detail.cjs` 추가, 새 의존 함수를 쓰는 옛 시험 3개의 가짜 환경에 `diagDetail` 추가(기준 완화 아님), `node tests/run-all.cjs` 47/47(모의). `diag-privacy` 시험 통과.
+- **남은 일**: 1.9.48 이상 보고서로 `말풍선 수 불일치`·`completion-error: other`의 실제 분류 확인 후 수정. `carrier-step` 기록이 보고서에 안 나오는 이유는 미확인.
+
 ## 2026-12-22 · 안정판 1.9.47 (Claude · 로컬 커밋, 푸시 전)
 
 - **진단 보고서 7건 점검(구조만, 대화 원문 미기록)**: 1.9.41 5건·1.9.40 2건, Userscripts(아이폰) 5건·Tampermonkey 2건. 공통으로 보인 것: ① 주입 실패 `carrier-error source-changed-or-mismatch`가 1~3건씩, 일부는 `multi-write-error`이며 말풍선 1개(`parts:1`)인 답변에서도 발생. ② `completion-error reason:other`가 5건 보고서 중 4건(`other`는 어떤 분류에도 안 걸린 메시지라 원인 미상). ③ 아이폰 Userscripts 보고서 3건에서 `archive-save storage-conflict` 후 바로 재시도해 성공(정상 동작). ④ Gemini `http-503` 반복(요청 54k자), `http-404`(방 메시지 조회) 1건, `network` 8건(1.9.40 Tampermonkey).
