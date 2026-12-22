@@ -51,13 +51,13 @@
 - **오류 수정(`zerobook.user.js`)**: `loadModelMeta`가 메모리 값이 있으면 만료를 보지 않아 열어 둔 탭이 24시간 뒤에도 갱신되지 않던 것을 고쳤다. 메모리·저장소 모두 가져온 시각으로 24시간 만료, 실패 시 마지막 정상값 + 10분 대기(다른 키로 재연결하면 즉시), 동시 요청 합침, 잘못된 응답·급감한 목록이 캐시를 덮어쓰지 않음, 저장소 오류에도 값 유지. OpenRouter가 실패할 때마다 목록 전체를 다시 받던 것도 같이 고쳤다. 규칙: `docs/MODEL_LIMITS.md`.
 - **시험**: 신규 `model-meta-cache`(메모리를 지우지 않음, 3개 공급자, 변이 5종으로 확인), `time-caches`(스냅샷 5분·클라우드 백업 60초·ChatGPT 로그인 주소 10분·의미검색 3분·방 식별 60초를 움직이는 시계로, 변이 4종), `memory-real-chain`(실제 `normalizeCards`·`isLocked`·`noteKind`로 병합·선별), `save-failure`(실제 `saveState`의 저장 실패·충돌·스냅샷 실패). `model-capacity`의 로더 부분은 `model-meta-cache`로 옮기고 검사 한 줄을 바꿨다(규격 변경: 메모리 값 즉시 반환 → `modelMetaFresh`). 끝의 불필요한 공백 줄도 없앴다.
 - **시험 신뢰성 전수 점검**: 유형별 결과는 `docs/BETA_FULL_AUDIT.md` 1.10.62 절. 오류를 숨긴 것은 `model-capacity`의 `modelMeta.clear()` 하나였고, 나머지는 보강하거나 문제 없음으로 판단했다. 기록만 한 것: `saveState`는 충돌이 아닌 이유로 쓰기가 실패하면 `revision`을 되돌리지 않는다(호출부가 매번 새로 읽어 재현된 적은 없음, 안 고침).
-- **크기 검사 개편**: `tests/zerobook-core-size.cjs`가 본체(제로랩 제외, **28% 유지**, 지금 +14.34%)와 제로랩(구성별 제한 **제안값**, 지금 410,599B)을 따로 잰다. 전체(+58.87%, 기록만)·안정판 대비(+3.5%)·직전 배포 대비를 출력하고, 본체 −8KB·제로랩 +8KB 이상 이동을 막는다. 도구 `tools/size-report.cjs`, 정책 `docs/SIZE_POLICY.md`, 기준값 `docs/size-baseline.json`(1.10.61). **제로랩 제한값은 사용자 결정이 필요한 제안이다**(`LIMITS`만 고치면 된다). 이 시험이 처음으로 통과한다. 위 고정 규칙의 옛 크기 문장(`addon-engine` 27%)도 바로잡았다.
+- **크기 검사 개편**: `tests/zerobook-core-size.cjs`가 본체(제로랩 제외, **28% 유지**, 지금 +14.34%)와 제로랩(구성별 제한 **제안값**, 지금 410,599B)을 따로 잰다. 전체(+58.87%, 기록만)·안정판 대비(+3.5%)·직전 배포 대비를 출력하고, 본체 −8KB·제로랩 +8KB 이상 이동을 막는다. 도구 `tools/size-report.cjs`, 정책 `docs/SIZE_POLICY.md`, 기준값 `docs/size-baseline.json`(1.10.61). **제로랩 제한값은 2026-12-22 사용자가 제안값 그대로 확정했다**(바꿀 때는 사용자 확인 후 `LIMITS`만 고친다). 이 시험이 처음으로 통과한다. 위 고정 규칙의 옛 크기 문장(`addon-engine` 27%)도 바로잡았다.
 - **실제 성능**: `tools/measure-performance.cjs`, 결과 `docs/PERFORMANCE_1.10.62.md`. 직전 배포와 차이 없음, 제로랩을 열기 전에는 제로랩 요소·요청·초기화 없음, 반복 열고 닫기에서 누수 징후 없음. 안정판 대비 스크립트 실행 +6ms·시작 힙 +2.6MB(제로랩 엔진 코드 값). 이 컴퓨터의 헤드리스 Chromium 값이며 실제 제타·실기기 값이 아니다.
 - **안정판 이관 준비**: `docs/STABLE_PORT_1.10.61.md` 5장에 이관 14항목(함수·시험·순서)과 제외 목록, 제로랩이 섞이지 않는지 확인하는 방법을 정리했다. **main에는 아무것도 하지 않았다.**
 - **팝업**: 1.10.62에서 사용자가 체감하는 4개만 남겼다(도구 모음 자유 이동, 설정 창 다듬기, 러브잇 '모아보기', 스토어 '해시 불일치' 해결). 모델 캐시 수정은 체감이 거의 없어 싣지 않았다. 디자인·팝업 규격은 그대로.
 - **호출 수 재확인**: `node tools/measure-initial-calls.cjs` 1,200자×10,000턴 — Claude Opus 5.6·GPT-6.1 Sol 82회, 미등록 모델 435회, GPT-5 164회(변동 없음).
 - **검증**: `node --check`(본체·beta·iOS 로더) 통과, `make-beta` 재빌드(1.10.62), `node tests/run-all.cjs` **77/77**(코어 크기 시험 포함 전부 통과), UI 시험 zerolab-apps·panel-sweep·long-use·offline-panel·build-loop-timeouts·delete-regeneration·idle-activity·settings-roundtrip·initial-chunk-form·memory-real-flow 통과, `git diff --check` 이상 없음, `check-common` 중요 28개(동일 21·구현 차이 6·의도적 제거 1). 모의·하네스 결과만이며 실제 유료 API 호출 없음.
-- **남은 일 / 미확인**: GPT 최종 검토, 푸시 승인. 제로랩 크기 제한값 확정(사용자). 실제 모델 품질, 실기기·실제 제타·실제 Drive. 이관(main)은 하지 않았고 사용자 지시가 있어야 한다.
+- **남은 일 / 미확인**: GPT 최종 검토, 푸시 승인. 실제 모델 품질, 실기기·실제 제타·실제 Drive. 이관(main)은 하지 않았고 사용자 지시가 있어야 한다.
 
 ## 2026-12-22 · beta 1.10.61 배포 전 최종 보완 (Claude · 로컬 커밋, 푸시는 사용자 승인 범위에서 beta만)
 
