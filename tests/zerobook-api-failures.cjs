@@ -115,7 +115,7 @@ const sseDone = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"ok\"
   assert.match(src.slice(src.indexOf("async function refusedSummaryKey("), src.indexOf("async function refusedSummaryKey(") + 400), /cfg\.apiModels\?\.\[cfg\.apiProvider\]/, "the pause key includes the model, so choosing another model resumes");
 
   // ---- worst-case number of requests a failing summary part can cost ----
-  vm.runInContext(extract("function apiRetryDelay("), ctx);
+  vm.runInContext(extract("function requestMayHaveBeenGenerated(") + extract("function apiRetryDelay("), ctx);
   const sends = e => { let n = 1; for (let a = 0; ctx.apiRetryDelay(e, a) > 0; a++) n++; return n; };
   const E = (props) => Object.assign(Error("x"), props);
   assert.equal(sends(E({ zlmRetry: true, zlmHttp: 503 })), 3, "503: first try + 2 retries");

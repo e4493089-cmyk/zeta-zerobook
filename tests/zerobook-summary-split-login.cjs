@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict"),vm=require("node:vm"),src=require("node:fs").readFileSync(__dirname+"/../zerobook.user.js","utf8");
 const logs=[],noop=()=>{},ctx={URL,URLSearchParams,Error,hostRoomId:()=>"r",summaryStep:noop,endSummaryTask:noop,traceDiag:noop,memoryDiag:noop,showToast:noop,getSecrets:noop,selectedApiKey:noop,archiveInterval:noop,archiveTurns:x=>x,isOoc:()=>false,narrativeTarget:()=>6000,notePromptContext:()=>[],noteVersion:()=>1,combinedGuide:noop,memoryApiProfile:()=>({}),apiLabels:{},now:()=>1,saveState:noop,appendSummaryReviews:noop,runtimeDiag:(event,data)=>logs.push({event,...data})};
 vm.createContext(ctx);
-for(const f of ["regularChunk","generateVerifiedSummary","narrativePrefix","splitSlowRequest","gptLoginFinish","loginDiag","gptForm"]){
+for(const f of ["regularChunk","generateVerifiedSummary","narrativePrefix","requestMayHaveBeenGenerated","splitSlowRequest","gptLoginFinish","loginDiag","gptForm"]){
  const i=src.search(new RegExp("^  (?:async )?function "+f+"\\(","m"));assert(i>=0);
  vm.runInContext(src.slice(i,src.indexOf("\n  }",i)+4),ctx);
 }
@@ -23,7 +23,10 @@ async function run(review,slow,fail=false){
  assert.equal(ctx.regularChunk([1,2,3],"gemini",24000,false).length,2);
  assert.equal(ctx.regularChunk([1,2,3],"claude",24000,false).length,3);
  const late={zlmWaitMs:1039000,zlmReason:"timeout"};
- assert(ctx.splitSlowRequest(late,[1,2],"short",false));
+ // Deliberate spec change (billing): a request that waited 10+ minutes with no HTTP answer may already be generated, so it is never split and resent.
+ assert(!ctx.splitSlowRequest(late,[1,2],"short",false));
+ assert(!ctx.splitSlowRequest(late,[1,2],"x".repeat(60000),false));
+ assert(ctx.splitSlowRequest({zlmWaitMs:300000,zlmReason:"timeout"},[1,2],"x".repeat(60000),false),"a request cut after a few minutes may still be split");
  assert(!ctx.splitSlowRequest(late,[1],"short",false));
  assert(!ctx.splitSlowRequest(late,[1,2],"short",true));
  assert(!ctx.splitSlowRequest({...late,zlmReason:"request-aborted"},[1,2],"short",false));

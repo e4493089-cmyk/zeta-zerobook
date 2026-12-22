@@ -1495,6 +1495,7 @@
     // is transient; callers that opt into retryTransient retry it once.
     if(!code&&kind==="network"&&!permission)error.zlmRetry=true;
     error.zlmWaitMs=elapsed;
+    if(requestMayHaveBeenGenerated(error))error.message+=" · 오래 기다리다 끊겨서 AI가 이미 답을 만들었을 수 있어요. 비용이 두 번 나가지 않게 자동으로 다시 보내지 않았어요. 사용 기록을 확인한 뒤 '이어하기'를 눌러 주세요.";
     return error;
   }
   function buildPauseError(){const e=new Error("일시정지 · 완료 구간 보존");e.zlmPaused=true;return e;}
@@ -1879,11 +1880,14 @@
   function apiRetryDelay(error,attempt){
     if(!error?.zlmRetry||attempt>=(error.zlmHttp===503?2:1))return 0;
     // A connection that dropped with no HTTP answer after ten minutes of waiting most likely already generated (and billed) the reply: ask the user instead of paying twice.
-    if(!error.zlmHttp&&Number(error.zlmWaitMs)>=600000)return 0;
+    if(requestMayHaveBeenGenerated(error))return 0;
     if(Number(error.zlmRetryAfter)>60000)return 0;
     const base=Number(error.zlmHttp)===503?10000:4000;
     return Math.max(Math.round(base*2**attempt*(1+Math.random()*.25)),Number(error.zlmRetryAfter)||0);
   }
+  // One rule for every automatic resend (plain retry, slow-request split, regular summary): a request that waited ten
+  // minutes or more and ended without any HTTP answer was most likely generated, and billed, on the server side.
+  function requestMayHaveBeenGenerated(error){return !error?.zlmHttp&&Number(error?.zlmWaitMs)>=600000&&error?.zlmReason!=="request-aborted";}
   async function askAI(prompt,jsonMode=false,model="",options={}){
     const id=roomIdFromUrl(),start=now(),isAddon=options.purpose==="addon";
     throwIfBuildPaused(options.signal);
@@ -2408,7 +2412,8 @@
   function partInputChars(part){return part.reduce((n,t)=>n+String(t.user||"").length+String(t.ai||"").length,0);}
   // A slow part may be halved up to three times per run: every halving pays for the input again, so there is a limit.
   function splitSlowRequest(error,refs,prompt,alreadySplit){
-    return (alreadySplit===true?3:Number(alreadySplit)||0)<3&&refs.length>1&&(prompt.length>=12000||error.zlmWaitMs>=900000)&&
+    if(requestMayHaveBeenGenerated(error))return false;
+    return (alreadySplit===true?3:Number(alreadySplit)||0)<3&&refs.length>1&&prompt.length>=12000&&
       (error.zlmRepeatedTimeout===true||error.zlmReason==="timeout"&&error.zlmWaitMs>=20000);
   }
   async function collectFullHistoryNow(roomId,run){
