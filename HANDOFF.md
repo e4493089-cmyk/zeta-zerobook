@@ -45,6 +45,12 @@
 - 버전을 올릴 때마다 `changes`를 해당 판에서 실제로 달라진 내용으로 교체한다. 지난 안내, 테스트 결과, 내부 작업 기록은 싣지 않는다. 안정판에는 베타 전용 기능을 소개하지 않는다.
 - `showInstalledRelease()`로 업데이트 후 처음 대화방을 열 때 버전별 한 번만 표시한다. 첫 설치, 새로고침, 방 이동, 여러 탭에서 중복 표시되지 않는지 확인한다. 설치 전 새 버전 알림과 구분한다.
 
+## 2026-12-22 · 안정판 1.9.46 (Claude · 로컬 커밋, 푸시 전)
+
+- **OpenRouter 400의 실제 원인 확인**: 1.9.42의 사유 표시로 사용자 방에서 `Reasoning is mandatory for this endpoint and cannot be disabled.`가 확인됨. 요약 요청은 `reasoning.effort="none"` 변형을 먼저 보내는데, 이 모델은 추론을 끌 수 없다고 400으로 거절. `memoryRequest`가 "다음 변형으로 넘어갈 거절"을 `unsupported|not supported|invalid|must be…`로만 판정해 이 문구를 놓쳐, 다음 변형(`low`)과 원래 본문으로 넘어가지 않고 자동 요약 전체가 실패했다.
+- **변경**: 판정에 `cannot be disabled|mandatory|required` 추가. `tests/zerobook-reasoning-mandatory.cjs` 추가(옛 코드에서 실패, 새 코드에서 통과 확인), `node tests/run-all.cjs` 45/45(모의). 안내 팝업 교체.
+- **미확정(같은 날 제보 2건)**: ① 아이폰 Safari+Userscripts v1.9.41: 답변 아래 빈 말풍선, 수정창에 `ZETA_LOCAL_MEMORY_V1` 노출, 주입 기록에 `말풍선 수 불일치`·`서버 재조회 불일치` 반복. ② Safari·Edge Android·제타 앱: 새로고침 뒤 이전 턴 여러 개에 주입문이 글자로 보임. 데스크톱 Chrome(같은 방, 1.9.41)에서는 새로고침 뒤에도 안 보임. 후보: 검증이 실패한 주입이 서버 원문에 남고(옛 항목: 실패 시 정리 경로 점검 필요) 모바일에서 제타가 주석이 아닌 글자로 그림. 확인하지 못함. 제보자 진단 보고서 필요.
+
 ## 2026-12-22 · 안정판 1.9.45 (Claude · 로컬 커밋, 푸시 전)
 
 - **제보**(Android Edge, 1.9.41, GM 저장소): 저장한 기억·유저노트가 새로고침하면 이전 상태로 돌아가고, 같은 시점에 `ZETA_LOCAL_MEMORY_V1` 주입문이 대화에 그대로 보임. 제보자 말로는 다른 방·재부팅에서도 동일.
