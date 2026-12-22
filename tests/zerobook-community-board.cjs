@@ -47,17 +47,17 @@ const presetPath = path.join(root, "addons/community-reaction/preset.json");
 const rawPreset = fs.readFileSync(presetPath, "utf8");
 const preset = JSON.parse(rawPreset);
 
-// 1. Metadata & version (v3.2.0)
+// 1. Metadata & version (v3.3.0)
 assert.equal(preset.id, "official.community-reaction");
-assert.equal(preset.version, "3.2.0");
+assert.equal(preset.version, "3.3.0");
 assert.equal(preset.app?.kind, "community-board");
 assert.equal(preset.memory?.allowed, false, "community-reaction must never allow memory injection");
 assert.equal(preset.state?.postCount?.default, 6, "default postCount must be 6");
 
 // 2. Engine validation & CSS validation
 const v = ctx.validateAddonPreset(preset, true);
-assert.equal(v.ok, true, "v3.2.0 preset must pass validateAddonPreset: " + (v.errors || []).join("; "));
-assert.equal(ctx.validateAddonCss(preset.styles.css), null, "v3.2.0 styles.css must pass validateAddonCss");
+assert.equal(v.ok, true, "v3.3.0 preset must pass validateAddonPreset: " + (v.errors || []).join("; "));
+assert.equal(ctx.validateAddonCss(preset.styles.css), null, "v3.3.0 styles.css must pass validateAddonCss");
 
 // 3. Security: reject unknown app.kind and unsafe SVG in app.icons
 const badKind = JSON.parse(rawPreset);
@@ -92,10 +92,12 @@ assert.ok(!src.includes("p.likes>=20"), "C-4: likes>=20 hot-post rule must be re
 assert.ok(src.includes("const capHot="), "C-4: engine must cap hot posts per batch to <= 1/3");
 assert.ok(!src.includes("openEps"), "C-5: episode manager openEps must be removed");
 assert.ok(src.includes("if(isA(r.episodes))for(const e of r.episodes)add(e?.posts)"), "C-5: legacy episodes posts must be migrated into single posts list");
-assert.ok(src.includes('nr.append(pv,nx)'), "C-7: detail navrow must only have prev/next (no 목록 button)");
-assert.ok(src.includes('el("span",Z("rep-m"),"ㄴ")'), "C-8: reply marker must be text 'ㄴ'");
-assert.ok(src.includes("let bestId=null,bestLk=0;for(const c of cm)if(c.likes>bestLk){bestLk=c.likes;bestId=c.id;}"), "C-9: single BEST comment only (tie -> earliest, 0 -> none)");
-assert.ok(preset.styles.css.includes(".zcb-app button,.zcb-app input,.zcb-app select,.zcb-app textarea,.zcb-app label{font-family:inherit}"), "C-10: unified font-family inheritance CSS required");
+// 1.10.61 design: prev/next buttons are replaced by left/right swiping in the detail view.
+assert.ok(src.includes("const goPost=dir=>") && src.includes("첫 번째 글입니다.") && src.includes("마지막 글입니다."), "C-7: detail view must page through posts by swiping");
+assert.ok(src.includes('el("span",Z("reply-arrow"),"ㄴ")'), "C-8: reply marker must be text 'ㄴ'");
+// 1.10.61 design: comments show no BEST tag or like counter.
+assert.ok(!src.includes("bestId"), "C-9: BEST comment tag is not part of the new design");
+assert.ok(preset.styles.css.includes(".zcb-app *,.zcb-app *::before,.zcb-app *::after{box-sizing:border-box;margin:0;padding:0;font-family:var(--font-main)"), "C-10: unified font-family CSS required");
 
 // 8. Required icons & UI tabs
 for (const k of ["logo", "search", "sun", "moon", "spark", "plus", "thumb", "bookmark", "bookmarkF"]) {
@@ -119,12 +121,12 @@ const catalog = JSON.parse(fs.readFileSync(path.join(root, "addons/catalog.json"
 assert.ok(catalog.deploy >= 17, "catalog deploy must be >= 17");
 const catEntry = catalog.presets.find(p => p.id === "official.community-reaction");
 assert.ok(catEntry, "community-reaction entry missing in catalog.json");
-assert.equal(catEntry.version, "3.2.0");
+assert.equal(catEntry.version, "3.3.0");
 const actualHash = crypto.createHash("sha256").update(rawPreset, "utf8").digest("hex");
 assert.equal(catEntry.sha256, actualHash, "catalog.json sha256 must match preset.json");
 
 // 11. Beta build integrity
 assert.ok(betaSrc.includes('"community-board"'), "zerobook-beta.user.js must include community-board runtime");
-assert.ok(betaSrc.includes('version:"3.2.0"'), "ZEROLAB_OFFICIAL_SUMMARY must advertise community-reaction 3.2.0");
+assert.ok(betaSrc.includes('version:"3.3.0"'), "ZEROLAB_OFFICIAL_SUMMARY must advertise community-reaction 3.3.0");
 
 console.log("PASS zerobook-community-board");

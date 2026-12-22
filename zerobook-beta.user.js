@@ -5987,7 +5987,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["쓸 수 없는 ChatGPT 모델은 계속 묻지 않아요","고른 모델을 쓸 수 없으면 대화가 늘어나도 같은 요청을 자꾸 보내지 않아요. 모델을 바꾸거나 다시 로그인하거나 직접 요약을 누르면 다시 시도해요."],["작은 화면에서 버튼이 잘리지 않아요","휴대폰처럼 좁은 화면에서는 한 줄에 다 안 들어가는 버튼이 다음 줄로 내려와요. 작은 버튼도 누르기 쉽게 커졌어요."],["요약이 가득 차도 덜 막혀요","저장된 요약이 거의 가득 차면 AI에게 여유를 남기고 줄여 달라고 해요. 그래서 요약이 너무 짧게 돌아오는 일이 줄어요."],["오류 제보가 더 정확하고 안전해요","요약하던 구간 번호와 자동으로 다시 시도한 횟수를 그 요청 기준으로 정확히 보내요. 모델 이름 칸에 키를 잘못 붙여 넣어도 제보에 실리지 않아요."],["짧은 대화는 더 적은 횟수로 요약해요","한 번에 보내는 글자 수는 그대로 두고, 짧은 말이 많은 대화에서만 한 번에 묶는 턴 수를 늘렸어요."],["처음 요약을 훨씬 적은 횟수로 끝내요","연결한 모델이 한 번에 읽을 수 있는 양에 맞춰 더 많은 대화를 한꺼번에 보내요. 설정에서 한 번에 처리할 턴 수(자동·30·50·100·200·직접 입력)를 고를 수 있고, 시작 전에 예상 요청 횟수와 입력량을 보여줘요. 요청이 너무 크다고 거절되면 그 구간만 반으로 나눠 이어서 해요."],["모델 한도를 공식 문서 기준으로 바로잡았어요","GPT-5는 입력 27만 토큰까지, gpt-5-chat-latest는 12.8만 토큰까지로 계산해요. 목록에 없는 새 모델은 작은 한도부터 시작해서 한 번에 너무 많이 보내지 않아요."],
+    const changes=[["제로랩 툴바와 설정 창이 새 모양이 되었어요","툴바가 화면 오른쪽의 둥근 막대로 바뀌었어요. 위쪽 점 세 개를 잡고 위아래로 옮길 수 있어요. 설정 창은 내 모듈, 스토어, 데이터 관리 세 칸으로 나뉘었고, 앱 기록은 모듈별로 지울 수 있어요."],["웹소 반응 화면이 새 모양이 되었어요","게시판, 내가 쓴 글, 설정 칸이 생겼어요. 글을 옆으로 밀어 앞뒤 글로 넘기고, 스포일러 가리기와 글자 크기를 바꿀 수 있어요."],["쓸 수 없는 ChatGPT 모델은 계속 묻지 않아요","고른 모델을 쓸 수 없으면 대화가 늘어나도 같은 요청을 자꾸 보내지 않아요. 모델을 바꾸거나 다시 로그인하거나 직접 요약을 누르면 다시 시도해요."],["작은 화면에서 버튼이 잘리지 않아요","휴대폰처럼 좁은 화면에서는 한 줄에 다 안 들어가는 버튼이 다음 줄로 내려와요. 작은 버튼도 누르기 쉽게 커졌어요."],["요약이 가득 차도 덜 막혀요","저장된 요약이 거의 가득 차면 AI에게 여유를 남기고 줄여 달라고 해요. 그래서 요약이 너무 짧게 돌아오는 일이 줄어요."],["오류 제보가 더 정확하고 안전해요","요약하던 구간 번호와 자동으로 다시 시도한 횟수를 그 요청 기준으로 정확히 보내요. 모델 이름 칸에 키를 잘못 붙여 넣어도 제보에 실리지 않아요."],["짧은 대화는 더 적은 횟수로 요약해요","한 번에 보내는 글자 수는 그대로 두고, 짧은 말이 많은 대화에서만 한 번에 묶는 턴 수를 늘렸어요."],["처음 요약을 훨씬 적은 횟수로 끝내요","연결한 모델이 한 번에 읽을 수 있는 양에 맞춰 더 많은 대화를 한꺼번에 보내요. 설정에서 한 번에 처리할 턴 수(자동·30·50·100·200·직접 입력)를 고를 수 있고, 시작 전에 예상 요청 횟수와 입력량을 보여줘요. 요청이 너무 크다고 거절되면 그 구간만 반으로 나눠 이어서 해요."],["모델 한도를 공식 문서 기준으로 바로잡았어요","GPT-5는 입력 27만 토큰까지, gpt-5-chat-latest는 12.8만 토큰까지로 계산해요. 목록에 없는 새 모델은 작은 한도부터 시작해서 한 번에 너무 많이 보내지 않아요."],
     ["답 없이 끊긴 요청은 다시 보내지 않아요","답을 받기 전에 20초 넘게 기다리다 끊기면 AI가 이미 답을 만들었을 수 있어요. 비용이 두 번 나가지 않게 같은 내용을 다시 보내지도, 쪼개서 보내지도 않아요. 끝난 구간은 그대로 두고 직접 이어하기를 눌러 주세요."],["전체 기억 만들기 전에 미리 알려줘요","시작하기 전에 전체 턴 수, 선택한 모델, 예상 요청 횟수와 입력량을 보여줘요. 요금은 계정마다 달라서 계산하지 않아요."],["기억 정리가 더 안전해져요","AI가 기억을 고치거나 지울 때 새 대화에서 확인된 근거가 있어야 해요. 지운 기억은 복구할 수 있게 남기고, 내가 고정하거나 직접 고친 기억은 건드리지 않아요."],["요약이 가득 차도 덜 다시 써요","거의 가득 찬 요약을 줄이는 목표를 하나로 맞춰서, 매번 전체를 다시 쓰지 않고 새 내용을 더 오래 덧붙여요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
@@ -6375,6 +6375,7 @@
   ).join("\n");
   if(!globalThis.__ZLM_TEST__)diagStage="style";
   if(!inChatFrame) panelSheets.push(archiveFontFaces + `
+@font-face{font-family:"ZLM SUIT Variable";src:url("https://cdn.jsdelivr.net/gh/Project-Noonnu/2611030106@font-variable-845/variable-845/SUIT-Variable.woff2") format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"ZLM Pretendard Variable";src:url("https://cdn.jsdelivr.net/gh/Project-Noonnu/2611030106@font-variable-694/variable-694/PretendardVariable.woff2") format("woff2");font-weight:45 930;font-display:swap}
 #zlm-notify{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483646;display:grid;gap:8px;width:min(420px,calc(100vw - 20px));pointer-events:none}
 #zlm-notify .zbn{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 10px;padding:11px 10px 11px 12px;background:#fff;color:#2A3540;border:1px solid rgba(42,53,64,.1);border-radius:12px;box-shadow:0 6px 20px rgba(30,40,52,.12);font-size:13px;line-height:1.45;animation:zbn-in .18s ease-out}
@@ -8794,7 +8795,7 @@ zerolab:"제로랩",community:"말풍선",sumone:"하트 말풍선",loveit:"러�
 diary:"책",letter:"편지 봉투",custom:"반짝임",coffee:"커피",music:"음표",palette:"팔레트",feather:"깃털"
 });
 const ZEROLAB_OFFICIAL_SUMMARY=Object.freeze([
-{id:"official.community-reaction",name:"커뮤니티 반응",description:"웹소설 최신화에 대한 익명 여성 커뮤니티 독자 반응",iconKey:"community",genres:["common","romance","modern","fantasy"],version:"3.2.0"},
+{id:"official.community-reaction",name:"커뮤니티 반응",description:"웹소설 최신화에 대한 익명 여성 커뮤니티 독자 반응",iconKey:"community",genres:["common","romance","modern","fantasy"],version:"3.3.0"},
 {id:"official.couple-tarot",name:"커플 타로 · 운세",description:"오늘의 연애운과 상대의 속마음, 두 사람의 관계를 카드로 살펴보세요.",iconKey:"tarot",genres:["common","romance","modern","fantasy"],version:"3.2.0"},
 {id:"official.love-it",name:"러브잇",description:"커플 문답, 다이어리, 캘린더, 추억 보관함을 담은 감성 커플 앱",iconKey:"loveit",genres:["common","romance","modern","fantasy","romance-fantasy"],version:"1.2.0"}
 ]);
@@ -8960,22 +8961,14 @@ for(const [rk,rv] of Object.entries(out.resources||{}))if(rv?.sha256){const s=aw
 return JSON.stringify(out,null,2);
 }
 // Zero Lab UI & Vertical Floating Toolbar CSS
-if(!inChatFrame) panelSheets.push(`#zlm-overlay #zlm-addon-engine{margin-top:16px;padding-top:16px;border-top:1px solid var(--za-border);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;row-gap:6px;min-width:0;color:var(--za-text)}#zlm-overlay #zlm-addon-engine *{box-sizing:border-box;min-width:0}#zlm-overlay #zlm-addon-engine .zlb-row-title{display:flex;align-items:center;gap:8px;min-width:0}#zlm-overlay #zlm-addon-engine h3{margin:0!important;font-size:16px!important;line-height:1.45;color:var(--za-text);font-weight:700}#zlm-overlay #zlm-addon-engine .zlb-state{font-size:12px;color:var(--za-sub);font-weight:500}#zlm-overlay #zlm-addon-engine[data-mode=on] .zlb-state{color:var(--za-accent);font-weight:600}#zlm-overlay #zlm-addon-engine .zlb-desc{grid-column:1/-1;margin:0!important;font-size:13px!important;line-height:1.65!important;color:var(--za-sub)}#zlm-overlay #zlm-addon-engine .zae-switches{grid-area:1/2;display:flex;align-items:center;gap:4px}.zae-gear{appearance:none;border:0;background:transparent;color:var(--za-sub);width:44px;height:44px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}.zae-gear:hover{color:var(--za-accent);background:rgba(74,98,116,.08)}.zae-switch{appearance:none;position:relative;display:inline-block;width:44px;height:40px;border:0;background:transparent;padding:0;margin:0;cursor:pointer;flex:none}.zae-switch::before,.zae-switch::after{content:"";display:block;position:absolute;border-radius:99px}.zae-switch::before{inset:8px 0;background:#b2bcc2;transition:background .16s}.zae-switch[aria-checked=true]::before{background:var(--za-accent,#4A6274)}.zae-switch::after{left:3px;top:11px;width:18px;height:18px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform .16s}.zae-switch[aria-checked=true]::after{transform:translateX(20px)}.zae-switch:disabled{opacity:.45;cursor:not-allowed}#zlm-zerolab-host{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",system-ui,sans-serif;color:var(--za-text,#26343D)}#zlm-zerolab-host *{box-sizing:border-box;min-width:0}.zae-mgr-bg{position:fixed;inset:0;z-index:2147483635;background:rgba(20,24,34,.42);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px}.zae-mgr-bg[hidden]{display:none!important}.zae-mgr{width:min(600px,100%);height:min(84dvh,620px);background:#F7F9FB;color:#26343D;border-radius:18px;border:1px solid rgba(38,52,61,.12);box-shadow:0 20px 60px rgba(18,24,36,.22);display:flex;flex-direction:column;overflow:hidden}.zae-mgr-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#fff;border-bottom:1px solid #EAEFF3}.zae-mgr-brand{display:flex;align-items:center;gap:9px}.zae-mgr-brand img{width:26px;height:26px;display:block;flex:none}.zae-mgr-brand strong{font-size:16px;font-weight:700;letter-spacing:-.01em}.zae-mgr-tabs{flex:none;display:flex;align-items:center;gap:6px;padding:10px 16px;background:#fff;border-bottom:1px solid #EAEFF3;overflow-x:auto;scrollbar-width:none}.zae-mgr-tabs::-webkit-scrollbar{display:none}.zae-mgr-tabs button{appearance:none;border:1px solid #E2E7EC;background:#F4F6F9;color:#5A6672;height:32px;padding:0 14px;border-radius:99px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.zae-mgr-tabs button[aria-selected=true]{background:#4A6274;border-color:#4A6274;color:#fff}.zae-mgr-body{flex:1;min-height:0;overflow:auto;padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}.zae-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#D97A8B;color:#fff;font-size:11px;font-weight:700}.zae-utilbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 14px;background:#fff;border:1px solid #E7ECF0;border-radius:12px}.zae-utilbar .zae-btn.sm{min-height:32px;height:32px}.zae-utilbar-note{font-size:12.5px;color:#62707C}.zae-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.zae-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0;scrollbar-width:none}.zae-chips::-webkit-scrollbar{display:none}.zae-chip{appearance:none;border:1px solid #DDE3E8;background:#fff;color:#5A6672;min-height:34px;padding:0 12px;border-radius:99px;font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}.zae-chip.on{background:#4A6274;border-color:#4A6274;color:#fff}.zae-list{display:grid;grid-template-columns:minmax(0,1fr);overflow-anchor:none;background:#fff;border:1px solid #E6EBF0;border-radius:14px;overflow:hidden}.zae-item{display:flex;align-items:center;gap:6px;padding:12px 14px;background:#fff;border-bottom:1px solid #EFF3F6}.zae-item:last-child{border-bottom:0}.zae-item-cat{flex-direction:column;align-items:stretch;gap:6px;padding:12px 14px}.zae-open{flex:1;cursor:pointer}.zae-open:hover h4{color:#102331}.zae-item-head{display:flex;align-items:center;gap:12px;min-width:0}.zae-ico-box{width:40px;height:40px;border-radius:12px;background:#F4F5FA;border:1px solid rgba(91,79,120,.08);display:grid;place-items:center;flex:none}.zae-ico-box img{width:25px;height:25px;display:block}.zae-item-meta{grid-template-columns:minmax(0,1fr);flex:1;min-width:0;display:grid;gap:2px}.zae-item-title{display:flex;align-items:center;gap:6px;min-width:0}.zae-item-title h4{margin:0;font-size:14px;font-weight:600;color:#26343D;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zae-item-desc{margin:0;font-size:12.5px;color:#62707C;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zae-item-acts svg{width:18px;height:18px}.zae-item-acts .zae-switch{margin-left:4px}.zae-item-acts{display:flex;align-items:center;gap:2px;flex:none}.zae-tag{display:flex;align-items:center;height:20px;font-size:11px;font-weight:600;padding:0 6px;border-radius:99px;background:#F1F4F7;color:#5B6874;flex:none}.zae-tag.ok{background:#E8F4EE;color:#28684B}.zae-tag.upd{background:#FDF3E2;color:#986022}.zae-fav,.zae-manage{appearance:none;border:0;background:transparent;color:#B8C2CA;padding:0;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;cursor:pointer;flex:none}.zae-fav.on{color:#E0A32A}.zae-card{background:#fff;border:1px solid #E6EBF0;border-radius:13px;padding:14px;display:grid;gap:8px}.zae-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.zae-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #DCE2E8;background:#F3F6F8;color:#26343D;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.zae-btn.primary{background:#4A6274;border-color:#4A6274;color:#fff}.zae-btn.sm{min-height:36px;padding:0 11px;font-size:12.5px}.zae-btn:disabled{opacity:.45;cursor:not-allowed}.zae-icon-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.zae-icon-opt{appearance:none;border:1.5px solid #E2E7EC;background:#fff;border-radius:12px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;min-height:66px;font:inherit;font-size:12px;color:#55626E}.zae-icon-opt.on{border-color:#5B4F78;background:#F5F3FA;color:#34313F;font-weight:700}.zae-icon-opt img{width:26px;height:26px;display:block}.zae-file-drop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border:1.5px dashed #C7D1DA;border-radius:11px;background:#F8FAFC;cursor:pointer;transition:border-color .15s,background .15s}.zae-file-drop:hover{border-color:#4A6274;background:#F2F6F9}.zae-file-drop input[type=file]{display:none}.zae-file-name{font-size:13px;color:#55626E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.zae-textarea{width:100%;min-height:170px;padding:12px 13px;border:1px solid #D3DCE3;border-radius:11px;background:#F8FAFC;color:#26343D;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px!important;line-height:1.55;resize:vertical;outline:none}.zae-textarea:focus{border-color:#4A6274;background:#fff;box-shadow:0 0 0 3px rgba(74,98,116,.12)}.zae-viewer{position:fixed;inset:0;z-index:2147483640;display:flex;flex-direction:column;height:100dvh;background:#fff;color:#26343D;overflow:hidden}.zae-viewer[hidden]{display:none!important}.zae-viewer.dark{background:#121722;color:#EEF2F6}.zae-vhead{flex:none;position:relative;min-height:46px;padding:calc(2px+env(safe-area-inset-top)) 6px 2px;display:flex;align-items:center;gap:2px;border-bottom:1px solid #E6EBF0;background:inherit}.zae-viewer.dark .zae-vhead{border-bottom-color:rgba(255,255,255,.1)}.zae-vico{appearance:none;border:0;background:transparent;color:inherit;width:40px;height:40px;border-radius:9px;display:grid;place-items:center;cursor:pointer;flex:none}.zae-vico.sm{width:34px;height:34px;opacity:.75}.zae-vtitle{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zae-menu{position:absolute;top:calc(100% - 4px);right:10px;z-index:30;min-width:150px;padding:5px;display:grid;background:#fff;color:#26343D;border:1px solid #E3E8ED;border-radius:12px;box-shadow:0 8px 24px rgba(30,40,52,.14)}.zae-menu[hidden]{display:none!important}.zae-menu button{appearance:none;border:0;background:transparent;color:inherit;font:inherit;font-size:13.5px;text-align:left;padding:9px 11px;border-radius:8px;cursor:pointer}.zae-menu button:hover{background:#F2F5F8}.zae-menu button:disabled{opacity:.4;cursor:default}.zae-form{display:grid;gap:12px}.zae-form textarea{min-height:84px!important}.zae-sheet .zae-vhead{padding:10px 10px 10px 16px;gap:8px}.zae-sheet .zae-vhead strong{flex:1;min-width:0}.zae-adv{display:grid;gap:8px;font-size:13px;color:#55626E}.zae-adv>summary{cursor:pointer;font-weight:600;padding:4px 0}.zae-vsub{flex:none;display:flex;align-items:center;gap:6px;padding:6px 12px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-bottom:1px solid #E6EBF0;background:#F8FAFB;scroll-padding:0 24px}.zae-vsub::-webkit-scrollbar{display:none}.zae-vsub .zae-chip{flex:none;min-height:32px}.zae-viewer.dark .zae-chip{background:#1D2536;color:#C9D3DC;border-color:rgba(255,255,255,.14)}.zae-viewer.dark .zae-chip.on{background:#4A6274;border-color:#4A6274;color:#fff}.zae-viewer.dark .zae-vsub{background:#171E2C;border-bottom-color:rgba(255,255,255,.08)}.zae-recbar{flex:none;display:flex;align-items:center;gap:8px;padding:5px 12px;border-bottom:1px solid #E6EBF0;background:#F5F7F9}.zae-viewer.dark .zae-recbar{background:#151B28;border-bottom-color:rgba(255,255,255,.08)}.zae-recbar select{flex:1;min-width:0;min-height:32px;border:1px solid #DCE2E8;border-radius:9px;padding:0 10px;background:#fff;color:#26343D;font:inherit;font-size:13px}.zae-viewer.dark .zae-recbar select{background:#1D2536;color:#EEF2F6;border-color:rgba(255,255,255,.14)}.zae-vstage{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}.zae-iframe{flex:1;width:100%;height:100%;border:0;display:block}.zae-fallback{flex:1;overflow:auto;padding:14px;display:grid;gap:10px;align-content:start}.zae-viewer:is(.zae-fallback,.zae-iframe,.zae-recbar,.zae-vsub)[hidden]{display:none!important}.zae-loading{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:15;display:flex;align-items:center;gap:9px;padding:6px 8px 6px 10px;background:#fff;color:#4A5A68;border:1px solid #E3E8ED;border-radius:999px;box-shadow:0 2px 10px rgba(30,40,52,.08);font-size:13px;font-weight:400;white-space:nowrap}.zae-viewer.dark .zae-loading{background:#1D2536;color:#D5DDE5;border-color:rgba(255,255,255,.12)}.zae-spin{width:24px;height:24px;flex:none;border:2px solid #D6DEE5;border-top-color:#6B8091;border-radius:50%;animation:zae-spin .9s linear infinite}.zae-spin.sm{width:14px;height:14px;border-width:2px}@keyframes zae-spin{to{transform:rotate(360deg)}}.zae-link{appearance:none;border:0;background:transparent;color:#4A6274;font:inherit;font-size:12.5px;font-weight:600;padding:4px 6px;border-radius:7px;cursor:pointer}.zae-viewer.dark .zae-link{color:#AFC3D3}.zae-loading[hidden]{display:none!important}.zae-vdock{flex:none;display:flex;gap:8px;padding:8px 12px calc(8px+env(safe-area-inset-bottom));border-top:1px solid #E6EBF0;background:inherit}.zae-vdock[hidden]{display:none!important}.zae-viewer .zae-vdock .zae-btn{flex:1;min-width:0}.zae-viewer.dark .zae-vdock{border-top-color:rgba(255,255,255,.1)}.zae-viewer.immersive:is(.zae-vhead,.zae-vsub,.zae-recbar,.zae-vdock){display:none!important}.zae-imm-zone{display:none;position:absolute;top:0;right:0;width:88px;height:64px;z-index:20;background:transparent;border:0;padding:10px;align-items:flex-start;justify-content:flex-end;cursor:pointer}.zae-viewer.immersive .zae-imm-zone{display:flex}.zae-imm-pill{opacity:0;pointer-events:none;transition:opacity .18s;background:rgba(18,24,32,.78);color:#fff;font-size:12px;font-weight:600;padding:6px 11px;border-radius:99px;border:1px solid rgba(255,255,255,.22)}.zae-imm-zone.revealed .zae-imm-pill{opacity:1;pointer-events:auto}.zae-sheet-bg{position:fixed;inset:0;z-index:2147483645;background:rgba(16,24,32,.42);display:flex;align-items:flex-end;justify-content:center;padding:0}.zae-sheet-bg.stacked{background:rgba(16,24,32,.2)}.zae-sheet-bg[hidden]{display:none!important}.zae-sheet{width:min(540px,100%);max-height:calc(var(--zae-vvh,100dvh) - 24px);background:#fff;border-radius:18px 18px 0 0;box-shadow:0 20px 60px rgba(16,24,36,.24);display:flex;flex-direction:column;overflow:hidden}.zae-sheet-body{flex:1;overflow:auto;padding:16px;display:grid;gap:12px}.zae-sheet .zae-vdock{justify-content:flex-end}.zae-sheet:is(input,select){font-size:16px!important}.zae-pre{margin:0;padding:12px;background:#F4F6F8;border-radius:10px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto}#zlm-zerolab-bar{position:fixed;z-index:2147483590;width:42px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(52,49,63,.12);border-radius:999px;box-shadow:0 6px 22px rgba(41,40,60,.14);touch-action:none;user-select:none;-webkit-user-select:none;transition:box-shadow .18s}#zlm-zerolab-bar[hidden]{display:none!important}#zlm-zerolab-bar.zlb-bottom{flex-direction:column-reverse}#zlm-zerolab-bar.zlb-dragging{box-shadow:0 12px 30px rgba(41,40,60,.22);cursor:grabbing}#zlm-zerolab-bar .zlb-btn{appearance:none;border:0;background:transparent;width:36px;height:36px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0;transition:background .15s,transform .15s}#zlm-zerolab-bar .zlb-btn:hover{background:rgba(91,79,120,.1)}#zlm-zerolab-bar .zlb-btn:active{transform:scale(.93)}#zlm-zerolab-bar .zlb-btn img{width:21px;height:21px;display:block;pointer-events:none}#zlm-zerolab-bar .zlb-main{background:rgba(203,190,230,.28)}#zlm-zerolab-bar .zlb-strip{display:flex;flex-direction:column;align-items:center;gap:2px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-height:min(54vh,300px);opacity:1;transition:max-height .22s cubic-bezier(.22,.82,.36,1),opacity .16s ease}#zlm-zerolab-bar .zlb-strip::-webkit-scrollbar{display:none}#zlm-zerolab-bar.zlb-collapsed .zlb-strip{max-height:0;opacity:0;pointer-events:none;overflow:hidden}#zlm-zerolab-bar .zlb-sep{width:20px;height:1px;background:rgba(52,49,63,.12);margin:1px 0;flex:none}#zlm-zerolab-bar.zlb-collapsed:is(.zlb-sep,.zlb-gear){display:none}@media(min-width:640px){.zae-sheet-bg{align-items:center;padding:20px}.zae-sheet{border-radius:18px;max-height:min(82dvh,680px)}.zae-sheet .zae-vdock{padding-bottom:12px}}@media(max-width:520px){.zae-mgr-bg{padding:0;align-items:flex-end}.zae-mgr{border-radius:20px 20px 0 0;height:84dvh}.zae-sheet textarea{font-size:16px!important}.zae-mgr-body{padding-inline:8px}.zae-mgr-tabs button{padding-inline:9px}}@media(min-width:760px){.zae-viewer:not(.zla-host){inset:20px;height:calc(100dvh - 40px);max-width:520px;margin:auto;border-radius:18px;border:1px solid #DDE3E8;box-shadow:0 20px 60px rgba(0,0,0,.22)}}.zae-viewer.zla-host{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}@media(prefers-reduced-motion:reduce){#zlm-zerolab-bar .zlb-strip,#zlm-zerolab-bar .zlb-btn,.zae-switch::before,.zae-switch::after{transition:none}.zae-spin{animation-duration:2.4s}}`);
+if(!inChatFrame) panelSheets.push(`#zlm-overlay #zlm-addon-engine{margin-top:16px;padding-top:16px;border-top:1px solid var(--za-border);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;row-gap:6px;min-width:0;color:var(--za-text)}#zlm-overlay #zlm-addon-engine *{box-sizing:border-box;min-width:0}#zlm-overlay #zlm-addon-engine .zlb-row-title{display:flex;align-items:center;gap:8px;min-width:0}#zlm-overlay #zlm-addon-engine h3{margin:0!important;font-size:16px!important;line-height:1.45;color:var(--za-text);font-weight:700}#zlm-overlay #zlm-addon-engine .zlb-state{font-size:12px;color:var(--za-sub);font-weight:500}#zlm-overlay #zlm-addon-engine[data-mode=on] .zlb-state{color:var(--za-accent);font-weight:600}#zlm-overlay #zlm-addon-engine .zlb-desc{grid-column:1/-1;margin:0!important;font-size:13px!important;line-height:1.65!important;color:var(--za-sub)}#zlm-overlay #zlm-addon-engine .zae-switches{grid-area:1/2;display:flex;align-items:center;gap:4px}.zae-gear{appearance:none;border:0;background:transparent;color:var(--za-sub);width:44px;height:44px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}.zae-gear:hover{color:var(--za-accent);background:rgba(74,98,116,.08)}.zae-switch{appearance:none;position:relative;display:inline-block;width:44px;height:40px;border:0;background:transparent;padding:0;margin:0;cursor:pointer;flex:none}.zae-switch::before,.zae-switch::after{content:"";display:block;position:absolute;border-radius:99px}.zae-switch::before{inset:8px 0;background:#b2bcc2;transition:background .16s}.zae-switch[aria-checked=true]::before{background:var(--za-accent,#4A6274)}.zae-switch::after{left:3px;top:11px;width:18px;height:18px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform .16s}.zae-switch[aria-checked=true]::after{transform:translateX(20px)}.zae-switch:disabled{opacity:.45;cursor:not-allowed}#zlm-zerolab-host{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",system-ui,sans-serif;color:var(--za-text,#26343D)}#zlm-zerolab-host *{box-sizing:border-box;min-width:0}.zae-mgr-bg{position:fixed;inset:0;z-index:2147483635;background:rgba(38,52,61,.36);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px}.zae-mgr-bg[hidden]{display:none!important}.zae-mgr{width:min(440px,100%);height:min(82dvh,640px);background:#fff;color:#26343D;border-radius:20px;border:1px solid #DFE5E8;box-shadow:0 24px 60px rgba(38,52,61,.22);display:flex;flex-direction:column;overflow:hidden}.zae-mgr-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#fff;border-bottom:1px solid #EAEFF3}.zae-mgr-brand{display:flex;align-items:center;gap:9px}.zae-mgr-brand img{width:26px;height:26px;display:block;flex:none}.zae-mgr-brand strong{font-size:16px;font-weight:700;letter-spacing:-.01em}.zae-mgr-tabs{flex:none;display:flex;align-items:center;gap:6px;padding:10px 16px;background:#fff;border-bottom:1px solid #EAEFF3;overflow-x:auto;scrollbar-width:none}.zae-mgr-tabs::-webkit-scrollbar{display:none}.zae-mgr-tabs button{appearance:none;border:1px solid #E2E7EC;background:#F4F6F9;color:#5A6672;height:32px;padding:0 14px;border-radius:99px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.zae-mgr-tabs button[aria-selected=true]{background:#4A6274;border-color:#4A6274;color:#fff}.zae-mgr-body{flex:1;min-height:0;overflow:auto;padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}.zae-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#D97A8B;color:#fff;font-size:11px;font-weight:700}.zae-utilbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 14px;background:#fff;border:1px solid #E7ECF0;border-radius:12px}.zae-utilbar .zae-btn.sm{min-height:32px;height:32px}.zae-utilbar-note{font-size:12.5px;color:#62707C}.zae-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.zae-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0;scrollbar-width:none}.zae-chips::-webkit-scrollbar{display:none}.zae-chip{appearance:none;border:1px solid #DDE3E8;background:#fff;color:#5A6672;min-height:34px;padding:0 12px;border-radius:99px;font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}.zae-chip.on{background:#4A6274;border-color:#4A6274;color:#fff}.zae-list{display:grid;grid-template-columns:minmax(0,1fr);overflow-anchor:none;background:#fff;border:1px solid #E6EBF0;border-radius:14px;overflow:hidden}.zae-item{display:flex;align-items:center;gap:6px;padding:12px 14px;background:#fff;border-bottom:1px solid #EFF3F6}.zae-item:last-child{border-bottom:0}.zae-item-cat{flex-direction:column;align-items:stretch;gap:6px;padding:12px 14px}.zae-open{flex:1;cursor:pointer}.zae-open:hover h4{color:#102331}.zae-item-head{display:flex;align-items:center;gap:12px;min-width:0}.zae-ico-box{width:40px;height:40px;border-radius:12px;background:#F4F5FA;border:1px solid rgba(91,79,120,.08);display:grid;place-items:center;flex:none}.zae-ico-box img{width:25px;height:25px;display:block}.zae-item-meta{grid-template-columns:minmax(0,1fr);flex:1;min-width:0;display:grid;gap:2px}.zae-item-title{display:flex;align-items:center;gap:6px;min-width:0}.zae-item-title h4{margin:0;font-size:14px;font-weight:600;color:#26343D;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zae-item-desc{margin:0;font-size:12.5px;color:#62707C;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zae-item-acts svg{width:18px;height:18px}.zae-item-acts .zae-switch{margin-left:4px}.zae-item-acts{display:flex;align-items:center;gap:2px;flex:none}.zae-tag{display:flex;align-items:center;height:20px;font-size:11px;font-weight:600;padding:0 6px;border-radius:99px;background:#F1F4F7;color:#5B6874;flex:none}.zae-tag.ok{background:#E8F4EE;color:#28684B}.zae-tag.upd{background:#FDF3E2;color:#986022}.zae-fav,.zae-manage{appearance:none;border:0;background:transparent;color:#B8C2CA;padding:0;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;cursor:pointer;flex:none}.zae-fav.on{color:#E0A32A}.zae-card{background:#fff;border:1px solid #E6EBF0;border-radius:13px;padding:14px;display:grid;gap:8px}.zae-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.zae-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #DCE2E8;background:#F3F6F8;color:#26343D;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.zae-btn.primary{background:#4A6274;border-color:#4A6274;color:#fff}.zae-btn.sm{min-height:36px;padding:0 11px;font-size:12.5px}.zae-btn:disabled{opacity:.45;cursor:not-allowed}.zae-icon-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.zae-icon-opt{appearance:none;border:1.5px solid #E2E7EC;background:#fff;border-radius:12px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;min-height:66px;font:inherit;font-size:12px;color:#55626E}.zae-icon-opt.on{border-color:#5B4F78;background:#F5F3FA;color:#34313F;font-weight:700}.zae-icon-opt img{width:26px;height:26px;display:block}.zae-file-drop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border:1.5px dashed #C7D1DA;border-radius:11px;background:#F8FAFC;cursor:pointer;transition:border-color .15s,background .15s}.zae-file-drop:hover{border-color:#4A6274;background:#F2F6F9}.zae-file-drop input[type=file]{display:none}.zae-file-name{font-size:13px;color:#55626E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.zae-textarea{width:100%;min-height:170px;padding:12px 13px;border:1px solid #D3DCE3;border-radius:11px;background:#F8FAFC;color:#26343D;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px!important;line-height:1.55;resize:vertical;outline:none}.zae-textarea:focus{border-color:#4A6274;background:#fff;box-shadow:0 0 0 3px rgba(74,98,116,.12)}.zae-viewer{position:fixed;inset:0;z-index:2147483640;display:flex;flex-direction:column;height:100dvh;background:#fff;color:#26343D;overflow:hidden}.zae-viewer[hidden]{display:none!important}.zae-viewer.dark{background:#121722;color:#EEF2F6}.zae-vhead{flex:none;position:relative;min-height:46px;padding:calc(2px+env(safe-area-inset-top)) 6px 2px;display:flex;align-items:center;gap:2px;border-bottom:1px solid #E6EBF0;background:inherit}.zae-viewer.dark .zae-vhead{border-bottom-color:rgba(255,255,255,.1)}.zae-vico{appearance:none;border:0;background:transparent;color:inherit;width:40px;height:40px;border-radius:9px;display:grid;place-items:center;cursor:pointer;flex:none}.zae-vico.sm{width:34px;height:34px;opacity:.75}.zae-vtitle{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zae-menu{position:absolute;top:calc(100% - 4px);right:10px;z-index:30;min-width:150px;padding:5px;display:grid;background:#fff;color:#26343D;border:1px solid #E3E8ED;border-radius:12px;box-shadow:0 8px 24px rgba(30,40,52,.14)}.zae-menu[hidden]{display:none!important}.zae-menu button{appearance:none;border:0;background:transparent;color:inherit;font:inherit;font-size:13.5px;text-align:left;padding:9px 11px;border-radius:8px;cursor:pointer}.zae-menu button:hover{background:#F2F5F8}.zae-menu button:disabled{opacity:.4;cursor:default}.zae-form{display:grid;gap:12px}.zae-form textarea{min-height:84px!important}.zae-sheet .zae-vhead{padding:10px 10px 10px 16px;gap:8px}.zae-sheet .zae-vhead strong{flex:1;min-width:0}.zae-adv{display:grid;gap:8px;font-size:13px;color:#55626E}.zae-adv>summary{cursor:pointer;font-weight:600;padding:4px 0}.zae-vsub{flex:none;display:flex;align-items:center;gap:6px;padding:6px 12px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-bottom:1px solid #E6EBF0;background:#F8FAFB;scroll-padding:0 24px}.zae-vsub::-webkit-scrollbar{display:none}.zae-vsub .zae-chip{flex:none;min-height:32px}.zae-viewer.dark .zae-chip{background:#1D2536;color:#C9D3DC;border-color:rgba(255,255,255,.14)}.zae-viewer.dark .zae-chip.on{background:#4A6274;border-color:#4A6274;color:#fff}.zae-viewer.dark .zae-vsub{background:#171E2C;border-bottom-color:rgba(255,255,255,.08)}.zae-recbar{flex:none;display:flex;align-items:center;gap:8px;padding:5px 12px;border-bottom:1px solid #E6EBF0;background:#F5F7F9}.zae-viewer.dark .zae-recbar{background:#151B28;border-bottom-color:rgba(255,255,255,.08)}.zae-recbar select{flex:1;min-width:0;min-height:32px;border:1px solid #DCE2E8;border-radius:9px;padding:0 10px;background:#fff;color:#26343D;font:inherit;font-size:13px}.zae-viewer.dark .zae-recbar select{background:#1D2536;color:#EEF2F6;border-color:rgba(255,255,255,.14)}.zae-vstage{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}.zae-iframe{flex:1;width:100%;height:100%;border:0;display:block}.zae-fallback{flex:1;overflow:auto;padding:14px;display:grid;gap:10px;align-content:start}.zae-viewer:is(.zae-fallback,.zae-iframe,.zae-recbar,.zae-vsub)[hidden]{display:none!important}.zae-loading{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:15;display:flex;align-items:center;gap:9px;padding:6px 8px 6px 10px;background:#fff;color:#4A5A68;border:1px solid #E3E8ED;border-radius:999px;box-shadow:0 2px 10px rgba(30,40,52,.08);font-size:13px;font-weight:400;white-space:nowrap}.zae-viewer.dark .zae-loading{background:#1D2536;color:#D5DDE5;border-color:rgba(255,255,255,.12)}.zae-spin{width:24px;height:24px;flex:none;border:2px solid #D6DEE5;border-top-color:#6B8091;border-radius:50%;animation:zae-spin .9s linear infinite}.zae-spin.sm{width:14px;height:14px;border-width:2px}@keyframes zae-spin{to{transform:rotate(360deg)}}.zae-link{appearance:none;border:0;background:transparent;color:#4A6274;font:inherit;font-size:12.5px;font-weight:600;padding:4px 6px;border-radius:7px;cursor:pointer}.zae-viewer.dark .zae-link{color:#AFC3D3}.zae-loading[hidden]{display:none!important}.zae-vdock{flex:none;display:flex;gap:8px;padding:8px 12px calc(8px+env(safe-area-inset-bottom));border-top:1px solid #E6EBF0;background:inherit}.zae-vdock[hidden]{display:none!important}.zae-viewer .zae-vdock .zae-btn{flex:1;min-width:0}.zae-viewer.dark .zae-vdock{border-top-color:rgba(255,255,255,.1)}.zae-viewer.immersive:is(.zae-vhead,.zae-vsub,.zae-recbar,.zae-vdock){display:none!important}.zae-imm-zone{display:none;position:absolute;top:0;right:0;width:88px;height:64px;z-index:20;background:transparent;border:0;padding:10px;align-items:flex-start;justify-content:flex-end;cursor:pointer}.zae-viewer.immersive .zae-imm-zone{display:flex}.zae-imm-pill{opacity:0;pointer-events:none;transition:opacity .18s;background:rgba(18,24,32,.78);color:#fff;font-size:12px;font-weight:600;padding:6px 11px;border-radius:99px;border:1px solid rgba(255,255,255,.22)}.zae-imm-zone.revealed .zae-imm-pill{opacity:1;pointer-events:auto}.zae-sheet-bg{position:fixed;inset:0;z-index:2147483645;background:rgba(16,24,32,.42);display:flex;align-items:flex-end;justify-content:center;padding:0}.zae-sheet-bg.stacked{background:rgba(16,24,32,.2)}.zae-sheet-bg[hidden]{display:none!important}.zae-sheet{width:min(540px,100%);max-height:calc(var(--zae-vvh,100dvh) - 24px);background:#fff;border-radius:18px 18px 0 0;box-shadow:0 20px 60px rgba(16,24,36,.24);display:flex;flex-direction:column;overflow:hidden}.zae-sheet-body{flex:1;overflow:auto;padding:16px;display:grid;gap:12px}.zae-sheet .zae-vdock{justify-content:flex-end}.zae-sheet:is(input,select){font-size:16px!important}.zae-pre{margin:0;padding:12px;background:#F4F6F8;border-radius:10px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto}#zlm-zerolab-bar{position:fixed;z-index:2147483590;transform:translateY(-50%);width:auto;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.9);border-radius:999px;box-shadow:0 12px 32px rgba(38,52,61,.14),0 2px 6px rgba(38,52,61,.06);user-select:none;-webkit-user-select:none;font-family:"ZLM Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif}#zlm-zerolab-bar[hidden]{display:none!important}#zlm-zerolab-bar.zlb-dragging{box-shadow:0 16px 36px rgba(38,52,61,.2)}#zlm-zerolab-bar .zlb-handle{width:32px;height:16px;display:flex;align-items:center;justify-content:center;gap:3px;cursor:grab;touch-action:none;border-radius:999px}#zlm-zerolab-bar.zlb-dragging .zlb-handle{cursor:grabbing}#zlm-zerolab-bar .zlb-dot{width:3.5px;height:3.5px;border-radius:50%;background:#B6C3CB;display:block}#zlm-zerolab-bar .zlb-btn{appearance:none;position:relative;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#3D5668;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0;transition:background-color .16s ease,color .16s ease,transform .12s ease}#zlm-zerolab-bar .zlb-btn:hover{background:#F2F5F6}#zlm-zerolab-bar .zlb-btn:active{transform:scale(.93)}#zlm-zerolab-bar .zlb-btn img{width:22px;height:22px;display:block;pointer-events:none}#zlm-zerolab-bar .zlb-btn svg{display:block;pointer-events:none}#zlm-zerolab-bar .zlb-main{background:#E3EBEF;color:#3D5668}#zlm-zerolab-bar .zlb-tip{position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%) translateX(4px);background:rgba(38,52,61,.92);color:#fff;font-size:11.5px;font-weight:500;padding:5px 10px;border-radius:8px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s ease,transform .15s ease;box-shadow:0 4px 12px rgba(0,0,0,.14)}#zlm-zerolab-bar .zlb-btn:hover .zlb-tip{opacity:1;transform:translateY(-50%) translateX(0)}#zlm-zerolab-bar .zlb-collapsible{display:flex;flex-direction:column;align-items:center;gap:4px;max-height:640px;opacity:1;transition:max-height .25s cubic-bezier(.22,1,.36,1),opacity .2s ease,transform .2s ease}#zlm-zerolab-bar.zlb-collapsed .zlb-collapsible{max-height:0;overflow:hidden;opacity:0;transform:translateY(-6px) scale(.94);pointer-events:none}#zlm-zerolab-bar .zlb-strip{display:flex;flex-direction:column;align-items:center;gap:4px;}#zlm-zerolab-bar .zlb-sep{width:24px;height:1px;background:#DFE5E8;margin:2px 0;flex:none}@media(min-width:640px){.zae-sheet-bg{align-items:center;padding:20px}.zae-sheet{border-radius:18px;max-height:min(82dvh,680px)}.zae-sheet .zae-vdock{padding-bottom:12px}}@media(max-width:520px){.zae-sheet textarea{font-size:16px!important}.zae-mgr-body{padding-inline:8px}.zae-mgr-tabs button{padding-inline:9px}}@media(min-width:760px){.zae-viewer:not(.zla-host){inset:20px;height:calc(100dvh - 40px);max-width:520px;margin:auto;border-radius:18px;border:1px solid #DDE3E8;box-shadow:0 20px 60px rgba(0,0,0,.22)}}.zae-viewer.zla-host{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}.zae-mgr-head{padding:16px 20px;border-bottom:1px solid #DFE5E8}.zae-mgr-brand{gap:10px}.zae-mgr-ibox{width:32px;height:32px;border-radius:12px;background:#E3EBEF;color:#3D5668;display:flex;align-items:center;justify-content:center;flex:none}.zae-mgr-brand strong{font-size:15px;font-weight:600;color:#26343D;letter-spacing:0}.zae-mgr-tabs{gap:6px;padding:12px 20px;background:rgba(242,245,246,.6);border-bottom:1px solid #DFE5E8}.zae-mgr-tabs button{height:auto;padding:6px 14px;border:0;background:transparent;color:#63727C;font-size:12.5px;font-weight:500;border-radius:999px;transition:background-color .15s,color .15s}.zae-mgr-tabs button[aria-selected=true]{background:#4A6274;color:#fff}.zae-mgr-body{padding:16px;gap:10px;background:#fff}.zae-mgr-body>*{min-width:0}.zae-mgr .zae-list{background:transparent;border:0;border-radius:0;overflow:visible;gap:8px}.zae-mgr .zae-item{padding:12px;border:1px solid #DFE5E8;border-radius:12px;background:#fff;gap:10px;justify-content:space-between}.zae-mgr .zae-item:last-child{border-bottom:1px solid #DFE5E8}.zae-mgr .zae-item[hidden]{display:none}.zae-mgr .zae-ico-box{width:36px;height:36px;border-radius:12px;background:#E3EBEF;border:0;color:#3D5668}.zae-mgr .zae-ico-box.zl-sm{width:32px;height:32px;border-radius:9px}.zae-mgr .zae-ico-box img{width:22px;height:22px}.zae-mgr .zae-item-title h4{font-size:13.5px;font-weight:600;color:#26343D}.zae-mgr .zae-item-desc{font-size:11.5px;color:#63727C}.zae-mgr .zae-tag{height:auto;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:500;background:#EAF0F3;color:#3D5668}.zae-mgr .zae-tag.upd{background:#E3EBEF;font-weight:600}.zae-mgr .zae-item-acts{gap:6px}.zae-mgr .zae-fav{width:28px;height:28px;border-radius:8px;font-size:14px;line-height:1;color:#B6C3CB}.zae-mgr .zae-fav:hover,.zae-mgr .zae-manage:hover{background:#F2F5F6}.zae-mgr .zae-fav.on{color:#C49A45}.zae-mgr .zae-manage{width:28px;height:28px;border-radius:8px;color:#63727C}.zae-mgr .zae-item-acts svg{width:15px;height:15px}.zae-mgr .zae-switch{width:38px;height:22px;margin-left:2px}.zae-mgr .zae-switch::before{inset:0;background:#DFE5E8}.zae-mgr .zae-switch[aria-checked=true]::before{background:#4A6274}.zae-mgr .zae-switch::after{left:3px;top:3px;width:16px;height:16px}.zae-mgr .zae-switch[aria-checked=true]::after{transform:translateX(16px)}.zl-search{position:relative}.zl-search-i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#63727C;display:flex}.zl-search input{width:100%;padding:8px 32px 8px 36px;border:1px solid #DFE5E8;border-radius:12px;background:rgba(242,245,246,.7);font:inherit;font-size:13px;color:#26343D;outline:0}.zl-search input:focus{background:#fff;border-color:#4A6274}.zl-search input::placeholder{color:#63727C}.zl-search-x{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#63727C;font-size:15px;line-height:1;cursor:pointer;padding:0}.zl-search-x[hidden]{display:none}.zl-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.zl-pbtn{appearance:none;padding:8px;border:1px solid #DFE5E8;border-radius:12px;background:#fff;color:#26343D;font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:background-color .15s}.zl-pbtn:hover{background:#F2F5F6}.zl-pbtn.soft{background:#EAF0F3;color:#3D5668}.zl-pbtn.soft:hover{background:#E3EBEF}.zl-sortrow{display:flex;align-items:center;justify-content:space-between;padding-top:4px}.zl-sortrow>span{font-size:11.5px;font-weight:500;color:#63727C}.zl-seg{display:inline-flex;flex:none;border:1px solid #DFE5E8;border-radius:8px;padding:2px;background:#F2F5F6}.zl-seg button{appearance:none;border:0;background:transparent;padding:4px 10px;border-radius:6px;font:inherit;font-size:11.5px;font-weight:500;color:#63727C;cursor:pointer}.zl-seg button.on{background:#fff;color:#26343D;box-shadow:0 1px 2px rgba(0,0,0,.08)}.zl-empty{padding:40px 0;text-align:center;font-size:12.5px;color:#63727C}.zl-empty[hidden]{display:none}.zl-tagbar{display:flex;align-items:center;justify-content:space-between;gap:8px}.zl-tagbar .zae-chips{padding:0 0 2px;flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.zl-tagbar .zae-chips::-webkit-scrollbar{display:none}.zl-tagbar .zae-chip{flex:none;white-space:nowrap;min-height:0;padding:4px 10px;border:0;background:#F2F5F6;color:#63727C;font-size:11.5px;font-weight:500}.zl-tagbar .zae-chip:hover{background:#E3EBEF}.zl-tagbar .zae-chip.on{background:#4A6274;color:#fff}.zae-mgr .zae-item-meta h4,.zae-mgr .zae-item-meta p{margin:0;line-height:1.35}.zae-mgr .zae-item-title{display:flex;align-items:center;gap:6px;min-width:0}.zae-mgr .zae-item-title h4{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:520px){.zl-tagbar{flex-direction:column;align-items:stretch}.zl-tagbar .zl-seg{align-self:flex-end}}.zl-cards{gap:10px}.zl-cards .zae-item-cat{padding:14px;border-radius:16px;gap:8px;align-items:stretch}.zl-cards .zae-ico-box{width:44px;height:44px;border-radius:16px}.zl-cards .zae-ico-box img{width:26px;height:26px}.zl-cta{appearance:none;border:0;border-radius:999px;padding:6px 14px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;flex:none;transition:background-color .15s}.zl-cta.get{background:#EAF0F3;color:#3D5668}.zl-cta.get:hover{background:#E3EBEF}.zl-cta.upd{background:#4A6274;color:#fff}.zl-cta.upd:hover{background:#3B5263}.zl-cta.open{background:#F2F5F6;color:#26343D}.zl-cta.open:hover{background:#E3EBEF}.zl-cta:disabled{opacity:.5}.zl-detail-t{appearance:none;border:0;background:transparent;padding:0;font:inherit;font-size:11px;color:#63727C;cursor:pointer;display:flex;align-items:center;gap:2px;align-self:flex-start}.zl-detail-t:hover{color:#26343D}.zl-detail{margin-top:2px;padding-top:8px;border-top:1px solid #DFE5E8;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:#63727C}.zl-detail-a{display:flex;gap:6px}.zl-sbtn{appearance:none;padding:6px 14px;border:1px solid #DFE5E8;border-radius:8px;background:#fff;color:#26343D;font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap}.zl-sbtn:hover{background:#F2F5F6}.zl-sbtn.sm{padding:4px 10px;font-size:11.5px}.zl-sbtn.danger{background:#A0525A;border-color:#A0525A;color:#fff}.zl-sbtn.danger:hover{background:#A0525A;opacity:.9}.zl-sbtn.danger-t{color:#A0525A}.zl-sbtn.danger-t:hover{background:#FAF5F5}.zl-sbtn.off,.zl-sbtn:disabled{opacity:.4;pointer-events:none}.zl-sum{padding:16px;border:1px solid #DFE5E8;border-radius:16px;background:#F2F5F6;display:flex;align-items:center;justify-content:space-between;gap:8px}.zl-sum-l{font-size:11.5px;font-weight:500;color:#63727C}.zl-sum-v{margin-top:2px;font-size:20px;font-weight:700;color:#26343D}.zl-sum .zl-sbtn{font-size:12px}.zl-note{padding:12px;border:1px solid #DFE5E8;border-radius:12px;background:#EAF0F3;font-size:11.5px;line-height:1.6;color:#3D5668}.zl-sub-bg{position:fixed;inset:0;z-index:2147483646;background:rgba(38,52,61,.42);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px}.zl-sub-bg[hidden]{display:none!important}.zl-sub-modal{width:100%;max-width:360px;background:#fff;border:1px solid #DFE5E8;border-radius:18px;box-shadow:0 24px 60px rgba(38,52,61,.24);overflow:hidden;font-family:"ZLM Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;color:#26343D}.zl-sub-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 20px;border-bottom:1px solid #DFE5E8}.zl-sub-t{font-size:15px;font-weight:600;color:#26343D;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zl-sub-tt{display:flex;align-items:center;gap:8px;min-width:0}.zl-sub-v{font-size:11.5px;color:#63727C;flex:none}.zl-sub-x{appearance:none;border:0;background:transparent;width:28px;height:28px;border-radius:8px;color:#63727C;display:grid;place-items:center;cursor:pointer;flex:none}.zl-sub-x:hover{background:#F2F5F6}.zl-sub-b{padding:16px 20px;font-size:13px;line-height:1.6;color:#63727C}.zl-sub-b b{color:#26343D}.zl-sub-list{padding:16px;display:grid;gap:10px;max-height:min(60dvh,420px);overflow:auto}.zl-sub-f{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid #DFE5E8;background:rgba(242,245,246,.5)}.zl-mgrp{border:1px solid #DFE5E8;border-radius:12px;overflow:hidden}.zl-mrow{appearance:none;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;border:0;border-bottom:1px solid #DFE5E8;background:#fff;text-align:left;font:inherit;cursor:pointer;color:#26343D}.zl-mrow:last-child{border-bottom:0}.zl-mrow:hover{background:#F2F5F6}.zl-mrow.danger:hover{background:#FAF5F5}.zl-mrow-t{font-size:13px;font-weight:500}.zl-mrow.danger .zl-mrow-t{color:#A0525A}.zl-mrow-d{margin-top:2px;font-size:11.5px;color:#63727C}.zl-mrow-c{color:#B6C3CB;font-size:16px;flex:none}.zl-mrow.danger .zl-mrow-c{color:rgba(160,82,90,.7)}@media(prefers-reduced-motion:reduce){#zlm-zerolab-bar .zlb-collapsible,#zlm-zerolab-bar .zlb-btn,.zae-switch::before,.zae-switch::after{transition:none}.zae-spin{animation-duration:2.4s}}`);
 if(!inChatFrame) panelSheets.push(`
-.zla-host :is(.zta-main,.zcb-main){overscroll-behavior:contain;overflow-wrap:anywhere}
+.zla-host .zta-main{overscroll-behavior:contain;overflow-wrap:anywhere}
+.zla-host .zcb-app-body{overscroll-behavior:contain}
 .zla-host :is(.zta-chips,.zla-chips){flex-wrap:wrap;overflow:visible;gap:6px}
 .zla-host :is(.zta-chip,.zla-chip){min-height:34px;padding:5px 10px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .zla-host :is(.zta-tab,.zla-tab){min-height:48px;font-size:12px;gap:4px}
 .zla-host button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
-.zla-host .zcb-banner{gap:10px;padding:14px 16px}
-.zla-host .zcb-bact{display:grid;grid-template-columns:3fr 2fr;gap:8px}
-.zla-host .zcb-bact .zcb-btn,.zla-host .zcb-modal-f .zcb-btn{min-height:40px;font-size:14px;border-radius:10px}
-.zla-host .zcb-tab{flex:1;padding:12px 4px}
-.zla-host .zcb-empty{display:grid;justify-items:center;gap:6px;word-break:keep-all}
-.zla-host .zcb-rep-banner select{width:auto;min-height:32px;font-size:13px}
-.zla-host .zcb-main>.zcb-rep-banner{padding:6px 16px;background:var(--cb-sf2);color:var(--cb-sub)}
-.zcb-empty strong{color:var(--cb-tx);font-size:16px}
-.zcb-empty svg{color:var(--cb-acc);margin-bottom:6px}
 .zla-host .zta-app{height:min(844px,calc(var(--zae-vvh,100dvh) - 32px))}
 .zla-host .zta-pill-char{max-width:100%;white-space:normal}
 .zla-host .zta-hero-h{word-break:keep-all;line-height:1.45}
@@ -8985,7 +8978,7 @@ if(!inChatFrame) panelSheets.push(`
 .zae-viewer.zla-host{padding:0!important}
 .zla-host .zta-app,.zla-host .zta-app.wide{width:100%;height:100%;margin:0}
 .zla-host :is(.zta-main,.zla-main){padding:12px 14px 20px}
-.zla-host :is(.zta-head,.zla-head,.zcb-head){padding-inline:8px;gap:4px}
+.zla-host :is(.zta-head,.zla-head){padding-inline:8px;gap:4px}
 .zla-host .zta-hero{padding:16px 10px}
 .zla-host .zta-hero-fan{margin-bottom:8px}
 }`);
@@ -9026,16 +9019,18 @@ const useBodyHost=document.body&&document.body!==document.getElementById("zlm-ov
 let host=document.getElementById("zlm-zerolab-host");
 if(!host){host=_el("div");host.id="zlm-zerolab-host";(useBodyHost?document.body:root).append(host);}
 else host.replaceChildren();
-const mgrBg=_el("div","zae-mgr-bg"),viewer=_el("div","zae-viewer"),sheetBg=_el("div","zae-sheet-bg"),floatBar=_el("div");
-floatBar.id="zlm-zerolab-bar";mgrBg.hidden=viewer.hidden=sheetBg.hidden=floatBar.hidden=true;
-host.append(mgrBg,viewer,sheetBg,floatBar);
+const mgrBg=_el("div","zae-mgr-bg"),viewer=_el("div","zae-viewer"),sheetBg=_el("div","zae-sheet-bg"),subBg=_el("div","zl-sub-bg"),floatBar=_el("div");
+floatBar.id="zlm-zerolab-bar";mgrBg.hidden=viewer.hidden=sheetBg.hidden=subBg.hidden=floatBar.hidden=true;
+host.append(mgrBg,viewer,sheetBg,subBg,floatBar);
+subBg.onclick=e=>{if(e.target===subBg){subBg.hidden=true;subBg.replaceChildren();}};
 // Persistent modal shell so body scrollTop is preserved across updates
-const mgrModal=_ar(_at(_el("div","zae-mgr"),"role","dialog"),"제로랩 관리"),mgrHead=_el("header","zae-mgr-head"),mgrBrand=_el("div","zae-mgr-brand"),mgrBrandImg=_im("제로랩");
-mgrBrand.append(mgrBrandImg,_el("strong","","제로랩"));
+const mgrModal=_ar(_at(_el("div","zae-mgr"),"role","dialog"),"제로랩 설정"),mgrHead=_el("header","zae-mgr-head"),mgrBrand=_el("div","zae-mgr-brand"),mgrBrandBox=_el("div","zae-mgr-ibox");
+mgrBrandBox.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6.2L5.2 17.6A2.2 2.2 0 0 0 7.1 21h9.8a2.2 2.2 0 0 0 1.9-3.4L14 9.2V3"/></svg>';
+mgrBrand.append(mgrBrandBox,_el("strong","","제로랩 설정"));
 const closeMgr=()=>{ui.mgrOpen=false;mgrBg.hidden=true;void renderFloatingToolbar();};
 mgrHead.append(mgrBrand,_ico("zae-vico","닫기",ZAE_SVG.close,closeMgr));
 const mgrTabs=_at(_el("div","zae-mgr-tabs"),"role","tablist"),tabBtns={};
-for(const [k,label] of [["installed","내 콘텐츠"],["catalog","둘러보기"],["memory","기억 관리"]]){
+for(const [k,label] of [["installed","내 모듈"],["catalog","스토어"],["data","데이터 관리"]]){
 const b=_at(_bt("",label,()=>{if(ui.tab!==k){ui.tab=k;void renderZeroLabModal(false);}}),"role","tab");b.dataset.tab=k;
 tabBtns[k]=b;mgrTabs.append(b);
 }
@@ -9045,7 +9040,7 @@ if(window.visualViewport){
 const syncVvh=()=>{const h=Math.round(window.visualViewport.height)+"px";root.style.setProperty("--zae-vvh",h);host.style.setProperty("--zae-vvh",h);};
 syncVvh();window.visualViewport.addEventListener("resize",syncVvh);
 }
-const closeSheet=()=>{sheetBg.hidden=true;sheetBg.classList.remove("stacked");sheetBg.replaceChildren();};
+const closeSheet=()=>{subBg.hidden=true;subBg.replaceChildren();sheetBg.hidden=true;sheetBg.classList.remove("stacked");sheetBg.replaceChildren();};
 const sheetCancelButton=()=>_bt("zae-btn","취소",closeSheet);
 const openSheet=(title,bodyNode,footButtons=[])=>{
 sheetBg.replaceChildren();
@@ -9059,45 +9054,39 @@ sheetBg.addEventListener("click",e=>{if(e.target===sheetBg)closeSheet();});
 mgrBg.addEventListener("click",e=>{if(e.target===mgrBg)closeMgr();});
 const loadRoomCfg=async rid=>(await addonRawRead("room."+rid))||{genre:"common",favorites:[],hidden:[],records:[],memoryApproved:false};
 const mutateRoomCfg=(rid,mut)=>rid?_m(async tx=>{const rCfg=await loadRoomCfg(rid);mut(rCfg);const rBytes=await tx.stageWrite("room."+rid,rCfg);tx.manifest.rooms[rid]={bytes:rBytes+(rCfg.records||[]).reduce((s,x)=>s+(x.bytes||0),0)};}):undefined;
-// Vertical floating toolbar positioning & vertical edge-aware expansion (upward on bottom half, downward on top half)
+// Floating pill toolbar: fixed to the right edge, dragged up and down by its top handle.
 function positionFloatingBar(tbCfg){
-const vw=window.innerWidth||390,vh=window.innerHeight||720;
-const xPct=Math.max(0.02,Math.min(0.98,Number(tbCfg?.xPct??0.95)));
-const yPct=Math.max(0.05,Math.min(0.92,Number(tbCfg?.yPct??0.74)));
-const bottomHalf=yPct>0.5,st=floatBar.style;
-floatBar.classList.toggle("zlb-bottom",bottomHalf);
-st.left=Math.max(8,Math.min(vw-50,Math.round(vw*xPct)-21))+"px";st.right="auto";
-if(bottomHalf){st.top="auto";st.bottom=Math.max(14,Math.min(vh-56,Math.round(vh*(1-yPct))))+"px";}
-else{st.bottom="auto";st.top=Math.max(14,Math.min(vh-56,Math.round(vh*yPct)))+"px";}
+const vh=window.innerHeight||720,yPct=Math.max(0.05,Math.min(0.95,Number(tbCfg?.yPct??0.5))),st=floatBar.style;
+floatBar.classList.toggle("zlb-bottom",yPct>0.5);
+st.left="auto";st.bottom="auto";st.right="20px";
+let y=Math.round(vh*yPct);
+const h=floatBar.getBoundingClientRect?.().height||0;
+if(h)y=Math.max(Math.round(h/2)+8,Math.min(vh-Math.round(h/2)-8,y));
+st.top=y+"px";
 }
-// Drag vs click disambiguation (>= 6px threshold) on vertical floating toolbar
 let dragState=null,suppressBarClick=false;
 floatBar.addEventListener("pointerdown",e=>{
 if(e.button&&e.button!==0)return;
-const r=floatBar.getBoundingClientRect?.()||{left:20,top:100,width:42,height:42};
-dragState={pid:e.pointerId,sx:e.clientX,sy:e.clientY,origLeft:r.left,origTop:r.top,w:r.width||42,h:r.height||42,moved:false};
+if(!e.target.closest?.(".zlb-handle"))return;
+const r=floatBar.getBoundingClientRect?.()||{top:100,height:200};
+dragState={pid:e.pointerId,sy:e.clientY,center:r.top+(r.height||200)/2,y:null};
+try{e.target.closest(".zlb-handle").setPointerCapture?.(e.pointerId);}catch(_){}
+floatBar.classList.add("zlb-dragging");
 });
 if(typeof window!=="undefined"&&window.addEventListener){
 window.addEventListener("pointermove",e=>{
 if(!dragState||e.pointerId!==dragState.pid)return;
-const dx=e.clientX-dragState.sx,dy=e.clientY-dragState.sy;
-if(!dragState.moved&&Math.hypot(dx,dy)>=6){dragState.moved=true;floatBar.classList.add("zlb-dragging");}
-if(!dragState.moved)return;
-const vw=window.innerWidth||390,vh=window.innerHeight||720,st=floatBar.style;
-st.right=st.bottom="auto";
-st.left=Math.round(Math.max(8,Math.min(vw-dragState.w-8,dragState.origLeft+dx)))+"px";
-st.top=Math.round(Math.max(12,Math.min(vh-dragState.h-12,dragState.origTop+dy)))+"px";
+const vh=window.innerHeight||720;
+dragState.y=Math.round(Math.max(80,Math.min(vh-80,dragState.center+(e.clientY-dragState.sy))));
+floatBar.style.top=dragState.y+"px";
 });
 const finishDrag=async e=>{
 if(!dragState||e.pointerId!==dragState.pid)return;
 const ds=dragState;dragState=null;floatBar.classList.remove("zlb-dragging");
-if(!ds.moved)return;
+if(ds.y==null)return;
 suppressBarClick=true;setTimeout(()=>{suppressBarClick=false;},80);
-const r=floatBar.getBoundingClientRect?.()||{left:ds.origLeft,top:ds.origTop,bottom:ds.origTop+ds.h,width:ds.w,height:ds.h};
-const vw=window.innerWidth||390,vh=window.innerHeight||720,bottomHalf=(r.top+(r.height||42)/2)>vh/2;
-const xPct=Math.max(0.02,Math.min(0.98,(r.left+21)/vw));
-const yPct=bottomHalf?Math.max(0.51,Math.min(0.94,1-(Math.max(14,vh-r.bottom)/vh))):Math.max(0.06,Math.min(0.49,Math.max(14,r.top)/vh));
-try{await _m(async tx=>{const zl=ensureZeroLabState(tx.manifest);zl.toolbar={...zl.toolbar,xPct,yPct};});positionFloatingBar({xPct,yPct});}catch(_){}
+const yPct=Math.max(0.05,Math.min(0.95,ds.y/(window.innerHeight||720)));
+try{await _m(async tx=>{const zl=ensureZeroLabState(tx.manifest);zl.toolbar={...zl.toolbar,yPct};});positionFloatingBar({yPct});}catch(_){}
 };
 window.addEventListener("pointerup",finishDrag);window.addEventListener("pointercancel",finishDrag);
 const onViewportChange=async()=>{if(!floatBar.hidden)positionFloatingBar(ensureZeroLabState(await readAddonManifest()).toolbar);};
@@ -9111,30 +9100,31 @@ const enabledSet=new Set(zl.enabledIds||[]),ids=Object.keys(m.presets||{}).filte
 const presets=(await Promise.all(ids.map(id=>addonRawRead("preset."+id)))).filter(Boolean);
 if(seq!==ui.toolbarSeq||rid!==hostRoomId()||ui.mgrOpen||!viewer.hidden)return;
 floatBar.replaceChildren();floatBar.classList.toggle("zlb-collapsed",Boolean(zl.toolbar.collapsed));
+const tip=t=>_el("span","zlb-tip",t);
+const handle=_el("div","zlb-handle");handle.title="위아래로 드래그 이동";for(let i=0;i<3;i++)handle.append(_el("span","zlb-dot"));
 const mainBtn=_ar(_bt("zlb-btn zlb-main"),zl.toolbar.collapsed?"제로랩 툴바 펼치기":"제로랩 툴바 접기");
-mainBtn.title=zl.toolbar.collapsed?"제로랩 펼치기":"제로랩 접기";
-const mainImg=_im("제로랩");hydrateZeroLabIcon(mainImg,"zerolab",m);mainBtn.append(mainImg);
+mainBtn.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6.2L5.2 17.6A2.2 2.2 0 0 0 7.1 21h9.8a2.2 2.2 0 0 0 1.9-3.4L14 9.2V3"/><path d="M7.5 15h9" opacity="0.5"/><circle cx="10.2" cy="18" r="0.9" fill="currentColor" stroke="none"/><circle cx="14.2" cy="17.2" r="0.7" fill="currentColor" stroke="none"/></svg>';
+mainBtn.append(tip("제로랩 (접기/펼치기)"));
 mainBtn.onclick=async()=>{
 if(suppressBarClick)return;
 const nextC=!floatBar.classList.contains("zlb-collapsed");
 floatBar.classList.toggle("zlb-collapsed",nextC);
-_ar(mainBtn,nextC?"제로랩 툴바 펼치기":"제로랩 툴바 접기").title=nextC?"제로랩 펼치기":"제로랩 접기";
+_ar(mainBtn,nextC?"제로랩 툴바 펼치기":"제로랩 툴바 접기");
 try{await _m(async tx=>{const curZl=ensureZeroLabState(tx.manifest);curZl.toolbar={...curZl.toolbar,collapsed:nextC};});}catch(_){}
 };
-floatBar.append(mainBtn);
+const coll=_el("div","zlb-collapsible");
 if(presets.length){
 const strip=_el("div","zlb-strip");
 for(const p of presets){
 const b=_ar(_bt("zlb-btn","",()=>{if(!suppressBarClick)void openAddonViewer(p);}),p.name),img=_im(p.name);
-b.title=p.name;hydrateZeroLabIcon(img,p,m);b.append(img);strip.append(b);
+hydrateZeroLabIcon(img,p,m);b.append(img,tip(p.name));strip.append(b);
 }
-floatBar.append(_el("span","zlb-sep"),strip);
+coll.append(strip);
 }
-// Settings sit below the content icons behind a thin rule and open the Zero Lab
-// manager directly, even with no content enabled or memory turned off.
-const gear=_ico("zlb-btn zlb-gear","제로랩 관리",ZAE_SVG.gear,()=>{if(!suppressBarClick)void openZeroLabModal();});gear.title="제로랩 관리";
-floatBar.append(_el("span","zlb-sep zlb-gear-sep"),gear);
-positionFloatingBar(zl.toolbar);floatBar.hidden=false;
+const gear=_ico("zlb-btn zlb-gear","제로랩 설정",ZL_SVG.gear.replace('width="15" height="15"','width="20" height="20"').replace('stroke-width="1.8"','stroke-width="1.6"'),()=>{if(!suppressBarClick)void openZeroLabModal();});gear.append(tip("설정"));
+coll.append(_el("span","zlb-sep zlb-gear-sep"),gear);
+floatBar.append(handle,mainBtn,coll);
+positionFloatingBar(zl.toolbar);floatBar.hidden=false;positionFloatingBar(zl.toolbar);
 }
 function triggerBackgroundCatalogSync(force=false){
 if(ui.catalogSyncing||(!force&&ui.catalogTried))return;
@@ -9170,115 +9160,173 @@ async function openZeroLabModal(){
 ui.mgrOpen=true;floatBar.hidden=true;mgrBg.hidden=false;
 await renderZeroLabModal(false);triggerBackgroundCatalogSync(false);
 }
+// 제로랩 설정 창: 시안 구조(내 모듈 / 스토어 / 데이터 관리)에 기존 설치·삭제·가져오기 기능을 연결한다.
+const zlKb=n=>(Math.max(0,Number(n)||0)/1024).toFixed(1);
+const zlVerCmp=(a,b)=>{const pa=String(a||"0").split(".").map(n=>parseInt(n,10)||0),pb=String(b||"0").split(".").map(n=>parseInt(n,10)||0);for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)>(pb[i]||0)?1:-1;}return 0;};
+const ZL_SVG={search:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',gear:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>'};
+// 시안의 작은 확인·관리 창(중앙 모달)
+const closeSub=()=>{subBg.hidden=true;subBg.replaceChildren();};
+const openSub=card=>{subBg.replaceChildren(card);subBg.hidden=false;};
+const zlConfirm=({title,desc,ok="삭제",onOk})=>{
+const card=_el("div","zl-sub-modal"),h=_el("div","zl-sub-h"),b=_el("div","zl-sub-b"),f=_el("div","zl-sub-f");
+h.append(_el("div","zl-sub-t",title));b.append(...(Array.isArray(desc)?desc:[desc]));
+f.append(_bt("zl-sbtn","취소",closeSub),_bt("zl-sbtn danger",ok,async()=>{closeSub();try{await onOk();}catch(e){zlError(e?.message||"처리 실패");}}));
+card.append(h,b,f);openSub(card);
+};
+const zlBold=t=>_el("b","",t);
+const zlSearchBox=(ph,val,onInput)=>{
+const w=_el("div","zl-search"),ic=_el("span","zl-search-i"),inp=_el("input");ic.innerHTML=ZL_SVG.search;inp.type="text";inp.value=val||"";inp.placeholder=ph;
+const clr=_bt("zl-search-x","×",()=>{inp.value="";clr.hidden=true;onInput("");inp.focus();});clr.hidden=!inp.value;_ar(clr,"지우기");
+inp.oninput=()=>{clr.hidden=!inp.value;onInput(inp.value);};w.append(ic,inp,clr);return w;
+};
+const zlSeg=(cur,opts,fn)=>{const w=_el("div","zl-seg");for(const [k,l] of opts)w.append(_bt(k===cur?"on":"",l,()=>fn(k)));return w;};
+async function removePreset(p){
+await _m(async tx=>{await tx.stageDelete("preset."+p.id);delete tx.manifest.presets[p.id];const curZl=ensureZeroLabState(tx.manifest);curZl.enabledIds=(curZl.enabledIds||[]).filter(x=>x!==p.id);});
+if(ui.activePreset?.id===p.id){viewer.hidden=true;ui.activePreset=null;}
+void renderFloatingToolbar();if(ui.mgrOpen)void renderZeroLabModal();showToast("콘텐츠를 삭제했어요.");
+}
+// 콘텐츠별 저장 기록(생성 기록 + 앱 저장 키)을 방별로 모아 센다. 본편 기억은 건드리지 않는다.
+async function collectAppData(m){
+const ids=Object.keys(m.presets||{}),per=new Map(ids.map(id=>[id,{records:0,bytes:0}])),rooms=Object.keys(m.rooms||{});
+for(const rid of rooms){
+const rc=await addonRawRead("room."+rid);if(!rc)continue;
+for(const r of rc.records||[]){const e=per.get(r.presetId);if(e){e.records++;e.bytes+=Number(r.bytes||0);}}
+for(const k of rc.appKeys||[]){const pid=ids.find(id=>k.startsWith("app."+rid+"."+id+"."));if(!pid)continue;const e=per.get(pid),val=await addonRawRead(k);if(val!=null){e.records++;e.bytes+=addonByteLen(val);}}
+}
+return {per,rooms};
+}
+async function clearPresetData(pids,roomIds){
+await _m(async tx=>{
+for(const rid of roomIds){
+const rc=await loadRoomCfg(rid),set=new Set(pids),keep=[];
+for(const r of (rc.records||[]).filter(x=>set.has(x.presetId)))await tx.stageDelete("record."+rid+"."+r.presetId+"."+r.id);
+for(const k of rc.appKeys||[]){if(pids.some(id=>k.startsWith("app."+rid+"."+id+".")))await tx.stageDelete(k);else keep.push(k);}
+rc.records=(rc.records||[]).filter(x=>!set.has(x.presetId));rc.appKeys=keep;
+const rb=await tx.stageWrite("room."+rid,rc);tx.manifest.rooms[rid]={bytes:rb+rc.records.reduce((s,x)=>s+(x.bytes||0),0)};
+}
+});
+if(ui.activePreset&&pids.includes(ui.activePreset.id)){ui.records=[];ui.recId=null;ui.draw={};ui.work=new Map();if(ui.activePreset.app?.kind){viewer.hidden=true;ui.activePreset=null;++ui.viewerSeq;void renderFloatingToolbar();}else if(!viewer.hidden)paintViewer();}
+}
 // 2. Non-blocking Persistent Zero Lab Management Modal (preserves scroll position & partial DOM updates)
 async function renderZeroLabModal(preserveScroll=true){
 const seq=++ui.renderSeq,prevScroll=preserveScroll&&ui.lastRenderedTab===ui.tab?mgrBody.scrollTop:0;
 const rid=hostRoomId(),m=await readAddonManifest(),zl=ensureZeroLabState(m);
 if(seq!==ui.renderSeq)return;
-const rCfg=rid?await loadRoomCfg(rid):{favorites:[],hidden:[],records:[]},mem=rid?(await addonRawRead("memory."+rid))||{items:[]}:{items:[]};
+const rCfg=rid?await loadRoomCfg(rid):{favorites:[],hidden:[],records:[]};
 if(seq!==ui.renderSeq)return;
-const pendingCnt=(mem.items||[]).filter(x=>x.status==="pending").length;
-hydrateZeroLabIcon(mgrBrandImg,"zerolab",m);
-for(const [k,btn] of Object.entries(tabBtns)){
-_at(btn,"aria-selected",String(ui.tab===k));
-if(k==="memory"){btn.replaceChildren("기억 관리");if(pendingCnt)btn.append(_el("span","zae-badge",String(pendingCnt)));}
-}
+for(const [k,btn] of Object.entries(tabBtns))_at(btn,"aria-selected",String(ui.tab===k));
 const frag=[];
 if(ui.tab==="installed"){
-const util=_el("div","zae-utilbar"),acts=_el("div","zae-row"),impBtn=_bt("zae-btn sm","",openImportDialog);
-impBtn.innerHTML=ZAE_SVG.plus+"가져오기";
-acts.append(impBtn,_bt("zae-btn sm","AI 제작 가이드 복사",async()=>{try{await navigator.clipboard.writeText(ADDON_AI_GUIDE);showToast("제로랩 AI 제작 가이드를 복사했어요.");}catch(_){zlError("복사에 실패했어요.");}}));
-util.append(_el("span","zae-utilbar-note","스위치를 켜면 플로팅 툴바에 아이콘이 표시돼요."),acts);frag.push(util);
 const presets=(await Promise.all(Object.keys(m.presets||{}).map(id=>addonRawRead("preset."+id)))).filter(Boolean);
 if(seq!==ui.renderSeq)return;
-const favs=new Set(rCfg.favorites||[]),enabledSet=new Set(zl.enabledIds||[]);
-const sorted=presets.slice(),rank=p=>favs.has(p.id)?rCfg.favorites.indexOf(p.id):Infinity;
-sorted.sort((a,b)=>rank(a)-rank(b));
-if(!sorted.length){
-const empty=_el("div","zae-card");
-empty.innerHTML='<p style="margin:0;font-size:13px;color:#62707C;line-height:1.6">설치된 콘텐츠가 없어요. 둘러보기에서 공식 콘텐츠를 설치하거나 JSON 프리셋을 가져와 보세요.</p>';
-frag.push(empty);
-}else{
-const list=_el("div","zae-list"),rows=new Map();
+const favs=new Set(rCfg.favorites||[]),enabledSet=new Set(zl.enabledIds||[]),by=ui.mySort||"installed";
+const sorted=presets.slice(),rank=p=>favs.has(p.id)?rCfg.favorites.indexOf(p.id):Infinity,baseCmp=(a,b)=>by==="name"?String(a.name).localeCompare(String(b.name),"ko"):(a._meta?.installedAt||0)-(b._meta?.installedAt||0),base=presets.slice().sort(baseCmp);
+sorted.sort((a,b)=>{const ra=rank(a),rb=rank(b);if(ra!==rb)return ra<rb?-1:1;return baseCmp(a,b);});
+const cnt=_el("span","","");
+const list=_el("div","zae-list"),rows=[],rowOf=new Map();
+const applyFilter=()=>{const q=(ui.mq||"").trim().toLowerCase();let n=0;for(const r of rows){const ok=!q||r.key.includes(q);r.row.hidden=!ok;if(ok)n++;}cnt.textContent="설치된 모듈 "+n+"개";empty.hidden=n>0;};
+const empty=_el("div","zl-empty",presets.length?"검색 결과가 없습니다.":"설치된 모듈이 없어요. 스토어에서 받거나 JSON 프리셋을 가져와 보세요.");
+frag.push(zlSearchBox("내 모듈 검색...",ui.mq||"",x=>{ui.mq=x;applyFilter();}));
+const g2=_el("div","zl-grid2"),impBtn=_bt("zl-pbtn","+ 가져오기",openImportDialog);
+g2.append(impBtn,_bt("zl-pbtn soft","AI 제작 가이드 복사",async()=>{try{await navigator.clipboard.writeText(ADDON_AI_GUIDE);showToast("제로랩 AI 제작 가이드를 복사했어요.");}catch(_){zlError("복사에 실패했어요.");}}));
+frag.push(g2);
+const sr0=_el("div","zl-sortrow");sr0.append(cnt,zlSeg(by,[["installed","설치순"],["name","이름순"]],k=>{ui.mySort=k;void renderZeroLabModal(true);}));frag.push(sr0);
 for(const p of sorted){
 let isOn=enabledSet.has(p.id),isFav=favs.has(p.id);
-const row=_el("article","zae-item"),icoBox=_el("div","zae-ico-box"),icoImg=_im(p.name),meta=_el("div","zae-item-meta"),tRow=_el("div","zae-item-title"),tag=_el("span","zae-tag"+(isOn?" ok":""),p._meta?.official?"공식":"사용자"),rightActs=_el("div","zae-item-acts");
+const row=_el("article","zae-item"),icoBox=_el("div","zae-ico-box"),icoImg=_im(p.name),meta=_el("div","zae-item-meta"),tRow=_el("div","zae-item-title"),rightActs=_el("div","zae-item-acts");
 hydrateZeroLabIcon(icoImg,p,m);icoBox.append(icoImg);
-tRow.append(_el("h4","",p.name),tag);meta.append(tRow,_el("p","zae-item-desc",p.description));
-const favBtn=_ico("zae-fav"+(isFav?" on":""),isFav?"즐겨찾기 해제":"즐겨찾기",isFav?ZAE_SVG.starFill:ZAE_SVG.star,async()=>{
+tRow.append(_el("h4","",p.name));if(p.forkedFrom)tRow.append(_el("span","zae-tag","사본"));
+meta.append(tRow,_el("p","zae-item-desc",`v${p.version} · ${p.description||""}`));
+const favBtn=_bt("zae-fav"+(isFav?" on":""),"★",async()=>{
 if(!rid)return;
 const top=mgrBody.scrollTop;
-isFav=!isFav;favBtn.disabled=true;
-isFav?favs.add(p.id):favs.delete(p.id);
-favBtn.classList.toggle("on",isFav);_ar(favBtn,isFav?"즐겨찾기 해제":"즐겨찾기").innerHTML=isFav?ZAE_SVG.starFill:ZAE_SVG.star;
-const next=isFav?list.firstChild:rows.get(presets.slice(presets.indexOf(p)+1).find(q=>!favs.has(q.id)));
+isFav=!isFav;favBtn.disabled=true;isFav?favs.add(p.id):favs.delete(p.id);
+favBtn.classList.toggle("on",isFav);_ar(favBtn,isFav?"즐겨찾기 해제":"즐겨찾기").title="즐겨찾기";
+const next=isFav?list.firstChild:rowOf.get(base.slice(base.indexOf(p)+1).find(q=>!favs.has(q.id)));
 list.insertBefore(row,next||null);mgrBody.scrollTop=top;
-try{await mutateRoomCfg(rid,rc=>{
-const rest=(rc.favorites||[]).filter(id=>id!==p.id);
-rc.favorites=isFav?[p.id,...rest]:rest;
-});}catch(err){zlError("즐겨찾기 저장 실패");void renderZeroLabModal(true);}
+try{await mutateRoomCfg(rid,rc=>{const rest=(rc.favorites||[]).filter(id=>id!==p.id);rc.favorites=isFav?[p.id,...rest]:rest;});}
+catch(err){zlError("즐겨찾기 저장 실패");void renderZeroLabModal(true);}
 finally{favBtn.disabled=false;}
-});
+});_ar(favBtn,isFav?"즐겨찾기 해제":"즐겨찾기").title="즐겨찾기";
 const pSw=_ar(_at(_at(_bt("zae-switch"),"role","switch"),"aria-checked",String(isOn)),p.name+" 툴바 표시");
-pSw.title=isOn?"플로팅 툴바에서 숨기기":"플로팅 툴바에 표시";
 pSw.onclick=async()=>{
 pSw.disabled=true;
 try{
 await _m(async tx=>{const curZl=ensureZeroLabState(tx.manifest),s=new Set(curZl.enabledIds||[]);s.has(p.id)?s.delete(p.id):s.add(p.id);curZl.enabledIds=[...s];isOn=s.has(p.id);});
-// Partial in-place DOM update: zero scroll reset!
-_at(pSw,"aria-checked",String(isOn)).title=isOn?"플로팅 툴바에서 숨기기":"플로팅 툴바에 표시";
-tag.classList.toggle("ok",isOn);await renderFloatingToolbar();
+_at(pSw,"aria-checked",String(isOn));await renderFloatingToolbar();
 }catch(e){zlError(e.message||"상태 저장 실패");}finally{pSw.disabled=false;}
 };
-// App-type contents open their own screen without the viewer gear, so manage (icon, delete) from the list.
-rightActs.append(_ico("zae-manage","콘텐츠 관리",ZAE_SVG.gear,()=>openPresetManageSheet(p)),favBtn,pSw);
-rightActs.onclick=e=>e.stopPropagation();
+const gear=_bt("zae-manage","",()=>openPresetManageSheet(p));gear.innerHTML=ZL_SVG.gear;_ar(gear,"모듈 관리").title="모듈 관리";
+rightActs.append(favBtn,gear,pSw);rightActs.onclick=e=>e.stopPropagation();
 const open=_ar(_at(_at(_el("div","zae-item-head zae-open"),"role","button"),"tabindex","0"),p.name+" 열기");
 open.onclick=()=>openAddonViewer(p);
 open.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();if(!e.repeat)open.click();}};
-open.append(icoBox,meta);row.append(open,rightActs);rows.set(p,row);list.append(row);
+open.append(icoBox,meta);row.append(open,rightActs);list.append(row);rowOf.set(p,row);rows.push({row,key:`${p.name} ${p.description||""} ${p.author||""}`.toLowerCase()});
 }
-frag.push(list);
-}
+frag.push(list,empty);applyFilter();
 }else if(ui.tab==="catalog"){
 triggerBackgroundCatalogSync(false);
-const top=_el("div","zae-toolbar"),chips=_el("div","zae-chips");
-for(const k of ["all","common","romance","modern","fantasy"])chips.append(_bt("zae-chip"+(ui.catGenre===k?" on":""),ADDON_GENRE_LABELS[k],()=>{ui.catGenre=k;void renderZeroLabModal(false);}));
-const loadBtn=_bt("zae-btn sm");if(ui.catalogSyncing)zlBusy(loadBtn,"확인 중");else loadBtn.textContent="최신 목록 확인";
-loadBtn.disabled=ui.catalogSyncing;
-loadBtn.onclick=async()=>{
-loadBtn.disabled=true;zlBusy(loadBtn,"확인 중");
-try{ui.catalog=await fetchAddonCatalog(true);showToast("최신 카탈로그를 반영했어요.");void renderZeroLabModal(true);}
-catch(e){zlError(e.message||"카탈로그 확인 실패");}finally{loadBtn.disabled=false;loadBtn.textContent="최신 목록 확인";}
-};
-top.append(chips,loadBtn);frag.push(top);
-// Immediately display live catalog -> cached catalog -> built-in official summary (never blank/blocking!)
-const sourceList=ui.catalog?.presets||zl.cachedCatalog?.presets||ZEROLAB_OFFICIAL_SUMMARY;
-const items=sourceList.filter(e=>ui.catGenre==="all"||(e.genres||[]).includes(ui.catGenre)),listWrap=_el("div","zae-list");
-for(const entry of items){
-const inst=m.presets?.[entry.id],isUp=Boolean(inst&&(!entry.version||inst.version===entry.version));
+const TAGS=["전체","업데이트","인기","새 모듈","미설치"],stag=ui.stag||"전체",ssort=ui.ssort||"latest";
+const sourceList=(ui.catalog?.presets||zl.cachedCatalog?.presets||ZEROLAB_OFFICIAL_SUMMARY).map(e=>({e,inst:m.presets?.[e.id]}));
+for(const x of sourceList){x.up=Boolean(x.inst&&x.e.version&&zlVerCmp(x.e.version,x.inst.version)>0);}
+const cnt=_el("div","zae-list zl-cards"),rows=[];
+const emptyS=_el("div","zl-empty","조건에 맞는 모듈이 없습니다.");
+const applyFilter=()=>{const q=(ui.sq||"").trim().toLowerCase();let n=0;for(const r of rows){const ok=!q||r.key.includes(q);r.row.hidden=!ok;if(ok)n++;}emptyS.hidden=n>0;};
+frag.push(zlSearchBox("스토어 모듈 검색...",ui.sq||"",x=>{ui.sq=x;applyFilter();}));
+const bar=_el("div","zl-tagbar"),chips=_el("div","zae-chips");
+for(const k of TAGS)chips.append(_bt("zae-chip"+(stag===k?" on":""),k,()=>{ui.stag=k;void renderZeroLabModal(false);}));
+bar.append(chips,zlSeg(ssort,[["latest","최신순"],["name","이름순"]],k=>{ui.ssort=k;void renderZeroLabModal(true);}));frag.push(bar);
+let items=sourceList.filter(x=>stag==="업데이트"?x.up:stag==="미설치"?!x.inst:stag==="전체"?true:(x.e.tags||[]).includes(stag));
+items.sort((a,b)=>{if(a.up!==b.up)return a.up?-1:1;return ssort==="name"?String(a.e.name).localeCompare(String(b.e.name),"ko"):zlVerCmp(b.e.version,a.e.version);});
+for(const {e:entry,inst,up} of items){
 const row=_el("article","zae-item zae-item-cat"),iHead=_el("div","zae-item-head"),icoBox=_el("div","zae-ico-box"),icoImg=_im(entry.name),meta=_el("div","zae-item-meta"),tRow=_el("div","zae-item-title");
 hydrateZeroLabIcon(icoImg,entry.iconKey||entry.id,m);icoBox.append(icoImg);
-tRow.append(_el("h4","",entry.name),_el("span","zae-tag "+(inst?(isUp?"ok":"upd"):""),inst?(isUp?"설치됨":"업데이트"):"미설치"));
-meta.append(tRow);if(entry.description)meta.append(_el("p","zae-item-desc",entry.description));
-const lbl=inst?(isUp?"재설치":"업데이트"):"설치",b=_bt("zae-btn sm"+(isUp?"":" primary"),lbl,async()=>{
+tRow.append(_el("h4","",entry.name));if(up)tRow.append(_el("span","zae-tag upd","업데이트"));else if(inst)tRow.append(_el("span","zae-tag","설치됨"));
+meta.append(tRow,_el("p","zae-item-desc",(up?`v${inst.version} → v${entry.version}`:`v${entry.version||inst?.version||""}`)+" · "+(entry.description||"")));
+const install=async(b,lbl)=>{
 b.disabled=true;zlBusy(b,"설치 중");
 try{
 const liveCat=ui.catalog||(ui.catalog=await fetchAddonCatalog(false)),liveEntry=(liveCat.presets||[]).find(x=>x.id===entry.id);
 if(!liveEntry)throw Error("카탈로그에서 해당 콘텐츠를 찾지 못했어요.");
 if(await installOfficialPreset(liveCat,liveEntry)){showToast(entry.name+" 설치 완료");void renderZeroLabModal(true);void renderFloatingToolbar();}
-}catch(e){zlError(e.message||"설치 실패");}finally{b.disabled=false;b.textContent=lbl;}
+}catch(err){zlError(err.message||"설치 실패");}finally{b.disabled=false;b.textContent=lbl;}
+};
+const lbl=!inst?"받기":up?"업데이트":"열기",cta=_bt("zl-cta "+(!inst?"get":up?"upd":"open"),lbl,async()=>{
+if(inst&&!up){const p=await addonRawRead("preset."+entry.id);if(p)await openAddonViewer(p);return;}
+await install(cta,lbl);
 });
-iHead.append(icoBox,meta,b);row.append(iHead);
-if(entry.sha256){
-const det=_el("details");
-det.innerHTML=`<summary style="font-size:11.5px;color:#7B8793;cursor:pointer">상세 검증 정보</summary><div style="font-size:11.5px;color:#7B8793;word-break:break-all;margin-top:4px">ID: ${addonEscHtml(entry.id)} · v${addonEscHtml(entry.version||"")} · SHA-256: ${addonEscHtml(String(entry.sha256).slice(0,16))}…</div>`;
-row.append(det);
+iHead.append(icoBox,meta,cta);row.append(iHead);
+const open=ui.sdetail===entry.id,tg=_bt("zl-detail-t","",()=>{ui.sdetail=open?null:entry.id;void renderZeroLabModal(true);});tg.append(_el("span","","상세 검증 정보 "),_el("span","",open?"▴":"▾"));row.append(tg);
+if(open){
+const dt=_el("div","zl-detail"),who=_el("span","",`제작: ${entry.author||"제로북"} · 안전 검증 통과`);
+if(entry.sha256)who.title=`ID: ${entry.id} · v${entry.version||""} · SHA-256: ${String(entry.sha256).slice(0,16)}…`;dt.append(who);
+if(inst){const ac=_el("div","zl-detail-a");ac.append(_bt("zl-sbtn sm","재설치",async function(){await install(this,"재설치");}),_bt("zl-sbtn sm danger-t","제거",async()=>{const p=await addonRawRead("preset."+entry.id);if(!p)return;zlConfirm({title:"모듈 제거",desc:[zlBold(p.name),_el("span","","을(를) 제거할까요?")],ok:"제거",onOk:()=>removePreset(p)});}));dt.append(ac);}
+row.append(dt);
 }
-listWrap.append(row);
+cnt.append(row);rows.push({row,key:`${entry.name} ${entry.description||""} ${entry.author||""}`.toLowerCase()});
 }
-frag.push(listWrap);
-}else{
+frag.push(cnt,emptyS);applyFilter();
+}else if(ui.tab==="data"){
+const presets=(await Promise.all(Object.keys(m.presets||{}).map(id=>addonRawRead("preset."+id)))).filter(Boolean);
+const {per,rooms}=await collectAppData(m);
+if(seq!==ui.renderSeq)return;
+let totalN=0,totalB=0;for(const e of per.values()){totalN+=e.records;totalB+=e.bytes;}
+const sum=_el("div","zl-sum"),si=_el("div");si.append(_el("div","zl-sum-l",`전체 저장 용량 · ${totalN}건`),_el("div","zl-sum-v",`${zlKb(totalB)} KB`));
+sum.append(si,_bt("zl-sbtn danger-t","전체 앱 기록 삭제",()=>zlConfirm({title:"전체 앱 기록 삭제",desc:[_el("span","","모든 앱의 저장 기록("),zlBold(`${totalN}건 · ${zlKb(totalB)} KB`),_el("span","","을 삭제할까요?"),_el("br"),_el("span","","제로북 본편 기억은 유지됩니다.")],ok:"전체 삭제",onOk:async()=>{await clearPresetData([...per.keys()],rooms);showToast("모든 앱 기록이 삭제되었습니다.");void renderZeroLabModal(true);}})));
+frag.push(sum);
+const list=_el("div","zae-list");
+for(const p of presets){
+const e=per.get(p.id)||{records:0,bytes:0},row=_el("article","zae-item"),icoBox=_el("div","zae-ico-box zl-sm"),icoImg=_im(p.name),meta=_el("div","zae-item-meta");
+hydrateZeroLabIcon(icoImg,p,m);icoBox.append(icoImg);meta.append(_el("h4","",p.name),_el("p","zae-item-desc",`기록 ${e.records}건 · ${zlKb(e.bytes)} KB`));
+const del=_bt("zl-sbtn sm danger-t","기록 삭제",()=>zlConfirm({title:`${p.name} 기록 삭제`,desc:[zlBold(p.name),_el("span","",`의 기록 ${e.records}건(${zlKb(e.bytes)} KB)을 삭제할까요?`)],ok:"삭제",onOk:async()=>{await clearPresetData([p.id],rooms);showToast(`'${p.name}' 기록이 삭제되었습니다.`);void renderZeroLabModal(true);}}));
+if(!e.records){del.disabled=true;del.classList.add("off");}
+const head=_el("div","zae-item-head");head.append(icoBox,meta);row.append(head,del);list.append(row);
+}
+frag.push(list);
+const note=_el("div","zl-note");note.append(_el("span","","서사 참조 범위와 기억 반영 여부는 각 앱 안에서 개별 관리됩니다."),_el("br"),_el("span","","앱 기록을 삭제해도 제로북 본편 기억은 삭제되지 않습니다."));frag.push(note);
+}else if(ui.tab==="memory"){
+const mem=rid?(await addonRawRead("memory."+rid))||{items:[]}:{items:[]};
+if(seq!==ui.renderSeq)return;
 if(rid&&await get("zetaMemory.v2.infoBoxBlockPaused."+rid,false)){
 const warn=_el("div","zae-card");warn.innerHTML='<p style="margin:0;font-size:12.5px;color:#986022">현재 방은 상태창 보호로 본편 자동 주입이 생략되고 있어요(보관·열람은 가능).</p>';frag.push(warn);
 }
@@ -10828,7 +10876,7 @@ const cs='{"anonNum":1,"isAuthor":false,"parentIndex":-1,"text":"내용","likes"
 const thread=guide+"[제목] {{input.title}}\n[본문] {{input.body}}\n[기존 댓글] {{input.existingComments}}\n기존 표현을 되풀이하지 말고 다른 독자의 새 댓글만 반환한다. 글쓴이를 대신하지 않는다. 출력 "+'{"comments":['+cs+']}\n';
 const volume="일상 글은 원댓글 1~4개, 반전·고백·논쟁처럼 반응이 폭발할 글만 5~12개. 답글은 별도.";
 const postSpec=volume+" 조용한 글은 무플도 가능. 인기글 최대 1/3. 원글 작성자 댓글만 isAuthor=true. 중복 금지 제목 {{input.existingTitles}}\n";
-const shape='{"title":"제목","body":"본문","isHot":false,"views":32,"likes":0,"comments":['+cs+']}';
+const shape='{"title":"제목","body":"본문","category":"스포|떡밥|주접 중 하나, 해당 없으면 빈 문자열","isHot":false,"views":32,"likes":0,"comments":['+cs+']}';
 const boardPrompts={
 genBatch:guide+"최신화 중심으로 {{input.amount}}. 글마다 다른 행동이나 대사를 짚고 제목과 본문의 길이를 다양하게 한다. 성향 후보는 장면에 맞을 때만 참고한다. {{input.slotPlan}}\n"+postSpec+'{"posts":['+shape+']}',
 regenPost:guide+"최신화에 대한 새 글 한 개 작성. 성향 {{input.persona}}. "+postSpec+'{"post":'+shape+'}',
@@ -10836,7 +10884,7 @@ reactUserPost:thread+volume,
 moreComments:thread+"기존 번호를 포함해 parentIndex를 매긴다. 새 반응 1~4개.",
 replyUserComment:thread+"다음 댓글에 직접 답하는 답글 1~3개만 작성한다. [대상] {{input.comment}}"
 };
-const defB=()=>({v:2,workTitle:room?.roomName||"연재 중인 웹소설",dark:false,cfg:{postCount:officialBoard?"auto":6,postLength:"random",commentCount:"random",vibe:"spicy",swearLevel:"high",hypeLevel:"high",immerseLevel:"high",analysisWeight:"medium",allowDebate:true,allowReplies:true,refScope:"all",focusEvent:"",extraGuide:""},posts:[]});
+const defB=()=>({v:2,workTitle:room?.roomName||"연재 중인 웹소설",dark:false,cfg:{postCount:officialBoard?"auto":6,postLength:"random",commentCount:"random",vibe:"spicy",swearLevel:"high",hypeLevel:"high",immerseLevel:"high",analysisWeight:"medium",allowDebate:true,allowReplies:true,refScope:"all",focusEvent:"",extraGuide:"",blurSpoiler:false,fontSize:"md",defaultSort:"latest"},posts:[]});
 const normB=r=>{
 const b=defB();if(!r||typeof r!=="object")return b;
 const ps=[],seen=new Set(),add=a=>{for(const p of isA(a)?a:[])if(p&&p.id&&!seen.has(p.id)){seen.add(p.id);ps.push(p);}};
@@ -10864,7 +10912,7 @@ slots.push(row);out.push(row);
 }
 return out;
 };
-const mkPost=p=>({id:uid("p"),persona:String(p?.persona||""),title:String(p?.title||"제목 없음").slice(0,120),body:String(p?.body||""),author:"익명",timeLabel:String(p?.timeLabel||"방금"),views:Math.max(1,Number(p?.views)||35+Math.random()*240|0),likes:Math.max(0,Number.isFinite(Number(p?.likes))?Number(p.likes):Math.random()*4|0),liked:false,bookmarked:false,isHot:!!p?.isHot,isNew:true,isMine:!!p?.isMine,createdAt:now(),comments:normCmts(p?.comments)});
+const mkPost=p=>({id:uid("p"),persona:String(p?.persona||""),category:["스포","떡밥","주접"].includes(p?.category)?p.category:"",title:String(p?.title||"제목 없음").slice(0,120),body:String(p?.body||""),author:"익명",timeLabel:String(p?.timeLabel||"방금"),views:Math.max(1,Number(p?.views)||35+Math.random()*240|0),likes:Math.max(0,Number.isFinite(Number(p?.likes))?Number(p.likes):Math.random()*4|0),liked:false,bookmarked:false,isHot:!!p?.isHot,isNew:true,isMine:!!p?.isMine,createdAt:now(),comments:normCmts(p?.comments)});
 const capHot=arr=>{const lim=Math.max(1,Math.floor(arr.length/3)),hots=arr.filter(p=>p.isHot);if(hots.length>lim){hots.sort((a,b)=>b.likes-a.likes);for(const p of hots.slice(lim))p.isHot=false;}return arr;};
 const shArr=a=>{const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[r[i],r[j]]=[r[j],r[i]];}return r;};
 const genReactions=async()=>{
@@ -10887,105 +10935,181 @@ done+=batch.length;await sv();if(auto||batch.length<chunk)break;
 }
 render();to(`${done}개 게시글 생성 완료`);
 };
-const v={tab:"all",srchOpen:false,srch:"",postId:null,replyTo:null,listScroll:0},tg=(c,t)=>el("span",Z("tag")+" "+c,t),iB=(cl,ik,tx,fn)=>{const b=B(cl,"",fn);b.innerHTML=ico(ik,14)+(tx?" "+tx:"");return b;};
-let mainEl=null;
-const filtered=()=>bd.posts.filter(p=>(v.tab==="all"||(v.tab==="hot"&&p.isHot)||(v.tab==="bm"&&p.bookmarked)||(v.tab==="mine"&&(p.isMine||p.comments.some(c=>c.isMine))))&&(!v.srch.trim()||[p.title,p.body,...p.comments.map(c=>c.text)].join(" ").toLowerCase().includes(v.srch.trim().toLowerCase())));
-const openWrite=()=>{
-let tt="",bt="",ar1=true;
-modal("익명 글쓰기",b=>b.append(IN("제목","",x=>tt=x),TA("익명 독자 입장으로 글을 써 보세요…","",x=>bt=x),ck("작성 후 독자 반응 바로 생성",true,x=>ar1=x)),async()=>{
-if(!tt.trim()||!bt.trim()){to("제목과 내용을 입력해 주세요.");return true;}
-const p=mkPost({title:tt.trim(),body:bt.trim(),views:1,likes:0,isMine:true,comments:[]});
-bd.posts.unshift(p);v.postId=p.id;await sr();
-if(ar1){try{const r=await ai("reactUserPost",{title:p.title,body:p.body},"독자 댓글 생성 중…");p.comments=normCmts(r.comments,p.comments,null,true);await sr();}catch(_){}}
-},"등록");
+// 웹소 게시판(커뮤니티 반응) 화면: 디자인 시안 구조 그대로, 기능은 기존 데이터·AI 호출에 연결한다.
+const to=m=>{tEl.textContent=m;tEl.classList.add(Z("show"));clearTimeout(toastT);toastT=setTimeout(()=>tEl.classList.remove(Z("show")),2000);};
+const CATS=["전체","인기","스포","떡밥","주접"],cx=(...a)=>a.map(Z).join(" "),sh=(w,p,o="")=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ${o}>${p}</svg>`;
+const IC={
+search:sh(18,'<circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>'),
+back:sh(18,'<polyline points="15 18 9 12 15 6"></polyline>','stroke-width="1.8"'),
+sort:sh(13,'<path d="M7 15l5 5 5-5"></path><path d="M7 9l5-5 5 5"></path>','stroke-width="1.8"'),
+close:sh(18,'<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>','stroke-width="1.8"'),
+edit:sh(18,'<path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path>','stroke-width="1.8"'),
+board:sh(19,'<line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="14" y2="18"></line>','stroke-width="1.6"'),
+mine:sh(19,'<path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path>','stroke-width="1.6"'),
+set:sh(19,'<circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>','stroke-width="1.6"'),
+reset:sh(16,'<polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>','stroke="var(--rose)" stroke-width="1.8"')
 };
-const openCfg=()=>{
-const c=G(),fld=(lb,e1)=>{const w=D("fld");w.append(ST(lb),e1);return w;},sF=(lb,k,opts)=>fld(lb,SEL(opts||[],c[k],S(c,k)));
-modal("커뮤니티 설정",b=>{
-const wi=fx(IN("작품명",bd.workTitle,S(bd,"workTitle"))),cr=R();
-const chooseCount=n=>{c.postCount=n;ci.value=n==="auto"?"":String(n);void sv();for(const x of cr.querySelectorAll("button"))x.classList.toggle("on",x.textContent===(n==="auto"?"자동":n+"개"));};
-const ci=IN("직접",c.postCount==="auto"?"":String(c.postCount),x=>{if(x)chooseCount(Math.max(1,Math.min(20,Math.floor(Number(x)||6))));},"number");ci.min=1;ci.max=20;ci.style.width="66px";
-for(const n of [...(officialBoard?["auto"]:[]),...(U.counts||[3,6,10,15])])cr.append(B(Z("chip")+(c.postCount===n?" on":""),n==="auto"?"자동":n+"개",()=>chooseCount(n)));
-cr.append(ci);
-b.append(fld("작품명",R(wi,B("soft sm","자동 생성",async()=>{const r=await ai("genWorkTitle",{},"작품명 생성 중…");if(r.workTitle)bd.workTitle=wi.value=String(r.workTitle);await sr();to("작품명 적용 완료");}))),ck("다크모드",bd.dark,x=>{bd.dark=x;shell.classList.toggle("dark",x);void sv();}),fld("게시글 개수",cr),...(officialBoard?[fld("커뮤니티 말투",TA("예) 친한 독자들끼리 가볍게 반말로",c.tone??U.vibes?.find(x=>x[0]===c.vibe)?.[1]??"",S(c,"tone")))]:[sF("커뮤니티 분위기","vibe",U.vibes),sF("게시글 분량","postLength",U.lengths),sF("댓글 개수","commentCount",U.commentCounts),R(fx(sF("욕설 강도","swearLevel",U.levels)),fx(sF("주접 강도","hypeLevel",U.levels))),R(fx(sF("과몰입 강도","immerseLevel",U.levels)),fx(sF("분석 비중","analysisWeight",U.levels))),ck("논쟁 및 비판 허용",c.allowDebate,S(c,"allowDebate")),ck("대댓글 생성",c.allowReplies,S(c,"allowReplies"))]),sF("참고 대화 범위","refScope",U.refScopes),fld("과거 떡밥에 반응 (선택)",IN("재조명할 과거 사건이나 떡밥",c.focusEvent,S(c,"focusEvent"))),fld("추가 지침",TA("원하는 반응 방향…",c.extraGuide,S(c,"extraGuide"))),D("fld","제로북 본편 기억 반영: OFF (커뮤니티 글·망상은 실제 서사 기억에 자동 편입되지 않아요)"));
-},async()=>{await sr();},"완료");
+const heart=(f,z=11)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="${f?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
+const mark=(f,z=16)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="${f?"currentColor":"none"}" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>`;
+const v={tab:"board",sub:"written",cat:"전체",srchOpen:false,srch:"",postId:null,replyTo:null,wcat:"",by:G().defaultSort==="popular"?"popular":"latest",dir:"",listScroll:0};
+const hasMine=p=>p.comments.some(c=>c.isMine),qOK=p=>{const q=v.srch.trim().toLowerCase();return !q||[p.title,p.body,...p.comments.map(c=>c.text)].join(" ").toLowerCase().includes(q);};
+const boardList=()=>{const a=bd.posts.filter(p=>(v.cat==="전체"||(v.cat==="인기"?p.isHot:p.category===v.cat))&&qOK(p));if(v.by==="popular"||v.cat==="인기")a.sort((x,y)=>y.likes-x.likes);return a;};
+const myList=()=>v.sub==="commented"?bd.posts.filter(hasMine):v.sub==="scraped"?bd.posts.filter(p=>p.bookmarked):bd.posts.filter(p=>p.isMine);
+const curList=()=>v.tab==="my"?myList():boardList();
+const curPost=()=>v.postId?bd.posts.find(x=>x.id===v.postId):null;
+const bBtn=(c,html,fn,label)=>{const b=_bt(c.split(" ").map(Z).join(" "),"",fn);b.innerHTML=html;if(label)_ar(b,label);return b;};
+const badge=cat=>cat?el("span",cx("badge")+(cat==="스포"?" "+Z("spo"):""),cat):null;
+const hdr=el("header",Z("app-header")),body=el("main",Z("app-body")),cbw=el("div",cx("comment-bar-wrap","hidden")),nav=el("nav",Z("app-nav")),fab=bBtn("fab-write",IC.edit,()=>openWrite(),"글쓰기");
+const wov=el("div",Z("overlay-backdrop")),cov=el("div",cx("overlay-backdrop","center")),tEl=el("div",Z("toast")),cT=el("h3",Z("confirm-title")),cD=el("p",Z("confirm-desc")),cOk=_bt(Z("btn-danger"),"확인");
+let toastT=0,pend=null;
+fab.title="글쓰기";_at(tEl,"role","status");_at(tEl,"aria-live","polite");_at(nav,"aria-label","하단 내비게이션");
+const closeConfirm=()=>{cov.classList.remove(Z("open"));pend=null;};
+const openConfirm=(t,d,ok,fn)=>{cT.textContent=t;cD.textContent=d;cOk.textContent=ok;pend=fn;cov.classList.add(Z("open"));};
+cov.onclick=e=>{if(e.target===cov)closeConfirm();};
+{const card=el("div",Z("confirm-card")),acts=el("div",Z("confirm-actions"));_at(card,"role","dialog");_at(card,"aria-modal","true");_ar(card,"확인");
+cOk.onclick=()=>{const f=pend;closeConfirm();if(typeof f==="function")f();};
+acts.append(_bt(Z("btn-cancel"),"취소",closeConfirm),cOk);card.append(cT,cD,acts);cov.append(card);}
+// 글쓰기 시트
+const wTitle=el("input",Z("write-input")),wBody=el("textarea",Z("write-textarea")),wPills=el("div",Z("cat-pills-row")),wForm=el("form",Z("sheet-body"));
+wTitle.type="text";wTitle.maxLength=80;wTitle.placeholder="제목 입력해줘";wBody.placeholder="최신화 감상, 떡밥, 주접 편하게 써봐 (익명으로 올라감)";
+const paintWPills=()=>{for(const b of wPills.children)b.classList.toggle(Z("active"),b.dataset.wcat===v.wcat);};
+for(const [k,l] of [["","일반"],["스포","스포"],["떡밥","떡밥"],["주접","주접"]]){const b=_bt(Z("write-cat-pill"),l,()=>{v.wcat=k;paintWPills();});b.dataset.wcat=k;wPills.append(b);}
+const closeWrite=()=>{wov.classList.remove(Z("open"));fab.classList.toggle(Z("hidden"),Boolean(curPost())||v.tab==="settings");};
+function openWrite(){v.wcat="";paintWPills();wForm.reset();wov.classList.add(Z("open"));fab.classList.add(Z("hidden"));setTimeout(()=>wTitle.focus(),60);}
+{const sheet=el("div",Z("write-sheet")),head=el("div",Z("sheet-head")),fld=(lb,node)=>{const w=el("div");w.append(el("label",Z("field-label"),lb),node);return w;},pw=el("div"),acts=el("div",Z("sheet-actions"));
+_at(sheet,"role","dialog");_at(sheet,"aria-modal","true");_ar(sheet,"글쓰기");
+head.append(el("h2",Z("sheet-title"),"글쓰기"),bBtn("icon-btn",IC.close,closeWrite,"작성 취소"));
+pw.append(el("span",Z("field-label"),"말머리"),wPills);
+acts.append(_bt(Z("btn-cancel"),"취소",closeWrite),Object.assign(_bt(Z("btn-submit"),"등록"),{type:"submit"}));
+wForm.append(pw,fld("제목",wTitle),fld("내용",wBody),acts);sheet.append(head,wForm);wov.append(sheet);wov.onclick=e=>{if(e.target===wov)closeWrite();};
+wForm.onsubmit=async e=>{
+e.preventDefault();const t=wTitle.value.trim(),c=wBody.value.trim();
+if(!t){to("제목 입력해줘!");wTitle.focus();return;}
+if(!c){to("내용 입력해줘!");wBody.focus();return;}
+const p=mkPost({title:t,body:c,category:v.wcat,views:1,likes:0,isMine:true,comments:[]});p.isNew=false;bd.posts.unshift(p);
+v.cat="전체";v.tab="board";v.postId=null;closeWrite();await sr();body.scrollTop=0;to("글 등록됐어!");
+try{const r=await ai("reactUserPost",{title:p.title,body:p.body},"독자 댓글 생성 중…");p.comments=normCmts(r.comments,p.comments,null,true);await sr();}catch(_){}
+};}
+// 댓글 입력 줄
+const cIn=el("input",Z("comment-input")),rbN=el("strong","","익명1"),rb=el("div",cx("reply-banner","hidden"));
+cIn.type="text";cIn.maxLength=200;cIn.autocomplete="off";cIn.placeholder="";
+const startReply=c=>{v.replyTo=c;rbN.textContent=c.isAuthor?"글쓴이":"익명"+c.anonNum;rb.classList.remove(Z("hidden"));cIn.focus();};
+const cancelReply=()=>{v.replyTo=null;rb.classList.add(Z("hidden"));};
+{const s=el("span"),f=el("form",Z("comment-form"));s.append(rbN,el("span","","에게 답글 작성 중"));rb.append(s,bBtn("reply-cancel","×",cancelReply,"답글 취소"));
+f.append(cIn,Object.assign(_bt(Z("comment-submit"),"등록"),{type:"submit"}));cbw.append(rb,f);
+f.onsubmit=async e=>{e.preventDefault();const t=cIn.value.trim(),post=curPost();if(!t||!post)return;
+const cm=post.comments,myNum=cm.find(x=>x.isMine)?.anonNum||(Math.max(0,...cm.map(x=>x.anonNum||0))+1),rt=v.replyTo;
+cm.push(mkC({anonNum:myNum,isAuthor:!!post.isMine,isMine:true,text:t},rt?(rt.parentId||rt.id):null,myNum));
+cancelReply();cIn.value="";await sr();body.scrollTop=body.scrollHeight;to(rt?"답글 달렸어!":"댓글 달렸어!");};}
+// 하단 내비게이션
+for(const [k,ic,lb] of [["board",IC.board,"게시판"],["my",IC.mine,"내가 쓴 글"],["settings",IC.set,"설정"]]){const b=_bt(Z("nav-btn"),"",()=>{v.tab=k;v.postId=null;cancelReply();render();body.scrollTop=0;});b.dataset.tab=k;b.innerHTML=ic;b.append(el("span","",lb));nav.append(b);}
+// 목록 한 줄
+const postRow=p=>{
+const row=el("article",Z("post-row")),left=el("div",Z("post-row-left")),top=el("div",Z("post-row-top")),meta=el("div",Z("post-meta")),dot=()=>el("span",Z("meta-dot"),"·"),lk=el("span",Z("meta-like")+(p.liked?" "+Z("liked"):""));
+const bd0=badge(p.category);if(bd0)top.append(bd0);
+if(G().blurSpoiler&&p.category==="스포"){const w=el("div",Z("spoiler-wrap"));w.append(el("h3",cx("post-title","spoiler-blur"),p.title),el("span",Z("spoiler-hint"),"스포 가림"));top.append(w);}
+else top.append(el("h3",Z("post-title"),p.title));
+lk.innerHTML=heart(p.liked,11);lk.append(el("span","",String(p.likes)));
+meta.append(el("span","",p.isMine?"글쓴이":"익명"),dot(),el("span","",p.timeLabel),dot(),el("span","",`조회 ${p.views}`),dot(),lk);
+left.append(top,meta);row.append(left,el("div",Z("post-comment-circle"),String(p.comments.length)));_ar(row.lastChild,`댓글 ${p.comments.length}개`);
+row.onclick=async()=>{v.listScroll=body.scrollTop;p.isNew=false;p.views++;v.postId=p.id;cancelReply();await sr();body.scrollTop=0;};
+return row;};
+const fillList=(list,wrap,empty)=>{wrap.replaceChildren();if(list.length)for(const p of list)wrap.append(postRow(p));else wrap.append(el("div",Z("empty-state"),empty));};
+const closeDetail=()=>{v.postId=null;cancelReply();render();body.scrollTop=v.listScroll||0;};
+const toggleScrap=async post=>{post.bookmarked=!post.bookmarked;to(post.bookmarked?"스크랩했어!":"스크랩 취소했어");await sr();};
+const goPost=dir=>{const list=curList(),i=list.findIndex(p=>p.id===v.postId);if(i<0)return;const j=dir==="next"?i+1:i-1;
+if(j<0){to("첫 번째 글입니다.");return;}if(j>=list.length){to("마지막 글입니다.");return;}
+const n=list[j];n.views++;v.postId=n.id;v.dir=dir;cancelReply();render();body.scrollTop=0;};
+// 머리글
+const renderHeader=()=>{
+hdr.replaceChildren();const L=el("div",Z("header-left")),R_=el("div",Z("header-right")),post=curPost();
+if(post){const b=bBtn("back-btn",IC.back,closeDetail);b.append(el("span","","뒤로"));L.append(b);
+if(post.isMine)R_.append(_bt(Z("btn-delete-top"),"삭제",()=>openConfirm("글 삭제","이 글을 정말 삭제할래? 삭제하면 되돌릴 수 없어.","삭제",async()=>{bd.posts=bd.posts.filter(x=>x.id!==post.id);v.postId=null;cancelReply();await sr();to("글이 삭제됐어");})));}
+else{const t=_bt(Z("brand-btn"),"",()=>{if(v.tab==="board"){v.cat="전체";v.srch="";v.srchOpen=false;render();}});t.append(el("h1",Z("brand-title"),v.tab==="board"?bd.workTitle:v.tab==="my"?"내가 쓴 글":"설정"));L.append(t);
+if(v.tab==="board")R_.append(bBtn("icon-btn"+(v.srchOpen?" active":""),IC.search,()=>{v.srchOpen=!v.srchOpen;if(!v.srchOpen)v.srch="";render();if(v.srchOpen)body.querySelector("."+Z("search-input"))?.focus();},"검색"));
+if(v.tab!=="settings")R_.append(_bt(Z("btn-write-top"),"생성하기",()=>genReactions().catch(()=>{})));}
+hdr.append(L,R_);
 };
+const renderBoard=()=>{
+body.classList.remove(Z("bg-surface"));body.replaceChildren();
+const wrap=el("div",Z("post-list")),cnt=el("strong","","0");
+if(v.srchOpen){const sw=el("div",Z("search-bar-wrap")),bx=el("div",Z("search-box")),ic=el("span",Z("search-icon")),inp=el("input",Z("search-input"));ic.innerHTML=IC.search;inp.type="text";inp.value=v.srch;inp.placeholder="제목 또는 내용 검색...";
+inp.oninput=()=>{v.srch=inp.value;const l=boardList();cnt.textContent=String(l.length);fillList(l,wrap,"조건에 맞는 글이 없어");};
+bx.append(ic,inp);if(v.srch)bx.append(bBtn("search-clear","×",()=>{v.srch="";renderBoard();body.querySelector("."+Z("search-input"))?.focus();},"지우기"));sw.append(bx);body.append(sw);}
+const cb=el("div",Z("category-bar"));for(const c of CATS)cb.append(_bt(Z("cat-pill")+(v.cat===c?" "+Z("active"):""),c,()=>{v.cat=c;renderBoard();}));
+const list=boardList(),sb=el("div",Z("list-subbar")),lbl=el("span");cnt.textContent=String(list.length);lbl.append(el("span","","전체 "),cnt,el("span","","개"));
+const sort=bBtn("sort-btn",IC.sort,()=>{v.by=v.by==="latest"?"popular":"latest";renderBoard();});sort.append(el("span","",v.by==="latest"?"최신순":"추천순"));sb.append(lbl,sort);
+fillList(list,wrap,"조건에 맞는 글이 없어");body.append(cb,sb,wrap);
+};
+const renderMine=()=>{
+body.classList.remove(Z("bg-surface"));body.replaceChildren();
+const st=el("div",Z("subtabs")),W=bd.posts.filter(p=>p.isMine),C=bd.posts.filter(hasMine),S2=bd.posts.filter(p=>p.bookmarked);
+for(const [k,l,n] of [["written","작성한 글",W.length],["commented","댓글 단 글",C.length],["scraped","스크랩",S2.length]]){const b=_bt(Z("subtab-btn")+(v.sub===k?" "+Z("active"):""),l,()=>{v.sub=k;renderMine();});b.append(el("span",Z("subtab-count"),String(n)));st.append(b);}
+const wrap=el("div",Z("post-list"));fillList(myList(),wrap,v.sub==="commented"?"아직 댓글 단 글이 없어.":v.sub==="scraped"?"스크랩해둔 글이 없어. 마음에 드는 글 저장해봐!":"아직 쓴 글이 없어. 첫 글 남겨봐!");
+body.append(st,wrap);
+};
+const renderSettings=()=>{
+body.classList.add(Z("bg-surface"));body.replaceChildren();
+const c=G(),wrap=el("div",Z("settings-wrap")),group=(t,rows)=>{const s=el("section"),k=el("div",Z("set-card"));s.append(el("div",Z("set-group-title"),t),k);k.append(...rows);wrap.append(s);},
+seg=(cur,opts,fn)=>{const w=el("div",Z("seg-control"));for(const [k,l] of opts)w.append(_bt(Z("seg-item")+(cur===k?" "+Z("active"):""),l,async()=>{await fn(k,l);renderSettings();}));return w;},
+row=(t,d,ctl)=>{const r=el("div",Z("set-row"));if(d){const i=el("div",Z("set-row-info"));i.append(el("span",Z("set-row-title"),t),el("span",Z("set-row-desc"),d));r.append(i);}else r.append(el("span",Z("set-row-title"),t));r.append(ctl);return r;},
+sv2=async(m)=>{await sv();to(m);},
+sw=_bt(Z("switch"),"");_at(sw,"role","switch");_at(sw,"aria-checked",String(!!c.blurSpoiler));
+sw.onclick=async()=>{c.blurSpoiler=!c.blurSpoiler;await sv2(c.blurSpoiler?"스포 제목 가리기 켜짐":"스포 제목 가리기 꺼짐");renderSettings();};
+const PC=[5,10,15],CM={few:"low",medium:"normal",many:"high"},CMr={low:"few",normal:"medium",high:"many"},VB={mild:"mild",medium:"normal",spicy:"spicy"},VBr={mild:"mild",normal:"medium",spicy:"spicy"},SC={recent:"recent",all:"full"},SCr={recent:"recent",full:"all"};
+group("보기 설정",[row("스포일러 글 제목 가리기","목록에서 '스포' 말머리 제목을 흐리게 표시해",sw),
+row("글자 크기","",seg(c.fontSize||"md",[["sm","작게"],["md","보통"],["lg","크게"]],async k=>{c.fontSize=k;syncScale();await sv2("글자 크기 변경됨");}))]);
+group("게시판 기본값",[row("기본 정렬","",seg(c.defaultSort==="popular"?"popular":"latest",[["latest","최신순"],["popular","추천순"]],async(k,l)=>{c.defaultSort=k;v.by=k;await sv2("기본 정렬: "+l);})),
+row("게시글 수","",seg(c.postCount,PC.map(n=>[n,n+"개"]),async k=>{c.postCount=k;await sv2("게시글 수: "+k+"개");})),
+row("댓글 수","",seg(CM[c.commentCount],[["low","적게"],["normal","보통"],["high","많게"]],async(k,l)=>{c.commentCount=CMr[k];await sv2("댓글 수: "+l);})),
+row("반응 분위기","",seg(VB[c.vibe],[["mild","순한맛"],["normal","일반"],["spicy","매운맛"]],async(k,l)=>{c.vibe=VBr[k];await sv2("반응 분위기: "+l);})),
+row("반영 범위","",seg(SC[c.refScope],[["recent","최근 대화"],["full","전체 서사"]],async(k,l)=>{c.refScope=SCr[k];await sv2("반영 범위: "+l);}))]);
+const rr=_bt(Z("reset-row-btn"),""),ri=el("div",Z("set-row-info")),rs=el("span");rs.innerHTML=IC.reset;ri.append(el("span",Z("reset-title"),"초기화"),el("span",Z("set-row-desc"),"생성된 게시글·댓글·대댓글 전체 삭제"));rr.append(ri,rs);
+rr.onclick=()=>openConfirm("초기화","생성된 게시글·댓글·대댓글 전체 삭제할래? 진행하면 초기 상태로 돌아가.","초기화",async()=>{
+const d0=defB().cfg;bd.posts=[];for(const k of ["blurSpoiler","fontSize","defaultSort","postCount","commentCount","vibe","refScope"])c[k]=d0[k];
+v.cat="전체";v.by="latest";v.srch="";v.srchOpen=false;v.postId=null;await sr();to("초기화됐어");});
+group("데이터 관리",[rr]);body.append(wrap);
+};
+const renderDetail=()=>{
+body.classList.remove(Z("bg-surface"));const post=curPost();if(!post){closeDetail();return;}
+body.replaceChildren();const cm=post.comments,art=el("article",Z("detail-article")),meta=el("div",Z("detail-meta")),acts=el("div",Z("detail-actions")),lk=el("span",Z("meta-like")+(post.liked?" "+Z("liked"):""));
+const bg=badge(post.category);if(bg){const r=el("div",Z("detail-badge-row"));r.append(bg);art.append(r);}
+lk.innerHTML=heart(post.liked,11);lk.append(el("span","",String(post.likes)));
+meta.append(el("span",Z("author"),post.isMine?"글쓴이":"익명"),el("span",Z("meta-dot"),"·"),el("span","",post.timeLabel),el("span",Z("meta-dot"),"·"),el("span","",`조회 ${post.views}`),el("span",Z("meta-dot"),"·"),lk);
+acts.append(bBtn("action-icon-btn"+(post.liked?" liked":""),heart(post.liked,16),lkT(post),"공감"),bBtn("action-icon-btn"+(post.bookmarked?" scraped":""),mark(post.bookmarked,16),()=>toggleScrap(post),"스크랩"));
+art.append(el("h2",Z("detail-title"),post.title),meta,el("div",Z("detail-content"),post.body),acts);
+const hd=el("div",Z("comments-header"),"댓글 ");hd.append(el("span","",String(cm.length)));body.append(art,hd);
+const list=el("div"),roots=cm.filter(c=>!c.parentId||!cm.some(x=>x.id===c.parentId));
+const who=c=>c.isAuthor?"글쓴이":"익명"+c.anonNum,top=(c,arrow)=>{const t=el("div",Z("comment-top")),w=el("div",Z("comment-author-wrap"));if(arrow)w.append(el("span",Z("reply-arrow"),"ㄴ"));w.append(el("span",Z("comment-author"),who(c)));if(c.isAuthor)w.append(el("span",Z("author-tag"),"글쓴이"));w.append(el("span",Z("comment-time"),c.timeLabel||"방금"));t.append(w);return t;};
+if(!roots.length){const e=el("div",Z("empty-state"),"아직 댓글 없어. 첫 댓글 남겨봐!");e.style.padding="40px 16px";list.append(e);}
+for(const c of roots){const it=el("div",Z("comment-item")),t=top(c,false);t.append(_bt(Z("reply-btn"),"답글",()=>startReply(c)));it.append(t,el("p",Z("comment-text"),c.text));
+for(const r of cm.filter(x=>x.parentId===c.id)){const ri=el("div",Z("reply-item"));ri.append(top(r,true),el("p",Z("comment-text"),r.text));it.append(ri);}
+list.append(it);}
+body.append(list);
+if(v.dir){const k=v.dir==="next"?"swipe-in-next":"swipe-in-prev";body.classList.remove(Z("swipe-in-next"),Z("swipe-in-prev"));void body.offsetWidth;body.classList.add(Z(k));v.dir="";}
+};
+const syncScale=()=>{shell.classList.remove(Z("scale-sm"),Z("scale-md"),Z("scale-lg"));shell.classList.add(Z("scale-"+(["sm","lg"].includes(G().fontSize)?G().fontSize:"md")));};
 const render=()=>{
-shell.className=Z("app")+(bd.dark?" dark":"");shell.replaceChildren();
-const list=filtered(),post=v.postId?bd.posts.find(x=>x.id===v.postId):null,hd=el("header",Z("head"));
-if(post)hd.append(icoB("목록",ZAE_SVG.back,()=>{v.postId=null;v.replyTo=null;render();}),el("span",Z("logo"),bd.workTitle));
-else{const lg=el("span",Z("logo"));lg.innerHTML=ico("logo",18);lg.append(SP(app.brand||"밤독자 익명판"));hd.append(lg,icoB("검색",ico("search",18),()=>{v.srchOpen=!v.srchOpen;if(!v.srchOpen)v.srch="";render();}));}
-hd.append(icoB(bd.dark?"라이트모드":"다크모드",ico(bd.dark?"sun":"moon",18),async()=>{bd.dark=!bd.dark;await sr();}),icoB("설정",ZAE_SVG.gear,openCfg),icoB("닫기",ZAE_SVG.close,closeViewer));
-shell.append(hd);
-if(!post){
-if(v.srchOpen){const sb=D("searchbar");sb.append(fx(IN("제목·내용·댓글 검색",v.srch,x=>{v.srch=x;render();})),B("sm","닫기",()=>{v.srchOpen=false;v.srch="";render();}));shell.append(sb);}
-const bn=D("banner"),bt=D("btop"),ba=D("bact");bt.append(el("span",Z("work"),bd.workTitle),el("span",Z("ep"),"최신화"));bn.append(bt);
-const focus=el("details",Z("focus"));focus.open=!!G().focusEvent;
-focus.append(el("summary","","반응할 장면 지정"),IN("예: 1화 반지 사건",G().focusEvent,S(G(),"focusEvent")));bn.append(focus);
-ba.append(iB("pri sm","spark",bd.posts.length?"반응 추가":"반응 생성",()=>genReactions().catch(()=>{})),iB("soft sm","plus","글쓰기",openWrite));
-bn.append(ba);shell.append(bn);
-const tb=D("tabs");for(const [id,lb] of U.tabs||[])tb.append(B(Z("tab")+(v.tab===id?" on":""),lb,()=>{v.tab=id;v.listScroll=0;render();}));
-shell.append(tb);mainEl=el("main",Z("main"));
-if(bd.posts.length){
-const by=v.by||"최신순";
-if(by!=="최신순")list.sort((a,b)=>by==="댓글순"?b.comments.length-a.comments.length:b.likes-a.likes);
-const bar=D("rep-banner");
-bar.append(SP(list.length+"개"),ar(SEL(["최신순","추천순","댓글순"],by,x=>{v.by=x;v.listScroll=0;render();}),"글 정렬"));
-mainEl.append(bar);
-}
-if(!list.length){
-const empty=EM("");
-if(bd.posts.length)empty.textContent="조건에 맞는 글이 없어요.";
-else{
-const mark=SP("");mark.innerHTML=ico("spark",28);
-empty.append(mark,ST("아직 반응이 없어요"),SP("반응 생성을 눌러 독자들의 첫 글을 받아보세요."));
-}
-mainEl.append(empty);
-}
-else{
-const lw=D("list");
-for(const p of list){
-const row=_bt(Z("item"),"",async()=>{v.listScroll=mainEl.scrollTop;p.isNew=false;p.views++;v.postId=p.id;v.replyTo=null;await sr();}),t1=D("it-t"),m1=D("it-m");
-if(p.isHot)t1.append(tg("hot","인기"));if(p.isNew)t1.append(tg("new","N"));if(p.isMine)t1.append(tg("mine","내글"));
-t1.append(el("span",Z("it-ttl"),p.title));if(p.comments.length)t1.append(el("span",Z("it-cnt"),`[${p.comments.length}]`));
-m1.append(SP(`익명 · ${p.timeLabel} · 조회 ${p.views} · 추천 ${p.likes}`));
-if(p.bookmarked){const bm=el("span","bm");bm.innerHTML=ico("bookmarkF",12);m1.append(bm);}
-row.append(t1,m1);lw.append(row);
-}
-mainEl.append(lw);
-}
-shell.append(mainEl,busy);if(v.listScroll)mainEl.scrollTop=v.listScroll;
-}else{
-mainEl=el("main",Z("main"));const det=D("det"),dh=D("det-h"),act=D("det-act"),cm=post.comments;
-dh.append(el("h2",Z("det-t"),post.title),D("det-m",`익명 · ${post.timeLabel} · 조회 ${post.views} · 추천 ${post.likes} · 댓글 ${cm.length}`));
-act.append(iB("sm"+(post.liked?" on":""),"thumb",`추천 ${post.likes}`,lkT(post)),iB("sm"+(post.bookmarked?" on":""),post.bookmarked?"bookmarkF":"bookmark","북마크",async()=>{post.bookmarked=!post.bookmarked;await sr();}),B("sm","복사",()=>cp(`${post.title}\n\n${post.body}`)),B("sm",post.isMine?"독자 반응 생성":"재생성",async()=>{
-if(post.isMine){const r=await ai("reactUserPost",{title:post.title,body:post.body},"독자 댓글 생성 중…");post.comments=normCmts(r.comments,post.comments,null,post.isMine);await sr();}
-else{const r=await ai("regenPost",{persona:PER[Math.random()*PER.length|0]||"자유",existingTitles:bd.posts.map(x=>x.title).join(" / ")},"게시글 재생성 중…");const np=r.post||r;if(np.persona)post.persona=String(np.persona);if(np.title)post.title=String(np.title);if(np.body)post.body=String(np.body);if(isA(np.comments))post.comments=normCmts(np.comments);await sr();}
-}),B("sm danger","삭제",async()=>{if(!confirm("삭제할까요?"))return;bd.posts=bd.posts.filter(x=>x.id!==post.id);v.postId=null;await sr();}));
-const idx=list.findIndex(x=>x.id===post.id),nr=D("navrow"),pv=B("sm","이전 글",()=>{if(idx>0){v.postId=list[idx-1].id;v.replyTo=null;render();}}),nx=B("sm","다음 글",()=>{if(idx>=0&&idx<list.length-1){v.postId=list[idx+1].id;v.replyTo=null;render();}});
-pv.disabled=idx<=0;nx.disabled=idx<0||idx>=list.length-1;nr.append(pv,nx);
-const ch=D("cmt-h");ch.append(SP(`댓글 ${cm.length}`),B("soft sm","댓글 더 생성",async()=>{const ex=cm.map((c,i)=>`${i}: ${c.isAuthor?"글쓴이":"익명"+c.anonNum}: ${c.text}`).join("\n");const r=await ai("moreComments",{title:post.title,body:post.body,existingComments:ex},"댓글 추가 생성 중…");post.comments=normCmts(r.comments,post.comments,null,post.isMine);await sr();}));
-let bestId=null,bestLk=0;for(const c of cm)if(c.likes>bestLk){bestLk=c.likes;bestId=c.id;}
-const cw=D("cmts");
-const renderCmt=(c,isRep)=>{
-const w=D("cmt"+(isRep?" rep":"")),top=D("cmt-top"),bar=D("cmt-bar");
-if(isRep)top.append(el("span",Z("rep-m"),"ㄴ"));
-top.append(el("span",Z("cmt-who"),c.isAuthor?"글쓴이":`익명${c.anonNum}`));
-if(c.isAuthor)top.append(tg("op","글쓴이"));if(bestId&&c.id===bestId)top.append(tg("best","BEST"));top.append(SP(c.timeLabel||"방금"));
-const cl=_bt(Z("cbtn")+(c.liked?" on":""),"",lkT(c));cl.innerHTML=ico("thumb",12)+` ${c.likes}`;
-bar.append(cl,_bt(Z("cbtn"),"답글",()=>{v.replyTo=c;render();}));
-if(c.isMine)bar.append(_bt(Z("cbtn"),"독자 답글",async()=>{const r=await ai("replyUserComment",{title:post.title,body:post.body,comment:c.text,existingComments:cm.slice(-20).map(x=>x.text).join("\n")},"독자 답글 생성 중…");post.comments=normCmts(r.comments,post.comments,c,post.isMine);await sr();}));
-w.append(top,el("p",Z("cmt-txt"),c.text),bar);cw.append(w);
+const keep=body.scrollTop;shell.className=Z("app");syncScale();renderHeader();const det=Boolean(curPost());
+nav.classList.toggle(Z("hidden"),det);cbw.classList.toggle(Z("hidden"),!det);fab.classList.toggle(Z("hidden"),det||v.tab==="settings"||wov.classList.contains(Z("open")));
+if(det)renderDetail();else{for(const b of nav.children)b.classList.toggle(Z("active"),b.dataset.tab===v.tab);if(v.tab==="board")renderBoard();else if(v.tab==="my")renderMine();else renderSettings();}
+body.scrollTop=keep;
 };
-for(const rc of cm.filter(c=>!c.parentId||!cm.some(x=>x.id===c.parentId))){renderCmt(rc,false);for(const rp of cm.filter(x=>x.parentId===rc.id))renderCmt(rp,true);}
-det.append(dh,D("det-b",post.body),act,nr,ch,cw);mainEl.append(det);
-const comp=D("comp");
-if(v.replyTo){const rb=D("rep-banner");rb.append(SP(`${v.replyTo.isAuthor?"글쓴이":"익명"+v.replyTo.anonNum}에게 답글`),B("sm","취소",()=>{v.replyTo=null;render();}));comp.append(rb);}
-const ci=fx(IN("익명 댓글 입력…",""));
-comp.append(R(ci,B("pri sm","등록",async()=>{const t=ci.value.trim();if(!t)return;const myNum=cm.find(x=>x.isMine)?.anonNum||(Math.max(0,...cm.map(x=>x.anonNum||0))+1);cm.push(mkC({anonNum:myNum,isAuthor:!!post.isMine,isMine:true,text:t},v.replyTo?(v.replyTo.parentId||v.replyTo.id):null,myNum));v.replyTo=null;await sr();})));
-shell.append(mainEl,comp,busy);
-}
+// 상세 화면 좌우 밀기(터치·마우스)
+{let sx=0,sy=0,on=false;
+body.addEventListener("pointerdown",e=>{if(!curPost()||(e.button&&e.button!==0)||e.target.closest("button,input,textarea")||wov.classList.contains(Z("open"))||cov.classList.contains(Z("open")))return;sx=e.clientX;sy=e.clientY;on=true;body.style.transition="none";});
+body.addEventListener("pointermove",e=>{if(!on)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.1){body.classList.add(Z("swiping-active"));body.style.transform=`translateX(${Math.max(-72,Math.min(72,dx*.45))}px)`;}});
+const end=e=>{if(!on)return;on=false;body.classList.remove(Z("swiping-active"));body.style.transition="transform .16s ease";body.style.transform="";const dx=e.clientX-sx,dy=e.clientY-sy;if(e.type==="pointerup"&&Math.abs(dx)>=48&&Math.abs(dx)>Math.abs(dy)*1.1)goPost(dx<0?"next":"prev");};
+body.addEventListener("pointerup",end);body.addEventListener("pointercancel",end);}
+// 시안에 버튼이 없는 기존 AI 기능(재생성·댓글 더 생성·독자 답글·작품명 생성)은 호출부만 남겨 둔다.
+const boardActions={
+async regen(post){const r=await ai("regenPost",{persona:PER[Math.random()*PER.length|0]||"자유",existingTitles:bd.posts.map(x=>x.title).join(" / ")},"게시글 재생성 중…");const np=r.post||r;if(np.persona)post.persona=String(np.persona);if(np.title)post.title=String(np.title);if(np.body)post.body=String(np.body);if(["스포","떡밥","주접"].includes(np.category))post.category=np.category;if(isA(np.comments))post.comments=normCmts(np.comments);await sr();},
+async more(post){const ex=post.comments.map((c,i)=>`${i}: ${c.isAuthor?"글쓴이":"익명"+c.anonNum}: ${c.text}`).join("\n");const r=await ai("moreComments",{title:post.title,body:post.body,existingComments:ex},"댓글 추가 생성 중…");post.comments=normCmts(r.comments,post.comments,null,post.isMine);await sr();},
+async replyAi(post,c){const r=await ai("replyUserComment",{title:post.title,body:post.body,comment:c.text,existingComments:post.comments.slice(-20).map(x=>x.text).join("\n")},"독자 답글 생성 중…");post.comments=normCmts(r.comments,post.comments,c,post.isMine);await sr();},
+async workTitle(){const r=await ai("genWorkTitle",{},"작품명 생성 중…");if(r.workTitle)bd.workTitle=String(r.workTitle);await sr();}
 };
+shell.__boardActions=boardActions;
+shell.replaceChildren(hdr,body,cbw,nav,fab,wov,cov,tEl,busy);
 viewer.append(shell);render();viewer.hidden=false;return;
 }
 let partner=people[0]||room?.roomName||"상대방";
@@ -12096,27 +12220,26 @@ if(ui.reqSeq===reqId){ui.generating=false;ui.abortCtrl=null;if(ui.activePreset?.
 }
 }
 async function openPresetManageSheet(p){
-const rid=hostRoomId(),box=_el("div");box.style.cssText="display:grid;gap:8px";
-if(!p._meta?.official)box.append(_bt("zae-btn","아이콘 선택",()=>openUserIconPickerSheet(p)),_bt("zae-btn","프리셋 JSON 직접 편집",()=>openEditUserPresetSheet(p)));
-const delB=_bt("zae-btn","콘텐츠 삭제 (기존 기록 보관)",async()=>{
-if(!confirm(`'${p.name}' 콘텐츠를 삭제할까요? 기존 생성 기록은 유지돼요.`+(p._meta?.official?" 둘러보기에서 다시 설치할 수 있어요.":"")))return;
-await _m(async tx=>{await tx.stageDelete("preset."+p.id);delete tx.manifest.presets[p.id];const curZl=ensureZeroLabState(tx.manifest);curZl.enabledIds=(curZl.enabledIds||[]).filter(x=>x!==p.id);});
-closeSheet();viewer.hidden=true;ui.activePreset=null;void renderFloatingToolbar();if(ui.mgrOpen)void renderZeroLabModal();showToast("콘텐츠를 삭제했어요.");
-});delB.style.color="#A9525C";
-box.append(_bt("zae-btn","사본 만들어 편집 (fork)",async()=>{
+const rid=hostRoomId();let n=0;
+if(rid){const rc=await loadRoomCfg(rid);n=(rc.records||[]).filter(x=>x.presetId===p.id).length+(rc.appKeys||[]).filter(k=>k.startsWith("app."+rid+"."+p.id+".")).length;}
+const card=_el("div","zl-sub-modal"),h=_el("div","zl-sub-h"),b=_el("div","zl-sub-b zl-sub-list"),f=_el("div","zl-sub-f"),title=_el("div","zl-sub-tt");
+title.append(_el("span","zl-sub-t",p.name));if(p.forkedFrom)title.append(_el("span","zae-tag","사본"));title.append(_el("span","zl-sub-v","v"+p.version));
+const x=_ico("zl-sub-x","닫기",ZAE_SVG.close,closeSub);h.append(title,x);
+const row=(t,d,fn,danger)=>{const r=_bt("zl-mrow"+(danger?" danger":""),"",async()=>{try{await fn();}catch(e){zlError(e?.message||"처리 실패");}}),i=_el("div");i.append(_el("div","zl-mrow-t",t),_el("div","zl-mrow-d",d));r.append(i,_el("span","zl-mrow-c","›"));return r;};
+const grp=(...rows)=>{const g=_el("div","zl-mgrp");g.append(...rows);b.append(g);};
+if(!p._meta?.official)grp(row("아이콘 선택","모듈 아이콘을 바꿔요",()=>{closeSub();return openUserIconPickerSheet(p);}),row("프리셋 JSON 직접 편집","검증 후 저장해요",()=>{closeSub();openEditUserPresetSheet(p);}));
+grp(row("사본 만들어 편집 (fork)","내 모듈로 복제해 자유롭게 수정",async()=>{
 const copy=clone(p);delete copy._meta;
 copy.id="user."+p.id.replace(/^(official|user)\./,"")+"-copy-"+String(now()).slice(-4);
 copy.name=(p.name+" 사본").slice(0,40);copy.forkedFrom=p.id+"@"+p.version;
 const created=await installUserPreset(copy,"사본");
-if(created){closeSheet();showToast("사본을 만들었어요.");void openAddonViewer(created);}
-}),_bt("zae-btn","프리셋 JSON 내보내기 (개인정보 제외)",async()=>{
-try{await navigator.clipboard.writeText(await exportPresetJson(p.id));showToast("프리셋 JSON을 복사했어요.");}catch(_){zlError("복사에 실패했어요.");}
-}),_bt("zae-btn","이 방의 기록만 모두 삭제",async()=>{
-if(!rid||!confirm(`이 대화방에 저장된 '${p.name}' 기록을 모두 삭제할까요? 콘텐츠 설치는 유지돼요.`))return;
-await _m(async tx=>{const rc=await loadRoomCfg(rid);for(const r of (rc.records||[]).filter(x=>x.presetId===p.id))await tx.stageDelete("record."+rid+"."+p.id+"."+r.id);rc.records=(rc.records||[]).filter(x=>x.presetId!==p.id);const rBytes=await tx.stageWrite("room."+rid,rc);tx.manifest.rooms[rid]={bytes:rBytes+rc.records.reduce((s,x)=>s+(x.bytes||0),0)};});
-ui.records=[];ui.recId=null;ui.draw={};ui.work=new Map();closeSheet();paintViewer();showToast("이 방의 기록을 삭제했어요.");
-}),delB);
-openSheet("콘텐츠 관리",box,[_bt("zae-btn","닫기",closeSheet)]);
+if(created){closeSub();showToast(`'${created.name}'이(가) 생성되었습니다.`);void renderFloatingToolbar();if(ui.mgrOpen)void renderZeroLabModal(true);}
+}),row("프리셋 JSON 내보내기","개인정보 제외 설정만 저장",async()=>{
+try{await navigator.clipboard.writeText(await exportPresetJson(p.id));closeSub();showToast(`'${p.name}' 프리셋 JSON을 복사했어요.`);}catch(_){zlError("복사에 실패했어요.");}
+}));
+grp(row("이 방의 기록만 모두 삭제",`현재 대화방 데이터 ${n}건`,()=>{closeSub();zlConfirm({title:"이 방의 기록 삭제",desc:[zlBold(p.name),_el("span","",`의 현재 방 기록(${n}건)을 모두 삭제할까요?`)],ok:"삭제",onOk:async()=>{if(!rid)return;await clearPresetData([p.id],[rid]);if(!viewer.hidden&&ui.activePreset?.id===p.id&&!ui.activePreset.app?.kind)paintViewer();showToast("현재 방 기록이 삭제되었습니다.");if(ui.mgrOpen)void renderZeroLabModal(true);}});}),
+row("모듈 삭제 (기존 기록 보관)","툴바와 내 모듈에서 제거",()=>{closeSub();zlConfirm({title:"모듈 삭제",desc:[zlBold(p.name),_el("span","",p._meta?.official?" 모듈을 삭제할까요? 기존 기록은 보관돼요. 스토어에서 다시 받을 수 있어요.":" 모듈을 삭제할까요? 기존 기록은 보관돼요.")],ok:"모듈 삭제",onOk:()=>removePreset(p)});},true));
+f.append(_bt("zl-sbtn","닫기",closeSub));card.append(h,b,f);openSub(card);
 }
 function handleRoomChange(){
 ++ui.viewerSeq;cancelGeneration(false);exitImmersive();closeSheet();viewer.hidden=true;
@@ -12135,7 +12258,8 @@ openViewer:openAddonViewer,
 renderToolbar:renderFloatingToolbar,
 onRoomChange:handleRoomChange,
 isViewerOpen:()=>!viewer.hidden,
-isModalOpen:()=>!mgrBg.hidden
+isModalOpen:()=>!mgrBg.hidden,
+showMemory:async()=>{ui.tab="memory";if(mgrBg.hidden)await openZeroLabModal();else await renderZeroLabModal(false);}
 };
 await renderSettingsRow();
 })();

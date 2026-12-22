@@ -18,7 +18,7 @@ assert.ok(/ADDON_MEMORY_INJECTION_ENABLED\s*=\s*false\b/.test(betaSrc), "ADDON_M
 
 // 1.10.18: every installed content (app types included) is managed (icon, delete) from the list,
 // and a user content with no chosen icon shows its own icon text instead of the shared mark.
-assert.ok(betaSrc.includes('rightActs.append(_ico("zae-manage","콘텐츠 관리",ZAE_SVG.gear,()=>openPresetManageSheet(p)),favBtn,'), "installed list must offer the manage sheet");
+assert.ok(betaSrc.includes('const gear=_bt("zae-manage","",()=>openPresetManageSheet(p));'), "installed list must offer the manage sheet");
 {
   const fn = betaSrc.match(/const zeroLabEmojiIcon=x=>\{[^\n]*\};/)[0];
   const icon = vm.runInNewContext(fn + ";zeroLabEmojiIcon", {
@@ -433,7 +433,7 @@ const flush = () => new Promise(r => setTimeout(r, 20));
   const mgrBodyBefore = modalHost.querySelector(".zae-mgr-body");
   assert.ok(mgrBodyBefore, "persistent .zae-mgr-body must exist");
   assert.equal(modalHost.querySelectorAll(".zae-chip").length, 0, "내 콘텐츠 must NOT render genre filter buttons");
-  assert.ok(modalHost.querySelector(".zae-utilbar"), "내 콘텐츠 must render dedicated .zae-utilbar");
+  assert.ok(modalHost.querySelector(".zl-grid2"), "내 모듈 must render the import / AI guide buttons");
   mgrBodyBefore.scrollTop = 180;
   const firstRow = modalHost.querySelector(".zae-item");
   const firstRowSwitch = firstRow?.querySelector(".zae-switch");
@@ -450,7 +450,7 @@ const flush = () => new Promise(r => setTimeout(r, 20));
 
   // Test I (beta.5): Immediate 둘러보기 official catalog display even when network fails/delays
   mockRequest = async () => { requestCalls++; await new Promise(r => setTimeout(r, 80)); throw Error("simulated-timeout"); };
-  const exploreTabBtn = modalHost.querySelectorAll('[role="tab"]').find(b => b.textContent === "둘러보기");
+  const exploreTabBtn = modalHost.querySelectorAll('[role="tab"]').find(b => b.textContent === "스토어");
   assert.ok(exploreTabBtn, "둘러보기 tab button must exist");
   const t0 = Date.now();
   await exploreTabBtn.click();
@@ -460,7 +460,7 @@ const flush = () => new Promise(r => setTimeout(r, 20));
   assert.equal(modalHost.querySelectorAll(".zae-item").length, 3, "둘러보기 must immediately render all 3 official presets (community reaction, couple tarot, love-it) from built-in summary");
   // Wait for background request to settle and ensure no crash / modal stays interactive
   await new Promise(r => setTimeout(r, 100));
-  const myTabBtn = modalHost.querySelectorAll('[role="tab"]').find(b => b.textContent === "내 콘텐츠");
+  const myTabBtn = modalHost.querySelectorAll('[role="tab"]').find(b => b.textContent === "내 모듈");
   await myTabBtn.click();
   await flush();
   assert.equal(modalHost.querySelectorAll(".zae-item").length, 1, "switching back to 내 콘텐츠 after failed catalog sync must remain responsive");
@@ -659,9 +659,9 @@ const flush = () => new Promise(r => setTimeout(r, 20));
     process.on("unhandledRejection", onRej);
     await inst.openModal();
     await flush();
-    const memTab = inst.host.querySelectorAll('[role="tab"]').find(b => b.dataset.tab === "memory");
-    assert.ok(memTab, "memory tab exists");
-    await memTab.click();
+    // 1.10.61 design: the visible tabs are 내 모듈 / 스토어 / 데이터 관리; the memory screen stays reachable internally.
+    assert.deepEqual(inst.host.querySelectorAll('[role="tab"]').map(b => b.textContent), ["내 모듈", "스토어", "데이터 관리"]);
+    await inst.showMemory();
     await flush();
     await flush();
     process.off("unhandledRejection", onRej);
@@ -677,7 +677,7 @@ const flush = () => new Promise(r => setTimeout(r, 20));
     const pComm = JSON.parse(fs.readFileSync(path.join(root, "addons/community-reaction/preset.json"), "utf8"));
     await inst.openViewer(pComm);
     await flush();
-    const genBtn = inst.host.querySelector(".zae-viewer").querySelectorAll(".zcb-btn").find(b => (b.textContent || b.innerHTML || "").includes("반응 생성"));
+    const genBtn = inst.host.querySelector(".zae-viewer").querySelectorAll(".zcb-btn-write-top").find(b => (b.textContent || b.innerHTML || "").includes("생성하기"));
     assert.ok(genBtn, "community generate button exists");
     await genBtn.click();
     await flush();
@@ -705,7 +705,7 @@ const flush = () => new Promise(r => setTimeout(r, 20));
     assert.ok(bar < panel && panel < mgr, `toolbar (${bar}) must sit under the panel (${panel}); manager (${mgr}) stays on top`);
   }
   // 1.10.13: the manager keeps one height across tabs so the tab row does not move.
-  assert.ok(/\.zae-mgr\{width:min\(600px,100%\);height:min\(84dvh,620px\)/.test(betaSrc) && !/\.zae-mgr\{[^}]*max-height/.test(betaSrc), "manager window has a fixed height");
+  assert.ok(/\.zae-mgr\{width:min\(440px,100%\);height:min\(82dvh,640px\)/.test(betaSrc) && !/\.zae-mgr\{[^}]*max-height/.test(betaSrc), "manager window has a fixed height");
   currentRoom = "room-sort-test";
   for (const name of ["alpha", "beta", "gamma"])
     await ctx.installUserPreset({...userCafePreset, id:"user."+name, name}, "테스트");
