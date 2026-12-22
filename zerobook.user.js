@@ -200,8 +200,10 @@
       else if(DIAG_NUMERIC.has(k)&&typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=1e12)out[k]=Math.round(v);
       else if(DIAG_BOOLEAN.has(k)&&typeof v==="boolean")out[k]=v;
       else if(Object.prototype.hasOwnProperty.call(DIAG_ENUMS,k)&&typeof v==="string"&&(DIAG_ENUMS[k].includes(v)||k==="reason"&&/^http-[1-5]\d\d$/.test(v)))out[k]=v;
-      else if(k==="model"&&typeof v==="string"&&/^(?:gemini|vertex)\/gemini-[a-zA-Z0-9._-]{1,100}$|^gemini\/gemma-[a-zA-Z0-9._-]{1,100}$|^openrouter\/[a-zA-Z0-9._-]{1,40}\/[a-zA-Z0-9._:-]{1,100}$|^anthropic\/claude-[a-z0-9.-]{1,60}$|^(?:openai|chatgpt)\/[a-zA-Z0-9._:-]{1,80}$/.test(v))out[k]=v;
+      else if(k==="model"&&typeof v==="string"&&!/[A-Za-z0-9]{28,}/.test(v)&&!/(?:sk-|AIza|bearer|gh[pousr]_|github_pat_|eyJ[A-Za-z0-9_-]{10}|[a-f0-9]{32}|secret|password|api[_-]?key|access[_-]?token)/i.test(v)&&/^(?:gemini|vertex)\/gemini-[a-zA-Z0-9._-]{1,100}$|^gemini\/gemma-[a-zA-Z0-9._-]{1,100}$|^openrouter\/[a-zA-Z0-9._-]{1,40}\/[a-zA-Z0-9._:-]{1,100}$|^anthropic\/claude-[a-z0-9.-]{1,60}$|^(?:openai|chatgpt)\/[a-zA-Z0-9._:-]{1,80}$/.test(v))out[k]=v;
       // Structure only: an uppercase content type token and sorted key names, never values.
+      // A short random token that ties one request's start, retries and result together; never derived from a room, user or text.
+      else if(k==="requestId"&&typeof v==="string"&&/^q[0-9a-z]{4,12}$/.test(v))out[k]=v;
       else if(k==="nonTextType"&&typeof v==="string"&&/^[A-Z][A-Z0-9_]{0,31}$/.test(v))out[k]=v;
       else if((k==="nonTextKeys"||k==="nonTextDataKeys")&&typeof v==="string"&&/^[A-Za-z_][A-Za-z0-9_]{0,31}(?:,[A-Za-z_][A-Za-z0-9_]{0,31}){0,15}$/.test(v))out[k]=v;
       else if(["browserVersion","osVersion"].includes(k)&&typeof v==="string"&&/^(?:\d{1,4}(?:\.\d{1,6}){0,4}|unknown)$/.test(v))out[k]=v;
@@ -222,7 +224,7 @@
   const REPORT_ENDPOINT="https://zeta-reports.softbridge.workers.dev/report";
   const REPORT_SESSION_KEY="zerobook-diagnostics-v2";
   const REPORT_ROOM_LIMIT=600;
-  const diagMetrics={},diagRuntime=[];let diagSequence=0,diagActiveAction=null,diagLastAction=null,diagLastSummary=null;
+  const diagMetrics={},diagRuntime=[];let diagSequence=0,diagActiveAction=null,diagLastAction=null,diagLastSummary=null,diagRequestSeq=0;
   let diagStage="startup",diagHookRef=null,diagPersistTimer=0,diagCoreReady=false,hookEpoch=0,hookRecoveryAt=0;
   let chainedFetch=null,hookProbe=null,nativeFetchRef=null;
   function fetchHookPresent(){
@@ -1854,23 +1856,25 @@
   }
   async function askAI(prompt,jsonMode=false,model="",options={}){
     const id=roomIdFromUrl(),start=now(),isAddon=options.purpose==="addon";
-    if(!isAddon)memoryDiag(id,"summary-api-start",{promptChars:String(prompt||"").length,jsonMode});
     throwIfBuildPaused(options.signal);
     const connection={settings:await getSettings(),secrets:await getSecrets()};
     throwIfBuildPaused(options.signal);
     const modelKey=connection.settings.apiProvider+"/"+connection.settings.apiModels[connection.settings.apiProvider];
     if(options.expectedModel&&options.expectedModel!==modelKey)throw Error("작업 중 API 모델 변경 · 설정 확인 후 이어하기를 실행하세요.");
+    // A short random token ties one request's start, retries and result together; it is never derived from a room, user or text.
+    const requestId="q"+(++diagRequestSeq).toString(36)+Math.floor(Math.random()*1679616).toString(36).padStart(4,"0"),partInfo=Number.isInteger(options.part)&&Number.isInteger(options.parts)&&options.part>0&&options.parts>=options.part?{part:options.part,parts:options.parts}:{};
+    if(!isAddon)memoryDiag(id,"summary-api-start",{model:modelKey,promptChars:String(prompt||"").length,jsonMode,requestId,...partInfo});
     for(let attempt=0;;attempt++){
-      try{const result=await askAIInternal(prompt,jsonMode,model,{...options,usageRoomId:id},connection);if(!isAddon)memoryDiag(id,"summary-api-success",{chars:String(result||"").length,elapsedMs:now()-start});return result;}
+      try{const result=await askAIInternal(prompt,jsonMode,model,{...options,usageRoomId:id},connection);if(!isAddon)memoryDiag(id,"summary-api-success",{model:modelKey,chars:String(result||"").length,elapsedMs:now()-start,requestId,...partInfo});return result;}
       catch(e){
-        if(!isAddon)memoryDiag(id,"summary-api-error",{reason:diagReason(e),elapsedMs:now()-start});
+        if(!isAddon)memoryDiag(id,"summary-api-error",{model:modelKey,status:e?.zlmHttp,reason:diagReason(e),elapsedMs:now()-start,requestId,...partInfo});
         else runtimeDiag("addon-error",{reason:diagReason(e),elapsedMs:now()-start});
         throwIfBuildPaused(options.signal);
         const delay=options.retryTransient===true?apiRetryDelay(e,attempt):0;
         if(!delay||id!==roomIdFromUrl()){
           throw e;
         }
-        traceDiag(id,"api-retry",{transportAttempt:attempt+1,retryDelayMs:delay,status:e.zlmHttp,reason:diagReason(e),model:modelKey});options.onRetry?.(attempt+1,delay,e);
+        traceDiag(id,"api-retry",{transportAttempt:attempt+1,retryDelayMs:delay,status:e.zlmHttp,reason:diagReason(e),model:modelKey,requestId,...partInfo});options.onRetry?.(attempt+1,delay,e);
         await waitApiRetry(delay,options.signal);
         if(id!==roomIdFromUrl())throw Error("대화방 변경 · 완료 구간 보존");
       }
@@ -4551,20 +4555,32 @@
   function failureDigest(data){
     const stage={history:"최근 답변 조회",write:"기억 저장 PUT",restore:"원문 복원 PUT","verify-response":"저장 응답 검증","verify-read":"저장 후 재조회","original-check":"거절 후 원문 확인",retry:"축소 재시도","retry-stop":"재시도 중단",verified:"재시도 저장·검증 완료","archive-check":"수집 마지막 구간 대조"};
     const why={missing:"대상 없음",parts:"말풍선 개수",speaker:"화자",position:"말풍선 위치",text:"본문",metadata:"부가 정보",type:"유형",order:"순서 또는 대상",count:"개수",content:"내용",unchanged:"원문 일치",unsafe:"복원 불가 형식","no-space":"더 줄일 기억 없음","retry-exhausted":"재시도 한도 도달","room-switch":"방 변경"};
-    const reason={timeout:"시간 초과",network:"네트워크 오류","frame-unreachable":"채팅 프레임 연결 실패","response-format":"응답 형식 오류","storage-quota":"저장 공간 부족","source-changed-or-mismatch":"원문 또는 대상 불일치","http-400":"요청 거절 · 세부 사유 미확인","http-413":"요청 크기 초과","http-429":"요청 빈도 또는 할당량 제한"};
+    const reason={"model-not-found":"모델 사용 불가","summary-too-short":"요약 길이 부족",timeout:"시간 초과",network:"네트워크 오류","frame-unreachable":"채팅 프레임 연결 실패","response-format":"응답 형식 오류","storage-quota":"저장 공간 부족","source-changed-or-mismatch":"원문 또는 대상 불일치","http-400":"요청 거절 · 세부 사유 미확인","http-413":"요청 크기 초과","http-429":"요청 빈도 또는 할당량 제한"};
     const lines=[],seen=new Set();
     const events=[...data.entries,...data.runtime,...data.frames.flatMap(f=>f.runtime)].sort((a,b)=>b.at.localeCompare(a.at));
     for(const x of events){
       if(!x.checkPoint&&!(x.ok===false||x.event.endsWith("-error")||x.event.endsWith("-blocked")||x.event==="carrier-skipped"))continue;
       const label=stage[x.checkPoint]||({snapshot:"주입 기록 준비","latest-write":"최근 주입량 저장","history-write":"주입 이력 저장","widget-view":"최근 주입량 화면 갱신","history-view":"주입 이력 화면 갱신"})[x.reportStage]||x.event;
-      const key=[label,x.reason,x.detailCode,x.at.slice(0,19),x.attemptNo].join("/");
+      const key=[label,x.model,x.reason,x.detailCode,x.at.slice(0,19),x.attemptNo].join("/");
       if(seen.has(key))continue;
       seen.add(key);
-      const fields=[x.at.slice(11,19),label,x.kind,x.taskStage,x.api,x.providerStatus,x.finishReason,x.blockReason,x.validationScope,x.validationField,x.cardIndex!=null&&"cardIndex="+x.cardIndex,x.part!=null&&"구간 "+x.part,x.blocker&&x.blocker!=="none"&&x.blocker,x.attemptNo&&x.attemptNo+"차",x.status&&"HTTP "+x.status,why[x.detailCode]||(reason[x.reason]||x.reason),x.ok===false&&why[x.detailCode]&&["parts","speaker","position","text","metadata","type","order","count","content"].includes(x.detailCode)&&"불일치",x.diffPart&&x.diffPart+"번 말풍선",x.firstDiff&&x.firstDiff+"번째",x.diffKind&&({"trailing-space":"끝 공백","leading-space":"앞 공백",newline:"공백·줄바꿈","line-ending":"줄바꿈 형식",truncated:"뒤 잘림",extended:"뒤 추가",other:"글자 변경"})[x.diffKind],x.expectedLen!=null&&x.actualLen!=null&&"기대 "+x.expectedLen+"자/실제 "+x.actualLen+"자",x.actualRows!=null&&x.actualRows+"/"+x.expectedRows+"건",x.parts&&x.parts+"개 말풍선",x.originalChars&&"원문 "+x.originalChars+"자",x.memoryChars&&"기억 "+x.memoryChars+"자",x.limit&&"한도 "+x.limit,x.wireBytes&&x.wireBytes+"B",x.elapsedMs!=null&&x.elapsedMs+"ms"].filter(Boolean);
+      const fields=[x.at.slice(11,19),label,x.kind,x.taskStage,x.api,x.model,x.summaryChars!=null&&x.summaryFloor!=null&&("요약 "+x.summaryChars+"자 / 최소 "+x.summaryFloor+"자"),x.providerStatus,x.finishReason,x.blockReason,x.validationScope,x.validationField,x.cardIndex!=null&&"cardIndex="+x.cardIndex,x.part!=null&&"구간 "+x.part,x.blocker&&x.blocker!=="none"&&x.blocker,x.attemptNo&&x.attemptNo+"차",x.status&&"HTTP "+x.status,why[x.detailCode]||(reason[x.reason]||x.reason),x.ok===false&&why[x.detailCode]&&["parts","speaker","position","text","metadata","type","order","count","content"].includes(x.detailCode)&&"불일치",x.diffPart&&x.diffPart+"번 말풍선",x.firstDiff&&x.firstDiff+"번째",x.diffKind&&({"trailing-space":"끝 공백","leading-space":"앞 공백",newline:"공백·줄바꿈","line-ending":"줄바꿈 형식",truncated:"뒤 잘림",extended:"뒤 추가",other:"글자 변경"})[x.diffKind],x.expectedLen!=null&&x.actualLen!=null&&"기대 "+x.expectedLen+"자/실제 "+x.actualLen+"자",x.actualRows!=null&&x.actualRows+"/"+x.expectedRows+"건",x.parts&&x.parts+"개 말풍선",x.originalChars&&"원문 "+x.originalChars+"자",x.memoryChars&&"기억 "+x.memoryChars+"자",x.limit&&"한도 "+x.limit,x.wireBytes&&x.wireBytes+"B",x.elapsedMs!=null&&x.elapsedMs+"ms"].filter(Boolean);
       lines.push({line:fields.join(" "),priority:!!x.checkPoint});
     }
     const recent=lines.slice(0,60);
-    return [...recent.filter(x=>x.priority).slice(0,5),...recent.filter(x=>!x.priority).slice(0,4)].map(x=>x.line).join("\n");
+    const request=events.find(x=>x.model&&/^summary-api-(start|success|error)$/.test(x.event));
+    const failed=events.find(x=>x.model&&(x.event==="summary-api-error"||x.event==="addon-error"));
+    // Part, model and retries come only from the events of the failed request itself (same request id), so later work or
+    // the copies of one event kept in several lists cannot change them.
+    const startEvent=failed&&(failed.requestId?events.find(x=>x.event==="summary-api-start"&&x.requestId===failed.requestId):events.find(x=>x.event==="summary-api-start"&&x.at<=failed.at));
+    const own=failed&&(failed.requestId?x=>x.requestId===failed.requestId:x=>x.model===failed.model&&x.at<=failed.at&&(!startEvent||x.at>=startEvent.at));
+    const attempts=new Set(failed?events.filter(x=>x.event==="api-retry"&&own(x)).map(x=>failed.requestId?x.transportAttempt:x.at+"/"+x.transportAttempt):[]);
+    const retries=failed?(failed.requestId?Math.max(0,...[...attempts].map(Number).filter(Number.isFinite)):attempts.size):0;
+    const failedPart=failed&&[failed,startEvent].find(x=>x&&x.part!=null&&x.parts!=null);
+    const partText=failed&&failed.event==="summary-api-error"?"요약 구간 "+(failedPart?failedPart.part+"/"+failedPart.parts:"미확인"):"";
+    const models=[failed&&("최근 실패 모델 "+failed.model+" ("+failed.at.slice(11,19)+" UTC)"),request&&("최근 요약 요청 "+request.model),data.snapshot?.model&&("현재 설정 "+data.snapshot.model),partText,failed&&retries>0&&("자동 재시도 "+retries+"회")].filter(Boolean).join(" · ");
+    const failures=[...recent.filter(x=>x.priority).slice(0,5),...recent.filter(x=>!x.priority).slice(0,4)].map(x=>x.line).join("\n");
+    return [models,failures||(models?compactTraceSummary(data):"")].filter(Boolean).join("\n");
   }
   function webDigest(data){
     const ui=[data.environment,...(data.frames||[]).map(f=>f.environment)].find(e=>e?.frame==="iframe"&&e.webRows!==undefined)
