@@ -45,6 +45,13 @@
 - 버전을 올릴 때마다 `changes`를 해당 판에서 실제로 달라진 내용으로 교체한다. 지난 안내, 테스트 결과, 내부 작업 기록은 싣지 않는다. 안정판에는 베타 전용 기능을 소개하지 않는다.
 - `showInstalledRelease()`로 업데이트 후 처음 대화방을 열 때 버전별 한 번만 표시한다. 첫 설치, 새로고침, 방 이동, 여러 탭에서 중복 표시되지 않는지 확인한다. 설치 전 새 버전 알림과 구분한다.
 
+## 2026-12-22 · 보고서 서버 허용 목록이 낡음 (Claude · 발견, 배포 대기)
+
+- **발견**: 보고서 8건(1.9.40~1.9.45)에 `carrier-step`·`multi-verification-failed` 상세가 한 번도 안 나온 이유 후보. 보고서 메일은 `zeta-userscripts` 저장소의 `report-server/worker.mjs`(Cloudflare Worker)가 한 번 더 걸러서 보내는데, 그 안의 허용 목록 복사본이 1.8.17 시점이라 `carrier-step`, `carrier-exposed`, `detailCode`, `diffKind`, `checkPoint`, `reportStage` 등 최근 항목을 모르고 지운다(이벤트 24개·불리언 8개·열거형 키 다수 누락을 비교로 확인).
+- **조치**: 스크립트의 `ZEROBOOK_REPORT_SCHEMA_BEGIN~END` 블록을 Worker로 그대로 복사해 `zeta-userscripts`에 로컬 커밋(`59ddd15`). 샘플 입력으로 새 항목이 통과하고 자유 글(`text`)은 제거되는 것을 확인했다(모의).
+- **남은 일**: 푸시와 Cloudflare 배포는 아직 안 했다(배포는 사용자 계정 필요). 배포 전에는 1.9.48/49의 새 기록도 메일에 안 나온다. 스크립트 스키마를 바꿀 때마다 Worker 블록도 같이 갱신해야 하며, 저장소가 둘이라 자동 검사는 없다.
+- 보고서 (7)=1.9.43, (8)=1.9.45(둘 다 Userscripts·iOS)라 새 진단 항목은 아직 없음.
+
 ## 2026-12-22 · 안정판 1.9.49 (Claude · 푸시함)
 
 - **계기**: 주입문(`ZETA_LOCAL_MEMORY_V1`)이 새로고침 뒤 대화에 글자로 보인다는 제보(Safari·Edge Android·제타 앱). 가리기 코드는 있는데 그 화면에서 안 먹는 것인지 보고서로는 알 수 없었다.
