@@ -49,3 +49,20 @@
 ### main 대 beta (측정)
 - main 파일 936,935바이트 · 함수 683개 · `@version` 1.9.27(로컬 main 기준), beta 빌드 1,410,733바이트(작업본 `zerobook.user.js` 1,410,733) · 함수 888개 · 1.10.61.
 - 두 파일 간 차이는 +5,711/-1,517줄. 상세 기능별 비교표는 **미작성**(stable은 수정하지 않음).
+
+### 변경분 기억 갱신 (§5·§9) — 테스트 통과 · 새 프로토콜은 미구현
+- 현재 구조가 이미 "새·바뀐 기록만 돌려받아 프로그램이 병합"하는 방식이다(`noteDeltaInstructions` → `parseNoteUpdates` → `applyNoteUpdates`). 서사 요약은 덧붙임 모드(`turnAppendBudget`/`assembleTurnResponse`)로 전체 길이 하한을 적용하지 않는다.
+- `tests/zerobook-memory-delta.cjs`로 아래를 **특성 검증**했다(새 코드 없음): 변경 없는 기록·나오지 않은 인물 유지, 새 기록 추가, 허용된 id로만 변경, 약속 해결 시 상태만 바뀌고 기록은 남음, 사용자 수정·고정 기록 덮어쓰기 불가, 모르는/허용 안 된 id·type 변경 거부, 거부·실패 시 입력 기억 불변.
+- **하지 않은 것**: 인물(【】)별 add/change/delete 전용 JSON 형식, 명시적 delete 연산(현재는 `life: cancelled/historical`로 표현), 지시서의 섹션 분리 저장. 기존 카드 종류(state/event/character/relation/knowledge/thread)가 같은 역할을 하므로 새 메뉴·형식을 추가하지 않았다. 필요하면 별도 설계 후 진행.
+- 실제 AI가 변경분만 돌려주는 품질은 **실환경 검증 필요**.
+
+### 데이터 저장·백업 (코드 검토 일부)
+- `backupSettings`는 `DEFAULT_SETTINGS` 키를 기준으로 복사하므로 새 설정 `initialChunk`도 백업에 포함된다. 옛 백업에는 이 키가 없고 `getSettings()`가 기본값으로 채운다 → 업데이트·옛 백업 복원 후에도 설정이 유지된다(코드 확인, 별도 복원 테스트는 기존 `zerobook-backup.cjs`).
+- 계정·방 분리, Drive 병합, 용량 한도, 삭제 데이터 재출현은 **미검토**.
+
+### CSS (재현 완료 · 수정 보류)
+- `!important` 626회, `z-index` 33회(서로 다른 값 20종, 큰 값은 2147483000~2147483647 대역), 같은 선택자를 두 번 이상 정의한 것 100개(미디어 쿼리 변형 포함, 구분 안 함), `prefers-color-scheme` 0회(@media 45).
+- 기존 UI 디자인 유지 지시에 따라 정리하지 않았다. 폭 6단계 × 전 탭 레이아웃 점검(`ui/panel-sweep.cjs`)은 통과. 어두운 모드·확대는 **미검토**.
+
+### 동시 상황·진단 정확도
+- 가짜 서버로 요청 횟수를 검증한 `zerobook-call-flow.cjs`(정상 1, 503 3, 429/408 2, 401 1, 즉시 끊김 2, 15분 끊김 1, 잘못된 JSON 2, 최악 6)와 `zerobook-diag-request-id.cjs`가 주입 오류 대비 진단 기록 정확도를 이미 확인한다. 여러 상황을 동시에 섞은 스트레스는 **미작성**.
