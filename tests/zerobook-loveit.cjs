@@ -120,4 +120,14 @@ assert.ok(betaSrc.includes('version:"1.2.0"'), "ZEROLAB_OFFICIAL_SUMMARY must ad
 assert.ok(src.includes("rCfg?.appKeys"), "deleteRoomAddonData must clean up room appKeys");
 assert.ok(src.includes('viewer.className="zae-viewer";viewer.onclick=null'), "closeViewer must reset phone app viewer host classes and click handler");
 
+// 1.10.61: browsers ignore @font-face written inside a shadow root, so the editorial font (GowoonDodum) and
+// PretendardVariable are declared once at document level and the shadow template must not declare them again.
+{
+  const tpl = betaSrc.split("\n").find(l => l.startsWith("rootUI.innerHTML=\"  <style>")) || "";
+  assert.ok(tpl.length > 1000, "love-it template line not found");
+  assert.ok(!tpl.includes("@font-face"), "love-it shadow template must not declare @font-face (ignored inside shadow roots)");
+  assert.ok(/@font-face\{font-family:"GowoonDodum";/.test(betaSrc), "GowoonDodum must be declared at document level");
+  assert.ok(/@font-face\{font-family:"PretendardVariable";/.test(betaSrc), "PretendardVariable must be declared at document level");
+  for (const id of ["qna-prev", "qna-next", "qna-toggle-list", "diary-prev", "diary-next", "diary-toggle-list"]) assert.ok(tpl.length && betaSrc.includes(id), "love-it navigation " + id + " missing");
+}
 console.log("love-it regression tests passed");

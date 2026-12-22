@@ -65,6 +65,11 @@ const answers = {
       { text: "이미 마음 다 들켰는데 둘만 모르는 척하는 게 제일 웃김ㅋㅋㅋ" }
     ] }
   ] },
+  "official.love-it": { qa: [
+    { category: "일상", question: "아무 계획 없는 하루가 생기면 가장 먼저 하고 싶은 일은 무엇인가요?", charAnswer: "늦잠 자고 일어나서 창문을 열어 두고 느긋하게 따뜻한 국물부터 먹고 싶어." },
+    { category: "연애·감정", question: "요즘 잠들기 전에 가장 먼저 떠오르는 장면은 어떤 모습인가요?", charAnswer: "현관 불빛 아래서 신발 끈을 풀다가 잠깐 멈춰 서 있는 모습." },
+    { category: "추억·과거", question: "무심코 들은 말 중 오래 남아 있는 한마디가 있나요?", charAnswer: "천천히 해도 돼, 라는 말. 별뜻 없었는데도 숨이 트였어." }
+  ], charDiary: { title: "겨울 공기가 차가웠던 저녁", body: "오늘따라 말수가 줄어든 것 같아서 괜히 신경이 쓰였다. 무슨 일 있냐고 묻는 대신 따뜻한 차를 한 잔 더 내밀었다." } },
   "official.couple-tarot": { headline: "서로를 비추는 거울 같은 흐름", readings: [
     { position: "과거", card: "컵 2", orientation: "정방향", meaning: "가볍게 시작한 대화가 서로의 마음을 열었어요." },
     { position: "현재", card: "달", orientation: "역방향", meaning: "숨겨 둔 불안이 조금씩 풀리는 시기예요." },
