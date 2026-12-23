@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { load } = require("./lib/policy-harness.cjs");
 let n = 0;
 const stubs = { uid: p => p + "-n" + (++n), now: () => 5000, MEMORY_LANGUAGE: "Write Korean. ", archiveFreshRefs: () => new Set() };
-const ctx = load(stubs, ["loreUpdateIndex", "loreUpdatePrompt", "parseLoreUpdates", "applyLoreUpdates", "restoreLoreSnapshot", "loreUpdateRisk", "loreUpdatable", "visibleCards", "normalizeCards", "cleanLoreCard", "loreNameSet", "loreParticipantNameSet", "compactPrompt", "validateEvidenceCard", "parseModelJson", "parseLoreJson", "loreCorrectionCue", "LORE_CORRECTION_CUE", "stripFence", "CARD_TYPES"]).ctx;
+const ctx = load(stubs, ["loreUpdateIndex", "loreUpdatePrompt", "loreCorrectionCandidates", "parseLoreUpdates", "applyLoreUpdates", "restoreLoreSnapshot", "loreUpdateRisk", "loreUpdatable", "visibleCards", "normalizeCards", "cleanLoreCard", "loreNameSet", "loreParticipantNameSet", "compactPrompt", "validateEvidenceCard", "parseModelJson", "parseLoreJson", "loreCorrectionCue", "LORE_CORRECTION_CUE", "stripFence", "CARD_TYPES"]).ctx;
 const plain = v => JSON.parse(JSON.stringify(v));
 const L = (id, title, body, keywords, extra = {}) => ({ id, type: "lore", title, body, collection: "lore", mode: "auto", keywords, rules: {}, updatedAt: 100, importance: 3, sourceRefs: ["r1"], people: [], source: "lore-ai", ...extra });
 const room = () => ({ participantNames: ["민지"], longMemory: { blocks: [], content: "" }, turns: [], archiveLedger: { rows: [] }, cards: [
@@ -128,3 +128,16 @@ const pr = ctx.loreUpdatePrompt(turns, idx, []);
 assert.match(pr, /directly in the cited turns/); assert.match(pr, /2 or more different new turns/); assert.match(pr, /never a change log/); assert.match(pr, /side characters, places and organizations are fine/);
 assert.match(ctx.loreUpdatePrompt([{ user: "사실은 그게 아니라 다리는 은색이야", ai: "응" }], idx, []), /titled with that subject/);
 console.log("Lore tuning: side-character names, weak event cards, keyword merge, prompt rules");
+
+// ---- correction candidates (1.10.74) ----
+const cr = room(); cr.cards.push(L("shop", "해오름 서점", "해오름 서점은 낡은 서점으로 노 사장이 카운터를 지킨다.", "해오름서점,달무리극장", { source: "lore-ai" }));
+const fixTurns = [{ user: "서점 구경을 한다", ai: "네" }, { user: "아, 사실은 서점 주인은 노 사장님이 아니라 따님 노은채 씨예요", ai: "알겠어요" }];
+const fx = plain(ctx.loreCorrectionCandidates(cr, fixTurns));
+assert.deepEqual(fx.turns, [2]); assert.equal(fx.cards[0].id, "shop", "the shop card is the top candidate");
+assert.ok(!fx.cards.some(c => c.id === "c" || c.id === "d"), "hand-written and locked cards are never candidates");
+assert.deepEqual(plain(ctx.loreCorrectionCandidates(cr, turns)), { turns: [], cards: [] }, "no correction cue, no candidates");
+const fp = ctx.loreUpdatePrompt(fixTurns, plain(ctx.loreUpdateIndex(cr, fixTurns)), [], fx);
+assert.match(fp, /turn 2턴/); assert.match(fp, /\[Correction candidates\]/); assert.match(fp, /Returning nothing for a correction is a failure/);
+assert.ok(fp.includes("노 사장이 카운터를 지킨다"), "candidate full body is in the prompt");
+assert.ok(!/\[Correction candidates\]/.test(ctx.loreUpdatePrompt(turns, idx, [], { turns: [], cards: [] })));
+console.log("Lore correction candidates: pointed out, protected cards excluded");

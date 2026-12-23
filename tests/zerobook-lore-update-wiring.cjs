@@ -10,7 +10,7 @@ const { load } = require("./lib/policy-harness.cjs");
   const world = { uid: p => p + "-n" + (++n), now: () => 7000, MEMORY_LANGUAGE: "", getState: async () => state, saveState: async () => { saves++; }, set: async (k, v) => { stored = [k, v]; },
     hostRoomId: () => host, summaryStep: () => {}, selectedApiKey: () => "key", archiveFreshRefs: () => new Set(),
     askAI: async (prompt, json, model, opts) => { asks.push({ prompt, json, opts }); if (answer instanceof Error) throw answer; return answer; } };
-  const ctx = load(world, ["autoLoreAfterSummary", "loreUndoKey", "loreUpdateIndex", "loreUpdatePrompt", "parseLoreUpdates", "applyLoreUpdates", "loreUpdateRisk", "loreUpdatable", "visibleCards", "normalizeCards", "cleanLoreCard", "loreNameSet", "compactPrompt", "validateEvidenceCard", "parseModelJson", "parseLoreJson", "loreCorrectionCue", "LORE_CORRECTION_CUE", "stripFence", "CARD_TYPES"]).ctx;
+  const ctx = load(world, ["autoLoreAfterSummary", "loreUndoKey", "loreUpdateIndex", "loreUpdatePrompt", "loreCorrectionCandidates", "parseLoreUpdates", "applyLoreUpdates", "loreUpdateRisk", "loreUpdatable", "visibleCards", "normalizeCards", "cleanLoreCard", "loreNameSet", "compactPrompt", "validateEvidenceCard", "parseModelJson", "parseLoreJson", "loreCorrectionCue", "LORE_CORRECTION_CUE", "stripFence", "CARD_TYPES"]).ctx;
   const turns = [{ ref: "t1", user: "새벽 시장에 가자", ai: "다리를 건넜다" }];
   const reset = a => { state = { rooms: { room1: mkRoom() } }; stored = null; asks = []; saves = 0; answer = a; host = "room1"; };
   const run = (cfg = { autoCards: true }) => ctx.autoLoreAfterSummary("room1", turns, cfg, {}, {});

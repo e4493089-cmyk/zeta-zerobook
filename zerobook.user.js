@@ -3524,7 +3524,21 @@
   // The player correcting the setting ("사실은", OOC, "그게 아니라"): then a shorter card may be a real fix.
   const LORE_CORRECTION_CUE=/ooc|\u0028\u0028|사실은|그게 아니라|그게 아니고|틀렸|바로잡|정정|잘못 알/i;
   const loreCorrectionCue=turns=>turns.some(t=>LORE_CORRECTION_CUE.test(String(t.user||"")));
-  function loreUpdatePrompt(turns,index,noteTitles=[]){
+  // The player's correcting turns, and the editable cards most likely to hold the wrong fact (words of the correction
+  // found in title/keywords/body; title hits count double). Pure: the model still decides; this only points at them.
+  function loreCorrectionCandidates(room,turns){
+    const fix=turns.map((t,i)=>({n:i+1,user:String(t.user||"")})).filter(x=>LORE_CORRECTION_CUE.test(x.user));
+    if(!fix.length)return {turns:[],cards:[]};
+    const norm=v=>String(v||"").normalize("NFKC").toLowerCase();
+    const words=[...new Set(norm(fix.map(x=>x.user).join(" ")).split(/[^0-9a-z\uac00-\ud7a3]+/).filter(w=>w.length>=2))];
+    const cards=visibleCards(room).filter(c=>loreUpdatable(c)&&!c.stale&&!c.deleted).map(c=>{
+      const title=norm(c.title),hay=norm([c.title,c.keywords,c.body].join(" "));let score=0;
+      for(const w of words){const forms=w.length>=3?[w,w.slice(0,-1)]:[w],hit=forms.find(f=>hay.includes(f));if(hit)score+=title.includes(hit)?2:1;}
+      return {c,score};
+    }).filter(x=>x.score>=2).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.c);
+    return {turns:fix.map(x=>x.n),cards};
+  }
+  function loreUpdatePrompt(turns,index,noteTitles=[],fixInfo=null){
     const rules=MEMORY_LANGUAGE+"You maintain a roleplay lorebook (world, places, organizations, objects, rules, proper terms). From [New turns], keep only setting changes worth consulting again later.\n"
       +"- Do not record moods, current location, small talk or one-off actions (character state belongs to memory notes). Do not record facts already in [Existing lorebook] unless something new was established.\n"
       +"- Never guess or exaggerate; every item needs source: numeric labels of the supporting turns from [1턴] to ["+turns.length+"턴].\n"
@@ -3535,8 +3549,9 @@
       +"- At most "+LORE_UPDATE_MAX_OPS+" items; pick the most reusable. keywords: 2-5 proper names or aliases separated by commas; no generic nouns (place, person, event, past, thing, story) and no sentences; never the name of a main character who plays in the story (side characters, places and organizations are fine).\n"
       +"- If nothing changed, return {\"ops\":[]}. Return only JSON: "+JSON.stringify({ops:[{op:"add|update|disable",id:"",type:"lore|character|relation|item|keyword|event|thread|quote",title:"",keywords:"",body:"2-4 sentences",source:[1]}]});
     const known=noteTitles.length?"\n\n[Already in memory notes, do not duplicate]\n"+noteTitles.slice(0,30).join(", "):"";
-    const fix=loreCorrectionCue(turns)?"\n\n[Correction] The player corrected a setting in these turns. Find the existing card with the wrong fact and update it with the corrected, complete body. Do not add a new card for the same thing. If no card exists for the corrected subject, add one titled with that subject\u0027s name that holds only the corrected, current fact.":"";
-    return compactPrompt(rules)+fix+"\n\n[Existing lorebook]\n"+JSON.stringify(index)+known+"\n\n[New turns]\n"+turns.map((t,i)=>"["+(i+1)+"턴] 사용자: "+t.user+"\nAI: "+t.ai).join("\n\n");
+    const fix=loreCorrectionCue(turns)?"\n\n[Correction] The player corrected a setting in "+(fixInfo?.turns?.length?"turn "+fixInfo.turns.map(n=>n+"턴").join(", ")+".":"these turns.")+" Find the existing card with the wrong fact and update it with the corrected, complete body. Do not add a new card for the same thing. If no card exists for the corrected subject, add one titled with that subject\u0027s name that holds only the corrected, current fact."+(fixInfo?.cards?.length?" Candidates that may hold the wrong fact are under [Correction candidates] with their full body. Answer the correction: update the candidate that holds the wrong fact (complete body, wrong fact replaced, no mention of the correction) and add a card for any person, place or thing the correction newly names if none exists. Returning nothing for a correction is a failure unless the lorebook is already correct.":""):"";
+    const cand=loreCorrectionCue(turns)&&fixInfo?.cards?.length?"\n\n[Correction candidates]\n"+JSON.stringify(fixInfo.cards.map(c=>({id:c.id,title:String(c.title||"").slice(0,80),body:String(c.body||"").slice(0,700)}))):"";
+    return compactPrompt(rules)+fix+"\n\n[Existing lorebook]\n"+JSON.stringify(index)+cand+known+"\n\n[New turns]\n"+turns.map((t,i)=>"["+(i+1)+"턴] 사용자: "+t.user+"\nAI: "+t.ai).join("\n\n");
   }
   // Same strict parser as everywhere; only a trailing comma before } or ] is cleaned, and only when the first parse fails.
   function parseLoreJson(raw){
@@ -6331,7 +6346,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["자동 로어북이 더 꼼꼼해져요","정정한 설정은 '정정' 카드가 아니라 그 대상의 카드에 현재 사실만 남겨요. 2턴 이상 나온 고유명사를 우선 후보로 보고, 대화에 없던 내용을 덧붙이지 않게 했어요. 조연 이름은 AI 로어북 카드의 발동어로 남기고, 보강할 때 기존 발동어도 지워지지 않아요. 한 번만 나온 사건·인용 카드는 꺼진 채 만들어져요."]];
+    const changes=[["설정을 정정하면 로어북이 알아채요","\u0027사실은\u0027, \u0027그게 아니라\u0027 같은 정정 대사가 나오면, 고쳐야 할 기존 카드를 찾아 AI에게 알려 줘요. 틀린 사실은 바로잡고, 새로 나온 이름은 카드로 남겨요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -14251,8 +14266,10 @@ if(root)await initAddonEngine(root);
     try{
       summaryStep(task,7,"로어북 변경분 확인 중","lore-update");
       const fresh=(await getState()).rooms[id];if(!fresh||id!==hostRoomId())return "";
-      const index=loreUpdateIndex(fresh,turns),noteTitles=visibleCards(fresh).filter(c=>noteKind(c)&&c.type==="character").map(c=>c.title);
-      const raw=await askAI(loreUpdatePrompt(turns,index,noteTitles),true,"",{memoryTask:true,stage:"lore-update",maxTokens:4000,temperature:0.1,retryTransient:true});
+      const index=loreUpdateIndex(fresh,turns),fixInfo=loreCorrectionCandidates(fresh,turns),noteTitles=visibleCards(fresh).filter(c=>noteKind(c)&&c.type==="character").map(c=>c.title);
+      // A correction candidate must be addressable: pin it into the index even when the size cap pushed it out.
+      for(const c of fixInfo.cards)if(!index.some(r=>r.id===c.id))index.push({id:c.id,type:c.type,title:String(c.title||"").slice(0,80),keywords:String(c.keywords||"").slice(0,120),preview:String(c.body||"").replace(/\s+/g," ").slice(0,120),editable:true});
+      const raw=await askAI(loreUpdatePrompt(turns,index,noteTitles,fixInfo),true,"",{memoryTask:true,stage:"lore-update",maxTokens:4000,temperature:0.1,retryTransient:true});
       const parsed=parseLoreUpdates(raw,turns.length,index);
       if(!parsed.ops.length)return " · 로어북 변경 없음";
       const state=await getState(),target=state.rooms[id];if(!target||id!==hostRoomId())return "";
