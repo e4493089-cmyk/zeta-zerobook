@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { load } = require("./lib/policy-harness.cjs");
 const { makeRoom, L } = require("./lib/policy-fixture.cjs");
 const stubs = { visibleCards: r => r.cards.filter(c => !c.deleted), archiveFreshRefs: () => new Set(), clean: s => String(s || ""), now: () => 1 };
-const ctx = load(stubs, ["injectionCardStats", "simulateLoreInjection", "memoryWithCards", "normalizeInjectionBudget", "normalizeCards", "loreActivation", "INJECT_ITEMS", "INJECTION_PRESETS", "estimateTokenRange", "injectReasonKey"]).ctx;
+const ctx = load(stubs, ["injectionCardStats", "simulateLoreInjection", "memoryWithCards", "normalizeInjectionBudget", "normalizeCards", "loreActivation", "INJECT_ITEMS", "INJECTION_PRESETS", "estimateTokenRange", "injectReasonKey", "INJECT_OFTEN_MIN_TURNS", "INJECT_OFTEN_RATIO"]).ctx;
 
 // ---- counting ----
 const rec = (outcome, picked, skipped, extra = {}) => ({ key: "k" + Math.random(), outcome, report: { text: "x", method: "", picked, skipped }, ...extra });
@@ -41,6 +41,14 @@ assert.deepEqual(s.counts, { all: 4, picked: 1, excluded: 1, waiting: 2 });
 assert.equal(s.counts.picked + s.counts.excluded + s.counts.waiting, s.counts.all, "the chips never overlap");
 assert.deepEqual(plain(ctx.injectionCardStats([], cards).counts), { all: 4, picked: 0, excluded: 0, waiting: 4 }, "no history: every card waits");
 assert.deepEqual(plain(ctx.injectionCardStats(null, null).rows), [], "missing input is harmless");
+
+// "Fires almost every turn" hint: needs enough real turns, the share, and keyword mode.
+const often = n => Array.from({ length: n }, (_, i) => rec("verified", i < Math.ceil(n * 0.9) ? [{ id: "a", reason: "발동 키워드 · 항구" }] : [], []));
+let o = plain(ctx.injectionCardStats(often(10), cards)).rows.find(r => r.card.id === "a");
+assert.equal(o.often, true); assert.equal(o.percent, 90);
+assert.equal(plain(ctx.injectionCardStats(often(4), cards)).rows.find(r => r.card.id === "a").often, false, "fewer than 5 real turns is noise");
+assert.equal(plain(ctx.injectionCardStats(often(10), cards.map(c => c.id === "a" ? { ...c, mode: "always" } : c))).rows.find(r => r.card.id === "a").often, false, "an always-on card is expected to fire every turn");
+assert.equal(plain(ctx.injectionCardStats(records, cards)).rows.find(r => r.card.id === "a").often, false, "3 turns are too few");
 
 // ---- trigger test ----
 const room = makeRoom(0), before = JSON.stringify(room), budgetOf = chainDepth => ctx.normalizeInjectionBudget({ preset: "lore", chain: { depth: chainDepth, max: 4 } });

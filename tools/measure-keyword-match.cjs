@@ -8,7 +8,7 @@
 // by the author of this tool, so the numbers say which rule fails which kind of sentence, not how often it happens in a room.
 "use strict";
 const { load } = require("../tests/lib/policy-harness.cjs");
-const ctx = load({}, ["termInText", "KO_PARTICLES", "KO_SURNAMES"]).ctx;
+const ctx = load({}, ["termInText", "KO_PARTICLES", "KO_SURNAMES", "KO_SURNAMES2", "KO_PERSON_SUFFIX"]).ctx;
 // [keyword, sentence, shouldMatch, isPerson, kind]
 const C = [];
 const add = (k, s, y, who, kind) => C.push([k, s, y, who === true, kind]);
@@ -27,6 +27,14 @@ add("Elara", "Elara smiled", true, true, "latin"); add("Elara", "Elarace smiled"
 add("민지", "민지한복을 샀다", false, true, "person-in-word"); // Design choice, not a defect: a compound that merely starts with the keyword is another word (like 민지한복).
 add("약초", "약초가게로 갔다", false, false, "compound-after");
 
+// Cost check for the 2026-12 patch (new endings, kin/title suffixes, more surnames): sentences that must stay unmatched.
+add("민지", "민지대장간에 갔다", false, true, "patch-cost"); add("도윤", "도윤형광등을 켰다", false, true, "patch-cost");
+add("민지", "민지양념치킨을 먹었다", false, true, "patch-cost"); add("도윤", "도윤군대에 갔다", false, true, "patch-cost");
+add("시장", "시장언니가 왔다", false, false, "patch-cost"); add("하나", "방하나를 빌렸다", false, true, "patch-cost");
+add("폐업", "폐업했다니 놀랍다", false, false, "patch-cost"); add("폐업", "폐업도장을 찍었다", false, false, "patch-cost");
+add("민지", "민지한테서 들었다", true, true, "patch-gain"); add("폐업", "가게가 폐업했대", true, false, "patch-gain");
+add("민지", "민지언니가 불렀다", true, true, "patch-gain"); add("민지", "진민지가 웃었다", true, true, "patch-gain");
+add("민지", "남궁민지가 들어왔다", true, true, "patch-gain"); add("민지", "민지뿐이었어", true, true, "patch-gain");
 const legacy = (k, s) => s.normalize("NFKC").toLowerCase().includes(k.normalize("NFKC").toLowerCase());
 // Same two passes as loreActivation(strict): exact spacing first, then spacing-free for keywords of 3+ syllables.
 const current = (k, s, who) => { const h = s.normalize("NFKC").toLowerCase(), t = k.normalize("NFKC").toLowerCase(); if (ctx.termInText(h, t, false, who)) return true; return /^[가-힣]{3,}$/.test(t.replace(/[ \t]+/g, "")) && ctx.termInText(h, t, true, who); };

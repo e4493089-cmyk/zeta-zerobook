@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.70
+// @version      1.10.71
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.70"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.71"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -2695,9 +2695,13 @@
   function normalizeLoreRules(v){return {required:loreRuleText(v?.required),excluded:loreRuleText(v?.excluded),scan:Number(v?.scan)>0?3:0,all:v?.all===true,cooldown:Math.max(0,Math.min(100,Math.floor(Number(v?.cooldown)||0)))};}
   // Keyword matching that respects Korean word edges: a name matches before a particle (민지는, 민지와) or after a
   // family name (김민지), but not inside another word (자민지, 민지아빠). Latin keys need non-alphanumeric edges.
-  const KO_SURNAMES="김이박최정강조윤장임한오서신권황안송전홍고문양손배백허유남심노하곽성차주우구나류";
+  const KO_SURNAMES="김이박최정강조윤장임한오서신권황안송전홍고문양손배백허유남심노하곽성차주우구나류진변천석채";
+  // Two-syllable surnames. 방 is left out on purpose: 방하나 (one room) would read as a name.
+  const KO_SURNAMES2=["남궁","제갈","선우","독고","황보","사공"];
+  // Kin and title words that may follow a person's name (민지언니, 도윤선배). Only for person cards.
+  const KO_PERSON_SUFFIX=/^(?:언니|오빠|누나|형|동생|선배|후배|선생님|선생|교수님|대장|단장|팀장|사장|학생|양|군)/;
   // Particles and endings that may follow a name. Verb endings are listed, not open-ended (민지한복 is another word).
-  const KO_PARTICLES=/^(?:(?:님|씨)?들?)(?:한테서|에게서|으로부터|에게|에서|으로|까지|부터|처럼|보다|이랑|하고|한테|께서|이나|이다|이야|이고|이며|입니다|이에요|예요|이네|이라고|이라는|이라서|이라도|이란|라고|라는|라서|라도|조차|마저|밖에|인데요|인데|인가|인지|잖아요|잖아|뿐|네|은|는|이|가|을|를|의|도|만|와|과|에|로|께|랑|야|아|여|나){0,3}(?![가-힣])|^(?:이었|였|했|하|해|한|할|되|됐|된|될)(?:다|던|어요|어서|어|는|고|며|면|서|지만|지|나|네|을|겠다|습니다|으니|으면|니)?(?![가-힣])/u;
+  const KO_PARTICLES=/^(?:(?:님|씨)?들?)(?:한테서|에게서|으로부터|에게|에서|으로|까지|부터|처럼|보다|이랑|하고|한테|께서|이나|이다|이야|이고|이며|입니다|이에요|예요|이네|이라고|이라는|이라서|이라도|이란|라고|라는|라서|라도|조차|마저|밖에|인데요|인데|인가|인지|잖아요|잖아|뿐|네|은|는|이|가|을|를|의|도|만|와|과|에|로|께|랑|야|아|여|나){0,3}(?![가-힣])|^(?:이었|였|했|하|해|한|할|되|됐|된|될)(?:다|던|어요|어서|어|는|고|며|면|서|지만|지|나|네|을|겠다|습니다|으니|으면|니|대|거든요|거든|구나|더라고|더라|잖아요|잖아|네요|는데|던데|도|야)?(?![가-힣])|^뿐(?:이었|이)(?:다|던|어요|어서|어|야|네|에요|예요|죠)?(?![가-힣])/u;
   // Only names of people may carry a surname in front (김민지 for 민지); places and things must not (전시장 for 시장).
   function termInText(hay,k,flex=false,surname=true){
     if(!k||!k.trim())return false;
@@ -2709,8 +2713,9 @@
     else for(let i=hay.indexOf(k);i>=0;i=hay.indexOf(k,i+1))found.push([i,k.length]);
     for(const [i,len] of found){
       const before=hay[i-1]||"",rest=hay.slice(i+len),next=rest[0]||"";
-      const startOk=!before||(isH(first)?!isH(before)||surname&&k.length===2&&KO_SURNAMES.includes(before)&&!isH(hay[i-2]||""):isA(first)?!isA(before):true);
-      const endOk=!next||(isH(last)?!isH(next)||KO_PARTICLES.test(rest):isA(last)?!isA(next):true);
+      const startOk=!before||(isH(first)?!isH(before)||surname&&k.length===2&&(KO_SURNAMES.includes(before)&&!isH(hay[i-2]||"")||KO_SURNAMES2.includes(hay.slice(i-2,i))&&!isH(hay[i-3]||"")):isA(first)?!isA(before):true);
+      const suffix=surname&&isH(last)&&isH(next)?KO_PERSON_SUFFIX.exec(rest):null;
+      const endOk=!next||(isH(last)?!isH(next)||KO_PARTICLES.test(rest)||!!suffix&&KO_PARTICLES.test(rest.slice(suffix[0].length)):isA(last)?!isA(next):true);
       if(startOk&&endOk)return true;
     }
     return false;
@@ -3977,6 +3982,7 @@
     preview.textContent=long&&!expanded?short+"…":text;item.append(preview);
     if(long){const expand=el("button","zlm-card-expand",expanded?"접기":"내용 전체 보기");expand.type="button";expand.setAttribute("aria-expanded",String(expanded));expand.onclick=()=>{const on=!cardExpanded.has(c.id);if(on)cardExpanded.add(c.id);else cardExpanded.delete(c.id);preview.textContent=on?text:short+"…";expand.textContent=on?"접기":"내용 전체 보기";expand.setAttribute("aria-expanded",String(on));};item.append(expand);}
     if(c.keywords)item.append(el("p","zlm-card-keywords",(noteKind(c)?"검색어: ":"발동어: ")+c.keywords));
+    if(!noteKind(c)&&c.type!=="ooc"){const count=el("p","zlm-card-sub");count.dataset.injectCount=c.id;count.hidden=true;item.append(count);}
     if(!noteKind(c)){const rules=normalizeLoreRules(c.rules);const parts=[rules.required?"필수: "+rules.required:"",rules.excluded?"제외: "+rules.excluded:"",rules.scan?"최근 장면 포함":"",rules.all?"모든 발동어 일치":"",rules.cooldown?"재발동 대기 "+rules.cooldown+"턴":""].filter(Boolean);if(parts.length)item.append(el("p","zlm-card-sub",parts.join(" · ")));}
     const footer=el("div","zlm-card-footer");footer.append(el("span","zlm-card-source",data.source+((c.sourceRefs?.length||c.importRefs?.length)?(c.evidenceScope==="chunk"?" · 출처 구간 ":" · 근거 ")+(c.sourceRefs?.length||c.importRefs?.length)+"턴":"")),button("edit-card","편집"));item.append(footer);
     const more=el("details","zlm-card-options");more.open=cardMoreExpanded.has(c.id);more.addEventListener("toggle",()=>{if(more.open)cardMoreExpanded.add(c.id);else cardMoreExpanded.delete(c.id);});more.append(el("summary","","기타 관리"));
@@ -3984,6 +3990,20 @@
     const actions=el("div","zlm-actions");actions.append(button("card-source","원문 근거"));if(c.source==="memory-ai"&&!data.locked&&!data.stale)actions.append(button("card-review","원문 검수"));actions.append(button("delete-card","삭제"));more.append(actions);item.append(more);return item;
   }
 
+  // "Recent injections" line on lorebook rows. Cards render first; the counts fill in once the history is read.
+  let libraryInjectCache=null;
+  async function fillLibraryInjectCounts(root){
+    const roomId=archiveLibraryRoomId,room=archiveLibraryRoom;if(!roomId||!room)return;
+    const targets=[...root.querySelectorAll("[data-inject-count]")];if(!targets.length)return;
+    try{
+      const records=await readInjectionHistory(roomId);
+      if(roomId!==archiveLibraryRoomId)return;
+      const key=roomId+"|"+records.length+"|"+(records[0]?.key||"")+"|"+room.cards.length;
+      if(!libraryInjectCache||libraryInjectCache.key!==key)libraryInjectCache={key,stats:injectionCardStats(records,room.cards)};
+      const by=new Map(libraryInjectCache.stats.rows.map(r=>[r.card.id,r])),turns=libraryInjectCache.stats.turns;
+      for(const el of targets){const r=by.get(el.dataset.injectCount);el.textContent=r&&turns?"최근 주입 "+turns+"턴 중 "+r.picks+"회":"";el.hidden=!el.textContent;}
+    }catch(_){for(const el of targets)el.hidden=true;}
+  }
   function renderCardLibrary(room){
     const root=document.getElementById("zlm-card-list");if(!root)return;archiveLibraryRoom=room||null;archiveLibraryRoomId=roomIdFromUrl();
     const scope=JSON.stringify([archiveLibraryRoomId,archiveTab,document.getElementById("zlm-card-filter").value,document.getElementById("zlm-card-search").value,document.getElementById("zlm-people-filter").value,cardSortByTab[archiveTab],document.getElementById("zlm-availability-filter").value]);
@@ -4022,7 +4042,7 @@
         item.append(title,chat,actions);
       }else item.append(title,meta,body,actions);fragment.append(item);
     }
-    root.append(fragment);if(cards.length>cardViewLimit){const more=document.createElement("button");more.id="zlm-card-more";more.className="zlm-btn zlm-more-cards";more.type="button";more.textContent="더 보기 · "+Math.min(30,cards.length-cardViewLimit)+"개 ("+(cards.length-cardViewLimit)+"개 남음)";more.onclick=()=>{cardViewLimit+=30;renderCardLibrary(room);};root.after(more);}
+    root.append(fragment);fillLibraryInjectCounts(root);if(cards.length>cardViewLimit){const more=document.createElement("button");more.id="zlm-card-more";more.className="zlm-btn zlm-more-cards";more.type="button";more.textContent="더 보기 · "+Math.min(30,cards.length-cardViewLimit)+"개 ("+(cards.length-cardViewLimit)+"개 남음)";more.onclick=()=>{cardViewLimit+=30;renderCardLibrary(room);};root.after(more);}
   }
   async function saveCard(){
     const id=roomIdFromUrl();if(!id)throw Error("현재 방 없음");
@@ -6196,7 +6216,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["주입 기록에서 카드별 쓰임을 볼 수 있어요","주입 기록 탭에 카드별 주입 요약과 발동 시험이 생겼어요. 로어북 카드가 최근에 얼마나 쓰였는지, 입력한 문장에 어떤 카드가 켜지는지 미리 볼 수 있어요. 입력한 문장은 저장하거나 전송하지 않아요."]];
+    const changes=[["말투가 섞인 문장에서도 키워드가 더 잘 맞아요","\"폐업했대\", \"민지언니가\", \"진민지가\"처럼 말하듯 쓴 문장에서도 발동·제외 키워드가 알아보게 됐어요. 카드가 거의 매 턴 켜지면 주입 요약에 알려 주고, 자료실 카드 행에는 최근 주입 횟수가 나와요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -12647,6 +12667,9 @@ if(root)await initAddonEngine(root);
   const INJECT_TYPE_BADGE={fixed:"고정",state:"상태",spine:"서사",milestone:"기점",episode:"일화",event:"사건",character:"인물",relation:"관계",speech:"말투",knowledge:"인지",place:"장소",world:"세계",lore:"자료",keyword:"용어",item:"물품",thread:"떡밥",quote:"대사",ooc:"OOC"};
   // Between full blocks only lorebook cards whose keywords hit are added; chaining happens only in full blocks.
   const ONLY_LORE_SUPPORTS_CHAIN=false;
+  // A keyword card that fires on at least this share of at least this many real injections gets a neutral hint.
+  const INJECT_OFTEN_MIN_TURNS=5;
+  const INJECT_OFTEN_RATIO=0.8;
   const INJECT_REASON_LABEL={"발동 키워드":"키워드 일치","발동 키워드 없음":"키워드 불일치","전체 발동어 불충족":"키워드 불일치"};
   const injectReasonKey=r=>String(r||"").split(" · ")[0].trim()||"기타";
   const injectReasonLabel=k=>INJECT_REASON_LABEL[k]||k;
@@ -12670,7 +12693,8 @@ if(root)await initAddonEngine(root);
         else if(s.length){skips++;const k=injectReasonKey(s[0].reason);sr.set(k,(sr.get(k)||0)+1);}
       }
       const terms=loreTerms(c.keywords),state=picks>0?"picked":skips>0?"excluded":"waiting";
-      return {card:c,picks,skips,state,noKeywords:!terms.length,off:c.mode==="off",keywords:terms.slice(0,4),pickReasons:top(pr,2),skipReasons:top(sr,1)};
+      const often=c.mode==="auto"&&valid.length>=INJECT_OFTEN_MIN_TURNS&&picks/valid.length>=INJECT_OFTEN_RATIO;
+      return {card:c,picks,skips,state,often,percent:valid.length?Math.round(picks/valid.length*100):0,noKeywords:!terms.length,off:c.mode==="off",keywords:terms.slice(0,4),pickReasons:top(pr,2),skipReasons:top(sr,1)};
     }).sort((a,b)=>b.picks-a.picks||b.skips-a.skips||String(a.card.title).localeCompare(String(b.card.title)));
     return {turns:valid.length,reused,failed,rows,counts:{all:rows.length,picked:rows.filter(r=>r.state==="picked").length,excluded:rows.filter(r=>r.state==="excluded").length,waiting:rows.filter(r=>r.state==="waiting").length}};
   }
@@ -12723,6 +12747,7 @@ if(root)await initAddonEngine(root);
       if(r.picks||r.skips){
         const parts=r.pickReasons.map(([k,n])=>injectReasonLabel(k)+" "+n+"회");
         if(r.skips)parts.push("제외 "+r.skips+"회"+(r.skipReasons.length?" ("+injectReasonLabel(r.skipReasons[0][0])+")":""));
+        if(r.often)parts.push("최근 "+r.percent+"% 턴에서 켜짐 · 키워드 범위 확인");
         note=parts.join(" · ");
       }else if(r.noKeywords)note="키워드 없음 · 자동으로 켜지지 않아요";
       else if(r.off)note="꺼져 있어요 · 자동으로 켜지지 않아요";
@@ -12771,6 +12796,7 @@ if(root)await initAddonEngine(root);
       if(!sim.picked.length&&!sim.limited.length&&!sim.mismatch.length){out.append(mgEl("p","zlm-meta","시험할 로어북 카드가 없어요."));return;}
       out.append(section("켜짐",sim.picked.map(p=>({id:p.id,title:p.title,reason:p.reason})),{badge:"켜짐"}));
       out.append(section("조건·상한으로 빠짐",sim.limited,{badge:"빠짐"}));
+      if(sim.limited.some(x=>/^(용량 초과|분류별)/.test(String(x.reason||""))))out.append(mgEl("p","zlm-meta","허용 글자 수는 실제 주입 계산의 근사치라 경계에서는 실제와 한 장 정도 다를 수 있어요."));
       const mm=mgEl("details","zlm-compact-details");mm.append(mgEl("summary","","키워드가 안 맞음 "+sim.mismatch.length+"장 보기"));
       const byId=new Map(visibleCards(view.room).map(c=>[c.id,c]));
       for(const s of sim.mismatch){const c=byId.get(s.id),kws=c?loreTerms(c.keywords).slice(0,4).join(", "):"";mm.append(mgEl("p","zlm-meta",(s.title||"카드")+" · "+(kws||"키워드 없음")));}

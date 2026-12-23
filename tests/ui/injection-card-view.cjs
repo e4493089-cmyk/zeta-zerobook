@@ -8,7 +8,7 @@ const root=path.resolve(__dirname,'../..');
  await p.route('**/*',route=>route.request().isNavigationRequest()?route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>'}):route.abort());
  await p.goto('https://zeta-ai.io/ko/rooms/demo');
  await p.evaluate(()=>{let m=new Map();Object.assign(window,{GM_getValue:(k,v)=>m.get(k)??v,GM_setValue:(k,v)=>m.set(k,v),GM_deleteValue:k=>m.delete(k),GM_listValues:()=>[...m.keys()],GM_xmlhttpRequest:r=>{queueMicrotask(()=>r.onerror?.({status:0}));return {abort(){}}}})});
- await p.addScriptTag({content:s.replace('  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startBookUI','  window.testBook={openPanel,selectArchiveTab,getState,saveState,set,injectionHistoryKey,hostRoomId};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startBookUI')});
+ await p.addScriptTag({content:s.replace('  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startBookUI','  window.testBook={openPanel,refreshPanel,selectArchiveTab,getState,saveState,set,injectionHistoryKey,hostRoomId};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startBookUI')});
  await p.evaluate(async()=>{await window.testBook.openPanel();document.querySelectorAll('[role=dialog]').forEach(x=>{if(!x.closest('#zlm-overlay'))x.remove()});const d=document.getElementById('zlm-release-notes');if(d){d.close?.();d.remove()}});
  await p.setViewportSize({width:375,height:800});
  const card=(id,title,keywords,extra={})=>({id,type:'lore',title,body:title+' 설명',collection:'lore',mode:keywords?'auto':'off',keywords,rules:{},updatedAt:100,importance:3,sourceRefs:[],people:[],source:'manual',createdAt:1,...extra});
@@ -32,6 +32,7 @@ const root=path.resolve(__dirname,'../..');
  assert.ok(/항구 거리/.test(t)&&/키워드 일치 2회/.test(t),'reasons per card');
  assert.ok(/키워드 없음 · 자동으로 켜지지 않아요/.test(t),'a card without keywords says so');
  if(process.env.ZLM_SHOT)await p.screenshot({path:process.env.ZLM_SHOT+'-summary.png'});
+ assert.ok(!/켜짐 · 키워드 범위 확인/.test(t),'3 turns: no "often" hint');
  // Filter chip.
  await p.click('[data-card-summary] .zlm-cs-chip:has-text("제외만 됨")');
  t=await text();assert.ok(/마법 규칙/.test(t)&&!/항구 거리/.test(t),'the filter narrows the list');
@@ -41,6 +42,14 @@ const root=path.resolve(__dirname,'../..');
  await p.click('[data-card-summary] .zlm-cs-row button[aria-label="마법 규칙 편집"]');
  await p.waitForFunction(()=>document.getElementById('zlm-card-title')?.value==='마법 규칙');
  assert.equal(await p.evaluate(()=>document.getElementById('zlm-card-editor').open),true,'the editor is open');
+ // The library row shows how often the card was injected recently.
+ await p.evaluate(async()=>{await window.testBook.refreshPanel();window.testBook.selectArchiveTab('library');});
+ await p.waitForFunction(()=>[...document.querySelectorAll('[data-inject-count]')].some(e=>/최근 주입 3턴 중 2회/.test(e.textContent)),null,{timeout:5000});
+ // Five real turns with one card on four of them: the neutral hint appears.
+ await p.evaluate(async()=>{const T=window.testBook,id=T.hostRoomId();const r=(n,pk)=>({key:'o'+n,at:2000+n,outcome:'verified',report:{text:'본문',method:'',picked:pk,skipped:[]},carrier:{added:10}});
+  await T.set(T.injectionHistoryKey(id),[0,1,2,3,4].map(n=>r(n,n<4?[{id:'a',title:'항구 거리',reason:'발동 키워드 · 항구'}]:[])));T.selectArchiveTab('injection');});
+ await p.waitForSelector('[data-card-summary] .zlm-cs-chip');await p.click('[data-card-summary] .zlm-cs-chip:has-text("전체")');
+ await p.waitForFunction(()=>/최근 80% 턴에서 켜짐 · 키워드 범위 확인/.test(document.querySelector('[data-card-summary]')?.textContent||''),null,{timeout:5000});
  // The trigger test: also available with no history at all.
  await p.evaluate(async()=>{const T=window.testBook;await T.set(T.injectionHistoryKey(T.hostRoomId()),[]);T.selectArchiveTab('overview');T.selectArchiveTab('injection');});
  await p.waitForSelector('[data-lore-sim]');
