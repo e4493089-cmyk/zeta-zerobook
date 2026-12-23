@@ -3150,10 +3150,13 @@
     const rules=normalizeLoreRules(c.rules);rules.required=stripLoreNameKeywords(rules.required,names);rules.excluded=stripLoreNameKeywords(rules.excluded,names);
     return {...c,keywords,rules,...(!keywords?{mode:"off"}:{})};
   }
+  // Names of the people who play in the room only (no side characters taken from cards): AI lorebook cards may be
+  // called by a side character's name, but never by a main participant's name (that would fire on nearly every turn).
+  function loreParticipantNameSet(room){return new Set([...(room?.participantNames||[]),...ledgerParticipantNames(room)].map(loreNameKey).filter(Boolean));}
   function visibleCards(room){
-    const saved=normalizeCards(room.cards),ids=new Set(saved.map(c=>c.id)),all=[...saved.filter(c=>!c.deleted),...legacyCards(room).filter(c=>!ids.has(c.id))],names=loreNameSet(room,all);
+    const saved=normalizeCards(room.cards),ids=new Set(saved.map(c=>c.id)),all=[...saved.filter(c=>!c.deleted),...legacyCards(room).filter(c=>!ids.has(c.id))],names=loreNameSet(room,all),mains=loreParticipantNameSet(room);
     // Legacy raw records stay recoverable; the visible and injected keyword list is filtered.
-    return all.map(c=>cleanLoreCard(c,names));
+    return all.map(c=>cleanLoreCard(c,c.source==="lore-ai"?mains:names));
   }
   const NARRATIVE_TYPES=new Set(["state","event","thread","quote"]);
   const memorySection=type=>NARRATIVE_TYPES.has(type)?"narrative":"lore";
@@ -3525,11 +3528,14 @@
     const rules=MEMORY_LANGUAGE+"You maintain a roleplay lorebook (world, places, organizations, objects, rules, proper terms). From [New turns], keep only setting changes worth consulting again later.\n"
       +"- Do not record moods, current location, small talk or one-off actions (character state belongs to memory notes). Do not record facts already in [Existing lorebook] unless something new was established.\n"
       +"- Never guess or exaggerate; every item needs source: numeric labels of the supporting turns from [1턴] to ["+turns.length+"턴].\n"
+      +"- Write only facts stated directly in the cited turns. Do not infer causes, results, scale, numbers or institutions that were not said.\n"
+      +"- A proper noun (person, organization, place, object, rule) that carries a fact in 2 or more different new turns and is missing from [Existing lorebook] is a priority candidate.\n"
+      +"- Every card is an encyclopedia entry of what is true now, never a change log or correction report: no words like correction or fixed in the title or body. Bad: title \"B's affiliation correction\", body \"changed from X to Y\". Good: title \"B\", body \"Affiliated with Y.\"\n"
       +"- op is add, update or disable. update and disable must use an id from [Existing lorebook] whose editable is true; never change type. When updating, return the complete body that keeps the old facts and adds the new ones.\n"
-      +"- At most "+LORE_UPDATE_MAX_OPS+" items; pick the most reusable. keywords: 2-5 proper names or aliases separated by commas; no generic nouns (place, person, event, past, thing, story) and no sentences; never a character name.\n"
+      +"- At most "+LORE_UPDATE_MAX_OPS+" items; pick the most reusable. keywords: 2-5 proper names or aliases separated by commas; no generic nouns (place, person, event, past, thing, story) and no sentences; never the name of a main character who plays in the story (side characters, places and organizations are fine).\n"
       +"- If nothing changed, return {\"ops\":[]}. Return only JSON: "+JSON.stringify({ops:[{op:"add|update|disable",id:"",type:"lore|character|relation|item|keyword|event|thread|quote",title:"",keywords:"",body:"2-4 sentences",source:[1]}]});
     const known=noteTitles.length?"\n\n[Already in memory notes, do not duplicate]\n"+noteTitles.slice(0,30).join(", "):"";
-    const fix=loreCorrectionCue(turns)?"\n\n[Correction] The player corrected a setting in these turns. Find the existing card with the wrong fact and update it with the corrected, complete body. Do not add a new card for the same thing.":"";
+    const fix=loreCorrectionCue(turns)?"\n\n[Correction] The player corrected a setting in these turns. Find the existing card with the wrong fact and update it with the corrected, complete body. Do not add a new card for the same thing. If no card exists for the corrected subject, add one titled with that subject\u0027s name that holds only the corrected, current fact.":"";
     return compactPrompt(rules)+fix+"\n\n[Existing lorebook]\n"+JSON.stringify(index)+known+"\n\n[New turns]\n"+turns.map((t,i)=>"["+(i+1)+"턴] 사용자: "+t.user+"\nAI: "+t.ai).join("\n\n");
   }
   // Same strict parser as everywhere; only a trailing comma before } or ] is cleaned, and only when the first parse fails.
@@ -3563,8 +3569,8 @@
     return b<a*0.5?"본문이 절반 이하로 줄어듦":b<a&&!correction?"정정 없이 본문이 줄어듦":"";
   }
   function applyLoreUpdates(room,ops,turnRefs,stamp,correction=false){
-    const summary={added:0,updated:0,disabled:0,held:0,duplicate:0,protected:0,unchanged:0},snapshot=[];
-    const byId=new Map(room.cards.map(c=>[c.id,c])),names=loreNameSet(room,[]);
+    const summary={added:0,updated:0,disabled:0,held:0,duplicate:0,protected:0,unchanged:0,weak:0},snapshot=[];
+    const byId=new Map(room.cards.map(c=>[c.id,c])),names=loreParticipantNameSet(room);
     const exists=new Set(visibleCards(room).filter(c=>!c.stale&&!noteKind(c)).map(loreSignature));
     const titleKey=c=>c.type+"|"+String(c.title||"").normalize("NFKC").trim().toLowerCase();
     const titles=new Set(visibleCards(room).filter(c=>!c.stale&&!noteKind(c)).map(titleKey));
@@ -3575,7 +3581,9 @@
         const c=cleanLoreCard({type:o.type,title:o.title,body:o.body,date:"",keywords:o.keywords,sourceRefs:refsOf(o),collection:"lore"},names);
         if(exists.has(loreSignature(c))||titles.has(titleKey(c))){summary.duplicate++;continue;}
         exists.add(loreSignature(c));titles.add(titleKey(c));
-        const card={...c,id:uid("lore"),mode:c.keywords?"auto":"off",source:"lore-ai",createdAt:stamp,updatedAt:stamp,deleted:false,stale:false};
+        const weak=["event","quote"].includes(c.type)&&new Set(refsOf(o)).size<2;
+        if(weak)summary.weak++;
+        const card={...c,id:uid("lore"),mode:c.keywords&&!weak?"auto":"off",source:"lore-ai",createdAt:stamp,updatedAt:stamp,deleted:false,stale:false};
         next.push(card);snapshot.push({id:card.id,before:null,stamp});summary.added++;continue;
       }
       const old=byId.get(o.id);
@@ -3584,7 +3592,7 @@
         if(old.mode==="off"){summary.unchanged++;continue;}
         snapshot.push({id:old.id,before:JSON.parse(JSON.stringify(old)),stamp});byId.set(old.id,{...old,mode:"off",updatedAt:stamp});summary.disabled++;continue;
       }
-      const keywords=o.keywords?stripLoreNameKeywords(o.keywords,names):old.keywords;
+      const keywords=o.keywords?stripLoreNameKeywords(String(old.keywords||"")+","+o.keywords,names):old.keywords;
       const candidate={...old,body:o.body,keywords:keywords||old.keywords};
       if(loreUpdateRisk(old,candidate,correction)){summary.held++;continue;}
       if(candidate.body===old.body&&candidate.keywords===old.keywords){summary.unchanged++;continue;}
@@ -6323,7 +6331,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["요약이 저장되면 로어북도 자동으로 다듬어져요","자동 요약이 반영된 직후 같은 구간으로 로어북 변경분을 한 번 더 요청해, 새 설정은 추가하고 AI가 만든 카드는 보강해요. 직접 쓴 카드와 잠근 카드는 건드리지 않고, 본문이 줄어드는 수정은 사용자가 설정을 정정한 때가 아니면 반영하지 않아요. 요청이 한 번 더 들어가므로 자동 요약을 끄면 이 갱신도 멈춰요."]];
+    const changes=[["자동 로어북이 더 꼼꼼해져요","정정한 설정은 '정정' 카드가 아니라 그 대상의 카드에 현재 사실만 남겨요. 2턴 이상 나온 고유명사를 우선 후보로 보고, 대화에 없던 내용을 덧붙이지 않게 했어요. 조연 이름은 AI 로어북 카드의 발동어로 남기고, 보강할 때 기존 발동어도 지워지지 않아요. 한 번만 나온 사건·인용 카드는 꺼진 채 만들어져요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -14250,7 +14258,7 @@ if(root)await initAddonEngine(root);
       const state=await getState(),target=state.rooms[id];if(!target||id!==hostRoomId())return "";
       const {summary,snapshot}=applyLoreUpdates(target,parsed.ops,turns.map(t=>t.ref),now(),loreCorrectionCue(turns));
       if(snapshot.length){target.updatedAt=now();await saveState(state,"로어북 자동 갱신");await set(loreUndoKey(id),{at:now(),snapshot});}
-      const parts=[summary.added&&"추가 "+summary.added,summary.updated&&"보강 "+summary.updated,summary.disabled&&"비활성 "+summary.disabled,summary.held&&"반영 보류 "+summary.held].filter(Boolean);
+      const parts=[summary.added&&"추가 "+summary.added,summary.updated&&"보강 "+summary.updated,summary.disabled&&"비활성 "+summary.disabled,summary.held&&"반영 보류 "+summary.held,summary.weak&&"근거 1턴 "+summary.weak+"장은 꺼 둠"].filter(Boolean);
       return parts.length?" · 로어북 "+parts.join(" · ")+"장":" · 로어북 변경 없음";
     }catch(e){console.warn("[제로북] 로어북 자동 갱신 실패",e?.message);return " · 로어북 갱신은 건너뛰었어요";}
   }

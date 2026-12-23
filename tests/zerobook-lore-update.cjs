@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { load } = require("./lib/policy-harness.cjs");
 let n = 0;
 const stubs = { uid: p => p + "-n" + (++n), now: () => 5000, MEMORY_LANGUAGE: "Write Korean. ", archiveFreshRefs: () => new Set() };
-const ctx = load(stubs, ["loreUpdateIndex", "loreUpdatePrompt", "parseLoreUpdates", "applyLoreUpdates", "restoreLoreSnapshot", "loreUpdateRisk", "loreUpdatable", "visibleCards", "normalizeCards", "cleanLoreCard", "loreNameSet", "compactPrompt", "validateEvidenceCard", "parseModelJson", "parseLoreJson", "loreCorrectionCue", "LORE_CORRECTION_CUE", "stripFence", "CARD_TYPES"]).ctx;
+const ctx = load(stubs, ["loreUpdateIndex", "loreUpdatePrompt", "parseLoreUpdates", "applyLoreUpdates", "restoreLoreSnapshot", "loreUpdateRisk", "loreUpdatable", "visibleCards", "normalizeCards", "cleanLoreCard", "loreNameSet", "loreParticipantNameSet", "compactPrompt", "validateEvidenceCard", "parseModelJson", "parseLoreJson", "loreCorrectionCue", "LORE_CORRECTION_CUE", "stripFence", "CARD_TYPES"]).ctx;
 const plain = v => JSON.parse(JSON.stringify(v));
 const L = (id, title, body, keywords, extra = {}) => ({ id, type: "lore", title, body, collection: "lore", mode: "auto", keywords, rules: {}, updatedAt: 100, importance: 3, sourceRefs: ["r1"], people: [], source: "lore-ai", ...extra });
 const room = () => ({ participantNames: ["민지"], longMemory: { blocks: [], content: "" }, turns: [], archiveLedger: { rows: [] }, cards: [
@@ -47,7 +47,7 @@ for (const bad of ["not json", "{}", "[]", '{"ops":"x"}']) assert.throws(() => c
 // ---- apply ----
 const target = room(), notesBefore = JSON.stringify(plain(ctx.normalizeCards(target.cards).filter(c => c.collection === "memory")));
 const res = ctx.applyLoreUpdates(target, p.ops, ["t1", "t2"], 5000), sum = plain(res.summary);
-assert.deepEqual(sum, { added: 1, updated: 1, disabled: 1, held: 0, duplicate: 0, protected: 0, unchanged: 0 });
+assert.deepEqual(sum, { added: 1, updated: 1, disabled: 1, held: 0, duplicate: 0, protected: 0, unchanged: 0, weak: 0 });
 const by = Object.fromEntries(plain(target.cards).map(c => [c.id, c]));
 const added = plain(target.cards).find(c => c.title === "은빛 다리");
 assert.equal(added.source, "lore-ai"); assert.equal(added.mode, "auto"); assert.deepEqual(added.sourceRefs, ["t2"]); assert.equal(added.collection, "lore");
@@ -67,7 +67,7 @@ const ops2 = [
   { op: "add", type: "lore", title: "민지의 가게", body: "민지가 운영한다.", keywords: "민지, 약초 가게", sourceRefs: [2] }
 ];
 const r2 = plain(ctx.applyLoreUpdates(t2, ops2, ["t1", "t2"], 5000).summary);
-assert.deepEqual(r2, { added: 1, updated: 0, disabled: 0, held: 1, duplicate: 1, protected: 3, unchanged: 0 });
+assert.deepEqual(r2, { added: 1, updated: 0, disabled: 0, held: 1, duplicate: 1, protected: 3, unchanged: 0, weak: 0 });
 const t2c = plain(t2.cards); assert.equal(t2c.find(c => c.id === "a").body.slice(0, 6), "새벽 시장은");
 assert.equal(t2c.find(c => c.title === "민지의 가게").keywords, "약초 가게", "a person's name never stays in lorebook keywords");
 
@@ -98,3 +98,33 @@ const back4 = plain(ctx.restoreLoreSnapshot(t4, plain(ap4.snapshot)));
 assert.equal(back4.kept, 1, "a card edited after the update is not rolled back");
 assert.match(plain(t4.cards).find(c => c.id === "a").body, /직접 고침/);
 console.log("Automatic lorebook update: parse, protect, hold back, undo");
+
+// ---- tuning (1.10.73): side-character keywords, weak cards, prompt rules ----
+const tn = room(); tn.cards.push({ id: "ch", type: "character", title: "서하준", body: "원장", collection: "memory", mode: "auto", keywords: "서하준", source: "memory-ai", updatedAt: 100, people: ["서하준"] });
+const addOps = [
+  { op: "add", type: "world", title: "x", body: "b" }, // ignored below; real ops follow
+].slice(0, 0).concat([
+  { op: "add", type: "lore", title: "새벽 재단", keywords: "새벽 재단, 서하준, 민지", body: "서하준 원장이 이끄는 재단이다.", sourceRefs: [1, 2] },
+  { op: "add", type: "event", title: "한 번뿐인 일", keywords: "한번뿐", body: "한 번 나온 사건이다.", sourceRefs: [1] },
+  { op: "add", type: "event", title: "두 번 나온 일", keywords: "두번", body: "두 턴에 걸친 사건이다.", sourceRefs: [1, 2] },
+  { op: "add", type: "lore", title: "한 번뿐인 규칙", keywords: "한번규칙", body: "한 번 나온 규칙이다.", sourceRefs: [2] }
+]);
+const tr = ctx.applyLoreUpdates(tn, addOps, ["t1", "t2"], 6000), tcards = plain(tn.cards);
+assert.equal(plain(tr.summary).weak, 1, "only a one-turn event/quote is switched off");
+const byTitle = t => tcards.find(c => c.title === t);
+assert.equal(byTitle("한 번뿐인 일").mode, "off"); assert.equal(byTitle("두 번 나온 일").mode, "auto"); assert.equal(byTitle("한 번뿐인 규칙").mode, "auto", "a one-turn lore rule stays on");
+const vis = plain(ctx.visibleCards(tn)).find(c => c.title === "새벽 재단");
+assert.match(vis.keywords, /서하준/, "a side character's name stays a keyword on an AI lore card");
+assert.ok(!/민지/.test(vis.keywords), "a room participant's name is still removed");
+// an update keeps old keywords and adds new ones; a card's participant name stays out
+const up = room(); up.cards[0].keywords = "새벽 시장,시장,서하준";
+ctx.applyLoreUpdates(up, [{ op: "update", id: "a", type: "lore", title: "새벽 시장", keywords: "새벽 시장,민지,등불 거리", body: "새벽 시장은 해 뜨기 전 한 시간만 열린다. 상인들은 등불을 건다. 등불 거리에 있다.", sourceRefs: [1] }], ["t1", "t2"], 6000);
+const upk = plain(up.cards).find(c => c.id === "a").keywords;
+assert.ok(/시장/.test(upk) && /서하준/.test(upk) && /등불 거리/.test(upk) && !/민지/.test(upk), "update keeps old keywords: " + upk);
+// a hand-written or initial-build card keeps the old, wider name filter
+const ib = room(); ib.cards.push(L("ib", "서하준 소개", "원장.", "서하준,클리닉", { source: "initial-build", people: [] })); ib.cards.push({ id: "ch2", type: "character", title: "서하준", body: "원장", collection: "memory", mode: "auto", keywords: "서하준", source: "memory-ai", updatedAt: 100, people: ["서하준"] });
+assert.ok(!/서하준/.test(plain(ctx.visibleCards(ib)).find(c => c.id === "ib").keywords), "non-AI cards keep the old filter");
+const pr = ctx.loreUpdatePrompt(turns, idx, []);
+assert.match(pr, /directly in the cited turns/); assert.match(pr, /2 or more different new turns/); assert.match(pr, /never a change log/); assert.match(pr, /side characters, places and organizations are fine/);
+assert.match(ctx.loreUpdatePrompt([{ user: "사실은 그게 아니라 다리는 은색이야", ai: "응" }], idx, []), /titled with that subject/);
+console.log("Lore tuning: side-character names, weak event cards, keyword merge, prompt rules");
