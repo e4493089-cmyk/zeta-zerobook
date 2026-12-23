@@ -10,7 +10,7 @@ if (sources.every(s=>s.includes('// ZEROBOOK_ADDON_ENGINE_BEGIN')) || sources.ev
 const names = [
   'archiveSerial','handleClick','commitArchiveDraft','saveCard','deleteCard','saveState','saveRoomCheckpoint','retryRoomMutation',
   'sameBubbleText','sameMultiCarrier','sameCarrierPart','pluginTextTarget','verifyCarrierPart',
-  'regularChunk','splitSlowRequest','generateVerifiedSummary','summaryVariants','memoryRequest','gptLoginFinish',
+  'regularChunk','generateVerifiedSummary','summaryVariants','memoryRequest','gptLoginFinish',
   'readUpdateDot','zbUpdateCheck','paintLauncherAlert','restoreBackup','restoreCloudBackup','mergeRoomBackup',
   'backupRestorePlan','sanitizeDetailedReport','diagnosticRecord'
 ];
