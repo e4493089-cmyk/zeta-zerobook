@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.9.53
+// @version      1.9.54
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.9.53"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.9.54"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -1704,7 +1704,9 @@
       const hint=res.status===408?" · 요청 시간 초과 · 잠시 뒤 다시 시도하세요":res.status===503?" · AI 서비스가 잠시 응답할 수 없어요. 연결 시험이 성공해도 요약은 따로 확인해 주세요":res.status===429?" · 할당량 또는 요청 제한 · 자동 유료 전환 없음":[401,403].includes(res.status)?" · API 키 또는 접근 권한 확인":res.status===404?" · 모델 ID 확인":res.status>=500?" · 제공자 서버 오류":" · 요청 설정 확인";
       throw annotateProviderError(new Error((vertex?"Vertex AI":"Gemini")+" API HTTP "+res.status+hint),res);
     }
-    const payload=JSON.parse(res.responseText),candidate=payload.candidates?.[0];logApiResponseMeta(options.usageRoomId,vertex?"vertex":"gemini",model,payload.usageMetadata,candidate?.finishReason,payload.promptFeedback?.blockReason);await recordApiUsage(options.usageRoomId,vertex?"vertex":"gemini",model,payload.usageMetadata,options.purpose||"summary");
+    let payload;try{payload=JSON.parse(res.responseText);}catch(_){payload=null;}
+    if(!payload||typeof payload!=="object"||Array.isArray(payload))throw Error((vertex?"Vertex AI":"Gemini")+" 응답 형식 오류 · JSON을 읽을 수 없습니다.");
+    const candidate=payload.candidates?.[0];logApiResponseMeta(options.usageRoomId,vertex?"vertex":"gemini",model,payload.usageMetadata,candidate?.finishReason,payload.promptFeedback?.blockReason);await recordApiUsage(options.usageRoomId,vertex?"vertex":"gemini",model,payload.usageMetadata,options.purpose||"summary");
     const text=(candidate?.content?.parts||[]).filter(p=>!p.thought&&typeof p.text==="string").map(p=>p.text).join("");
     if(!candidate||candidate.finishReason&&candidate.finishReason!=="STOP")throw responseLimitError(vertex?"Vertex AI":"Gemini",candidate?.finishReason||payload.promptFeedback?.blockReason,text);
     if(!text.trim())throw Error("Gemini 응답이 비어 있습니다.");
@@ -1783,7 +1785,7 @@
   }
   async function gptVerifyId(idToken,clientId,nonce){
     const fail=()=>Error("ChatGPT 계정 정보를 확인하지 못했어요. 로그인 버튼부터 다시 해 주세요."),[h,pl,sig]=String(idToken||"").split(".");if(!h||!pl||!sig)throw fail();
-    const read=x=>JSON.parse(new TextDecoder().decode(unb64u(x))),head=read(h),c=read(pl);
+    const read=x=>{let v;try{v=JSON.parse(new TextDecoder().decode(unb64u(x)));}catch(_){throw fail();}if(!v||typeof v!=="object"||Array.isArray(v))throw fail();return v;},head=read(h),c=read(pl);
     const res=await request({url:GPT_AUTH+"/.well-known/jwks.json",api:"chatgpt",anonymous:true,timeout:30000});
     let jwk=null;try{jwk=JSON.parse(res.responseText)?.keys?.find(k=>k.kid===head.kid);}catch(_){}
     if(head.alg!=="RS256"||!jwk)throw fail();
@@ -3018,7 +3020,9 @@
     const multiple=texts.length>1,method=multiple?"batchEmbedContents":"embedContent",payload=multiple?{requests:texts.map(t=>semanticRequest(t,taskType))}:semanticRequest(texts[0],taskType);
     const res=await request({method:"POST",url:"https://generativelanguage.googleapis.com/v1beta/models/"+EMBEDDING_MODEL+":"+method,headers:{"Content-Type":"application/json","x-goog-api-key":key},data:JSON.stringify(payload),timeout,anonymous:true});
     if(res.status!==200)throw Error("의미검색 API 응답 오류 · HTTP "+res.status);
-    const v=JSON.parse(res.responseText),rows=multiple?v.embeddings:[v.embedding];if(!Array.isArray(rows)||rows.length!==texts.length)throw Error("임베딩 개수 오류");
+    let v;try{v=JSON.parse(res.responseText);}catch(_){v=null;}
+    if(!v||typeof v!=="object")throw Error("의미검색 API 응답 오류 · JSON을 읽을 수 없습니다.");
+    const rows=multiple?v.embeddings:[v.embedding];if(!Array.isArray(rows)||rows.length!==texts.length)throw Error("임베딩 개수 오류");
     return rows.map(r=>quantizeVector(r?.values));
   }
   async function buildSemanticIndex(id){
@@ -6176,7 +6180,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["기억 주입 방식을 고를 수 있어요","설정의 기억 주입에서 기존 방식·혼합형·로어북 전용·사용자 지정을 고르고 항목마다 켜고 끌 수 있어요. 기존 방식은 이전과 똑같이 동작해요."],["로어북과 첫 요약이 더 정확해졌어요","한국어 조사 앞의 이름을 더 정확히 찾고, 전체 기억을 넣지 않는 턴에는 로어북을 최대 4개까지만 넣어요. 첫 전체 요약은 모델이 받을 수 있는 양에 맞춰 나눠 보내고, 한 번에 보낼 턴 수도 고를 수 있어요."]];
+    const changes=[["AI 응답이 깨져 올 때 알아볼 수 있는 안내가 나와요","Gemini·의미검색·ChatGPT 로그인 응답이 깨져 오면 알 수 없는 오류 대신 원인을 알려 주는 문구가 나와요. 로컬 연결 도구는 오래 켜 두어도 요청이 막히지 않고, 응답 교정 도구는 숨겨진 탭에서 쉬어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
