@@ -3288,6 +3288,30 @@
     if(previous.at(-1)===line)return previous;
     return relationTrace([...previous,line]);
   }
+  // Models list only the people of the new scene. A name they left out keeps what the record already said about it, so the
+  // update itself is not lost. Names the update does mention are never touched. Two exceptions: the current state takes the
+  // new scene's knowers as they are, and a secret (knowledge) never gets an unmentioned knower added to its new text -
+  // updateRisk still sends that one to review.
+  function carryKnowledge(old,u,turns){
+    if(!old||old.type!==u.type||old.source!=="memory-ai"||isLocked(old))return u;
+    const list=k=>memoryNames(Array.isArray(u[k])?u[k]:[]),states=["knows","notKnows","uncertain","hiding","suspects","mistaken"];
+    const stated=new Set(states.flatMap(list)),evidence=(u.source||[]).map(i=>turns[i-1]).filter(Boolean).map(t=>t.user+"\n"+t.ai).join("\n");
+    const put=(key,names)=>{const all=[...new Set([...list(key),...names])];if(names.length&&all.length<=40)u[key]=all;};
+    for(const key of ["knows","notKnows","uncertain"]){
+      if(!Array.isArray(u[key]))continue;
+      let names=(old[key]||[]).filter(n=>!stated.has(n));
+      if(key==="knows"&&old.type==="state")names=names.filter(n=>old.hiding?.includes(n));
+      if(key==="knows"&&old.type==="knowledge")names=[];
+      put(key,names);
+    }
+    // Hiding, suspecting or being mistaken stays unless the cited turns speak of that person.
+    for(const [key,base] of [["hiding","knows"],["suspects","uncertain"],["mistaken","uncertain"]]){
+      if(!Array.isArray(u[key]))continue;
+      const other=key==="suspects"?"mistaken":key==="mistaken"?"suspects":"";
+      put(key,(old[key]||[]).filter(n=>!evidence.includes(n)&&list(base).includes(n)&&!(other&&list(other).includes(n))));
+    }
+    return u;
+  }
   function updateRisk(old,u,turns){
     if(!old||old.type!==u.type||old.source!=="memory-ai"||isLocked(old))return "";
     const cited=(u.source||[]).map(i=>turns[i-1]).filter(Boolean);
@@ -3296,6 +3320,7 @@
     const related=noteTerms(old.title+" "+old.body).some(t=>corrected.includes(t));
     for(const key of ["knows","notKnows","uncertain","hiding","mistaken","suspects"]){
       if(!Array.isArray(u[key]))continue;
+      if(key==="knows"&&old.type==="state")continue;
       for(const name of old[key]||[]){
         if(u[key].includes(name))continue;
         if(!["knows","notKnows","uncertain"].some(k=>u[k]?.includes(name))||(["hiding","mistaken","suspects"].includes(key)&&!evidence.includes(name)))return "기존 인물의 인지 정보 누락";
@@ -6453,7 +6478,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["방금 말한 카드가 먼저 들어가요","기억을 넣을 자리가 모자랄 때, 이번 메시지에서 부른 로어북 카드를 유지 중이던 카드보다 먼저 넣어요. 설정 → 분류별 주입 용량의 주입 방식이 '기존 방식'이면 전과 같아요."],["지운 메시지가 부른 카드는 남지 않아요","마지막 메시지를 지우고 다시 보내면, 지운 메시지 때문에 유지되던 카드를 풀어요."],["정정이 더 잘 전달돼요","OOC로 쓴 정정이 로어북 갱신에서 빠지던 문제를 고쳤고, 이미 반영한 정정은 다시 보내지 않아요. 정정에 쓴 OOC 메시지를 지워도 고친 카드는 그대로예요."],["로어북 자동 갱신을 더 안전하게","정정이 아닌데 내용이 절반 넘게 줄어드는 수정은 반영하지 않고 알려요. 새 방 기억 자동 시작은 긴 대화에서는 실행하지 않아요."]];
+    const changes=[["현재 상태가 옛 장면에 멈추지 않아요","장면에서 인물이 빠지면 새 요약이 '현재 상태'에 반영되지 않고 검토 대기로 빠지던 문제를 고쳤어요. 멈춰 있던 방은 다음 요약 때 새 장면으로 바뀌어요."],["기억 갱신이 덜 버려져요","새 요약에 이름이 빠진 인물은 원래 기록을 그대로 두고, 바뀐 내용만 반영해요. 비밀을 누가 아는지가 달라질 수 있는 '인지·비밀' 기억은 전처럼 검토 대기에서 직접 확인해요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -14219,7 +14244,7 @@ if(root)await initAddonEngine(root);
     if(memory?.turns?.length&&result.updates.length){
       const prior=new Map(preparedMemory.normalizedCards.map(c=>[c.id,c]));
       result.updates=result.updates.filter((u,i)=>{
-        const reason=u.id&&updateRisk(prior.get(u.id),u,memory.turns);
+        const reason=u.id&&updateRisk(prior.get(u.id),carryKnowledge(prior.get(u.id),u,memory.turns),memory.turns);
         if(!reason)return true;
         reject("updates",u,Error(reason),i+1);
         return false;

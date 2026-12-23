@@ -3,7 +3,7 @@ const c={normalizeCards:x=>x,noteKind:()=>true,memoryAvailability:()=>"active",i
  parseModelJson:JSON.parse,parseNarrativeResult:JSON.parse,repairApiCard:x=>x,parseNoteUpdates:x=>x,parseLoreCards:x=>x,noteKey:x=>x.title,noteDefaultMode:()=>"auto",
  narrativePrompt:()=>"rewrite",turnAppendBudget:()=>999};
 vm.createContext(c);
-for(const name of ["noteTerms","noteScore","noteRank","correctionText","historyContext","relationTrace","nextRelationTrace","updateRisk","notePromptContext","applyNoteUpdates","prepareApiNarrative","turnPrompt"]){
+for(const name of ["noteTerms","noteScore","noteRank","correctionText","historyContext","relationTrace","nextRelationTrace","carryKnowledge","updateRisk","notePromptContext","applyNoteUpdates","prepareApiNarrative","turnPrompt"]){
  const i=src.indexOf("function "+name+"(");assert(i>=0,name);
  vm.runInContext(src.slice(i,src.indexOf("\n  }",i)+4),c);
 }
