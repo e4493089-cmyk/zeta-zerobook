@@ -3725,20 +3725,24 @@
   }
   const loreUpdateShrinks=(old,next)=>String(next.body||"").length<String(old.body||"").length;
   // correction: true/false for all items, or the set of correcting turn numbers (then only items citing one count).
-  function applyLoreUpdates(room,ops,turnRefs,stamp,correction=false){
+  // Places, objects and world rules may live in both libraries: only lorebook cards are injected between full blocks.
+  // A note that says who does not know, hides, doubts or mistakes something stays the only copy - a lorebook card cannot say that.
+  const shareableNote=c=>["place","item","world"].includes(c.type)&&!["notKnows","hiding","uncertain","suspects","mistaken"].some(k=>c[k]?.length);
+  function applyLoreUpdates(room,ops,turnRefs,stamp,correction=false,shareNotes=false){
     const corrects=o=>typeof correction?.has==="function"?o.sourceRefs.some(n=>correction.has(n)):correction===true,fixed=new Set();
     const summary={added:0,updated:0,disabled:0,held:0,shrunk:0,duplicate:0,protected:0,unchanged:0,weak:0},snapshot=[];
     const byId=new Map(room.cards.map(c=>[c.id,c])),names=loreParticipantNameSet(room);
     const exists=new Set(visibleCards(room).filter(c=>!c.stale&&!noteKind(c)).map(loreSignature));
     const titleKey=c=>c.type+"|"+String(c.title||"").normalize("NFKC").trim().toLowerCase();
     const titles=new Set(visibleCards(room).filter(c=>!c.stale&&!noteKind(c)).map(titleKey));
-    const noteTitles=new Set(visibleCards(room).filter(c=>!c.stale&&noteKind(c)).map(c=>String(c.title||"").normalize("NFKC").trim().toLowerCase()).filter(Boolean));
+    const noteTitles=new Set(visibleCards(room).filter(c=>!c.stale&&noteKind(c)&&!(shareNotes&&shareableNote(c))).map(c=>String(c.title||"").normalize("NFKC").trim().toLowerCase()).filter(Boolean));
     const refsOf=o=>o.sourceRefs.map(n=>turnRefs[n-1]).filter(Boolean);
     const next=[];
     for(const o of ops){
       if(o.op==="add"){
         const c=cleanLoreCard(autoLoreCard(cleanLoreCard({type:o.type,title:o.title,body:o.body,date:"",keywords:o.keywords,sourceRefs:refsOf(o),collection:"lore"},names),names),names);
-        if(exists.has(loreSignature(c))||titles.has(titleKey(c))||noteTitles.has(String(c.title||"").normalize("NFKC").trim().toLowerCase())){summary.duplicate++;continue;}
+        if(exists.has(loreSignature(c))||titles.has(titleKey(c))){summary.duplicate++;continue;}
+        if(noteTitles.has(String(c.title||"").normalize("NFKC").trim().toLowerCase())){summary.duplicate++;summary.noted=(summary.noted||0)+1;continue;}
         exists.add(loreSignature(c));titles.add(titleKey(c));
         const weak=["event","quote"].includes(c.type)&&new Set(refsOf(o)).size<2;
         if(weak)summary.weak++;
@@ -4101,6 +4105,15 @@
         frontier=next;
       }
     }
+    // The same place, object or world rule in both libraries: the lorebook card goes in, the note waits as a stand-in.
+    const standIns=[];
+    if(v2){
+      const called=new Map([...queues.lore.map(x=>x.c),...active.filter(c=>!noteKind(c)&&selectedIds.has(c.id))].map(c=>[loreNameKey(c.title),c.id]));
+      for(const k of ["recent","related"])queues[k]=queues[k].filter(item=>{
+        const lore=shareableNote(item.c)&&called.get(loreNameKey(item.c.title));if(!lore)return true;
+        standIns.push({item,lore});return false;
+      });
+    }
     // Soft allocations protect each active category; give all unused capacity back in pass two.
     const free=Math.max(0,allowed-used),weights={recent:3,related:4,lore:narrativeOff?5:3};
     const keys=Object.keys(queues).filter(k=>queues[k].length);
@@ -4129,6 +4142,7 @@
       overflow.forEach((x,i)=>{if(x.k==="lore")overflow[i]=lore.shift();});
     }
     for(const {item,k} of overflow)include(item,k);
+    for(const {item,lore} of standIns){if(selectedIds.has(lore))skipped.push({id:item.c.id,title:item.c.title,reason:"같은 제목의 로어북 우선"});else include(item,"related");}
     for(const {c,reason} of overlap)add("memory",c,reason+" · 근거 중복 후순위");
     const queryWords=new Set(noteTerms(q));
     const candidates=[];
@@ -6510,7 +6524,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["부른 설정이 바로 사라지지 않아요","AI가 새로 만드는 로어북 카드는 부른 턴부터 3턴 동안 유지돼요. 카드 제목을 말해도 발동하고, '장소'나 '비밀' 같은 흔한 말로는 덜 발동해요. 이미 있던 카드는 그대로예요."],["새로 켜는 방은 혼합형으로 시작해요","기억 주입을 처음 켜는 방에만 적용돼요. 쓰던 방은 바뀌지 않아요. '설정 → 분류별 주입 용량'에서 바꿀 수 있어요."],["옛 대화를 고쳐도 현재 상태가 남아요","오래된 턴 하나를 고치거나 지우면 '현재 상태'까지 빠질 수 있던 문제를 고쳤어요. 다음 갱신부터 적용돼요."]];
+    const changes=[["새 장소와 물건이 로어북에도 저장돼요","기억 노트에만 저장돼 이름을 불러도 바로 들어가지 않던 장소·물건·세계관을 로어북에도 만들어요. 둘이 같은 내용이면 하나만 넣어요."],["혼합형 방에서 켜져요","'기존 방식'을 쓰는 방은 그대로예요. '설정 → 분류별 주입 용량'에서 주입 방식을 '혼합형'으로 바꾸면 그 방에 적용돼요."],["넣지 않은 이유를 알려 줘요","기억 노트에 이미 있어 로어북에 넣지 않은 카드는 요약이 끝날 때 장수를 알려 줘요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -14457,10 +14471,10 @@ if(root)await initAddonEngine(root);
       if(!parsed.ops.length){report();await settle(new Set());return " · 로어북 변경 없음"+rejected;}
       const state=await getState(),target=state.rooms[id];if(!target||id!==hostRoomId())return "";
       // OOC turns are read but never stored as a card's source: deleting the OOC message later must not switch the card off.
-      const {summary,snapshot,cited}=applyLoreUpdates(target,parsed.ops,turns.map(t=>isOoc(t.user)?"":t.ref),now(),new Set(fixInfo.turns));
+      const {summary,snapshot,cited}=applyLoreUpdates(target,parsed.ops,turns.map(t=>isOoc(t.user)?"":t.ref),now(),new Set(fixInfo.turns),normalizeInjectionBudget(cfg.carrierRooms?.[id]?.injectionBudget).preset!=="legacy");
       if(snapshot.length){target.updatedAt=now();await saveState(state,"로어북 자동 갱신");await set(loreUndoKey(id),{at:now(),snapshot});}
       report(summary);await settle(new Set([...cited].map(n=>turns[n-1]?.ref)));
-      const parts=[summary.added&&"추가 "+summary.added+"장",summary.updated&&"보강 "+summary.updated+"장",summary.disabled&&"비활성 "+summary.disabled+"장",summary.shrunk&&"내용이 줄어든 카드 "+summary.shrunk+"장(확인 필요)",summary.held&&"반영 보류 "+summary.held+"장(내용이 크게 줄어듦)",summary.weak&&"근거 1턴 "+summary.weak+"장(확인 필요)"].filter(Boolean);
+      const parts=[summary.added&&"추가 "+summary.added+"장",summary.updated&&"보강 "+summary.updated+"장",summary.disabled&&"비활성 "+summary.disabled+"장",summary.shrunk&&"내용이 줄어든 카드 "+summary.shrunk+"장(확인 필요)",summary.held&&"반영 보류 "+summary.held+"장(내용이 크게 줄어듦)",summary.weak&&"근거 1턴 "+summary.weak+"장(확인 필요)",summary.noted&&"기억 노트에 있어 넣지 않음 "+summary.noted+"장"].filter(Boolean);
       return (parts.length?" · 로어북 "+parts.join(" · "):" · 로어북 변경 없음")+rejected;
     }catch(e){console.warn("[제로북] 로어북 자동 갱신 실패",e?.message);return " · 로어북 갱신은 건너뛰었어요";}
   }
