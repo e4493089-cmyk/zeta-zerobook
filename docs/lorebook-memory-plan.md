@@ -33,7 +33,7 @@
 
 **용어 구분(코드로 확인)**: "요약 주입 끔"(`preset:"lore"`, `items.narrative:"off"`)은 주입 단계에만 적용되고, 자동 요약(`autoCards`, 기본 true)이 켜져 있으면 기억 노트 갱신은 계속된다. 노트 갱신이 멈추는 경우는 `autoCards:false`이거나 요약 응답 검증이 실패한 때뿐이다.
 
-**권장안(Gemini 제안, 설계 결정은 사용자 몫)**: 로어북 전용 방식 + `autoCards:true`일 때 서사 `summary`/`segment` 생성은 건너뛰고 `updates`(기억 노트)만 요청·반영하는 경량 경로를 둔다(기존 `applyNoteUpdates` 그대로 재사용; 서사 없이 `updates`만 뽑는 프롬프트 `initialStructuredRecoveryPrompt`가 이미 있음). `autoCards:false`이면 자동 추출 없이 수동 분석만 유지한다. "변하는 것도 로어북 카드로 복제"하는 안은 `relationTrace`·인지 상태·`state` 대체·위험 검증을 이중 구현해야 해서 채택하지 않는다.
+**결정(2026-12-23 사용자 승인)**: 로어북 전용 방식 + `autoCards:true`일 때 서사 `summary`/`segment` 생성은 건너뛰고 `updates`(기억 노트)만 요청·반영하는 경량 경로를 둔다(기존 `applyNoteUpdates` 그대로 재사용; 서사 없이 `updates`만 뽑는 프롬프트 `initialStructuredRecoveryPrompt`가 이미 있음). `autoCards:false`이면 자동 추출 없이 수동 분석만 유지한다. "변하는 것도 로어북 카드로 복제"하는 안은 `relationTrace`·인지 상태·`state` 대체·위험 검증을 이중 구현해야 해서 채택하지 않는다.
 미확인: 경량 경로가 요약 검증·재시도 흐름(`generateVerifiedSummary`)에 어떻게 끼는지는 구현 설계 때 확인.
 
 ## 3. 갱신안 5개 (우선순위 순서는 5장)
