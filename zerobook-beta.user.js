@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.76
+// @version      1.10.77
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.76"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.77"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -694,6 +694,7 @@
     categoryGuides:{},summaryPresets:[],
     semanticRooms:{},
     autoCards:true,
+    autoFirstBuild:false,
     reviewCards:false,
     ongoingModel: "google/gemini-2.5-flash-lite",
     ongoingProvider: "openrouter",
@@ -2471,9 +2472,10 @@
     if(!parts.length)throw Error("완료된 대화가 없습니다.");
     return {id:uid("initial-build"),mode,model,parts,next:0,cards:[],memoryCards:[],classifiedBuild:true,narrative:"",...(large?{large:true,chunkTurns:sizing.chunkTurns,narrativeMax:sizing.narrativeMax}:{}),createdAt:now(),updatedAt:now()};
   }
-  async function getInitialJob(id,mode,model,verifiedRoom=null){
+  async function getInitialJob(id,mode,model,verifiedRoom=null,auto=false){
     const room=verifiedRoom||(await reconcileForSummary(id)).room,turns=archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user));
     let job=room.initialBuild;
+    if(auto&&(job||room.archiveDraft||room.fullImport.completedAt))return null;
     if(job){
       if(job.mode==="api"&&mode==="manual"){
         checkInitialSource(job,turns);
@@ -2497,7 +2499,7 @@
     if(room.archiveDraft)throw Error("기존 미반영 요약 초안을 먼저 처리하세요.");
     if(room.fullImport.completedAt&&!confirm("전체 기억을 다시 구축할까요? 기존 기억은 완료 전까지 유지됩니다."))return null;
     job=makeInitialJob(turns,mode,model,mode==="api"?await initialSizing():null);
-    if(mode==="api"&&!confirm(initialStartNotice(turns,job,model)))return null;
+    if(auto?job.parts.length>1:mode==="api"&&!confirm(initialStartNotice(turns,job,model)))return null;
     const state=await getState(),target=state.rooms[id];
     if(id!==hostRoomId()||!target||target.initialBuild||target.archiveDraft)throw Error("방 또는 구축 상태 변경");
     checkInitialSource(job,archiveTurns(target.archiveLedger.rows).filter(t=>!isOoc(t.user)));
@@ -2565,7 +2567,50 @@
       return note;
     }catch(e){console.warn("[제로북] 구축 뒤 로어북 실패",e?.message);return "";}
   }
-  async function collectFullHistory(roomId){return withBuildRun(roomId,"initial",async run=>{const r=await collectFullHistoryNow(roomId,run);return r&&r.complete&&r.rebuilt?{...r,message:(r.message||"")+await loreAfterInitialBuild(roomId)}:r;});}
+  async function collectFullHistory(roomId,auto=false){return withBuildRun(roomId,"initial",async run=>{run.auto=auto;const r=await collectFullHistoryNow(roomId,run);return r&&r.complete&&r.rebuilt?{...r,message:(r.message||"")+await loreAfterInitialBuild(roomId)}:r;});}
+  const firstStartKey=id=>"zetaMemory.v2.firstStart."+id;
+  // Opt-in: a new room's first build starts by itself once a summary interval of turns is there. Once per room, only when
+  // the whole conversation fits one request, never retried. Returns null when the usual "new room" message applies.
+  async function autoStartFirstBuild(id,room,cfg,keys){
+    if(cfg.autoFirstBuild!==true||!cfg.autoCards||!selectedApiKey(cfg,keys)||room.fullImport.completedAt||room.initialBuild||room.archiveDraft||room.narrative?.text||activeBuildRun)return null;
+    if(await get(firstStartKey(id),null))return null;
+    const turns=archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user)),interval=archiveInterval(cfg.summaryInterval);
+    if(turns.length<interval)return {kind:"idle",blocker:"interval-not-reached",message:"새 방 기억 자동 시작 대기 · "+turns.length+"/"+interval+"턴"};
+    const tooLong={kind:"blocked",blocker:"initial-required",message:"대화가 한 번에 정리할 양보다 길어요("+turns.length+"턴). 홈에서 '전체 기억 만들기'를 직접 눌러 주세요."};
+    if(makeInitialJob(turns,"api",cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider],await initialSizing()).parts.length>1)return tooLong;
+    if(id!==hostRoomId())return null;
+    await set(firstStartKey(id),{at:now()});
+    showToast("새 방에 "+turns.length+"턴이 모여 기억을 자동으로 만들고 있어요.");
+    try{
+      const r=await collectFullHistory(id,true);
+      if(r?.paused)return {kind:"idle",blocker:"initial-in-progress",message:"기억 만들기 일시정지 · 홈에서 이어갈 수 있어요."};
+      if(!r?.complete)return tooLong;
+      showToast(r.message);
+      if(panelOpen()&&!parentActionBusy&&id===hostRoomId())try{await refreshPanel();}catch(_){}
+      return {kind:"saved",message:r.message};
+    }catch(e){
+      const message="새 방 기억 자동 시작 실패 · "+(e?.message||"원인 확인 필요")+" · 다시 자동으로 시도하지 않아요. 홈에서 직접 이어가 주세요.";
+      if(id===hostRoomId())showToast(message,true,e,"기억 만들기");
+      return {kind:"error",message};
+    }
+  }
+  // Asked once, after the first build the user started by hand. Closing the window counts as "keep doing it myself".
+  const firstStartAskedKey="zetaMemory.v2.firstStartAsked";
+  async function askAutoFirstBuild(){
+    const cfg=await getSettings();
+    if(inChatFrame||cfg.autoFirstBuild===true||!cfg.autoCards||await get(firstStartAskedKey,false)||document.getElementById("zlm-first-start-ask"))return;
+    await set(firstStartAskedKey,true);
+    const dialog=document.createElement("dialog");dialog.id="zlm-first-start-ask";dialog.setAttribute("aria-labelledby","zlm-first-start-heading");
+    dialog.style.cssText="position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(380px,92vw);height:fit-content;border:1px solid #e5e7eb;border-radius:16px;padding:20px 22px;background:#f3f4f6!important;color:#20212a;box-shadow:0 15px 55px #10182830;font:14px/1.55 system-ui,sans-serif;text-align:left;word-break:keep-all;overflow-wrap:anywhere";
+    const add=(tag,text,css)=>{const el=document.createElement(tag);el.textContent=text;el.style.cssText=css;dialog.append(el);return el;};
+    add("h2","다음 새 방부터는 "+archiveInterval(cfg.summaryInterval)+"턴이 모이면 자동으로 기억을 만들까요?","color:#191b24;font-size:17px;line-height:1.45;font-weight:750;margin:0 0 8px").id="zlm-first-start-heading";
+    add("p","API 사용량이 들어요. 설정 탭의 자동 요약 설정에서 언제든 바꿀 수 있어요.","color:#454b55;font-size:13px;margin:0 0 16px");
+    const button=(text,css,value)=>{const b=add("button",text,"display:block;width:100%;border-radius:12px;margin:8px 0 0;padding:12px;font:inherit;font-weight:650;cursor:pointer;"+css);b.type="button";b.onclick=async()=>{dialog.close();if(!value)return;try{await patchSettings(()=>({autoFirstBuild:true}));await updateQuickSettingUI(hostRoomId(),"autoFirstBuild");status("새 방 기억 자동 시작 ON");}catch(e){status("설정 저장 실패",true,e,"설정 변경");}};};
+    button("자동으로 하기","border:0;background:#292a36;color:white",true);
+    button("지금처럼 직접 하기","border:1px solid #d5d9e0;background:white;color:#20212a",false);
+    dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+    document.body.append(dialog);dialog.showModal();
+  }
   function partInputChars(part){return part.reduce((n,t)=>n+String(t.user||"").length+String(t.ai||"").length,0);}
   // A slow part may be halved up to three times per run: every halving pays for the input again, so there is a limit.
   async function collectFullHistoryNow(roomId,run){
@@ -2573,7 +2618,7 @@
     const cfg=await getSettings(),keys=await getSecrets();
     if(!selectedApiKey(cfg,keys))throw Error("API 연결을 먼저 설정하세요.");
     const model=cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider];
-    traceDiag(roomId,"initial-part-stage",{taskStage:"initial-prepare",provider:cfg.apiProvider});const started=await getInitialJob(roomId,"api",model);if(!started)return {rebuilt:false};
+    traceDiag(roomId,"initial-part-stage",{taskStage:"initial-prepare",provider:cfg.apiProvider});const started=await getInitialJob(roomId,"api",model,null,run?.auto===true);if(!started)return {rebuilt:false};
     let {job,turns}=started;
     if(job.model!==model){if(!confirm("이전 "+job.next+"개 완료 구간을 유지하고 현재 설정한 모델로 이어갈까요?"))return pausedBuildResult(job);job=await persistBuildChange(roomId,"initialBuild",job,{...job,stagedResponse:null,model,updatedAt:now()},"구축 요약 모델 변경");}
 
@@ -3639,6 +3684,7 @@
     room.cards=normalizeCards([...room.cards.map(c=>byId.get(c.id)||c),...next]);
     return {summary,snapshot};
   }
+  const loreUndoCount=(room,snapshot)=>{const at=new Map((snapshot||[]).map(s=>[s.id,s.stamp]));return room.cards.filter(c=>at.has(c.id)&&!c.deleted&&c.updatedAt===at.get(c.id)).length;};
   // Puts back what applyLoreUpdates changed, except cards edited since.
   function restoreLoreSnapshot(room,snapshot){
     let restored=0,kept=0;const ids=new Map(snapshot.map(s=>[s.id,s]));
@@ -4156,8 +4202,17 @@
       for(const el of targets){const r=by.get(el.dataset.injectCount);el.textContent=r&&turns?"최근 주입 "+turns+"턴 중 "+r.picks+"회":"";el.hidden=!el.textContent;}
     }catch(_){for(const el of targets)el.hidden=true;}
   }
+  // One line above the lorebook, only while the last automatic update still has something to undo.
+  async function paintLoreUndo(room){
+    const row=document.getElementById("zlm-lore-undo"),id=roomIdFromUrl();if(!row)return;
+    if(!room||archiveTab!=="library"){row.hidden=true;return;}
+    const saved=await get(loreUndoKey(id),null);
+    if(id!==roomIdFromUrl()||room!==archiveLibraryRoom)return;
+    const n=archiveTab==="library"?loreUndoCount(room,saved?.snapshot):0;
+    row.hidden=!n;row.querySelector("span").textContent=n?"로어북 카드 "+n+"장이 자동으로 바뀌었어요.":"";
+  }
   function renderCardLibrary(room){
-    const root=document.getElementById("zlm-card-list");if(!root)return;archiveLibraryRoom=room||null;archiveLibraryRoomId=roomIdFromUrl();
+    const root=document.getElementById("zlm-card-list");if(!root)return;void paintLoreUndo(room||null).catch(()=>{});archiveLibraryRoom=room||null;archiveLibraryRoomId=roomIdFromUrl();
     const scope=JSON.stringify([archiveLibraryRoomId,archiveTab,document.getElementById("zlm-card-filter").value,document.getElementById("zlm-card-search").value,document.getElementById("zlm-people-filter").value,cardSortByTab[archiveTab],document.getElementById("zlm-availability-filter").value]);
     if(scope!==cardViewScope){cardViewScope=scope;cardViewLimit=30;cardExpanded.clear();cardMoreExpanded.clear();batchSelection.clear();batchEnabled=false;const panel=document.getElementById("zlm-similar-results");if(panel)panel.replaceChildren();}
     const nextBatchVersion=hashText(JSON.stringify(managementCards(room)));if(batchVersion&&batchVersion!==nextBatchVersion){batchSelection.clear();batchEnabled=false;document.getElementById("zlm-similar-results")?.replaceChildren();}batchVersion=nextBatchVersion;
@@ -6368,7 +6423,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["로어북이 더 적극적으로 바뀌어요","방금 한 정정도 다음 요약 때 바로 살펴보고, 한 번만 나온 사건·대사 카드도 켜 둬요. 내용이 줄어든 수정은 보류하지 않고 반영한 뒤 알려 드려요. 마지막 갱신은 확장 프로그램(탬퍼몽키) 메뉴의 '제로북 마지막 로어북 자동 갱신 되돌리기'로 취소할 수 있어요."]];
+    const changes=[["새 방 기억을 자동으로 시작할 수 있어요","설정 → 자동 요약 설정 → 새 방 기억 자동 시작을 켜면, 새 방에 대화가 모였을 때 전체 기억 만들기를 한 번 대신 실행해요. 처음에는 꺼져 있고, API 사용량이 들어요."],["로어북 자동 갱신을 되돌릴 수 있어요","로어북 탭 위쪽의 되돌리기를 누르면 마지막으로 자동으로 바뀐 카드가 원래대로 돌아가요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -7734,6 +7789,7 @@
     extra.querySelector("#zlm-card-entity").insertAdjacentHTML("beforeend",'<label class="zlm-field"><span>명시적으로 모르는 인물</span><input id="zlm-card-not-knows" placeholder="쉼표로 구분"></label><label class="zlm-field zlm-wide"><span>인지 경위 · 전달자 · 시점</span><textarea id="zlm-card-knowledge-detail" maxlength="2000"></textarea></label>');
     const cancel=document.createElement("button");cancel.type="button";cancel.className="zlm-btn";cancel.textContent="취소";cancel.onclick=()=>{resetCardEditor();editor.open=false;};editor.querySelector('[data-action="save-card"]').after(cancel);
     const toolsCard=document.createElement("section");toolsCard.className="zlm-library-tools";filters.before(toolsCard);toolsCard.append(filters,toolbar);
+    const undoRow=document.createElement("div");undoRow.id="zlm-lore-undo";undoRow.className="zlm-actions";undoRow.style.alignItems="center";undoRow.hidden=true;undoRow.innerHTML='<span class="zlm-meta" style="margin:0"></span><button type="button" class="zlm-btn">되돌리기</button>';undoRow.querySelector("button").onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{status(await undoLastLoreUpdate());await refreshPanel();}catch(err){status("로어북을 되돌리지 못했어요.",true,err,"로어북 되돌리기");}finally{b.disabled=false;}};toolsCard.before(undoRow);
     const batch=document.createElement("div");batch.id="zlm-batch-controls";batch.innerHTML=`<div class="zlm-actions"><button class="zlm-btn" data-action="batch-toggle">일괄 선택</button><button class="zlm-btn" data-action="find-similar">유사 기억 찾기</button></div><div id="zlm-batch-form" hidden><div class="zlm-actions"><button class="zlm-btn" data-action="batch-all">검색 결과 전체 선택</button><button class="zlm-btn" data-action="batch-none">선택 해제</button><span id="zlm-batch-count" class="zlm-meta"></span></div><div class="zlm-grid"><label class="zlm-field">변경 항목<select id="zlm-batch-field"><option value="mode:off">주입 안 함</option><option value="availability:archived">보관함 이동</option><option value="availability:active">보관함 복원</option><option value="availability:superseded">대체된 기억</option><option value="mode:auto">자동 주입</option><option value="mode:always">상시 주입 (기억 노트)</option><option value="locked:true">잠금</option><option value="locked:false">잠금 해제</option><option value="importance:1">중요도 1</option><option value="importance:2">중요도 2</option><option value="importance:3">중요도 3</option><option value="importance:4">중요도 4</option><option value="importance:5">중요도 5</option><option value="retention:1">유지 1턴</option><option value="retention:5">유지 5턴</option><option value="retention:20">유지 20턴</option></select></label></div><div class="zlm-actions"><button class="zlm-btn primary" data-action="batch-apply">선택 수정</button><button class="zlm-btn danger" data-action="batch-delete">선택 삭제</button></div></div><div id="zlm-similar-results"></div>`;toolsCard.append(batch);
     const command=document.createElement("div");command.className="zlm-library-command-row";toolbar.before(command);command.append(toolbar,batch.querySelector(":scope > .zlm-actions"));
     // The batch buttons remain in the visible command row; the conditional editor stays below it.
@@ -7750,7 +7806,7 @@
     overview.querySelector("#zlm-text-summary").addEventListener("input",clearManualCompare);
     const engineControls=enginePage.querySelector("#zlm-engine-info").parentElement;
     const engineSettings=document.createElement("details");engineSettings.className="zlm-compact-details";engineSettings.innerHTML="<summary>자동 요약 설정</summary>";
-    const guide=engineControls.querySelector("#zlm-summary-guide").closest("label"),grid=engineControls.querySelector(".zlm-grid"),save=engineControls.querySelector('[data-action="save-engine"]');const sceneControl=document.createElement("label");sceneControl.className="zlm-check";sceneControl.innerHTML='<input type="checkbox" id="zlm-scene-summary" role="switch">날짜·장소 전환 시 조기 요약 (상단 상태창 기준)';grid.append(sceneControl);engineSettings.append(grid,guide,save);
+    const guide=engineControls.querySelector("#zlm-summary-guide").closest("label"),grid=engineControls.querySelector(".zlm-grid"),save=engineControls.querySelector('[data-action="save-engine"]');const sceneControl=document.createElement("label");sceneControl.className="zlm-check";sceneControl.innerHTML='<input type="checkbox" id="zlm-scene-summary" role="switch">날짜·장소 전환 시 조기 요약 (상단 상태창 기준)';grid.append(sceneControl);const firstControl=document.createElement("label");firstControl.className="zlm-check";firstControl.innerHTML='<input type="checkbox" id="zlm-auto-first" role="switch" aria-describedby="zlm-auto-first-hint">새 방 기억 자동 시작';const firstHint=document.createElement("p");firstHint.id="zlm-auto-first-hint";firstHint.className="zlm-setting-hint";firstHint.style.cssText="grid-column:1/-1;margin:0";firstHint.textContent="새 방에서 자동 요약 주기만큼 대화가 모이면 '전체 기억 만들기'를 자동으로 한 번 실행해요. API 사용량이 들어요.";grid.append(firstControl,firstHint);engineSettings.append(grid,guide,save);
     const guideManager=document.createElement("details");guideManager.id="zlm-guide-manager";guideManager.className="zlm-compact-details";guideManager.innerHTML=`<summary>분류별 요약 지침 · 프리셋</summary><label class="zlm-field">분류<select id="zlm-guide-type"></select></label><label class="zlm-field">추가 요약 지침 (1,500자)<textarea id="zlm-guide-text" maxlength="1500"></textarea></label><div class="zlm-actions"><button class="zlm-btn primary" data-action="guide-save">분류 지침 저장</button></div><label class="zlm-field">프리셋<select id="zlm-guide-preset"></select></label><p id="zlm-guide-preset-desc" class="zlm-setting-hint"></p><label class="zlm-field">프리셋 이름<input id="zlm-guide-name" maxlength="60"></label><div class="zlm-actions"><button class="zlm-btn" data-action="guide-preset-save">현재 지침 저장</button><button class="zlm-btn" data-action="guide-preset-load">불러오기</button><button class="zlm-btn" data-action="guide-preset-delete">삭제</button></div><p class="zlm-setting-hint">공통 지침과 분류별 추가 지침은 해당 AI 요약·수동 TXT 작업자료에 반영됩니다.</p>`;engineControls.append(guideManager);
     const records=document.createElement("section");records.className="zlm-panel zlm-story-records";records.innerHTML=`<h2>독립 서사 기록</h2><p>핵심 전환점과 날짜별 에피소드를 누적 서사와 별도로 저장해요.</p><div class="zlm-actions"><button class="zlm-btn" data-action="new-spine">핵심 기록 추가</button><button class="zlm-btn" data-action="new-episode">에피소드 추가</button><button class="zlm-btn" data-action="build-story-records">기존 원문 분석</button><button class="zlm-btn" id="zlm-aux-story-cancel" data-action="cancel-aux-story" hidden>분석 취소</button></div><details class="zlm-compact-details"><summary>핵심 서사 타임라인</summary><div id="zlm-spine-list"></div></details><details class="zlm-compact-details"><summary>날짜별 에피소드</summary><div id="zlm-episode-list"></div></details><details class="zlm-compact-details" open><summary>미해결 떡밥 · 약속</summary><div id="zlm-open-threads"></div></details><details class="zlm-compact-details"><summary>기록 충돌 점검</summary><div id="zlm-conflict-list"></div></details><div id="zlm-story-preview"></div>`;enginePage.append(records);
     const peopleManager=document.createElement("details");peopleManager.id="zlm-people-manager";peopleManager.className="zlm-compact-details";peopleManager.innerHTML=`<summary>인물 관계도 · 인지 정보</summary><div class="zlm-record-stack"><label class="zlm-field">인물<select id="zlm-person-manager-select"></select></label><section class="zlm-record-section"><div class="zlm-record-heading"><h3>인물 관계도</h3><button type="button" class="zlm-btn zlm-record-add" data-action="new-record" data-record-type="relation">+ 관계 추가</button></div><div id="zlm-relation-graph"></div></section><section class="zlm-record-section"><div class="zlm-record-heading"><h3>인물별 인지 정보</h3><button type="button" class="zlm-btn zlm-record-add" data-action="new-record" data-record-type="knowledge">+ 인지 추가</button></div><div id="zlm-knowledge-list"></div></section></div>`;const peoplePage=page("people","인물","인물별 설정, 관계도와 인지 정보를 확인해요.");peopleManager.open=true;peoplePage.append(peopleManager);const profiles=document.createElement("section");profiles.className="zlm-record-section";profiles.innerHTML='<div class="zlm-record-heading"><h3>인물 카드 · 호칭</h3><div class="zlm-record-tools"><button type="button" class="zlm-btn zlm-record-add" data-action="new-record" data-record-type="character">+ 인물</button><button type="button" class="zlm-btn zlm-record-add" data-action="new-record" data-record-type="speech">+ 호칭</button></div></div><div id="zlm-person-records"></div>';peoplePage.insertBefore(profiles,peopleManager);
@@ -13240,6 +13296,7 @@ if(root)await initAddonEngine(root);
       paintJournalButton(journal);
       document.getElementById("zlm-carrier-status").textContent=journal?(options.enabled?"주입 확인":"원문 복원 대기")+" · "+journal.injected.length.toLocaleString()+"자 (원문 포함)":"주입 기록 없음";
     }else if(field==="sceneSummary"){document.getElementById("zlm-scene-summary").checked=cfg.sceneSummary===true;
+    }else if(field==="autoFirstBuild"){document.getElementById("zlm-auto-first").checked=cfg.autoFirstBuild===true;
     }else if(field==="autoCards"||field==="reviewCards"){
       document.getElementById(field==="autoCards"?"zlm-auto-cards":"zlm-review-cards").checked=cfg[field]!==false;
     }
@@ -13299,7 +13356,7 @@ if(root)await initAddonEngine(root);
     box.querySelector("#zlm-injection-budget-reset").onclick=()=>{persist(p=>Object.assign(p,normalizeInjectionBudget(null)),true);};
   }
   function bindQuickSettings(root){
-    for(const [id,field] of [["zlm-carrier-enabled","enabled"],["zlm-carrier-limit","limit"],["zlm-carrier-every","every"],["zlm-auto-cards","autoCards"],["zlm-review-cards","reviewCards"],["zlm-scene-summary","sceneSummary"]]){
+    for(const [id,field] of [["zlm-carrier-enabled","enabled"],["zlm-carrier-limit","limit"],["zlm-carrier-every","every"],["zlm-auto-cards","autoCards"],["zlm-review-cards","reviewCards"],["zlm-scene-summary","sceneSummary"],["zlm-auto-first","autoFirstBuild"]]){
       const input=root.querySelector("#"+id);if(!input)continue;
       input.addEventListener("change",()=>{
         const roomId=roomIdFromUrl(),value=field==="limit"||field==="every"?Number(input.value):input.checked;
@@ -13310,7 +13367,7 @@ if(root)await initAddonEngine(root);
             else await patchSettings(()=>({[field]:value}));
             await updateQuickSettingUI(roomId,field);
             if(roomId===roomIdFromUrl()){
-              const label={enabled:"자동 주입",limit:"주입 용량",every:"주입 주기",autoCards:"자동 요약",reviewCards:"반영 전 검토",sceneSummary:"장면 전환 요약"}[field];
+              const label={enabled:"자동 주입",limit:"주입 용량",every:"주입 주기",autoCards:"자동 요약",reviewCards:"반영 전 검토",sceneSummary:"장면 전환 요약",autoFirstBuild:"새 방 기억 자동 시작"}[field];
               if(field==="enabled"&&!value&&await get(carrierKey(roomId),null))status("자동 주입 OFF · 원문 복원 대기");
               else status(label+(field==="limit"||field==="every"?" 저장 완료":value?" ON":" OFF"));
             }
@@ -14309,10 +14366,11 @@ if(root)await initAddonEngine(root);
       return parts.length?" · 로어북 "+parts.join(" · "):" · 로어북 변경 없음";
     }catch(e){console.warn("[제로북] 로어북 자동 갱신 실패",e?.message);return " · 로어북 갱신은 건너뛰었어요";}
   }
-  // Extension-menu command: undoes the last automatic lorebook update of the open room, once.
+  // Lorebook tab button and extension-menu command: undoes the last automatic lorebook update of the open room, once.
   async function undoLastLoreUpdate(){
     const id=hostRoomId();if(!id)return "대화방을 연 뒤 다시 눌러 주세요.";
-    if(summaryTask?.state==="running")return "요약이 끝난 뒤 다시 눌러 주세요.";
+    if(summaryTask?.state==="running"||activeBuildRun)return "요약이 끝난 뒤 다시 눌러 주세요.";
+    return archiveSerial(async()=>{
     const saved=await get(loreUndoKey(id),null);
     if(!saved?.snapshot?.length)return "되돌릴 로어북 자동 갱신이 없어요.";
     const state=await getState(),room=state.rooms[id];if(!room||id!==hostRoomId())return "대화방이 바뀌어 되돌리지 않았어요.";
@@ -14320,13 +14378,15 @@ if(root)await initAddonEngine(root);
     if(r.restored){room.updatedAt=now();await saveState(state,"로어북 자동 갱신 되돌리기");}
     await set(loreUndoKey(id),null);
     return "로어북 카드 "+r.restored+"장을 되돌렸어요."+(r.kept?" 그 뒤에 고친 "+r.kept+"장은 그대로 뒀어요.":"");
+    });
   }
   async function generateVerifiedSummary(id,room,force,task,sourceReady,remaining=null){
     let ownTask=false;
     try{
       summaryStep(task,2,"요약 조건과 기존 초안 확인 중","conditions");
-      const [cfg,keys]=await Promise.all([getSettings(),getSecrets()]),check=summaryEligibility(room,cfg,keys,force);
+      const [cfg,keys]=await Promise.all([getSettings(),getSecrets()]);let check=summaryEligibility(room,cfg,keys,force);
       traceDiag(id,"summary-eligibility",{outcome:check.kind,blocker:check.blocker||"none",force,provider:cfg.apiProvider,hasApiKey:!!selectedApiKey(cfg,keys),initialComplete:!!room.fullImport.completedAt,initialBuild:!!room.initialBuild,hasDraft:!!room.archiveDraft,draftStale:!!room.archiveDraft?.stale,draftFormat:room.archiveDraft?.format||"none",autoSummary:cfg.autoCards!==false,autoReview:!!cfg.reviewCards,summaryInterval:archiveInterval(cfg.summaryInterval),targetTurns:check.turns?.length||0,pendingRpTurns:Math.max(0,archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user)).length-(room.narrative?.refs?.length||0))});
+      if(!force&&!task&&check.blocker==="initial-required")check=await autoStartFirstBuild(id,room,cfg,keys)||check;
       if(check.kind!=="ready"){if(task)endSummaryTask(task,"idle",check.message,null,check.kind);else noticeAutoSummaryBlocked(id,cfg,check);return check;}
       if(!task){if(summaryTask?.state==="running")return {kind:"busy",message:"다른 요약 작업 진행 중"};task=beginSummaryTask(id,"자동 요약");ownTask=true;}
       const n=check.n,max=narrativeTarget(cfg);
@@ -14656,7 +14716,7 @@ if(root)await initAddonEngine(root);
     const timeline=document.getElementById("zlm-timeline");timeline.replaceChildren();const events=timelineCards(room);for(const c of events.slice(-200)){const d=document.createElement("details"),h=document.createElement("summary"),p=document.createElement("pre");h.textContent=(c.date||"날짜 미확인")+" · ["+CARD_TYPES[c.type]+"] "+c.title;p.textContent=knowledgeText(c);p.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere";d.append(h,p);timeline.append(d);}if(!events.length)timeline.textContent="분류형 사건 기억 없음";
     info.textContent=room?.archiveLedger?.verifiedAt?"원문 "+total+"턴 · "+(room.narrative?.stale?"보관 중인 요약 ":"검증된 요약 ")+done+"턴"+(room.narrative?.stale?" · 서사 원문 변경 확인 필요":"")+(room.archiveLegacyStale&&room.cards.some(c=>!c.deleted&&["legacy","manual-legacy"].includes(c.source))?" · 이전 방식 기억 카드 검토 필요":""):"아직 대화 원문을 확인하지 않았어요. 대화 수집을 누르세요.";
     loadSaveForm("save-engine","global",()=>{document.getElementById("zlm-summary-interval").value=archiveInterval(settings.summaryInterval);document.getElementById("zlm-narrative-max").value=narrativeMax(settings.narrativeMax);document.getElementById("zlm-summary-guide").value=summaryGuide(settings.summaryGuide);setInitialChunkForm(settings.initialChunk);});
-    document.getElementById("zlm-auto-cards").checked=settings.autoCards!==false;document.getElementById("zlm-scene-summary").checked=settings.sceneSummary===true;
+    document.getElementById("zlm-auto-cards").checked=settings.autoCards!==false;document.getElementById("zlm-scene-summary").checked=settings.sceneSummary===true;document.getElementById("zlm-auto-first").checked=settings.autoFirstBuild===true;
     document.getElementById("zlm-review-cards").checked=settings.reviewCards!==false;
     const draft=room?.archiveDraft;document.getElementById("zlm-engine-draft-state").textContent=draft?(draft.stale?"원문 변경 · 폐기 후 재생성 필요":"검토 대기 · "+draft.refs.length+"턴"):"검토할 초안 없음";
     document.getElementById("zlm-engine-draft").value=draft?.raw||"";const draftBox=document.getElementById("zlm-draft-review-box");if(draftBox){draftBox.hidden=!draft;if(draft&&!draft.stale)draftBox.open=true;}paintDraftCompare(room);
@@ -14894,7 +14954,7 @@ if(root)await initAddonEngine(root);
       else if(action==="continue-chat-import"){const id=checkedRoom();if(confirm("남은 대화 분류를 설정한 AI API로 계속할까요?"))await queueInRoom(()=>runImportedBuild(id));}
       else if(action==="cancel-chat-import"){if(confirm("진행 중인 파일 분류만 취소할까요? 기존 기억은 유지됩니다."))await queueInRoom(async()=>{const st=await getState(),room=st.rooms[checkedRoom()];if(room){room.importBuild=null;room.updatedAt=now();await saveState(st,"대화 가져오기 취소");}});}
       else if(action==="cancel-initial"){await queueInRoom(()=>cancelInitialBuild(checkedRoom()));}
-      else if (action === "collect-full") { await saveMainForm(); const id=checkedRoom(),result = await queueInRoom(()=>collectFullHistory(id)); status(result.paused?`${result.next}/${result.chunks}구간 저장 · 일시정지됨 · 이어하기 가능`:result.rebuilt === false ? "전체 기억 다시 만들기를 취소했어요." : (result.message||`전체 기억 만들기 완료 · ${result.found}턴 · ${result.chunks}구간`)); }
+      else if (action === "collect-full") { await saveMainForm(); const id=checkedRoom(),result = await queueInRoom(()=>collectFullHistory(id)); status(result.paused?`${result.next}/${result.chunks}구간 저장 · 일시정지됨 · 이어하기 가능`:result.rebuilt === false ? "전체 기억 다시 만들기를 취소했어요." : (result.message||`전체 기억 만들기 완료 · ${result.found}턴 · ${result.chunks}구간`)); if(result.complete&&result.rebuilt)void askAutoFirstBuild().catch(e=>console.warn("[제로북] 자동 시작 질문 실패",e?.message)); }
       else if (action === "collect-past") { const result = await collectPastTurns(checkedRoom()); status(`과거 대화 수집 완료 · 화면에서 ${result.found}턴 확인 · 새로 ${result.added}턴 저장`); }
       else if (action === "restore-carrier") { const result=await requestCarrierRestore(checkedRoom()); if(result)status(result); }
       else if(action==="copy-echo-original"){
