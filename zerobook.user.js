@@ -2576,14 +2576,16 @@
     if(await get(firstStartKey(id),null))return null;
     const turns=archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user)),interval=archiveInterval(cfg.summaryInterval);
     if(turns.length<interval)return {kind:"idle",blocker:"interval-not-reached",message:"새 방 기억 자동 시작 대기 · "+turns.length+"/"+interval+"턴"};
-    const tooLong={kind:"blocked",blocker:"initial-required",message:"대화가 한 번에 정리할 양보다 길어요("+turns.length+"턴). 홈에서 '전체 기억 만들기'를 직접 눌러 주세요."};
+    const tooLong={kind:"blocked",blocker:"initial-required",message:"대화가 자동으로 정리할 양보다 길어요("+turns.length+"턴). 홈에서 '전체 기억 만들기'를 직접 눌러 주세요."};
+    // A large model may plan a long room as one part, so the automatic start has its own limit on what it may send.
+    if(turns.length>Math.max(interval*2,40)||partInputChars(turns)>50000)return tooLong;
     if(makeInitialJob(turns,"api",cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider],await initialSizing()).parts.length>1)return tooLong;
     if(id!==hostRoomId())return null;
     await set(firstStartKey(id),{at:now()});
     showToast("새 방에 "+turns.length+"턴이 모여 기억을 자동으로 만들고 있어요.");
     try{
       const r=await collectFullHistory(id,true);
-      if(r?.paused)return {kind:"idle",blocker:"initial-in-progress",message:"기억 만들기 일시정지 · 홈에서 이어갈 수 있어요."};
+      if(r?.paused){const message="기억 만들기 일시정지 · 홈에서 이어갈 수 있어요.";showToast(message);return {kind:"idle",blocker:"initial-in-progress",message};}
       if(!r?.complete)return tooLong;
       showToast(r.message);
       if(panelOpen()&&!parentActionBusy&&id===hostRoomId())try{await refreshPanel();}catch(_){}
@@ -2626,6 +2628,8 @@
       if(run.pause)return pausedBuildResult(job);
       if(roomId!==hostRoomId())throw Error("대화방 변경 · 완료 구간 보존");
       const part=initialPartTurns(job,turns),refs=part.map(t=>t.ref),max=narrativeTarget(cfg),context=notePromptContext(job.memoryCards||[],part,true),prompt=job.narrative?turnPrompt(job.narrative,part,max,true,context,combinedGuide(cfg)):narrativePrompt(initialNarrativeBase(job),part,max,true,context,combinedGuide(cfg));
+      // An automatic start covers one part only: stop here instead of turning into several paid requests.
+      if(run.auto&&job.parts.length>1)return pausedBuildResult(job);
       if(shouldSplitBuild(prompt,part,model,job)){job=await persistBuildChange(roomId,"initialBuild",job,adaptBuildPlan(job,turns,partInputChars(part)),"입력 크기 기준 구간 분할");continue;}
       const label=apiLabels[cfg.apiProvider]+" "+(job.next+1)+"/"+job.parts.length+"구간";
       liveSummaryStatus(label+" · "+part.length+"턴 처리 중","running");
@@ -2870,11 +2874,12 @@
     room.updatedAt=stamp;
     return room;
   }
-  function noteRecallPlan(room,previous){
+  // sending: a card recalled at this same turn count was recalled by a message that is no longer there (deleted or failed).
+  function noteRecallPlan(room,previous,sending=false){
     const turns=archiveTurns(room?.archiveLedger?.rows||[]).filter(t=>!isOoc(t.user)),count=turns.length,valid=!!room?.archiveLedger?.verifiedAt;
     const refs=turns.map(t=>t.ref),active=Object.create(null);
     if(valid)for(const [id,v] of Object.entries(previous||{})){
-      if(!v||!Number.isInteger(v.start)||!Number.isInteger(v.end)||v.start<0||v.start>count||Math.max(v.end,Number(v.cooldownUntil)||0)<=count||v.anchor!==(v.start?refs[v.start-1]:""))continue;
+      if(!v||!Number.isInteger(v.start)||!Number.isInteger(v.end)||v.start<0||v.start>count||sending&&v.start===count||Math.max(v.end,Number(v.cooldownUntil)||0)<=count||v.anchor!==(v.start?refs[v.start-1]:""))continue;
       active[id]={...v,holding:v.end>count,count};
     }
     return {count,valid,anchor:count?refs[count-1]:"",active};
@@ -3584,8 +3589,9 @@
   const loreCorrectionCue=turns=>turns.some(t=>LORE_CORRECTION_CUE.test(String(t.user||"")));
   // The player's correcting turns, and the editable cards most likely to hold the wrong fact (words of the correction
   // found in title/keywords/body; title hits count double). Pure: the model still decides; this only points at them.
-  function loreCorrectionCandidates(room,turns){
-    const fix=turns.map((t,i)=>({n:i+1,user:String(t.user||"")})).filter(x=>LORE_CORRECTION_CUE.test(x.user));
+  // Turns in skip were already sent as corrections and answered, so they no longer ask for a change.
+  function loreCorrectionCandidates(room,turns,skip=null){
+    const fix=turns.map((t,i)=>({n:i+1,ref:t.ref,user:String(t.user||"")})).filter(x=>LORE_CORRECTION_CUE.test(x.user)&&!skip?.has(x.ref));
     if(!fix.length)return {turns:[],cards:[]};
     const norm=v=>String(v||"").normalize("NFKC").toLowerCase();
     const words=[...new Set(norm(fix.map(x=>x.user).join(" ")).split(/[^0-9a-z\uac00-\ud7a3]+/).filter(w=>w.length>=2))];
@@ -3596,12 +3602,23 @@
     }).filter(x=>x.score>=2).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.c);
     return {turns:fix.map(x=>x.n),cards};
   }
-  // Correcting turns that came after the summary window (the window is the oldest unsummarized turns, so a fresh
-  // correction would otherwise wait for a later summary). OOC turns count: they are the usual way to correct.
-  function loreCorrectionExtras(allTurns,windowTurns,limit=3){
-    const last=windowTurns[windowTurns.length-1]?.ref,at=allTurns.findIndex(t=>t.ref===last);
-    if(!last||at<0)return [];
-    return allTurns.slice(at+1).filter(t=>LORE_CORRECTION_CUE.test(String(t.user||""))).slice(-limit);
+  // Correcting turns the summary window does not hold: newer ones (the window is the oldest unsummarized turns, so a fresh
+  // correction would otherwise wait) and OOC ones inside or right before it (the window leaves OOC turns out).
+  function loreCorrectionExtras(allTurns,windowTurns,limit=3,skip=null){
+    const inside=new Set(windowTurns.map(t=>t.ref)),last=allTurns.findIndex(t=>t.ref===windowTurns[windowTurns.length-1]?.ref);
+    let at=allTurns.findIndex(t=>t.ref===windowTurns[0]?.ref);
+    if(at<0||last<0)return [];
+    while(at>0&&isOoc(allTurns[at-1].user))at--;
+    return allTurns.slice(at).filter(t=>!inside.has(t.ref)&&!skip?.has(t.ref)&&LORE_CORRECTION_CUE.test(String(t.user||""))).slice(-limit);
+  }
+  // A correction is settled once a card change cites it, or after it was sent twice without one. Editing the message gives
+  // it a new ref, so an edited correction is sent again.
+  const LORE_FIX_TRIES=2,loreFixKey=id=>"zetaMemory.v2.loreFix."+id;
+  const loreFixSettled=log=>new Set(Object.keys(log||{}).filter(ref=>log[ref]>=LORE_FIX_TRIES));
+  function nextLoreFixLog(log,sent,applied){
+    const next={...(log||{})};
+    for(const ref of sent){const n=applied.has(ref)?LORE_FIX_TRIES:(next[ref]||0)+1;delete next[ref];next[ref]=n;}
+    return Object.fromEntries(Object.entries(next).slice(-200));
   }
   function loreUpdatePrompt(turns,index,noteTitles=[],fixInfo=null){
     const rules=MEMORY_LANGUAGE+"You maintain a roleplay lorebook (world, places, organizations, objects, rules, proper terms). From [New turns], keep only setting changes worth consulting again later.\n"
@@ -3614,8 +3631,9 @@
       +"- At most "+LORE_UPDATE_MAX_OPS+" items; pick the most reusable. keywords: 2-5 proper names or aliases separated by commas; no generic nouns (place, person, event, past, thing, story) and no sentences; never the name of a main character who plays in the story (side characters, places and organizations are fine).\n"
       +"- If nothing changed, return {\"ops\":[]}. Return only JSON: "+JSON.stringify({ops:[{op:"add|update|disable",id:"",type:"lore|character|relation|item|keyword|event|thread|quote",title:"",keywords:"",body:"2-4 sentences",source:[1]}]});
     const known=noteTitles.length?"\n\n[Already in memory notes, do not duplicate]\n"+noteTitles.slice(0,30).join(", "):"";
-    const fix=loreCorrectionCue(turns)?"\n\n[Correction] The player corrected a setting in "+(fixInfo?.turns?.length?"turn "+fixInfo.turns.map(n=>n+"턴").join(", ")+".":"these turns.")+" Find the existing card with the wrong fact and update it with the corrected, complete body. Do not add a new card for the same thing. If no card exists for the corrected subject, add one titled with that subject\u0027s name that holds only the corrected, current fact."+(fixInfo?.cards?.length?" Candidates that may hold the wrong fact are under [Correction candidates] with their full body. Answer the correction: update the candidate that holds the wrong fact (complete body, wrong fact replaced, no mention of the correction) and add a card for any person, place or thing the correction newly names if none exists. Returning nothing for a correction is a failure unless the lorebook is already correct.":""):"";
-    const cand=loreCorrectionCue(turns)&&fixInfo?.cards?.length?"\n\n[Correction candidates]\n"+JSON.stringify(fixInfo.cards.map(c=>({id:c.id,title:String(c.title||"").slice(0,80),body:String(c.body||"").slice(0,700)}))):"";
+    const cue=fixInfo?fixInfo.turns.length>0:loreCorrectionCue(turns);
+    const fix=cue?"\n\n[Correction] The player corrected a setting in "+(fixInfo?.turns?.length?"turn "+fixInfo.turns.map(n=>n+"턴").join(", ")+".":"these turns.")+" Find the existing card with the wrong fact and update it with the corrected, complete body. Do not add a new card for the same thing. If no card exists for the corrected subject, add one titled with that subject\u0027s name that holds only the corrected, current fact."+(fixInfo?.cards?.length?" Candidates that may hold the wrong fact are under [Correction candidates] with their full body. Answer the correction: update the candidate that holds the wrong fact (complete body, wrong fact replaced, no mention of the correction) and add a card for any person, place or thing the correction newly names if none exists. Returning nothing for a correction is a failure unless the lorebook is already correct.":""):"";
+    const cand=cue&&fixInfo?.cards?.length?"\n\n[Correction candidates]\n"+JSON.stringify(fixInfo.cards.map(c=>({id:c.id,title:String(c.title||"").slice(0,80),body:String(c.body||"").slice(0,700)}))):"";
     return compactPrompt(rules)+fix+"\n\n[Existing lorebook]\n"+JSON.stringify(index)+cand+known+"\n\n[New turns]\n"+turns.map((t,i)=>"["+(i+1)+"턴] 사용자: "+t.user+"\nAI: "+t.ai).join("\n\n");
   }
   // Same strict parser as everywhere; only a trailing comma before } or ] is cleaned, and only when the first parse fails.
@@ -3628,7 +3646,7 @@
   function parseLoreUpdates(raw,turnCount,index){
     const v=parseLoreJson(raw);
     if(!v||typeof v!=="object"||Array.isArray(v)||!Array.isArray(v.ops))throw Error("로어북 갱신 응답 형식 오류 · ops 배열이 없습니다.");
-    const ids=new Map(index.map(r=>[r.id,r])),refs=Array.from({length:turnCount},(_,i)=>"#"+(i+1)),ops=[];let invalid=0;
+    const ids=new Map(index.map(r=>[r.id,r])),refs=Array.from({length:turnCount},(_,i)=>"#"+(i+1)),ops=[];let invalid=0,badSource=0;
     for(const o of v.ops.slice(0,LORE_UPDATE_MAX_OPS)){
       try{
         if(!o||typeof o!=="object"||!["add","update","disable"].includes(o.op))throw Error("op");
@@ -3638,17 +3656,20 @@
         if(!["lore","character","relation","item","keyword","event","thread","quote"].includes(c.type))throw Error("type");
         if(c.keywords.length>500)throw Error("keywords");
         ops.push({op:o.op,id:o.op==="update"?o.id:"",type:c.type,title:c.title,keywords:c.keywords,body:c.body,sourceRefs:c.sourceRefs.map(r=>Number(String(r).replace("#",""))||0)});
-      }catch(_){invalid++;}
+      }catch(e){invalid++;if(e?.zlmValidation?.validationField==="source")badSource++;}
     }
-    return {ops,invalid,dropped:Math.max(0,v.ops.length-LORE_UPDATE_MAX_OPS)};
+    return {ops,invalid,badSource,dropped:Math.max(0,v.ops.length-LORE_UPDATE_MAX_OPS)};
   }
-  // Held back only when most of the text is gone. Any other shrink is applied, reported and covered by the undo snapshot.
-  function loreUpdateRisk(old,next){
+  // Held back when over half of the text is gone. A change that cites a correcting turn may cut more (long wrong text, short fix).
+  // Any other shrink is applied, reported and covered by the undo snapshot.
+  function loreUpdateRisk(old,next,correction=false){
     const a=String(old.body||"").length,b=String(next.body||"").length;
-    return b<a*0.3?"본문이 대부분 사라짐":"";
+    return b<a*(correction?0.3:0.5)?"본문이 크게 줄어듦":"";
   }
   const loreUpdateShrinks=(old,next)=>String(next.body||"").length<String(old.body||"").length;
+  // correction: true/false for all items, or the set of correcting turn numbers (then only items citing one count).
   function applyLoreUpdates(room,ops,turnRefs,stamp,correction=false){
+    const corrects=o=>typeof correction?.has==="function"?o.sourceRefs.some(n=>correction.has(n)):correction===true,fixed=new Set();
     const summary={added:0,updated:0,disabled:0,held:0,shrunk:0,duplicate:0,protected:0,unchanged:0,weak:0},snapshot=[];
     const byId=new Map(room.cards.map(c=>[c.id,c])),names=loreParticipantNameSet(room);
     const exists=new Set(visibleCards(room).filter(c=>!c.stale&&!noteKind(c)).map(loreSignature));
@@ -3665,7 +3686,7 @@
         const weak=["event","quote"].includes(c.type)&&new Set(refsOf(o)).size<2;
         if(weak)summary.weak++;
         const card={...c,id:uid("lore"),mode:c.keywords?"auto":"off",source:"lore-ai",createdAt:stamp,updatedAt:stamp,deleted:false,stale:false};
-        next.push(card);snapshot.push({id:card.id,before:null,stamp});summary.added++;continue;
+        next.push(card);snapshot.push({id:card.id,before:null,stamp});summary.added++;for(const n of o.sourceRefs)fixed.add(n);continue;
       }
       const old=byId.get(o.id);
       if(!old||!loreUpdatable(old)){summary.protected++;continue;}
@@ -3675,14 +3696,14 @@
       }
       const keywords=o.keywords?stripLoreNameKeywords(String(old.keywords||"")+","+o.keywords,names):old.keywords;
       const candidate={...old,body:o.body,keywords:keywords||old.keywords};
-      if(loreUpdateRisk(old,candidate)){summary.held++;continue;}
+      if(loreUpdateRisk(old,candidate,corrects(o))){summary.held++;continue;}
       if(candidate.body===old.body&&candidate.keywords===old.keywords){summary.unchanged++;continue;}
-      if(!correction&&loreUpdateShrinks(old,candidate))summary.shrunk++;
+      if(!corrects(o)&&loreUpdateShrinks(old,candidate))summary.shrunk++;
       snapshot.push({id:old.id,before:JSON.parse(JSON.stringify(old)),stamp});
-      byId.set(old.id,{...candidate,sourceRefs:[...new Set([...(old.sourceRefs||[]),...refsOf(o)])],mode:old.mode,updatedAt:stamp});summary.updated++;
+      byId.set(old.id,{...candidate,sourceRefs:[...new Set([...(old.sourceRefs||[]),...refsOf(o)])],mode:old.mode,updatedAt:stamp});summary.updated++;for(const n of o.sourceRefs)fixed.add(n);
     }
     room.cards=normalizeCards([...room.cards.map(c=>byId.get(c.id)||c),...next]);
-    return {summary,snapshot};
+    return {summary,snapshot,cited:fixed};
   }
   const loreUndoCount=(room,snapshot)=>{const at=new Map((snapshot||[]).map(s=>[s.id,s.stamp]));return room.cards.filter(c=>at.has(c.id)&&!c.deleted&&c.updatedAt===at.get(c.id)).length;};
   // Puts back what applyLoreUpdates changed, except cards edited since.
@@ -3881,6 +3902,8 @@
     }
     return keep.join("\n");
   }
+  // Lorebook order for the new presets: called by this message, then still held, then linked.
+  const loreTier=reason=>String(reason).startsWith("연결 · ")?2:reason==="연속 유지"?1:0;
   function memoryWithCards(room,query,allowed,contextOverride=null,retained={},semantic={},budget=null,brief=false,addonMemories=null,onlyLore=false){
     const policy=normalizeInjectionBudget(budget),custom=policy.mode==="custom",counts={recent:0,related:0,lore:0},selectedIds=new Set();
     // Anything other than the legacy preset uses the item switches, the flexible lorebook share, strict Korean matching and chaining.
@@ -3929,7 +3952,7 @@
       const lightCount=4,lightChars=Math.min(3000,Math.max(800,Math.floor(allowed*0.15)));let lightUsed=0,lightN=0;
       // New presets rank by lock, importance, then how many keywords hit; a newer card never outranks an older one just for being newer.
       const lightRows=active.filter(c=>!noteKind(c)).map(c=>{const result=loreActivation(c,q,context,retained[c.id]||false,v2);return {c,result,hits:result.ok?(String(result.reason).split(" · ")[1]||"").split(",").filter(Boolean).length:0};});
-      lightRows.sort((a,b)=>v2?Number(isLocked(b.c))-Number(isLocked(a.c))||memoryImportance(b.c.importance)-memoryImportance(a.c.importance)||b.hits-a.hits||(a.c.createdAt||a.c.updatedAt||0)-(b.c.createdAt||b.c.updatedAt||0):memoryImportance(b.c.importance)-memoryImportance(a.c.importance)||b.c.updatedAt-a.c.updatedAt);
+      lightRows.sort((a,b)=>v2?Number(isLocked(b.c))-Number(isLocked(a.c))||loreTier(a.result.reason)-loreTier(b.result.reason)||memoryImportance(b.c.importance)-memoryImportance(a.c.importance)||b.hits-a.hits||(a.c.createdAt||a.c.updatedAt||0)-(b.c.createdAt||b.c.updatedAt||0):memoryImportance(b.c.importance)-memoryImportance(a.c.importance)||b.c.updatedAt-a.c.updatedAt);
       for(const {c,result} of lightRows){
         if(!result.ok){skipped.push({id:c.id,title:c.title,reason:result.reason});continue;}
         const cost=carrierEscapeComment("\n"+c.title+"\n"+knowledgeText(c)).length;
@@ -3986,9 +4009,9 @@
       recent.sort(sourceRecency(recent,room));
       for(const c of recent){if(counts.recent>=policy.counts.recent)break;if(!selectedIds.has(c.id))add("memory",c,"최근 사건","recent");}
     }
-    const loreQueue=[];
-    for(const c of active.filter(c=>!noteKind(c)).sort((a,b)=>memoryImportance(b.importance)-memoryImportance(a.importance)||b.updatedAt-a.updatedAt)){
-      const result=loreActivation(c,q,context,retained[c.id]||false,v2);
+    const loreQueue=[],loreRows=active.filter(c=>!noteKind(c)).sort((a,b)=>memoryImportance(b.importance)-memoryImportance(a.importance)||b.updatedAt-a.updatedAt).map(c=>({c,result:loreActivation(c,q,context,retained[c.id]||false,v2)}));
+    if(v2)loreRows.sort((a,b)=>loreTier(a.result.reason)-loreTier(b.result.reason));
+    for(const {c,result} of loreRows){
       if(!result.ok)skipped.push({id:c.id,title:c.title,reason:result.reason});
       else if(custom||c.mode==="always")add("lore",c,result.reason);
       else loreQueue.push({c,reason:result.reason});
@@ -4032,15 +4055,22 @@
       add(k==="lore"?"lore":"memory",c,reason);
     };
     for(const k of keys){
-      let share=custom?Infinity:Math.floor(free*weights[k]/total);
+      let share=custom?Infinity:Math.floor(free*weights[k]/total),waiting=9;
       for(const item of queues[k]){
         const {c}=item;
-        if(c.body.length+c.title.length+12>share){overflow.push({item,k});continue;}
+        // Once a lorebook card has to wait for the second pass, cards of a lower tier wait behind it.
+        const tier=v2&&k==="lore"?loreTier(item.reason):0;
+        if(tier>waiting||c.body.length+c.title.length+12>share){overflow.push({item,k});waiting=Math.min(waiting,tier);continue;}
         const before=used;
         include(item,k);share-=used-before;
       }
     }
     overflow.sort((a,b)=>memoryImportance(b.item.c.importance)-memoryImportance(a.item.c.importance));
+    if(v2){
+      // Keep each category's place in the importance order, but hand the lorebook places out by tier.
+      const lore=overflow.filter(x=>x.k==="lore").sort((a,b)=>loreTier(a.item.reason)-loreTier(b.item.reason));
+      overflow.forEach((x,i)=>{if(x.k==="lore")overflow[i]=lore.shift();});
+    }
     for(const {item,k} of overflow)include(item,k);
     for(const {c,reason} of overlap)add("memory",c,reason+" · 근거 중복 후순위");
     const queryWords=new Set(noteTerms(q));
@@ -5528,8 +5558,8 @@
       }
       const contextualRows=sortExportRows(list).filter(m=>kind!=="reroll"||m.id!==expectedReply).slice(-6);
       const context=contextualRows.map(speakerAwareText).join("\n");
-      let recall=noteRecallPlan(room,await get(recallKey(roomId),{}));
-      if(kind==="send"&&(Object.keys(recall.active).length||room.cards.some(c=>c.mode==="auto"&&(c.retention>1||!noteKind(c)&&normalizeLoreRules(c.rules).cooldown>0)))){const latest=alignSpeakerHashes(ledgerRows(list),room.archiveLedger.rows).at(-1),known=room.archiveLedger.rows.at(-1);if(latest?.id!==known?.id||latest?.hash!==known?.hash){try{room=(await reconcileArchive(roomId,false)).room;recall=noteRecallPlan(room,await get(recallKey(roomId),{}));}catch(_){recall={...recall,valid:false,active:{}};}}}
+      let recall=noteRecallPlan(room,await get(recallKey(roomId),{}),kind==="send");
+      if(kind==="send"&&(Object.keys(recall.active).length||room.cards.some(c=>c.mode==="auto"&&(c.retention>1||!noteKind(c)&&normalizeLoreRules(c.rules).cooldown>0)))){const latest=alignSpeakerHashes(ledgerRows(list),room.archiveLedger.rows).at(-1),known=room.archiveLedger.rows.at(-1);if(latest?.id!==known?.id||latest?.hash!==known?.hash){try{room=(await reconcileArchive(roomId,false)).room;recall=noteRecallPlan(room,await get(recallKey(roomId),{}),kind==="send");}catch(_){recall={...recall,valid:false,active:{}};}}}
       let semantic={};try{semantic=await semanticRecall(roomId,room,query,kind);}catch(e){memoryDiag(roomId,"semantic-fallback",{reason:diagReason(e),detailCode:diagDetail(e)});}
       if(Object.keys(semantic).length)memoryDiag(roomId,"semantic-recall",{count:Object.keys(semantic).length});
       assertCurrent();
@@ -6423,7 +6453,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["새 방 기억을 자동으로 시작할 수 있어요","설정 → 자동 요약 설정 → 새 방 기억 자동 시작을 켜면, 새 방에 대화가 모였을 때 전체 기억 만들기를 한 번 대신 실행해요. 처음에는 꺼져 있고, API 사용량이 들어요."],["로어북 자동 갱신을 되돌릴 수 있어요","로어북 탭 위쪽의 되돌리기를 누르면 마지막으로 자동으로 바뀐 카드가 원래대로 돌아가요."]];
+    const changes=[["방금 말한 카드가 먼저 들어가요","기억을 넣을 자리가 모자랄 때, 이번 메시지에서 부른 로어북 카드를 유지 중이던 카드보다 먼저 넣어요. 설정 → 분류별 주입 용량의 주입 방식이 '기존 방식'이면 전과 같아요."],["지운 메시지가 부른 카드는 남지 않아요","마지막 메시지를 지우고 다시 보내면, 지운 메시지 때문에 유지되던 카드를 풀어요."],["정정이 더 잘 전달돼요","OOC로 쓴 정정이 로어북 갱신에서 빠지던 문제를 고쳤고, 이미 반영한 정정은 다시 보내지 않아요. 정정에 쓴 OOC 메시지를 지워도 고친 카드는 그대로예요."],["로어북 자동 갱신을 더 안전하게","정정이 아닌데 내용이 절반 넘게 줄어드는 수정은 반영하지 않고 알려요. 새 방 기억 자동 시작은 긴 대화에서는 실행하지 않아요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -14351,19 +14381,26 @@ if(root)await initAddonEngine(root);
     try{
       summaryStep(task,7,"로어북 변경분 확인 중","lore-update");
       const fresh=(await getState()).rooms[id];if(!fresh||id!==hostRoomId())return "";
-      const extra=loreCorrectionExtras(archiveTurns(fresh.archiveLedger?.rows||[]),turns);
-      if(extra.length)turns=[...turns,...extra];
-      const index=loreUpdateIndex(fresh,turns),fixInfo=loreCorrectionCandidates(fresh,turns),noteTitles=visibleCards(fresh).filter(c=>noteKind(c)&&c.type==="character").map(c=>c.title);
+      const all=archiveTurns(fresh.archiveLedger?.rows||[]),fixLog=await get(loreFixKey(id),{}),settled=loreFixSettled(fixLog);
+      const extra=loreCorrectionExtras(all,turns,3,settled);
+      if(extra.length){const pick=new Map([...turns,...extra].map(t=>[t.ref,t]));turns=all.filter(t=>pick.has(t.ref)).map(t=>pick.get(t.ref));}
+      const index=loreUpdateIndex(fresh,turns),fixInfo=loreCorrectionCandidates(fresh,turns,settled),noteTitles=visibleCards(fresh).filter(c=>noteKind(c)&&c.type==="character").map(c=>c.title);
       // A correction candidate must be addressable: pin it into the index even when the size cap pushed it out.
       for(const c of fixInfo.cards)if(!index.some(r=>r.id===c.id))index.push({id:c.id,type:c.type,title:String(c.title||"").slice(0,80),keywords:String(c.keywords||"").slice(0,120),preview:String(c.body||"").replace(/\s+/g," ").slice(0,120),editable:true});
       const raw=await askAI(loreUpdatePrompt(turns,index,noteTitles,fixInfo),true,"",{memoryTask:true,stage:"lore-update",maxTokens:4000,temperature:0.1,retryTransient:true});
       const parsed=parseLoreUpdates(raw,turns.length,index);
-      if(!parsed.ops.length)return " · 로어북 변경 없음";
+      const sentFixes=fixInfo.turns.map(n=>turns[n-1].ref),rejected=parsed.invalid?" · 형식·근거 오류로 제외 "+parsed.invalid+"장":"";
+      // Numbers only, in fields the report schema already has: errors = rejected items, sourceRefCount = those rejected for a bad turn number.
+      const report=(s={})=>memoryDiag(id,"classified-updated",{turns:turns.length,count:parsed.ops.length+parsed.invalid+parsed.dropped,added:s.added||0,changed:(s.updated||0)+(s.disabled||0),skipped:(s.duplicate||0)+(s.held||0)+(s.protected||0)+(s.unchanged||0)+parsed.dropped,errors:parsed.invalid,sourceRefCount:parsed.badSource});
+      const settle=async cited=>{if(sentFixes.length)await set(loreFixKey(id),nextLoreFixLog(fixLog,sentFixes,cited));};
+      if(!parsed.ops.length){report();await settle(new Set());return " · 로어북 변경 없음"+rejected;}
       const state=await getState(),target=state.rooms[id];if(!target||id!==hostRoomId())return "";
-      const {summary,snapshot}=applyLoreUpdates(target,parsed.ops,turns.map(t=>t.ref),now(),loreCorrectionCue(turns));
+      // OOC turns are read but never stored as a card's source: deleting the OOC message later must not switch the card off.
+      const {summary,snapshot,cited}=applyLoreUpdates(target,parsed.ops,turns.map(t=>isOoc(t.user)?"":t.ref),now(),new Set(fixInfo.turns));
       if(snapshot.length){target.updatedAt=now();await saveState(state,"로어북 자동 갱신");await set(loreUndoKey(id),{at:now(),snapshot});}
-      const parts=[summary.added&&"추가 "+summary.added+"장",summary.updated&&"보강 "+summary.updated+"장",summary.disabled&&"비활성 "+summary.disabled+"장",summary.shrunk&&"내용이 줄어든 카드 "+summary.shrunk+"장(확인 필요)",summary.held&&"반영 보류 "+summary.held+"장(내용 대부분 사라짐)",summary.weak&&"근거 1턴 "+summary.weak+"장(확인 필요)"].filter(Boolean);
-      return parts.length?" · 로어북 "+parts.join(" · "):" · 로어북 변경 없음";
+      report(summary);await settle(new Set([...cited].map(n=>turns[n-1]?.ref)));
+      const parts=[summary.added&&"추가 "+summary.added+"장",summary.updated&&"보강 "+summary.updated+"장",summary.disabled&&"비활성 "+summary.disabled+"장",summary.shrunk&&"내용이 줄어든 카드 "+summary.shrunk+"장(확인 필요)",summary.held&&"반영 보류 "+summary.held+"장(내용이 크게 줄어듦)",summary.weak&&"근거 1턴 "+summary.weak+"장(확인 필요)"].filter(Boolean);
+      return (parts.length?" · 로어북 "+parts.join(" · "):" · 로어북 변경 없음")+rejected;
     }catch(e){console.warn("[제로북] 로어북 자동 갱신 실패",e?.message);return " · 로어북 갱신은 건너뛰었어요";}
   }
   // Lorebook tab button and extension-menu command: undoes the last automatic lorebook update of the open room, once.

@@ -6,8 +6,8 @@ const { load } = require("./lib/policy-harness.cjs");
 (async () => {
   const L = (id, title, body, keywords, extra = {}) => ({ id, type: "lore", title, body, collection: "lore", mode: "auto", keywords, rules: {}, updatedAt: 100, importance: 3, sourceRefs: [], people: [], source: "lore-ai", ...extra });
   const mkRoom = () => ({ participantNames: [], longMemory: { blocks: [], content: "" }, turns: [], archiveLedger: { rows: [] }, updatedAt: 1, cards: [L("a", "새벽 시장", "새벽 시장은 해 뜨기 전 한 시간만 열린다.", "새벽 시장")] });
-  let n = 0, state, stored, asks, saves, answer, host = "room1";
-  const world = { uid: p => p + "-n" + (++n), now: () => 7000, MEMORY_LANGUAGE: "", getState: async () => state, saveState: async () => { saves++; }, set: async (k, v) => { stored = [k, v]; },
+  let log = {}, diag = [], n = 0, state, stored, asks, saves, answer, host = "room1";
+  const world = { uid: p => p + "-n" + (++n), now: () => 7000, MEMORY_LANGUAGE: "", getState: async () => state, saveState: async () => { saves++; }, get: async (k, d) => log[k] ?? d, set: async (k, v) => { if (/loreFix/.test(k)) log[k] = v; else stored = [k, v]; }, memoryDiag: (id, event, data) => diag.push([event, data]),
     hostRoomId: () => host, summaryStep: () => {}, selectedApiKey: () => "key", archiveFreshRefs: () => new Set(),
     askAI: async (prompt, json, model, opts) => { asks.push({ prompt, json, opts }); if (answer instanceof Error) throw answer; return answer; } };
   const ctx = load(world, ["autoLoreAfterSummary", "loreUndoKey", "loreUpdateIndex", "loreUpdatePrompt", "loreCorrectionCandidates", "parseLoreUpdates", "applyLoreUpdates", "loreUpdateRisk", "loreUpdateShrinks", "loreCorrectionExtras", "archiveTurns", "hashText", "loreUpdatable", "visibleCards", "normalizeCards", "cleanLoreCard", "loreNameSet", "compactPrompt", "validateEvidenceCard", "parseModelJson", "parseLoreJson", "loreCorrectionCue", "LORE_CORRECTION_CUE", "stripFence", "CARD_TYPES"]).ctx;
