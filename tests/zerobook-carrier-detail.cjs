@@ -9,3 +9,5 @@ assert.match(src, /memoryDiag\(roomId,"carrier-error",\{kind:operation,reason:di
 const enums = src.match(/DIAG_ENUMS\.detailCode=\[([^\]]*)\]/)[1];
 for (const k of ["parts", "position", "speaker", "text", "metadata", "type", "missing"]) assert.ok(enums.includes('"' + k + '"'), "allowed detailCode: " + k);
 console.log("carrier-detail ok");
+// A changed answer before a send names which part differs, so the report shows why (fixed list only).
+assert.match(src, /throw Object\.assign\(Error\("답변이 변경되었습니다\. 자동 덮어쓰기 중단"\),\{carrierDifference:difference\}\)/);
