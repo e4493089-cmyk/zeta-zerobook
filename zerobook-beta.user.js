@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.75
+// @version      1.10.76
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.75"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.76"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -3551,6 +3551,13 @@
     }).filter(x=>x.score>=2).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.c);
     return {turns:fix.map(x=>x.n),cards};
   }
+  // Correcting turns that came after the summary window (the window is the oldest unsummarized turns, so a fresh
+  // correction would otherwise wait for a later summary). OOC turns count: they are the usual way to correct.
+  function loreCorrectionExtras(allTurns,windowTurns,limit=3){
+    const last=windowTurns[windowTurns.length-1]?.ref,at=allTurns.findIndex(t=>t.ref===last);
+    if(!last||at<0)return [];
+    return allTurns.slice(at+1).filter(t=>LORE_CORRECTION_CUE.test(String(t.user||""))).slice(-limit);
+  }
   function loreUpdatePrompt(turns,index,noteTitles=[],fixInfo=null){
     const rules=MEMORY_LANGUAGE+"You maintain a roleplay lorebook (world, places, organizations, objects, rules, proper terms). From [New turns], keep only setting changes worth consulting again later.\n"
       +"- Do not record moods, current location, small talk or one-off actions (character state belongs to memory notes). Do not record facts already in [Existing lorebook] unless something new was established.\n"
@@ -3590,14 +3597,14 @@
     }
     return {ops,invalid,dropped:Math.max(0,v.ops.length-LORE_UPDATE_MAX_OPS)};
   }
-  // Held back: text cut to half or less, or any shrink while the player did not correct anything (the model was told
-  // to keep old facts, so a shorter body means lost facts).
-  function loreUpdateRisk(old,next,correction=false){
+  // Held back only when most of the text is gone. Any other shrink is applied, reported and covered by the undo snapshot.
+  function loreUpdateRisk(old,next){
     const a=String(old.body||"").length,b=String(next.body||"").length;
-    return b<a*0.5?"본문이 절반 이하로 줄어듦":b<a&&!correction?"정정 없이 본문이 줄어듦":"";
+    return b<a*0.3?"본문이 대부분 사라짐":"";
   }
+  const loreUpdateShrinks=(old,next)=>String(next.body||"").length<String(old.body||"").length;
   function applyLoreUpdates(room,ops,turnRefs,stamp,correction=false){
-    const summary={added:0,updated:0,disabled:0,held:0,duplicate:0,protected:0,unchanged:0,weak:0},snapshot=[];
+    const summary={added:0,updated:0,disabled:0,held:0,shrunk:0,duplicate:0,protected:0,unchanged:0,weak:0},snapshot=[];
     const byId=new Map(room.cards.map(c=>[c.id,c])),names=loreParticipantNameSet(room);
     const exists=new Set(visibleCards(room).filter(c=>!c.stale&&!noteKind(c)).map(loreSignature));
     const titleKey=c=>c.type+"|"+String(c.title||"").normalize("NFKC").trim().toLowerCase();
@@ -3612,7 +3619,7 @@
         exists.add(loreSignature(c));titles.add(titleKey(c));
         const weak=["event","quote"].includes(c.type)&&new Set(refsOf(o)).size<2;
         if(weak)summary.weak++;
-        const card={...c,id:uid("lore"),mode:c.keywords&&!weak?"auto":"off",source:"lore-ai",createdAt:stamp,updatedAt:stamp,deleted:false,stale:false};
+        const card={...c,id:uid("lore"),mode:c.keywords?"auto":"off",source:"lore-ai",createdAt:stamp,updatedAt:stamp,deleted:false,stale:false};
         next.push(card);snapshot.push({id:card.id,before:null,stamp});summary.added++;continue;
       }
       const old=byId.get(o.id);
@@ -3623,8 +3630,9 @@
       }
       const keywords=o.keywords?stripLoreNameKeywords(String(old.keywords||"")+","+o.keywords,names):old.keywords;
       const candidate={...old,body:o.body,keywords:keywords||old.keywords};
-      if(loreUpdateRisk(old,candidate,correction)){summary.held++;continue;}
+      if(loreUpdateRisk(old,candidate)){summary.held++;continue;}
       if(candidate.body===old.body&&candidate.keywords===old.keywords){summary.unchanged++;continue;}
+      if(!correction&&loreUpdateShrinks(old,candidate))summary.shrunk++;
       snapshot.push({id:old.id,before:JSON.parse(JSON.stringify(old)),stamp});
       byId.set(old.id,{...candidate,sourceRefs:[...new Set([...(old.sourceRefs||[]),...refsOf(o)])],mode:old.mode,updatedAt:stamp});summary.updated++;
     }
@@ -6360,7 +6368,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["새 방 시작이 쉬워졌어요","새 방에서 요약이 멈춰 있으면 이유와 눌러야 할 버튼을 알려 줘요. 전체 기억 만들기를 마치면 로어북도 바로 한 번 채워요."]];
+    const changes=[["로어북이 더 적극적으로 바뀌어요","방금 한 정정도 다음 요약 때 바로 살펴보고, 한 번만 나온 사건·대사 카드도 켜 둬요. 내용이 줄어든 수정은 보류하지 않고 반영한 뒤 알려 드려요. 마지막 갱신은 확장 프로그램(탬퍼몽키) 메뉴의 '제로북 마지막 로어북 자동 갱신 되돌리기'로 취소할 수 있어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -14280,11 +14288,14 @@ if(root)await initAddonEngine(root);
   }
   const loreUndoKey=id=>"zetaMemory.v2.loreUndo."+id;
   // Best effort: a failure here never fails the summary that was just saved.
-  async function autoLoreAfterSummary(id,turns,cfg,keys,task){
+  async function autoLoreAfterSummary(id,windowTurns,cfg,keys,task){
+    let turns=windowTurns;
     if(!cfg.autoCards||!turns.length||!selectedApiKey(cfg,keys))return "";
     try{
       summaryStep(task,7,"로어북 변경분 확인 중","lore-update");
       const fresh=(await getState()).rooms[id];if(!fresh||id!==hostRoomId())return "";
+      const extra=loreCorrectionExtras(archiveTurns(fresh.archiveLedger?.rows||[]),turns);
+      if(extra.length)turns=[...turns,...extra];
       const index=loreUpdateIndex(fresh,turns),fixInfo=loreCorrectionCandidates(fresh,turns),noteTitles=visibleCards(fresh).filter(c=>noteKind(c)&&c.type==="character").map(c=>c.title);
       // A correction candidate must be addressable: pin it into the index even when the size cap pushed it out.
       for(const c of fixInfo.cards)if(!index.some(r=>r.id===c.id))index.push({id:c.id,type:c.type,title:String(c.title||"").slice(0,80),keywords:String(c.keywords||"").slice(0,120),preview:String(c.body||"").replace(/\s+/g," ").slice(0,120),editable:true});
@@ -14294,9 +14305,21 @@ if(root)await initAddonEngine(root);
       const state=await getState(),target=state.rooms[id];if(!target||id!==hostRoomId())return "";
       const {summary,snapshot}=applyLoreUpdates(target,parsed.ops,turns.map(t=>t.ref),now(),loreCorrectionCue(turns));
       if(snapshot.length){target.updatedAt=now();await saveState(state,"로어북 자동 갱신");await set(loreUndoKey(id),{at:now(),snapshot});}
-      const parts=[summary.added&&"추가 "+summary.added,summary.updated&&"보강 "+summary.updated,summary.disabled&&"비활성 "+summary.disabled,summary.held&&"반영 보류 "+summary.held,summary.weak&&"근거 1턴 "+summary.weak+"장은 꺼 둠"].filter(Boolean);
-      return parts.length?" · 로어북 "+parts.join(" · ")+"장":" · 로어북 변경 없음";
+      const parts=[summary.added&&"추가 "+summary.added+"장",summary.updated&&"보강 "+summary.updated+"장",summary.disabled&&"비활성 "+summary.disabled+"장",summary.shrunk&&"내용이 줄어든 카드 "+summary.shrunk+"장(확인 필요)",summary.held&&"반영 보류 "+summary.held+"장(내용 대부분 사라짐)",summary.weak&&"근거 1턴 "+summary.weak+"장(확인 필요)"].filter(Boolean);
+      return parts.length?" · 로어북 "+parts.join(" · "):" · 로어북 변경 없음";
     }catch(e){console.warn("[제로북] 로어북 자동 갱신 실패",e?.message);return " · 로어북 갱신은 건너뛰었어요";}
+  }
+  // Extension-menu command: undoes the last automatic lorebook update of the open room, once.
+  async function undoLastLoreUpdate(){
+    const id=hostRoomId();if(!id)return "대화방을 연 뒤 다시 눌러 주세요.";
+    if(summaryTask?.state==="running")return "요약이 끝난 뒤 다시 눌러 주세요.";
+    const saved=await get(loreUndoKey(id),null);
+    if(!saved?.snapshot?.length)return "되돌릴 로어북 자동 갱신이 없어요.";
+    const state=await getState(),room=state.rooms[id];if(!room||id!==hostRoomId())return "대화방이 바뀌어 되돌리지 않았어요.";
+    const r=restoreLoreSnapshot(room,saved.snapshot);
+    if(r.restored){room.updatedAt=now();await saveState(state,"로어북 자동 갱신 되돌리기");}
+    await set(loreUndoKey(id),null);
+    return "로어북 카드 "+r.restored+"장을 되돌렸어요."+(r.kept?" 그 뒤에 고친 "+r.kept+"장은 그대로 뒀어요.":"");
   }
   async function generateVerifiedSummary(id,room,force,task,sourceReady,remaining=null){
     let ownTask=false;
@@ -14983,7 +15006,7 @@ if(root)await initAddonEngine(root);
   catch(e){runtimeDiag("own-script-error",{stage:diagStage,reason:diagnosticErrorName(e)});reportFallbackButton(true);}
   try{diagStage="hook";installFetchHook();}catch(e){runtimeDiag("own-script-error",{stage:diagStage,reason:diagnosticErrorName(e)});reportFallbackButton(true);}
   if (!inChatFrame) {
-    try{diagStage="menu";GM_registerMenuCommand("제로북 열기", openPanel);GM_registerMenuCommand("제로북 상세 오류 진단",()=>void openDiagnosticReport());GM_registerMenuCommand("제로북 이전 GM 저장본 복구",()=>{resetToLegacyStorage().then(changed=>{if(changed)location.reload();}).catch(e=>status(e.message,true,e,"이전 저장본 복구"));});runtimeStage("menu","menu-ready");}catch(e){runtimeDiag("own-script-error",{stage:"menu",reason:diagReason(e),detailCode:diagDetail(e)});reportFallbackButton(true);}
+    try{diagStage="menu";GM_registerMenuCommand("제로북 열기", openPanel);GM_registerMenuCommand("제로북 상세 오류 진단",()=>void openDiagnosticReport());GM_registerMenuCommand("제로북 마지막 로어북 자동 갱신 되돌리기",()=>{undoLastLoreUpdate().then(m=>showToast(m)).catch(e=>showToast("로어북을 되돌리지 못했어요.",true,e,"로어북 되돌리기"));});GM_registerMenuCommand("제로북 이전 GM 저장본 복구",()=>{resetToLegacyStorage().then(changed=>{if(changed)location.reload();}).catch(e=>status(e.message,true,e,"이전 저장본 복구"));});runtimeStage("menu","menu-ready");}catch(e){runtimeDiag("own-script-error",{stage:"menu",reason:diagReason(e),detailCode:diagDetail(e)});reportFallbackButton(true);}
   }
   // Hook the transport early, but leave document construction to the host and other loaders.
   function startBookUI(){

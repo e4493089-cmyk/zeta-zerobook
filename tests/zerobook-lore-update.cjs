@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { load } = require("./lib/policy-harness.cjs");
 let n = 0;
 const stubs = { uid: p => p + "-n" + (++n), now: () => 5000, MEMORY_LANGUAGE: "Write Korean. ", archiveFreshRefs: () => new Set() };
-const ctx = load(stubs, ["loreUpdateIndex", "loreUpdatePrompt", "loreCorrectionCandidates", "parseLoreUpdates", "applyLoreUpdates", "restoreLoreSnapshot", "loreUpdateRisk", "loreUpdatable", "visibleCards", "normalizeCards", "cleanLoreCard", "loreNameSet", "loreParticipantNameSet", "compactPrompt", "validateEvidenceCard", "parseModelJson", "parseLoreJson", "loreCorrectionCue", "LORE_CORRECTION_CUE", "stripFence", "CARD_TYPES"]).ctx;
+const ctx = load(stubs, ["loreUpdateIndex", "loreUpdatePrompt", "loreCorrectionCandidates", "parseLoreUpdates", "applyLoreUpdates", "restoreLoreSnapshot", "loreUpdateRisk", "loreUpdateShrinks", "loreCorrectionExtras", "archiveTurns", "hashText", "loreUpdatable", "visibleCards", "normalizeCards", "cleanLoreCard", "loreNameSet", "loreParticipantNameSet", "compactPrompt", "validateEvidenceCard", "parseModelJson", "parseLoreJson", "loreCorrectionCue", "LORE_CORRECTION_CUE", "stripFence", "CARD_TYPES"]).ctx;
 const plain = v => JSON.parse(JSON.stringify(v));
 const L = (id, title, body, keywords, extra = {}) => ({ id, type: "lore", title, body, collection: "lore", mode: "auto", keywords, rules: {}, updatedAt: 100, importance: 3, sourceRefs: ["r1"], people: [], source: "lore-ai", ...extra });
 const room = () => ({ participantNames: ["민지"], longMemory: { blocks: [], content: "" }, turns: [], archiveLedger: { rows: [] }, cards: [
@@ -47,7 +47,7 @@ for (const bad of ["not json", "{}", "[]", '{"ops":"x"}']) assert.throws(() => c
 // ---- apply ----
 const target = room(), notesBefore = JSON.stringify(plain(ctx.normalizeCards(target.cards).filter(c => c.collection === "memory")));
 const res = ctx.applyLoreUpdates(target, p.ops, ["t1", "t2"], 5000), sum = plain(res.summary);
-assert.deepEqual(sum, { added: 1, updated: 1, disabled: 1, held: 0, duplicate: 0, protected: 0, unchanged: 0, weak: 0 });
+assert.deepEqual(sum, { added: 1, updated: 1, disabled: 1, held: 0, shrunk: 0, duplicate: 0, protected: 0, unchanged: 0, weak: 0 });
 const by = Object.fromEntries(plain(target.cards).map(c => [c.id, c]));
 const added = plain(target.cards).find(c => c.title === "은빛 다리");
 assert.equal(added.source, "lore-ai"); assert.equal(added.mode, "auto"); assert.deepEqual(added.sourceRefs, ["t2"]); assert.equal(added.collection, "lore");
@@ -67,16 +67,16 @@ const ops2 = [
   { op: "add", type: "lore", title: "민지의 가게", body: "민지가 운영한다.", keywords: "민지, 약초 가게", sourceRefs: [2] }
 ];
 const r2 = plain(ctx.applyLoreUpdates(t2, ops2, ["t1", "t2"], 5000).summary);
-assert.deepEqual(r2, { added: 1, updated: 0, disabled: 0, held: 1, duplicate: 1, protected: 3, unchanged: 0, weak: 0 });
+assert.deepEqual(r2, { added: 1, updated: 0, disabled: 0, held: 1, shrunk: 0, duplicate: 1, protected: 3, unchanged: 0, weak: 0 });
 const t2c = plain(t2.cards); assert.equal(t2c.find(c => c.id === "a").body.slice(0, 6), "새벽 시장은");
 assert.equal(t2c.find(c => c.title === "민지의 가게").keywords, "약초 가게", "a person's name never stays in lorebook keywords");
 
 // ---- shrink guard, correction cue, tolerant JSON ----
 const shorter = "새벽 시장은 해 뜨기 전 한 시간만 열린다.";   // keeps most of the old text but drops a fact
 const sh = o => [{ op: "update", id: "a", type: "lore", title: "x", body: shorter, keywords: "새벽 시장", sourceRefs: [1] }];
-let t5 = room(); assert.equal(plain(ctx.applyLoreUpdates(t5, sh(), ["t1"], 5000, false).summary).held, 1, "shorter without a correction is held back");
-t5 = room(); assert.equal(plain(ctx.applyLoreUpdates(t5, sh(), ["t1"], 5000, true).summary).updated, 1, "shorter with a correction is applied");
-t5 = room(); assert.equal(plain(ctx.applyLoreUpdates(t5, [{ ...sh()[0], body: "짧" }], ["t1"], 5000, true).summary).held, 1, "half or less is held even with a correction");
+let t5 = room(); const sh0 = plain(ctx.applyLoreUpdates(t5, sh(), ["t1"], 5000, false).summary); assert.equal(sh0.held, 0, "shorter without a correction is no longer held back"); assert.equal(sh0.updated, 1); assert.equal(sh0.shrunk, 1, "but it is reported so the user can undo it");
+t5 = room(); const sh1 = plain(ctx.applyLoreUpdates(t5, sh(), ["t1"], 5000, true).summary); assert.equal(sh1.updated, 1, "shorter with a correction is applied"); assert.equal(sh1.shrunk, 0, "a correction is not counted as a shrink");
+t5 = room(); assert.equal(plain(ctx.applyLoreUpdates(t5, [{ ...sh()[0], body: "짧" }], ["t1"], 5000, true).summary).held, 1, "almost everything gone is still held, even with a correction");
 assert.equal(ctx.loreCorrectionCue([{ user: "사실은 그 시장은 낮에도 열려" }]), true);
 assert.equal(ctx.loreCorrectionCue([{ user: "((OOC: 설정 수정))" }]), true);
 assert.equal(ctx.loreCorrectionCue([{ user: "시장에 가자", ai: "사실은 닫혀 있었다" }]), false, "only the player's words count");
@@ -110,9 +110,9 @@ const addOps = [
   { op: "add", type: "lore", title: "한 번뿐인 규칙", keywords: "한번규칙", body: "한 번 나온 규칙이다.", sourceRefs: [2] }
 ]);
 const tr = ctx.applyLoreUpdates(tn, addOps, ["t1", "t2"], 6000), tcards = plain(tn.cards);
-assert.equal(plain(tr.summary).weak, 1, "only a one-turn event/quote is switched off");
+assert.equal(plain(tr.summary).weak, 1, "a one-turn event/quote is counted so the user can check it");
 const byTitle = t => tcards.find(c => c.title === t);
-assert.equal(byTitle("한 번뿐인 일").mode, "off"); assert.equal(byTitle("두 번 나온 일").mode, "auto"); assert.equal(byTitle("한 번뿐인 규칙").mode, "auto", "a one-turn lore rule stays on");
+assert.equal(byTitle("한 번뿐인 일").mode, "auto", "a one-turn event stays on when it has keywords"); assert.equal(byTitle("두 번 나온 일").mode, "auto"); assert.equal(byTitle("한 번뿐인 규칙").mode, "auto", "a one-turn lore rule stays on");
 const vis = plain(ctx.visibleCards(tn)).find(c => c.title === "새벽 재단");
 assert.match(vis.keywords, /서하준/, "a side character's name stays a keyword on an AI lore card");
 assert.ok(!/민지/.test(vis.keywords), "a room participant's name is still removed");
@@ -153,3 +153,11 @@ console.log("Lore correction candidates: pointed out, protected cards excluded")
   assert.ok(!rn.cards.some(c => c.collection === "lore" && c.title === "노은채"));
   console.log("Lore add: exact memory-note title is skipped");
 }
+
+// ---- loosened rules (1.10.76): corrections after the window, shrink applied with undo ----
+const allT = [{ ref: "a1", user: "시장에 가자" }, { ref: "a2", user: "다리를 건너자" }, { ref: "a3", user: "((OOC: 사실은 시장은 낮에도 열려))" }, { ref: "a4", user: "그냥 걷자" }, { ref: "a5", user: "그게 아니라 다리는 은색이야" }];
+assert.deepEqual(plain(ctx.loreCorrectionExtras(allT, [{ ref: "a1" }, { ref: "a2" }])).map(t => t.ref), ["a3", "a5"], "corrections after the window are pulled in, OOC included");
+assert.deepEqual(plain(ctx.loreCorrectionExtras(allT, [{ ref: "a5" }])), [], "nothing after the last turn");
+assert.deepEqual(plain(ctx.loreCorrectionExtras(allT, [{ ref: "zz" }])), [], "an unknown window pulls nothing");
+assert.equal(ctx.loreCorrectionExtras(Array.from({ length: 9 }, (_, i) => ({ ref: "x" + i, user: i ? "사실은 " + i : "시작" })), [{ ref: "x0" }]).length, 3, "at most 3 extra turns");
+console.log("Loosened lore rules: extra correction turns, shrink applied");

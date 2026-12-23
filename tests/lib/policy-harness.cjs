@@ -14,7 +14,15 @@ function braced(i) {
   }
   return src.slice(i, j + 1);
 }
+// The source never changes during a run, so each lookup (found or missing) is done once.
+const found = new Map();
 function definition(name) {
+  if (!found.has(name)) { try { found.set(name, { code: lookup(name) }); } catch (e) { found.set(name, { error: e }); } }
+  const hit = found.get(name);
+  if (hit.error) throw hit.error;
+  return hit.code;
+}
+function lookup(name) {
   for (const head of ["  function " + name + "(", "  async function " + name + "("]) {
     const i = src.indexOf(head);
     if (i >= 0) return braced(i + 2);
