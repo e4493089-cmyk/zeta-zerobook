@@ -70,12 +70,12 @@ function load(seed = {}, roots = ["memoryWithCards", "normalizeInjectionBudget",
   while (changed) {
     changed = false;
     const names = new Set();
-    for (const n of loaded) {
+    for (const n of [...loaded, ...skipped]) { // a const that failed may need one that only it names
       const body = n in seed ? "" : definition(n);
       for (const m of body.matchAll(/\b([A-Za-z_$][\w$]*)\b/g)) names.add(m[1]);
     }
     for (const id of names) {
-      if (loaded.has(id) || id in ctx) continue;
+      if (loaded.has(id) || (id in ctx && !skipped.has(id))) continue; // a failed const is hoisted as undefined: try it again
       let code;
       try { code = definition(id); } catch (_) { continue; }
       // Only helpers: functions, ALL_CAPS tables, arrow-function consts. Never state holders like `room`.
