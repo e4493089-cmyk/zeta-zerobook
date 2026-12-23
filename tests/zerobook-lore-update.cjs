@@ -141,3 +141,15 @@ assert.match(fp, /turn 2턴/); assert.match(fp, /\[Correction candidates\]/); as
 assert.ok(fp.includes("노 사장이 카운터를 지킨다"), "candidate full body is in the prompt");
 assert.ok(!/\[Correction candidates\]/.test(ctx.loreUpdatePrompt(turns, idx, [], { turns: [], cards: [] })));
 console.log("Lore correction candidates: pointed out, protected cards excluded");
+// exact-title guard: a lorebook add whose title equals an active memory note's title is skipped as a duplicate
+{
+  const rn = room();
+  rn.cards.push({ id: "n9", type: "character", title: "노은채", body: "서점 주인.", collection: "memory", mode: "auto", keywords: "", rules: {}, updatedAt: 100, importance: 3, sourceRefs: ["r1"], people: [], source: "memory-ai" });
+  const out = ctx.applyLoreUpdates(rn, [
+    { op: "add", type: "lore", title: "노은채", body: "서점 주인.", keywords: "은채 서점", sourceRefs: [1] },
+    { op: "add", type: "lore", title: "청음기", body: "수리 중인 라디오.", keywords: "청음기", sourceRefs: [1] },
+  ], ["r1"], 5000, false);
+  assert.equal(out.summary.duplicate, 1); assert.equal(out.summary.added, 1);
+  assert.ok(!rn.cards.some(c => c.collection === "lore" && c.title === "노은채"));
+  console.log("Lore add: exact memory-note title is skipped");
+}

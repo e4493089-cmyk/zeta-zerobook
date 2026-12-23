@@ -2552,7 +2552,20 @@
     if(!confirm("진행 중인 구축과 아직 반영되지 않은 완료 구간을 삭제할까요? 기존에 반영된 기억은 유지됩니다. 이어하려면 취소하지 마세요."))return;
     room.initialBuild=null;room.updatedAt=now();room.summaryStatus={state:"idle",message:"기억 만들기 취소 · 기존 기억 유지",updatedAt:now()};await saveState(state,"전체 구축 취소");
   }
-  async function collectFullHistory(roomId){return withBuildRun(roomId,"initial",run=>collectFullHistoryNow(roomId,run));}
+  // After the first build finishes, run the automatic lorebook pass once over the latest turns, so a new room does not wait
+  // another summary interval for its first cards. A failure here never touches the finished build.
+  async function loreAfterInitialBuild(roomId){
+    try{
+      const [cfg,keys]=await Promise.all([getSettings(),getSecrets()]);if(!cfg.autoCards||!selectedApiKey(cfg,keys))return "";
+      const room=(await getState()).rooms[roomId];if(!room)return "";
+      const turns=archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user)).slice(-archiveInterval(cfg.summaryInterval));
+      const note=await autoLoreAfterSummary(roomId,turns,cfg,keys,null);if(!note)return "";
+      const state=await getState(),target=state.rooms[roomId];
+      if(target?.summaryStatus){target.summaryStatus.message+=note;await saveState(state,"전체 구축 뒤 로어북");}
+      return note;
+    }catch(e){console.warn("[제로북] 구축 뒤 로어북 실패",e?.message);return "";}
+  }
+  async function collectFullHistory(roomId){return withBuildRun(roomId,"initial",async run=>{const r=await collectFullHistoryNow(roomId,run);return r&&r.complete&&r.rebuilt?{...r,message:(r.message||"")+await loreAfterInitialBuild(roomId)}:r;});}
   function partInputChars(part){return part.reduce((n,t)=>n+String(t.user||"").length+String(t.ai||"").length,0);}
   // A slow part may be halved up to three times per run: every halving pays for the input again, so there is a limit.
   async function collectFullHistoryNow(roomId,run){
@@ -3589,12 +3602,13 @@
     const exists=new Set(visibleCards(room).filter(c=>!c.stale&&!noteKind(c)).map(loreSignature));
     const titleKey=c=>c.type+"|"+String(c.title||"").normalize("NFKC").trim().toLowerCase();
     const titles=new Set(visibleCards(room).filter(c=>!c.stale&&!noteKind(c)).map(titleKey));
+    const noteTitles=new Set(visibleCards(room).filter(c=>!c.stale&&noteKind(c)).map(c=>String(c.title||"").normalize("NFKC").trim().toLowerCase()).filter(Boolean));
     const refsOf=o=>o.sourceRefs.map(n=>turnRefs[n-1]).filter(Boolean);
     const next=[];
     for(const o of ops){
       if(o.op==="add"){
         const c=cleanLoreCard({type:o.type,title:o.title,body:o.body,date:"",keywords:o.keywords,sourceRefs:refsOf(o),collection:"lore"},names);
-        if(exists.has(loreSignature(c))||titles.has(titleKey(c))){summary.duplicate++;continue;}
+        if(exists.has(loreSignature(c))||titles.has(titleKey(c))||noteTitles.has(String(c.title||"").normalize("NFKC").trim().toLowerCase())){summary.duplicate++;continue;}
         exists.add(loreSignature(c));titles.add(titleKey(c));
         const weak=["event","quote"].includes(c.type)&&new Set(refsOf(o)).size<2;
         if(weak)summary.weak++;
@@ -6346,7 +6360,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["설정을 정정하면 로어북이 알아채요","\u0027사실은\u0027, \u0027그게 아니라\u0027 같은 정정 대사가 나오면, 고쳐야 할 기존 카드를 찾아 AI에게 알려 줘요. 틀린 사실은 바로잡고, 새로 나온 이름은 카드로 남겨요."]];
+    const changes=[["새 방 시작이 쉬워졌어요","새 방에서 요약이 멈춰 있으면 이유와 눌러야 할 버튼을 알려 줘요. 전체 기억 만들기를 마치면 로어북도 바로 한 번 채워요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -7197,14 +7211,19 @@
     }
     return false;
   }
+  // A new room has no narrative yet, so automatic summaries wait for one first build. Say that plainly and name the real button.
+  function newRoomStartMessage(room){
+    const n=archiveTurns(room.archiveLedger?.rows||[]).filter(t=>!isOoc(t.user)).length;
+    return "새 방이에요"+(n?"("+n+"턴 모임)":"")+". 처음 한 번만 홈에서 '전체 기억 만들기'를 눌러 주시면, 그 뒤부터는 자동으로 이어져요.";
+  }
   function summaryEligibility(room,cfg,keys,force=false){
     if(room.initialBuild)return {kind:"blocked",blocker:"initial-in-progress",message:"기억 만들기 진행 중 · 홈에서 완료하거나 취소하세요."};
     if(room.archiveDraft){const d=room.archiveDraft;return {blocker:d.stale?"draft-stale":["narrative-manual","manual-json","text"].includes(d.format)?"draft-manual":"draft-review",kind:d.stale?"stale-draft":d.format==="narrative-manual"||d.format==="manual-json"||d.format==="text"?"manual-draft":"review",message:d.stale?"원문이 바뀐 초안이 있어요. 기존 초안을 먼저 처리하세요.":["narrative-manual","manual-json","text"].includes(d.format)?"수동 요약 결과 대기 중 · 홈에서 ③ JSON 가져오기를 이용하세요.":"검토 대기 초안이 있어요. 검증 및 저장 또는 초안 폐기를 선택하세요."};}
-    if(!room.fullImport.completedAt)return {kind:"blocked",blocker:"initial-required",message:"홈에서 전체 기억 만들기 또는 ① TXT 자료 받기를 먼저 진행하세요."};
+    if(!room.fullImport.completedAt)return {kind:"blocked",blocker:"initial-required",message:newRoomStartMessage(room)};
     if(!selectedApiKey(cfg,keys))return {kind:"blocked",blocker:"api-key-missing",message:"API 연결이 필요해요. 설정에서 연결하거나 홈의 ① TXT 자료 받기를 이용하세요."};
     if(!cfg.autoCards&&!force)return {kind:"idle",blocker:"auto-disabled",message:"자동 요약이 꺼져 있어요."};
     const n=normalizeNarrative(room.narrative);
-    if(!n.text||n.stale)return {kind:"blocked",blocker:"narrative-stale",message:!n.text?"홈에서 먼저 기억을 만들어 주세요.":"서사에서 보관 중인 요약을 확인하세요. 바뀐 턴을 확인하고 요약을 유지하거나 요약 이력에서 복원할 수 있어요."};
+    if(!n.text||n.stale)return {kind:"blocked",blocker:"narrative-stale",message:!n.text?newRoomStartMessage(room):"서사에서 보관 중인 요약을 확인하세요. 바뀐 턴을 확인하고 요약을 유지하거나 요약 이력에서 복원할 수 있어요."};
     const all=archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user));if(n.refs.some((ref,i)=>ref!==all[i]?.ref))return {kind:"blocked",blocker:"source-mismatch",message:"기존 요약의 원문이 달라졌어요. 요약 이력의 추천 복원 시점을 확인하세요."};
     const interval=archiveInterval(cfg.summaryInterval),turns=eligibleArchiveTurns(room,force,interval);
     if(!turns.length)return {kind:"idle",blocker:"no-new-turns",message:hasActiveStructuredMemory(room.cards)?"새로 요약할 대화가 없어요.":"새로 요약할 대화가 없어요. 분류형 기억이 비어 있다면 홈에서 전체 기억 다시 만들기를 실행하세요."};
