@@ -42,6 +42,7 @@ const ctx = {
   document: doc, inChatFrame: false, ZEROBOOK_VERSION: "test",
   now: () => clock, setTimeout: (fn, ms) => { timers.push({ fn, at: clock + ms }); return timers.length; }, clearTimeout: id => { if (timers[id - 1]) timers[id - 1].fn = () => {}; },
   navigator: { clipboard: { writeText: async t => { ctx.copied = t; } } },
+  ensurePanelStyle: () => {},
   DIAG_ENUMS: { reason: ["response-format", "storage-unavailable", "api-auth-or-key", "timeout", "other"] }
 };
 vm.createContext(ctx);

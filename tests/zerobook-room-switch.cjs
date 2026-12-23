@@ -14,7 +14,7 @@ async function check(action,change){
   saveState:async()=>writes.push('save'),commitArchiveDraft:async k=>writes.push(k),
   mergeExactDuplicates:()=>({removed:1,cards:[]}),captureMemoryRevision:noop,now:()=>1,
   get:async()=>{await pause('read');return null},carrierKey:x=>x,deleteRoom:async()=>writes.push(id),
-  beginDiagAction:noop,finishDiagAction:(_,__,e)=>{if(e)errors.push(e.message)},memoryDiag:noop,diagReason:noop,
+  beginDiagAction:noop,finishDiagAction:(_,__,e)=>{if(e)errors.push(e.message)},memoryDiag:noop,diagReason:noop,diagDetail:noop,
   status:noop,refreshPanel:noop,updateSaveButtons:noop};
  vm.runInNewContext(code,ctx);
  const button={dataset:{action},hasAttribute:()=>false};

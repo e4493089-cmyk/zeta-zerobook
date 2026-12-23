@@ -34,7 +34,7 @@ for(const name of ['saveState','requestMayHaveBeenGenerated','apiTransportError'
  const fence=String.fromCharCode(96).repeat(3),block=fence+'JSON\n{"summary":"ok"}\n'+fence;
  assert.equal(c.parseModelJson('result\n'+block+'\nend').summary,'ok');
  assert.throws(()=>c.parseModelJson(block+'\n'+block));assert.throws(()=>c.parseModelJson('{"summary":'));
- assert(c.sameBubbleText('a\nb','a\r\nb'));assert(!c.sameBubbleText('a b','a\nb'));
+ assert(c.sameBubbleText('a\nb','a\r\nb'));assert(!c.sameBubbleText('a b','a\nb'));assert(c.sameBubbleText('hi','\n\nhi'));assert(c.sameBubbleText('hi','  hi'));assert(!c.sameBubbleText('hi ','hi'));assert(!c.sameBubbleText('h\ni','hi'));
  Object.assign(c,{archiveChanges:()=>({changed:[]}),archiveFreshRefs:()=>new Set(['a','b']),archiveTurns:rows=>rows,isOoc:()=>false,noteVersion:()=>3});
  const room={archiveLedger:{rows:[]},archiveDraft:{format:'narrative-manual',refs:['a','b'],baseVersion:1,memoryVersion:3,stale:true},cards:[],archiveCoverage:[],narrative:{updatedAt:1}};
  c.invalidateArchive(room,{rows:[{ref:'b'},{ref:'a'}]});assert(room.archiveDraft.stale);

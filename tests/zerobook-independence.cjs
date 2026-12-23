@@ -42,7 +42,7 @@ function fixture(fault,delays={}){
     clearManualCompare:noop,storyProposal:null,MAX_TURNS:50,apiFormCache:{},updateProviderFields:noop,
     carrierOptions:()=>({enabled:true,limit:15000}),carrierKey:r=>r,get:async k=>read('journal',{phase:'verified',injected:k==='a'?'aaa':'bbbb'}),
     updateCapacityWarning:noop,paintInjectionBudgetForm:noop,refreshUserNoteForm:noop,refreshStatusForm:noop,
-    paintSummaryTask:noop,updateSaveButtons:noop,saveBaselines:new Map(),runtimeDiag:noop,diagReason:()=>'',memoryDiag:noop
+    paintSummaryTask:noop,updateSaveButtons:noop,saveBaselines:new Map(),runtimeDiag:noop,diagReason:()=>'',diagDetail:()=>'',memoryDiag:noop
   };
   const api=bind(cut('  async function refreshPanel()', '  let quickSettingsWork=')+
     cut('  async function updateQuickSettingUI(', '  let injectionBudgetFormRoom=')+

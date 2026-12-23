@@ -13,7 +13,7 @@ function extract(start) {
   const diag = [], warns = []; let clock = 5000, mode = "ok", snapMode = "ok", written = null;
   const ctx = {
     SCHEMA: 9, now: () => clock, Date, console: { warn: (...a) => warns.push(a[0]) }, Number, Object,
-    runtimeDiag: (n, d) => diag.push([n, d]), diagnosticPerf: () => 1, diagReason: e => (/conflict/.test(e.message) ? "storage-conflict" : "storage-error"),
+    runtimeDiag: (n, d) => diag.push([n, d]), diagnosticPerf: () => 1, diagDetail: () => "unknown", diagReason: e => (/conflict/.test(e.message) ? "storage-conflict" : "storage-error"),
     writeArchiveState: async (st, expected) => { if (mode === "conflict") throw Error("conflict"); if (mode === "quota") throw Error("quota exceeded"); written = { revision: st.revision, expected }; },
     saveSnapshot: async () => { if (snapMode === "fail") throw Error("snapshot disk full"); }
   };
