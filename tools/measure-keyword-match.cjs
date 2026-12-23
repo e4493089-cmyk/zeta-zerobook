@@ -51,3 +51,18 @@ const turns = Array.from({ length: 60 }, (_, i) => (i % 5 === 0 ? "민지와 새
 const share = k => turns.filter(t => current(k, t, false)).length / turns.length;
 console.log("\ncommon-word check on 60 invented turns:");
 for (const k of ["집", "시장", "민지"]) { const sh = share(k); console.log(`  '${k}' appears in ${(sh * 100).toFixed(0)}% of turns -> ${sh >= 0.2 ? "would be cut by a 20% rule" : "kept"}`); }
+
+// Counterexamples a reviewer (Gemini) ran against the current rule; reproduced here as a baseline before any change.
+// [keyword, sentence, isPerson, expected]. "사과했다" is left out as a defect: the sentence really uses the word 사과.
+const R = [
+  ["폐업", "그 가게 폐업했대", false, true], ["폐업", "결국 폐업했잖아", false, true], ["폐업", "어제 폐업했더라", false, true],
+  ["폐업", "폐업했거든", false, true], ["폐업", "폐업했구나", false, true], ["폐업", "폐업해도 돼", false, true], ["폐업", "폐업해야 해", false, true],
+  ["민지", "민지언니가 불렀다", true, true], ["도윤", "도윤선배랑 밥 먹었다", true, true],
+  ["민지", "진민지가 웃었다", true, true], ["도윤", "방도윤이 대답했다", true, true], ["민지", "남궁민지가 들어왔다", true, true],
+  ["민지", "민지뿐이었어", true, true],
+  ["시장", "배가 시장하다", false, false], ["하나", "왜 안하나 싶었다", true, false], ["나라", "한나라의 역사", true, false]
+];
+let bad = 0;
+console.log("\nreviewer counterexamples against the current rule:");
+for (const [k, s, w, want] of R) { const got = current(k, s, w); if (got !== want) { bad++; console.log(`  ${want ? "missed" : "false hit"}: ${k} / ${s}`); } }
+console.log(`  ${bad}/${R.length} differ from what a reader expects (an excluded keyword that is missed also fails to block its card)`);
