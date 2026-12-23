@@ -45,6 +45,9 @@
 - 버전을 올릴 때마다 `changes`를 해당 판에서 실제로 달라진 내용으로 교체한다. 지난 안내, 테스트 결과, 내부 작업 기록은 싣지 않는다. 안정판에는 베타 전용 기능을 소개하지 않는다.
 - `showInstalledRelease()`로 업데이트 후 처음 대화방을 열 때 버전별 한 번만 표시한다. 첫 설치, 새로고침, 방 이동, 여러 탭에서 중복 표시되지 않는지 확인한다. 설치 전 새 버전 알림과 구분한다.
 
+## 2026-12-23 · 시안 1 2판 (Claude · 문서만)
+- Gemini 검토를 코드로 확인(onlyLore는 chainLinks 전에 반환, memoryWithCards는 부작용 없음, 실제 주입은 최근 6메시지 맥락·retained 사용, 기록 0건이면 조기 반환)해 docs/design-draft-injection-view.md를 2판으로 고침. 화면 A·B 분리, 사이 턴 연쇄 없음 반영, 시뮬레이터에 쿨다운·맥락 선택, 칩 상호 배타, 2자 배지. 구현 전. 사이 턴에도 연쇄를 허용할지는 갱신안 3-6의 별도 결정으로 남김.
+
 ## 2026-12-23 · 베타 1.10.69 · 코드 점검에서 확인된 결함 4곳 수정 (Claude)
 - 확인 방법: 점검 보고서의 주장을 코드로 읽어 맞는 것만 수정. 틀린 것: 베타 iOS 로더가 main을 가리킨다는 지적(베타 로더는 별도 파일 zerobook-ios-loader-beta.user.js), 테스트 5건 실패(이 환경 Node 24에서는 86/86, Node 18은 확인 못 함).
 - 수정: (1) connect/connect.mjs 재전송 방지 집합 seen이 만료 없이 쌓여 10000건 뒤 정상 요청도 영구 거부 → Map으로 바꿔 60초 뒤 잊음, 창 안 10000건 상한은 유지. (2) askGemini·requestEmbeddings·gptVerifyId의 JSON.parse를 감싸 깨진 응답을 읽을 수 있는 오류 문구로 바꿈(null·배열 응답 포함). (3) zerobook-refine.user.js 500ms 폴링을 숨김 탭에서 멈춤.
