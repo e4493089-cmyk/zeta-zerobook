@@ -65,5 +65,5 @@
     slot.append(app);
   }
   mount();
-  setInterval(mount,500);
+  setInterval(()=>{if(!document.hidden)mount();},500);
 })();

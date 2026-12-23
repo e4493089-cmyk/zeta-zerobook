@@ -16,7 +16,8 @@ export const vault={id:"zerobook-dpapi-v1",isAvailable:()=>process.platform==="w
 
 export async function bridge(client,port=47931){
   const secret=randomBytes(24),key=await webcrypto.subtle.importKey("raw",secret,"AES-GCM",false,["encrypt","decrypt"]);
-  const seen=new Set(),models=new Set();
+  const seen=new Map(),models=new Set(),replayWindow=60000;
+  const forget=()=>{const t=Date.now();for(const [k,until] of seen)if(until<=t)seen.delete(k)};
   let busy=false;
   async function run(msg,signal){
     if(msg.action==="models"){
@@ -46,11 +47,12 @@ export async function bridge(client,port=47931){
       const chunks=[];let size=0;
       for await(const chunk of req){size+=chunk.length;if(size>250000)return deny();chunks.push(chunk)}
       const packet=Buffer.concat(chunks),iv=packet.subarray(0,12),id=iv.toString("hex");
+      forget();
       if(packet.length<29||seen.size>=10000||seen.has(id))return deny();
       const data=await webcrypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:Buffer.from("zb-request")},key,packet.subarray(12));
       const msg=JSON.parse(Buffer.from(data).toString());
       if(seen.has(id)||!Number.isFinite(msg.time)||Math.abs(Date.now()-msg.time)>30000)return deny();
-      seen.add(id);
+      seen.set(id,Date.now()+replayWindow);
       let reply={error:"다른 요청을 처리 중이에요."};
       if(!busy){
         busy=true;

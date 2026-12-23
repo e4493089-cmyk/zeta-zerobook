@@ -1704,7 +1704,9 @@
       const hint=res.status===408?" · 요청 시간 초과 · 잠시 뒤 다시 시도하세요":res.status===503?" · AI 서비스가 잠시 응답할 수 없어요. 연결 시험이 성공해도 요약은 따로 확인해 주세요":res.status===429?" · 할당량 또는 요청 제한 · 자동 유료 전환 없음":[401,403].includes(res.status)?" · API 키 또는 접근 권한 확인":res.status===404?" · 모델 ID 확인":res.status>=500?" · 제공자 서버 오류":" · 요청 설정 확인";
       throw annotateProviderError(new Error((vertex?"Vertex AI":"Gemini")+" API HTTP "+res.status+hint),res);
     }
-    const payload=JSON.parse(res.responseText),candidate=payload.candidates?.[0];logApiResponseMeta(options.usageRoomId,vertex?"vertex":"gemini",model,payload.usageMetadata,candidate?.finishReason,payload.promptFeedback?.blockReason);await recordApiUsage(options.usageRoomId,vertex?"vertex":"gemini",model,payload.usageMetadata,options.purpose||"summary");
+    let payload;try{payload=JSON.parse(res.responseText);}catch(_){payload=null;}
+    if(!payload||typeof payload!=="object"||Array.isArray(payload))throw Error((vertex?"Vertex AI":"Gemini")+" 응답 형식 오류 · JSON을 읽을 수 없습니다.");
+    const candidate=payload.candidates?.[0];logApiResponseMeta(options.usageRoomId,vertex?"vertex":"gemini",model,payload.usageMetadata,candidate?.finishReason,payload.promptFeedback?.blockReason);await recordApiUsage(options.usageRoomId,vertex?"vertex":"gemini",model,payload.usageMetadata,options.purpose||"summary");
     const text=(candidate?.content?.parts||[]).filter(p=>!p.thought&&typeof p.text==="string").map(p=>p.text).join("");
     if(!candidate||candidate.finishReason&&candidate.finishReason!=="STOP")throw responseLimitError(vertex?"Vertex AI":"Gemini",candidate?.finishReason||payload.promptFeedback?.blockReason,text);
     if(!text.trim())throw Error("Gemini 응답이 비어 있습니다.");
@@ -1783,7 +1785,7 @@
   }
   async function gptVerifyId(idToken,clientId,nonce){
     const fail=()=>Error("ChatGPT 계정 정보를 확인하지 못했어요. 로그인 버튼부터 다시 해 주세요."),[h,pl,sig]=String(idToken||"").split(".");if(!h||!pl||!sig)throw fail();
-    const read=x=>JSON.parse(new TextDecoder().decode(unb64u(x))),head=read(h),c=read(pl);
+    const read=x=>{let v;try{v=JSON.parse(new TextDecoder().decode(unb64u(x)));}catch(_){throw fail();}if(!v||typeof v!=="object"||Array.isArray(v))throw fail();return v;},head=read(h),c=read(pl);
     const res=await request({url:GPT_AUTH+"/.well-known/jwks.json",api:"chatgpt",anonymous:true,timeout:30000});
     let jwk=null;try{jwk=JSON.parse(res.responseText)?.keys?.find(k=>k.kid===head.kid);}catch(_){}
     if(head.alg!=="RS256"||!jwk)throw fail();
@@ -3018,7 +3020,9 @@
     const multiple=texts.length>1,method=multiple?"batchEmbedContents":"embedContent",payload=multiple?{requests:texts.map(t=>semanticRequest(t,taskType))}:semanticRequest(texts[0],taskType);
     const res=await request({method:"POST",url:"https://generativelanguage.googleapis.com/v1beta/models/"+EMBEDDING_MODEL+":"+method,headers:{"Content-Type":"application/json","x-goog-api-key":key},data:JSON.stringify(payload),timeout,anonymous:true});
     if(res.status!==200)throw Error("의미검색 API 응답 오류 · HTTP "+res.status);
-    const v=JSON.parse(res.responseText),rows=multiple?v.embeddings:[v.embedding];if(!Array.isArray(rows)||rows.length!==texts.length)throw Error("임베딩 개수 오류");
+    let v;try{v=JSON.parse(res.responseText);}catch(_){v=null;}
+    if(!v||typeof v!=="object")throw Error("의미검색 API 응답 오류 · JSON을 읽을 수 없습니다.");
+    const rows=multiple?v.embeddings:[v.embedding];if(!Array.isArray(rows)||rows.length!==texts.length)throw Error("임베딩 개수 오류");
     return rows.map(r=>quantizeVector(r?.values));
   }
   async function buildSemanticIndex(id){
@@ -6192,7 +6196,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["안정판 오류 수정을 모두 가져왔어요","저장 확인 오탐, 주입 확인의 앞 공백 손실, 쓸 수 없는 모델의 반복 요청, ChatGPT 모델 목록, 오류 보고서의 원인 기록이 안정판과 같아졌어요."]];
+    const changes=[["AI 응답이 깨져 올 때 알아볼 수 있는 안내가 나와요","Gemini·의미검색·ChatGPT 로그인 응답이 깨져 오면 알 수 없는 오류 대신 원인을 알려 주는 문구가 나와요. 로컬 연결 도구는 오래 켜 두어도 요청이 막히지 않고, 응답 교정 도구는 숨겨진 탭에서 쉬어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
