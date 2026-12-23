@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.71
+// @version      1.10.72
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.71"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.72"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -3497,6 +3497,113 @@
     for(const raw of cards){const c=cleanLoreCard({...raw,collection:"lore"},names),key=loreSignature(c);if(existing.has(key))continue;existing.add(key);added.push({...c,id:uid("lore"),mode:c.keywords?"auto":"off",source:"lore-ai",createdAt:stamp,updatedAt:stamp,deleted:false,stale:false});}
     room.cards=normalizeCards([...room.cards,...added]);return added.length;
   }
+  // ---- automatic lorebook update (runs right after a summary is saved) ----
+  // The model sees the newly summarized turns and a short index of existing lorebook cards, and answers with
+  // changes only. add: new card. update: extend a card the AI itself made. disable: switch such a card off.
+  // Locked cards, hand-written cards and cards from other sources are never touched; risky changes are not applied.
+  const LORE_UPDATE_MAX_OPS=8;
+  const LORE_INDEX_MAX_CARDS=20;
+  const LORE_INDEX_MAX_CHARS=2500;
+  const loreUpdatable=c=>!!c&&!noteKind(c)&&!isLocked(c)&&(c.source==="initial-build"||c.source==="lore-ai");
+  function loreUpdateIndex(room,turns){
+    const text=turns.map(t=>String(t.user||"")+"\n"+String(t.ai||"")).join("\n").normalize("NFKC").toLowerCase();
+    const cards=visibleCards(room).filter(c=>!noteKind(c)&&c.type!=="ooc"&&!c.stale&&!c.deleted);
+    const hit=c=>text.includes(String(c.title||"").normalize("NFKC").toLowerCase())||loreTerms(c.keywords).some(k=>k.length>=2&&text.includes(k));
+    const ranked=[...cards.filter(hit).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)),...cards.filter(c=>!hit(c)).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))];
+    const out=[];let size=0;
+    for(const c of ranked){
+      if(out.length>=LORE_INDEX_MAX_CARDS)break;
+      const row={id:c.id,type:c.type,title:String(c.title||"").slice(0,80),keywords:String(c.keywords||"").slice(0,120),preview:String(c.body||"").replace(/\s+/g," ").slice(0,120),editable:loreUpdatable(c)};
+      const n=JSON.stringify(row).length;if(size+n>LORE_INDEX_MAX_CHARS)break;size+=n;out.push(row);
+    }
+    return out;
+  }
+  // The player correcting the setting ("사실은", OOC, "그게 아니라"): then a shorter card may be a real fix.
+  const LORE_CORRECTION_CUE=/ooc|\u0028\u0028|사실은|그게 아니라|그게 아니고|틀렸|바로잡|정정|잘못 알/i;
+  const loreCorrectionCue=turns=>turns.some(t=>LORE_CORRECTION_CUE.test(String(t.user||"")));
+  function loreUpdatePrompt(turns,index,noteTitles=[]){
+    const rules=MEMORY_LANGUAGE+"You maintain a roleplay lorebook (world, places, organizations, objects, rules, proper terms). From [New turns], keep only setting changes worth consulting again later.\n"
+      +"- Do not record moods, current location, small talk or one-off actions (character state belongs to memory notes). Do not record facts already in [Existing lorebook] unless something new was established.\n"
+      +"- Never guess or exaggerate; every item needs source: numeric labels of the supporting turns from [1턴] to ["+turns.length+"턴].\n"
+      +"- op is add, update or disable. update and disable must use an id from [Existing lorebook] whose editable is true; never change type. When updating, return the complete body that keeps the old facts and adds the new ones.\n"
+      +"- At most "+LORE_UPDATE_MAX_OPS+" items; pick the most reusable. keywords: 2-5 proper names or aliases separated by commas; no generic nouns (place, person, event, past, thing, story) and no sentences; never a character name.\n"
+      +"- If nothing changed, return {\"ops\":[]}. Return only JSON: "+JSON.stringify({ops:[{op:"add|update|disable",id:"",type:"lore|character|relation|item|keyword|event|thread|quote",title:"",keywords:"",body:"2-4 sentences",source:[1]}]});
+    const known=noteTitles.length?"\n\n[Already in memory notes, do not duplicate]\n"+noteTitles.slice(0,30).join(", "):"";
+    const fix=loreCorrectionCue(turns)?"\n\n[Correction] The player corrected a setting in these turns. Find the existing card with the wrong fact and update it with the corrected, complete body. Do not add a new card for the same thing.":"";
+    return compactPrompt(rules)+fix+"\n\n[Existing lorebook]\n"+JSON.stringify(index)+known+"\n\n[New turns]\n"+turns.map((t,i)=>"["+(i+1)+"턴] 사용자: "+t.user+"\nAI: "+t.ai).join("\n\n");
+  }
+  // Same strict parser as everywhere; only a trailing comma before } or ] is cleaned, and only when the first parse fails.
+  function parseLoreJson(raw){
+    try{return parseModelJson(raw);}catch(e){
+      const fixed=stripFence(String(raw||"").replace(/^\uFEFF/,"").trim()).replace(/,(\s*[\u007d\]])/g,"$1");
+      try{return JSON.parse(fixed);}catch(_){throw e;}
+    }
+  }
+  function parseLoreUpdates(raw,turnCount,index){
+    const v=parseLoreJson(raw);
+    if(!v||typeof v!=="object"||Array.isArray(v)||!Array.isArray(v.ops))throw Error("로어북 갱신 응답 형식 오류 · ops 배열이 없습니다.");
+    const ids=new Map(index.map(r=>[r.id,r])),refs=Array.from({length:turnCount},(_,i)=>"#"+(i+1)),ops=[];let invalid=0;
+    for(const o of v.ops.slice(0,LORE_UPDATE_MAX_OPS)){
+      try{
+        if(!o||typeof o!=="object"||!["add","update","disable"].includes(o.op))throw Error("op");
+        if(o.op==="disable"){if(!ids.has(o.id))throw Error("id");ops.push({op:"disable",id:o.id});continue;}
+        if(o.op==="update"&&!ids.has(o.id))throw Error("id");
+        const c=validateEvidenceCard({...o,type:o.op==="update"?ids.get(o.id).type:o.type},refs,"cards",1);
+        if(!["lore","character","relation","item","keyword","event","thread","quote"].includes(c.type))throw Error("type");
+        if(c.keywords.length>500)throw Error("keywords");
+        ops.push({op:o.op,id:o.op==="update"?o.id:"",type:c.type,title:c.title,keywords:c.keywords,body:c.body,sourceRefs:c.sourceRefs.map(r=>Number(String(r).replace("#",""))||0)});
+      }catch(_){invalid++;}
+    }
+    return {ops,invalid,dropped:Math.max(0,v.ops.length-LORE_UPDATE_MAX_OPS)};
+  }
+  // Held back: text cut to half or less, or any shrink while the player did not correct anything (the model was told
+  // to keep old facts, so a shorter body means lost facts).
+  function loreUpdateRisk(old,next,correction=false){
+    const a=String(old.body||"").length,b=String(next.body||"").length;
+    return b<a*0.5?"본문이 절반 이하로 줄어듦":b<a&&!correction?"정정 없이 본문이 줄어듦":"";
+  }
+  function applyLoreUpdates(room,ops,turnRefs,stamp,correction=false){
+    const summary={added:0,updated:0,disabled:0,held:0,duplicate:0,protected:0,unchanged:0},snapshot=[];
+    const byId=new Map(room.cards.map(c=>[c.id,c])),names=loreNameSet(room,[]);
+    const exists=new Set(visibleCards(room).filter(c=>!c.stale&&!noteKind(c)).map(loreSignature));
+    const titleKey=c=>c.type+"|"+String(c.title||"").normalize("NFKC").trim().toLowerCase();
+    const titles=new Set(visibleCards(room).filter(c=>!c.stale&&!noteKind(c)).map(titleKey));
+    const refsOf=o=>o.sourceRefs.map(n=>turnRefs[n-1]).filter(Boolean);
+    const next=[];
+    for(const o of ops){
+      if(o.op==="add"){
+        const c=cleanLoreCard({type:o.type,title:o.title,body:o.body,date:"",keywords:o.keywords,sourceRefs:refsOf(o),collection:"lore"},names);
+        if(exists.has(loreSignature(c))||titles.has(titleKey(c))){summary.duplicate++;continue;}
+        exists.add(loreSignature(c));titles.add(titleKey(c));
+        const card={...c,id:uid("lore"),mode:c.keywords?"auto":"off",source:"lore-ai",createdAt:stamp,updatedAt:stamp,deleted:false,stale:false};
+        next.push(card);snapshot.push({id:card.id,before:null,stamp});summary.added++;continue;
+      }
+      const old=byId.get(o.id);
+      if(!old||!loreUpdatable(old)){summary.protected++;continue;}
+      if(o.op==="disable"){
+        if(old.mode==="off"){summary.unchanged++;continue;}
+        snapshot.push({id:old.id,before:JSON.parse(JSON.stringify(old)),stamp});byId.set(old.id,{...old,mode:"off",updatedAt:stamp});summary.disabled++;continue;
+      }
+      const keywords=o.keywords?stripLoreNameKeywords(o.keywords,names):old.keywords;
+      const candidate={...old,body:o.body,keywords:keywords||old.keywords};
+      if(loreUpdateRisk(old,candidate,correction)){summary.held++;continue;}
+      if(candidate.body===old.body&&candidate.keywords===old.keywords){summary.unchanged++;continue;}
+      snapshot.push({id:old.id,before:JSON.parse(JSON.stringify(old)),stamp});
+      byId.set(old.id,{...candidate,sourceRefs:[...new Set([...(old.sourceRefs||[]),...refsOf(o)])],mode:old.mode,updatedAt:stamp});summary.updated++;
+    }
+    room.cards=normalizeCards([...room.cards.map(c=>byId.get(c.id)||c),...next]);
+    return {summary,snapshot};
+  }
+  // Puts back what applyLoreUpdates changed, except cards edited since.
+  function restoreLoreSnapshot(room,snapshot){
+    let restored=0,kept=0;const ids=new Map(snapshot.map(s=>[s.id,s]));
+    room.cards=normalizeCards(room.cards.flatMap(c=>{
+      const s=ids.get(c.id);if(!s)return [c];
+      if(c.updatedAt!==s.stamp){kept++;return [c];}
+      restored++;return s.before?[s.before]:[];
+    }));
+    return {restored,kept};
+  }
   function sceneKnowledgeGuard(cards,context){
     const speakers=new Set(Array.from(context.matchAll(/^\[([^\]\n]{1,80})\]\s*$/gm),m=>m[1].trim()).filter(n=>!["서술","AI 대사"].includes(n)));
     const claims=new Map(),conflicts=new Set();
@@ -6216,7 +6323,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["말투가 섞인 문장에서도 키워드가 더 잘 맞아요","\"폐업했대\", \"민지언니가\", \"진민지가\"처럼 말하듯 쓴 문장에서도 발동·제외 키워드가 알아보게 됐어요. 카드가 거의 매 턴 켜지면 주입 요약에 알려 주고, 자료실 카드 행에는 최근 주입 횟수가 나와요."]];
+    const changes=[["요약이 저장되면 로어북도 자동으로 다듬어져요","자동 요약이 반영된 직후 같은 구간으로 로어북 변경분을 한 번 더 요청해, 새 설정은 추가하고 AI가 만든 카드는 보강해요. 직접 쓴 카드와 잠근 카드는 건드리지 않고, 본문이 줄어드는 수정은 사용자가 설정을 정정한 때가 아니면 반영하지 않아요. 요청이 한 번 더 들어가므로 자동 요약을 끄면 이 갱신도 멈춰요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -14129,6 +14236,24 @@ if(root)await initAddonEngine(root);
     if(turns.length<2||(!retry&&(provider!=="gemini"||chars<24000)))return turns;
     return turns.slice(0,Math.ceil(turns.length/2));
   }
+  const loreUndoKey=id=>"zetaMemory.v2.loreUndo."+id;
+  // Best effort: a failure here never fails the summary that was just saved.
+  async function autoLoreAfterSummary(id,turns,cfg,keys,task){
+    if(!cfg.autoCards||!turns.length||!selectedApiKey(cfg,keys))return "";
+    try{
+      summaryStep(task,7,"로어북 변경분 확인 중","lore-update");
+      const fresh=(await getState()).rooms[id];if(!fresh||id!==hostRoomId())return "";
+      const index=loreUpdateIndex(fresh,turns),noteTitles=visibleCards(fresh).filter(c=>noteKind(c)&&c.type==="character").map(c=>c.title);
+      const raw=await askAI(loreUpdatePrompt(turns,index,noteTitles),true,"",{memoryTask:true,stage:"lore-update",maxTokens:4000,temperature:0.1,retryTransient:true});
+      const parsed=parseLoreUpdates(raw,turns.length,index);
+      if(!parsed.ops.length)return " · 로어북 변경 없음";
+      const state=await getState(),target=state.rooms[id];if(!target||id!==hostRoomId())return "";
+      const {summary,snapshot}=applyLoreUpdates(target,parsed.ops,turns.map(t=>t.ref),now(),loreCorrectionCue(turns));
+      if(snapshot.length){target.updatedAt=now();await saveState(state,"로어북 자동 갱신");await set(loreUndoKey(id),{at:now(),snapshot});}
+      const parts=[summary.added&&"추가 "+summary.added,summary.updated&&"보강 "+summary.updated,summary.disabled&&"비활성 "+summary.disabled,summary.held&&"반영 보류 "+summary.held].filter(Boolean);
+      return parts.length?" · 로어북 "+parts.join(" · ")+"장":" · 로어북 변경 없음";
+    }catch(e){console.warn("[제로북] 로어북 자동 갱신 실패",e?.message);return " · 로어북 갱신은 건너뛰었어요";}
+  }
   async function generateVerifiedSummary(id,room,force,task,sourceReady,remaining=null){
     let ownTask=false;
     try{
@@ -14195,13 +14320,14 @@ if(root)await initAddonEngine(root);
       if(after.archiveDraft?.createdAt!==draft.createdAt||after.archiveDraft.stale||after.narrative.updatedAt!==n.updatedAt||noteVersion(after.cards)!==memoryVersion)throw Error("기준 자료 변경 · 자동 반영 중단");
       narrativePrefix(after,[...n.refs,...refs]);
       if(!cfg.reviewCards){summaryStep(task,7,"서사 요약·기억 노트 반영 중","apply-source");await commitArchiveDraft(id,raw,false,task,after.archiveLedger.verifiedAt);
+        const loreNote=await autoLoreAfterSummary(id,turns,cfg,keys,task);
         if(turns!==batch){
           const nextRoom=(await getState()).rooms[id];
           if(id!==hostRoomId()||!nextRoom||nextRoom.narrative.refs.length!==n.refs.length+refs.length)throw Error("대화 변경 · 앞 구간 저장 완료");
           narrativePrefix(nextRoom,[...n.refs,...batch.map(t=>t.ref)]);
           return await generateVerifiedSummary(id,nextRoom,true,task,false,{model,refs:batch.slice(turns.length).map(t=>t.ref),done:refs.length,part:partNo+1,parts:Math.max(partNo+1,partTotal)});
         }
-        const result={kind:"saved",message:((remaining?.done||0)+refs.length)+"턴 요약 완료 · 서사 요약과 기억 노트에 반영했어요."+(checked.reviews.length?" · 검토 대기 "+checked.reviews.length+"건":"")};endSummaryTask(task,"success",result.message,null,"saved");return result;}
+        const result={kind:"saved",message:((remaining?.done||0)+refs.length)+"턴 요약 완료 · 서사 요약과 기억 노트에 반영했어요."+(checked.reviews.length?" · 검토 대기 "+checked.reviews.length+"건":"")+loreNote};endSummaryTask(task,"success",result.message,null,"saved");return result;}
       summaryStep(task,7,"검토 대기 초안 준비 완료","review-ready");const result={kind:"review",message:refs.length+"턴 요약 완료 · 검토 대기 초안에서 확인하세요."+(turns!==batch?" 앞 구간을 저장한 뒤 지금 요약하기를 눌러 남은 "+(batch.length-turns.length)+"턴을 이어가세요.":"")+(checked.reviews.length?" · 문제 항목 "+checked.reviews.length+"건 별도 보관":"")};endSummaryTask(task,"success",result.message,null,"review");showToast(result.message);return result;
     }catch(e){if(remaining&&e instanceof Error)e.message="앞 "+remaining.done+"턴 저장 완료 · 남은 구간은 지금 요약하기로 이어가세요. "+e.message;if(ownTask){endSummaryTask(task,"error","자동 요약 실패 · "+task.detail+" · "+(e.message||"알 수 없는 오류"),e);}throw e;}
     finally{if(ownTask&&panelOpen()&&!parentActionBusy&&id===hostRoomId()){try{await refreshPanel();}catch(e){console.warn("[제로북] 요약 화면 갱신 실패",e.message);}}}
