@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.66
+// @version      1.10.67
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.66"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.67"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -3700,8 +3700,10 @@
       // Between full blocks only lorebook entries whose keywords appear now (or are still retained) are added.
       // New presets also cap what a between-blocks turn may add, so the same few cards are not repeated every turn.
       const lightCount=4,lightChars=Math.min(3000,Math.max(800,Math.floor(allowed*0.15)));let lightUsed=0,lightN=0;
-      for(const c of active.filter(c=>!noteKind(c)).sort((a,b)=>(v2?Number(isLocked(b))-Number(isLocked(a)):0)||memoryImportance(b.importance)-memoryImportance(a.importance)||b.updatedAt-a.updatedAt)){
-        const result=loreActivation(c,q,context,retained[c.id]||false,v2);
+      // New presets rank by lock, importance, then how many keywords hit; a newer card never outranks an older one just for being newer.
+      const lightRows=active.filter(c=>!noteKind(c)).map(c=>{const result=loreActivation(c,q,context,retained[c.id]||false,v2);return {c,result,hits:result.ok?(String(result.reason).split(" · ")[1]||"").split(",").filter(Boolean).length:0};});
+      lightRows.sort((a,b)=>v2?Number(isLocked(b.c))-Number(isLocked(a.c))||memoryImportance(b.c.importance)-memoryImportance(a.c.importance)||b.hits-a.hits||(a.c.createdAt||a.c.updatedAt||0)-(b.c.createdAt||b.c.updatedAt||0):memoryImportance(b.c.importance)-memoryImportance(a.c.importance)||b.c.updatedAt-a.c.updatedAt);
+      for(const {c,result} of lightRows){
         if(!result.ok){skipped.push({id:c.id,title:c.title,reason:result.reason});continue;}
         const cost=carrierEscapeComment("\n"+c.title+"\n"+knowledgeText(c)).length;
         if(v2&&!isLocked(c)&&(lightN>=lightCount||lightUsed+cost>lightChars)){skipped.push({id:c.id,title:c.title,reason:"사이 턴 상한 초과"});continue;}
@@ -6150,7 +6152,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["기억 주입이 쌓이는 양을 줄였어요","전체 기억을 넣지 않는 사이 턴에는 로어북을 최대 4개, 한도의 15%(800~3,000자)까지만 넣어요. 사용자가 고정한 카드는 먼저 들어가고, 넘친 카드는 제외 사유가 주입 현황에 남아요. 기존 방식은 그대로예요."],["이름이 아닌 단어가 성씨 때문에 걸리던 것을 고쳤어요","성씨가 앞에 붙은 이름(김민지)은 인물·관계·인지 카드의 키워드에서만 인정해요. 시장→전시장, 시간→장시간처럼 일반 단어는 걸리지 않아요."]];
+    const changes=[["사이 턴에 들어가는 로어북 순서를 바로잡았어요","키워드가 많이 걸린 카드가 먼저 들어가고, 갓 만든 카드가 오래된 카드를 밀어내지 않아요. 기존 방식은 그대로예요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");

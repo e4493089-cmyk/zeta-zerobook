@@ -235,4 +235,15 @@ console.log("injection policy ok");
   const locked = { cards: [...cards.slice(0, 5), L("lk", "고정", "x", "축제", { locked: true, importance: 1 })], turns: [], narrative: { text: "", refs: [] } };
   assert.ok(ctx.memoryWithCards(locked, "축제", 6000, "", {}, {}, { preset: "mixed" }, false, null, true).picked.some(p => p.id === "lk"), "a locked card is kept first");
 }
+// ---- between-blocks order (1.10.67): importance, then keyword hits, never newest-first ----
+{
+  const mk = (id, kw, extra) => L(id, id, "내용".repeat(30), kw, { createdAt: 100, updatedAt: 100, ...extra });
+  const cards = [mk("old1", "축제"), mk("old2", "축제"), mk("old3", "축제"), mk("old4", "축제"), mk("new1", "축제", { createdAt: 900, updatedAt: 900 }), mk("two", "축제, 불꽃", { createdAt: 500, updatedAt: 500 })];
+  const room = { cards, turns: [], narrative: { text: "", refs: [] } };
+  const got = ctx.memoryWithCards(room, "축제 불꽃 구경", 6000, "", {}, {}, { preset: "mixed" }, false, null, true).picked.map(p => p.id);
+  assert.ok(got.includes("two"), "more keyword hits ranks first");
+  assert.ok(!got.includes("new1"), "a newly made card does not push older matching cards out");
+  const legacy = ctx.memoryWithCards(room, "축제 불꽃 구경", 6000, "", {}, {}, { preset: "legacy" }, false, null, true).picked.map(p => p.id);
+  assert.equal(legacy[0], "new1", "legacy keeps its newest-first order");
+}
 console.log("light cap ok");
