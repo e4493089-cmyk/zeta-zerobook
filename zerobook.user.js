@@ -6196,7 +6196,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["AI 응답이 깨져 올 때 알아볼 수 있는 안내가 나와요","Gemini·의미검색·ChatGPT 로그인 응답이 깨져 오면 알 수 없는 오류 대신 원인을 알려 주는 문구가 나와요. 로컬 연결 도구는 오래 켜 두어도 요청이 막히지 않고, 응답 교정 도구는 숨겨진 탭에서 쉬어요."]];
+    const changes=[["주입 기록에서 카드별 쓰임을 볼 수 있어요","주입 기록 탭에 카드별 주입 요약과 발동 시험이 생겼어요. 로어북 카드가 최근에 얼마나 쓰였는지, 입력한 문장에 어떤 카드가 켜지는지 미리 볼 수 있어요. 입력한 문장은 저장하거나 전송하지 않아요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -12642,11 +12642,157 @@ if(root)await initAddonEngine(root);
     if(d.userKnown)for(const x of d.userSections)row(x.label,fmt(x.chars));
     content.append(mgEl("p","zlm-injection-note","유저노트·상태창은 별도 입력 5,000자 한도. 답변 저장·재조회 기준이며 모델의 실제 회상은 확인하지 못해요."));
   }
-  function renderInjectionReport(root,records,id){
+  // Per-card injection summary and trigger test on the injection tab. Read-only: nothing here writes state, and the
+  // typed test sentence is never stored or sent anywhere.
+  const INJECT_TYPE_BADGE={fixed:"고정",state:"상태",spine:"서사",milestone:"기점",episode:"일화",event:"사건",character:"인물",relation:"관계",speech:"말투",knowledge:"인지",place:"장소",world:"세계",lore:"자료",keyword:"용어",item:"물품",thread:"떡밥",quote:"대사",ooc:"OOC"};
+  // Between full blocks only lorebook cards whose keywords hit are added; chaining happens only in full blocks.
+  const ONLY_LORE_SUPPORTS_CHAIN=false;
+  const INJECT_REASON_LABEL={"발동 키워드":"키워드 일치","발동 키워드 없음":"키워드 불일치","전체 발동어 불충족":"키워드 불일치"};
+  const injectReasonKey=r=>String(r||"").split(" · ")[0].trim()||"기타";
+  const injectReasonLabel=k=>INJECT_REASON_LABEL[k]||k;
+  // Which history records count as real injections: stored text, verified, not a copy of the previous turn.
+  function injectionCardStats(records,cards){
+    const valid=[];let reused=0,failed=0;
+    for(const e of Array.isArray(records)?records:[]){
+      const r=e&&e.report;
+      if(!e||e.legacy||!r||!r.text){failed++;continue;}
+      if(e.outcome==="recent"||e.outcome==="reused"||/^리롤 · 이전 저장/.test(String(r.method||""))){reused++;continue;}
+      if(e.outcome!=="verified"){failed++;continue;}
+      valid.push(r);
+    }
+    const lore=(Array.isArray(cards)?cards:[]).filter(c=>c&&!noteKind(c)&&!c.stale&&!c.deleted&&c.type!=="ooc"&&c.collection!=="ooc"&&memoryAvailability(c.availability)==="active");
+    const top=(map,n)=>[...map].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0]))).slice(0,n);
+    const rows=lore.map(c=>{
+      let picks=0,skips=0;const pr=new Map(),sr=new Map();
+      for(const r of valid){
+        const p=(r.picked||[]).filter(x=>x&&x.id===c.id),s=(r.skipped||[]).filter(x=>x&&x.id===c.id);
+        if(p.length){picks++;const k=injectReasonKey(p[0].reason);pr.set(k,(pr.get(k)||0)+1);}
+        else if(s.length){skips++;const k=injectReasonKey(s[0].reason);sr.set(k,(sr.get(k)||0)+1);}
+      }
+      const terms=loreTerms(c.keywords),state=picks>0?"picked":skips>0?"excluded":"waiting";
+      return {card:c,picks,skips,state,noKeywords:!terms.length,off:c.mode==="off",keywords:terms.slice(0,4),pickReasons:top(pr,2),skipReasons:top(sr,1)};
+    }).sort((a,b)=>b.picks-a.picks||b.skips-a.skips||String(a.card.title).localeCompare(String(b.card.title)));
+    return {turns:valid.length,reused,failed,rows,counts:{all:rows.length,picked:rows.filter(r=>r.state==="picked").length,excluded:rows.filter(r=>r.state==="excluded").length,waiting:rows.filter(r=>r.state==="waiting").length}};
+  }
+  // Runs the real selection code on a typed sentence. memoryWithCards only reads its arguments, so this changes nothing.
+  function simulateLoreInjection(room,query,opts={}){
+    const lore=new Set(visibleCards(room).filter(c=>!noteKind(c)).map(c=>c.id));
+    const sel=memoryWithCards(room,query,Math.max(1000,(Number(opts.limit)||20000)-1000),opts.context===false?"":null,opts.retained||{},{},opts.budget||null,false,null,!!opts.onlyLore);
+    const picked=(sel.picked||[]).filter(p=>lore.has(p.id));
+    const mismatch=[],limited=[];
+    for(const s of sel.skipped||[]){
+      if(!s||!lore.has(s.id))continue;
+      (/^(발동 키워드 없음|전체 발동어 불충족)$/.test(String(s.reason||""))?mismatch:limited).push(s);
+    }
+    const rank=r=>/^(제외 키워드|필수 키워드)/.test(r)?0:/^재발동 대기/.test(r)?1:2;
+    limited.sort((a,b)=>rank(String(a.reason||""))-rank(String(b.reason||"")));
+    return {picked,limited,mismatch,chain:!opts.onlyLore};
+  }
+  // Open one card in its editor from anywhere: the right library tab, no filter hiding it, then the editor.
+  async function jumpToCardEditor(cardId){
+    const overlay=document.getElementById("zlm-overlay"),roomId=hostRoomId();if(!overlay||!roomId)return;
+    const room=(await getState()).rooms[roomId],c=room&&visibleCards(room).find(x=>x.id===cardId);
+    if(!c)throw Error("자료 없음");
+    archiveLibraryFilter="all";archiveLibrarySearch="";archiveNoteFilter="all";archiveNoteSearch="";
+    const avail=overlay.querySelector("#zlm-availability-filter");if(avail)avail.value="all";
+    selectArchiveTab(noteKind(c)?"classified":"library",overlay);
+    fillCardEditor(c);
+    const editor=overlay.querySelector("#zlm-card-editor");if(editor){editor.open=true;editor.scrollIntoView({block:"nearest"});}
+  }
+  function buildCardSummaryView(stats,filter,onFilter,onEdit){
+    const box=mgEl("details","zlm-compact-details zlm-cs-box");box.dataset.cardSummary="1";
+    box.append(mgEl("summary","","카드별 주입 요약"));
+    if(!stats.rows.length){box.append(mgEl("p","zlm-meta","주입 대상 로어북 카드가 아직 없어요."));return box;}
+    box.append(mgEl("p","zlm-meta",stats.turns?"실제 주입 "+stats.turns+"턴 기준"+(stats.reused||stats.failed?" (동일 기억 재사용 "+stats.reused+"턴 · 생략/실패 "+stats.failed+"턴 제외)":""):"아직 실제 주입 기록이 없어요."));
+    const c=stats.counts;
+    box.append(mgEl("p","zlm-meta","로어북 "+c.all+"장 · 주입됨 "+c.picked+"장 · 제외만 됨 "+c.excluded+"장 · 대기 중 "+c.waiting+"장"));
+    const chips=mgEl("div","zlm-cs-chips");
+    for(const [key,label,n] of [["all","전체",c.all],["picked","주입됨",c.picked],["excluded","제외만 됨",c.excluded],["waiting","대기 중",c.waiting]]){
+      const b=mgEl("button","zlm-cs-chip",label+" "+n);b.type="button";b.setAttribute("aria-pressed",String(filter===key));b.onclick=()=>onFilter(key);chips.append(b);
+    }
+    box.append(chips);
+    const list=mgEl("div","zlm-cs-list"),shown=stats.rows.filter(r=>filter==="all"||r.state===filter);
+    if(!shown.length)list.append(mgEl("p","zlm-meta","해당하는 카드가 없어요."));
+    for(const r of shown){
+      const row=mgEl("div","zlm-cs-row"),title=r.card.title||r.card.id||"카드";
+      const badge=mgEl("span","zlm-cs-badge",INJECT_TYPE_BADGE[r.card.type]||"기타");badge.title=CARD_TYPES[r.card.type]||"";
+      const name=mgEl("span","zlm-cs-title",title);name.title=title;
+      const count=mgEl("span","zlm-cs-count",r.picks+"/"+stats.turns+"회");
+      const edit=mgEl("button","zlm-btn");edit.type="button";zlmIconButton(edit,"edit",title+" 편집");edit.onclick=()=>onEdit(r.card.id);
+      let note;
+      if(r.picks||r.skips){
+        const parts=r.pickReasons.map(([k,n])=>injectReasonLabel(k)+" "+n+"회");
+        if(r.skips)parts.push("제외 "+r.skips+"회"+(r.skipReasons.length?" ("+injectReasonLabel(r.skipReasons[0][0])+")":""));
+        note=parts.join(" · ");
+      }else if(r.noKeywords)note="키워드 없음 · 자동으로 켜지지 않아요";
+      else if(r.off)note="꺼져 있어요 · 자동으로 켜지지 않아요";
+      else note="최근 "+stats.turns+"턴에 키워드 미등장 · 대기 중 ("+r.keywords.join(", ")+")";
+      row.append(badge,name,count,edit,mgEl("p","zlm-meta zlm-cs-sub",note));list.append(row);
+    }
+    box.append(list);return box;
+  }
+  function buildLoreSimulatorView(getView,onEdit){
+    const box=mgEl("details","zlm-compact-details zlm-cs-box");box.dataset.loreSim="1";
+    box.append(mgEl("summary","","발동 시험"));
+    const input=mgEl("input");input.type="text";input.maxLength=500;input.placeholder="문장을 입력하세요";input.setAttribute("aria-label","발동을 시험할 문장");input.autocomplete="off";
+    const run=mgEl("button","zlm-btn","시험"),clear=mgEl("button","zlm-btn","지우기");run.type=clear.type="button";
+    const row=mgEl("div","zlm-cs-chips");row.append(input,run,clear);
+    box.append(row,mgEl("p","zlm-meta","입력한 문장은 이 화면에서만 쓰이고 저장·전송되지 않아요."));
+    const mode=mgEl("div","zlm-cs-chips");
+    const radio=(value,label,on)=>{const l=mgEl("label","zlm-meta"),r=mgEl("input");r.type="radio";r.name="zlm-sim-mode";r.value=value;r.checked=on;l.append(r," "+label);return [l,r];};
+    const [l1,r1]=radio("light","사이 턴",true),[l2,r2]=radio("full","전체 블록",false);mode.append(mgEl("span","zlm-meta","기준"),l1,l2);
+    const note=mgEl("p","zlm-meta","사이 턴에서는 카드 연쇄가 실행되지 않아요. 연쇄를 보려면 '전체 블록'을 고르세요.");
+    const check=(label,on)=>{const l=mgEl("label","zlm-meta"),c=mgEl("input");c.type="checkbox";c.checked=on;l.append(c," "+label);return [l,c];};
+    const [l3,cooldown]=check("지금 쿨다운 상태 반영",false),[l4,context]=check("최근 대화 6개 함께 검색",true);
+    const opts=mgEl("div","zlm-cs-chips");opts.append(l3,l4);
+    const contextNote=mgEl("p","zlm-meta","입력한 문장만 단독으로 검색해요.");contextNote.hidden=true;
+    const out=mgEl("div","zlm-cs-sim-out");out.setAttribute("aria-live","polite");
+    box.append(mode,note,opts,contextNote,out);
+    const sync=()=>{note.hidden=!r1.checked||ONLY_LORE_SUPPORTS_CHAIN;contextNote.hidden=context.checked;};
+    for(const el of [r1,r2,context])el.onchange=sync;sync();
+    const section=(title,items,detail)=>{
+      const s=mgEl("section","");s.append(mgEl("h3","",title+" "+items.length+"장"));
+      for(const it of items){const li=mgEl("div","zlm-cs-row"),name=mgEl("span","zlm-cs-title",it.title||it.id||"카드");name.title=it.title||"";
+        li.append(mgEl("span","zlm-cs-badge",detail.badge),name,mgEl("span","zlm-cs-count",""));
+        const b=mgEl("button","zlm-btn");b.type="button";zlmIconButton(b,"edit",(it.title||"카드")+" 편집");b.onclick=()=>onEdit(it.id);li.append(b,mgEl("p","zlm-meta zlm-cs-sub",it.reason||""));s.append(li);}
+      return s;
+    };
+    run.onclick=async()=>{
+      out.replaceChildren();
+      const view=getView();
+      if(!view||!view.room){out.append(mgEl("p","zlm-meta","방 정보를 불러오지 못했어요."));return;}
+      const q=input.value.normalize("NFKC").trim();
+      if(!q){out.append(mgEl("p","zlm-meta","시험할 문장을 입력해 주세요."));return;}
+      let retained={};
+      if(cooldown.checked){try{retained=noteRecallPlan(view.room,await get(recallKey(view.roomId),{})).active||{};}catch(_){retained={};}}
+      let sim;
+      try{sim=simulateLoreInjection(view.room,q,{limit:view.limit,budget:view.budget,onlyLore:r1.checked,retained,context:context.checked});}
+      catch(_){out.append(mgEl("p","zlm-meta","시험하지 못했어요. 새로고침 후 다시 해 주세요."));return;}
+      if(!sim.picked.length&&!sim.limited.length&&!sim.mismatch.length){out.append(mgEl("p","zlm-meta","시험할 로어북 카드가 없어요."));return;}
+      out.append(section("켜짐",sim.picked.map(p=>({id:p.id,title:p.title,reason:p.reason})),{badge:"켜짐"}));
+      out.append(section("조건·상한으로 빠짐",sim.limited,{badge:"빠짐"}));
+      const mm=mgEl("details","zlm-compact-details");mm.append(mgEl("summary","","키워드가 안 맞음 "+sim.mismatch.length+"장 보기"));
+      const byId=new Map(visibleCards(view.room).map(c=>[c.id,c]));
+      for(const s of sim.mismatch){const c=byId.get(s.id),kws=c?loreTerms(c.keywords).slice(0,4).join(", "):"";mm.append(mgEl("p","zlm-meta",(s.title||"카드")+" · "+(kws||"키워드 없음")));}
+      out.append(mm);
+    };
+    clear.onclick=()=>{input.value="";out.replaceChildren();};
+    return box;
+  }
+  function renderInjectionReport(root,records,id,view=null){
     if(!root)return;
     const prior=new Map();
     if(root.dataset.roomId===id)for(const run of root.querySelectorAll("[data-injection-key]"))prior.set(run.dataset.injectionKey,{open:run.querySelector(".zlm-injection-run-toggle")?.getAttribute("aria-expanded")==="true",excluded:run.querySelector(".zlm-injection-excluded")?.open||false,raw:run.querySelector(".zlm-injection-raw")?.open||false});
-    root.dataset.roomId=id||"";root.replaceChildren();
+    const sameRoom=root.dataset.roomId===id,keepSim=sameRoom?root.querySelector("[data-lore-sim]"):null,wasOpen=sameRoom&&!!root.querySelector("[data-card-summary]")?.open;
+    if(!sameRoom)root._zlmCardFilter="all";
+    root.dataset.roomId=id||"";root.replaceChildren();root._zlmView=view;
+    if(view&&view.room){
+      const stats=injectionCardStats(records,view.room.cards),edit=cardId=>{jumpToCardEditor(cardId).catch(()=>showToast("카드를 열지 못했어요",true));};
+      let summary=null;
+      const paint=open=>{const next=buildCardSummaryView(stats,root._zlmCardFilter||"all",key=>{root._zlmCardFilter=key;paint(true);},edit);next.open=open;if(summary)summary.replaceWith(next);else root.append(next);summary=next;};
+      paint(wasOpen);
+      root.append(keepSim||buildLoreSimulatorView(()=>root._zlmView,edit));
+    }
     if(!records.length){root.append(mgEl("p","zlm-meta","아직 주입 내역 없음"));return;}
     const tools=mgEl("div","zlm-injection-history-tools"),clear=mgEl("button","zlm-btn","기록 삭제");
     clear.type="button";clear.onclick=async()=>{if(id!==hostRoomId()||!confirm("이 방의 주입 기록만 삭제할까요? 저장된 기억과 대화 원문, 최근 주입 위젯은 유지됩니다."))return;clear.disabled=true;try{await clearInjectionHistory(id);await refreshInjectionHistory(id);}catch(e){status(e.message||"주입 기록 삭제 실패",true);}finally{clear.disabled=false;}};
@@ -12690,7 +12836,14 @@ if(root)await initAddonEngine(root);
   async function refreshInjectionHistory(id){
     const seq=++injectionHistoryRefresh,records=await readInjectionHistory(id);
     if(seq!==injectionHistoryRefresh||id!==hostRoomId())return;
-    renderInjectionReport(document.getElementById("zlm-injection-report"),records,id);
+    let view=null;
+    try{
+      const [state,settings]=await Promise.all([getState(),getSettings()]);
+      if(seq!==injectionHistoryRefresh||id!==hostRoomId())return;
+      const room=state.rooms?.[id],options=carrierOptions(settings,id);
+      view=room?{room,roomId:id,limit:options.limit,budget:options.budget}:null;
+    }catch(_){view=null;}
+    renderInjectionReport(document.getElementById("zlm-injection-report"),records,id,view);
   }
   async function refreshPanel() {
     const roomId=roomIdFromUrl(),ticket=++panelRefreshId;
@@ -14615,6 +14768,8 @@ if(root)await initAddonEngine(root);
 #zlm-overlay .zlm-card-options-line.is-lore .zlm-lore-switch-row{min-width:max-content}
 @media(max-width:540px){#zlm-overlay .zlm-card-options-line.is-lore>.zlm-field:not([hidden]),#zlm-overlay .zlm-card-options-line.is-lore .zlm-lore-switch-row{gap:5px}}`);
   if(!inChatFrame) panelSheets.push(`#zlm-overlay select.zlm-mobile-native{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;max-height:1px!important;min-width:0!important;max-width:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%)!important;opacity:0!important;pointer-events:none!important}#zlm-overlay .zlm-select-trigger{display:flex!important;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;width:100%;min-width:0;height:var(--zlm-input-height,36px);min-height:36px;padding:0 12px!important;border:1px solid var(--za-border,#D8E1E5)!important;border-radius:7px!important;background:#EDF2F4!important;color:var(--za-text)!important;font-size:12px!important;font-weight:400!important;text-align:left;box-shadow:none!important;margin:0!important}#zlm-overlay .zlm-person-row .zlm-select-trigger{width:auto;max-width:180px;flex:0 1 180px}#zlm-overlay .zlm-select-trigger:disabled{opacity:.55}#zlm-overlay .zlm-select-trigger-value{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#zlm-overlay .zlm-select-arrow{width:7px;height:7px;border-right:1.5px solid #647985;border-bottom:1.5px solid #647985;transform:rotate(45deg);flex:none;margin:-4px 4px 0 0}#zlm-overlay .zlm-select-layer{position:fixed;inset:0;z-index:2147483645;background:rgba(28,42,49,.27);display:flex;align-items:flex-end;justify-content:center;overscroll-behavior:contain}#zlm-overlay .zlm-select-sheet{width:min(100%,540px);max-height:78vh;max-height:78dvh;display:flex;flex-direction:column;min-height:0;border-radius:16px 16px 0 0;background:#fff;color:var(--za-text);box-shadow:0 -6px 28px #24394315;padding:0 0 env(safe-area-inset-bottom,0px);overflow:hidden;box-sizing:border-box}#zlm-overlay .zlm-select-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 17px 9px;border-bottom:1px solid #e7ecee;flex:none}#zlm-overlay .zlm-select-header h3{font-size:14px!important;font-weight:650!important;margin:0!important;line-height:1.4}#zlm-overlay .zlm-select-close{border:0!important;background:transparent!important;min-height:32px!important;min-width:32px!important;padding:0!important;color:#65747c!important;font-size:22px!important;font-weight:400!important;box-shadow:none!important;line-height:1}#zlm-overlay .zlm-select-list{position:relative;overflow:auto;min-height:0;overscroll-behavior:contain;padding:5px 12px 12px;-webkit-overflow-scrolling:touch}#zlm-overlay .zlm-select-group{position:sticky;top:0;background:#fff;z-index:1;padding:11px 9px 5px;font-size:11px;font-weight:650;color:#74848d;line-height:1.4}#zlm-overlay .zlm-select-item{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:42px!important;padding:10px 9px!important;border:0!important;border-radius:7px!important;background:transparent!important;color:var(--za-text)!important;text-align:left;font-size:13px!important;font-weight:400!important;box-shadow:none!important;margin:0!important}#zlm-overlay .zlm-select-item[aria-pressed=true]{background:#EDF2F4!important}#zlm-overlay .zlm-select-item:disabled{opacity:.42}#zlm-overlay .zlm-select-item-main{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}#zlm-overlay .zlm-select-item-name{font-size:13px;line-height:1.4;font-weight:550;overflow-wrap:anywhere}#zlm-overlay .zlm-select-item-meta{font-size:10px;line-height:1.45;color:#74848d;overflow-wrap:anywhere}#zlm-overlay .zlm-select-check{flex:none;width:16px;text-align:center;color:#577583;font-size:15px;font-weight:650}#zlm-overlay .zlm-select-empty{font-size:12px;color:var(--za-sub);padding:12px}#zlm-overlay [data-archive-page=usernote] .zlm-status-action-row{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;gap:8px!important;align-self:flex-start;margin:0!important}#zlm-overlay [data-archive-page=usernote] .zlm-status-action-row>button{width:auto!important;flex:0 0 auto!important;min-width:0!important;margin:0!important}#zlm-overlay [data-archive-page=usernote] #zlm-status-reset[hidden]{display:none!important}`);
+
+  if(!inChatFrame) panelSheets.push(`#zlm-overlay .zlm-cs-box{margin:0 0 var(--zlm-card-gap,10px)}#zlm-overlay .zlm-cs-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}#zlm-overlay .zlm-cs-chip{min-height:32px;padding:0 10px;border:1px solid var(--za-border,#DFE5E8);border-radius:999px;background:transparent;color:inherit;font:inherit;cursor:pointer}#zlm-overlay .zlm-cs-chip[aria-pressed="true"]{font-weight:700;border-color:currentColor}#zlm-overlay .zlm-cs-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:2px 6px;align-items:start;padding:8px 0;border-top:1px solid var(--za-border,#DFE5E8)}#zlm-overlay .zlm-cs-badge{padding:2px 6px;border:1px solid var(--za-border,#DFE5E8);border-radius:6px;font-size:11px;white-space:nowrap}#zlm-overlay .zlm-cs-title{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}#zlm-overlay .zlm-cs-count{font-variant-numeric:tabular-nums;white-space:nowrap}#zlm-overlay .zlm-cs-sub{grid-column:1/-1;margin:0}#zlm-overlay .zlm-cs-sim-out h3{margin:10px 0 2px;font-size:13px}#zlm-overlay .zlm-cs-chips input[type="text"]{flex:1 1 160px;min-width:0}`);
 
   if (globalThis.__ZLM_TEST__) {
     globalThis.__ZLM_TEST_API__ = { turnPrompt,turnLayers,fitTurnStory,turnAppendBudget,assembleTurnResponse,webDigest, pluginOnly, webStructure, chatLayout, chatRow, collectDomTurns, recoverArchivePrefix, evidenceDiversity, prepareApiNarrative, noteDeltaInstructions, mergeInjectionHistory, mergeLastTurnInjection, injectionWidgetData, injectionStatus, sharedBranchSource, matchingRevision, messageTextParts, sourceRecency, speakerAwareText, ledgerRows, sceneKnowledgeGuard, narrativeQuality, apiRetryDelay, splitBuildPart, fetchHookPresent, cleanCopiedText, installClipboardCleaner, statusSettingsPatch, validateTopStatusTemplate, configuredStatusTemplate, trimOocChatTail, maskUserOoc, oocMaskScopes, oocVisibleText, safeInjectedOoc, maskOocChunks, maskCarrierChunks, sceneMarker, sceneChanged, roomDisplayName,replySpeakerNames,roomParticipantList,ledgerParticipantNames,namesFromRoomEntity,roomHeaderIdentity, bulkChangeCards,similarMemoryPairs,mergeMemoryPair,storyRecords,episodeGroups,relationshipEdges,knowledgeRows,changeKnowledge,selectedDraftRaw,categoryGuideMap,normalizeGuidePresets,combinedGuide,storedUserNote,validateUserNote,appendRawUserNote,compareMemoryCards,memoryCardDisplay,diagnosticRecord, diagnosticEntries, sanitizeDetailedReport, legacyDiagnosticPayload, alignSpeakerHashes, selectBookmarkedTurns, memoryPeople, cardBelongsToPerson, semanticDocuments, semanticFingerprint, semanticRequest, quantizeVector, vectorCosine, validSemanticRows, combineRecallScore, cardEvidence, timelineCards, validCloudSlot, validCloudVersion, cloudEndpoint, normalizeCloudSettings, validateCloudSettings, cloudRoomPayload, storageBackend, readArchiveState, writeArchiveState, switchArchiveStorage, backupSettings, archiveBackupBlob, archiveBackupText, carryRoomMemories, summaryGuide, guideText, retentionTurns, memoryImportance, memoryNames, memoryLife, noteRecallPlan, nextRecall, addSegment, normalizeSegments, captureMemoryRevision, restoreMemoryRevision, normalizeMemoryHistory, exactDuplicates, mergeExactDuplicates, importedTurns, importedJob, finishImportedCards, speakerAwareText, ledgerRows, multiCarrier, sameCarrierPart, carrierWire, displayMode, completedRpTurnCount, turnNumberInstruction, narrativeMax, appendUserInstructions, notePromptContext, noteScore, noteRank, noteVersion, applyNoteUpdates, parseNoteUpdates, narrativePrompt, parseRoomResponse, lifecycleRoute, carrierHistoryPlan, diagReason, prepareCarrier, appendConfiguredOoc, stripUserOoc, configuredOocSuffix, clean, normalizeNarrative, narrativePrefix, applyNarrative, parseNarrativeResult, narrativeManualManifest, parseNarrativeManual, loreTerms, manualJsonManifest, manualJsonPacket, parseManualJsonResult, buildPlan, checkInitialSource, makeInitialJob, initialPartTurns, makeInitialCards, parsePastedSummary, textSummaryPrompt, archiveTurns, archiveChanges, normalizeArchiveLedger, invalidateArchive, parseArchiveCards, eligibleArchiveTurns, archiveInterval, emptyState, normalizeTurn, normalizeRoom, uniqueBy, normalizeBlocks, blocksToMarkdown, mergeMemory, mergeStates, sanitizeForSync, encryptState, decryptState, hashText, buildInitialHistoryChunks, INITIAL_CHUNK_MAX_CHARS, MAX_TURNS, plainNarrator, sameCarrierPart, candidateFromResponse, memoryCarrierText, carrierOptions, normalizeCards, isOoc, legacyCards, visibleCards, memoryWithCards };
