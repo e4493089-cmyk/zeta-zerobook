@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.103
+// @version      1.10.104
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.103"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.104"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -6740,7 +6740,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["웹소 제목을 플롯 이름으로","웹소 위쪽 제목에 제로북 상단과 같은 플롯 이름이 항상 나와요. 긴 이름은 끝을 줄여서 보여요."],["생성하기 버튼을 작게","웹소의 생성하기와 취소 버튼 높이를 줄였어요."]];
+    const changes=[["러브잇·아르카나 이름","상대는 대화에서 가장 많이 말한 주인공으로, 내 이름은 대화방 프로필 이름으로 나와요. 직접 적은 이름은 그대로예요."],["러브잇 기록 찾기","상대 이름이 바뀌어 안 보이던 문답과 일기를 다시 찾아 보여 줘요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -9580,11 +9580,33 @@ if(typeof c==="string"&&c.trim())candidates.push(c.trim().slice(0,maxC));
 return {data,candidates};
 }
 // Character-perspective reference collector with cross-reference secret leak prevention (§6.1)
+// Who the player is talking to: the character with the most lines, a registered one first. The memory list is in 가나다 order,
+// so its first name is often a side character or the player's own.
+function addonMainPerson(room){
+const count=new Map(),rows=room?.archiveLedger?.rows||[],texts=rows.length?rows.map(r=>r.role==="assistant"?r.spoken:""):(room?.turns||[]).map(t=>t.ai);
+for(const t of texts)for(const m of String(t||"").matchAll(/^(?:\[([^\]\n]{1,40})\][ \t]*$|@([^:\n]{1,40}):)/gm)){const n=(m[1]||m[2]).trim();if(n&&!/^(서술|지문|나레이션|내레이션|나레이터|내레이터|AI 대사)$/.test(n))count.set(n,(count.get(n)||0)+1);}
+const said=[...count].sort((a,b)=>b[1]-a[1]).map(x=>x[0]),plot=room?.participantNames||[];
+return said.find(n=>plot.includes(n))||said[0]||plot[0]||"";
+}
+const addonMyNames=new Map();
+// The name above the player's own bubbles; empty when it cannot be read soon.
+async function addonMyName(rid){
+if(rid==="_global")return "";
+if(!addonMyNames.has(rid))addonMyNames.set(rid,(async()=>{
+try{
+const mine=(await requestRoomApi(rid,"messages","")).messages.filter(m=>String(m?.sender?.type||"").toUpperCase()==="USER").sort((a,b)=>new Date(b.messageTime||0)-new Date(a.messageTime||0));
+for(const m of mine)for(const c of m.contents||[]){const n=String(c?.speakerName||"").replace(/\s+/g," ").trim().slice(0,40);if(n)return n;}
+}catch(_){}
+addonMyNames.delete(rid);return "";
+})());
+let timer;const late=new Promise(ok=>{timer=setTimeout(()=>ok(""),1500);});
+try{return await Promise.race([addonMyNames.get(rid),late]);}finally{clearTimeout(timer);}
+}
 function addonRoomPeople(room){
-const fromCards=knowledgePeople(room||emptyRoom(""));if(fromCards.length)return fromCards;
+const main=addonMainPerson(room),fromCards=knowledgePeople(room||emptyRoom(""));if(fromCards.length)return main?[main,...fromCards.filter(n=>n!==main)]:fromCards;
 const names=new Set(),turns=room?.turns?.length?room.turns:archiveTurns(room?.archiveLedger?.rows||[]);
 for(const t of turns.slice(-40))for(const m of String(t.ai||"").matchAll(/^@([^:\n]{1,40}):/gm)){const n=m[1].trim();if(n&&!/^(서술|지문|나레이션|내레이션)$/.test(n))names.add(n);}
-return [...names];
+return main?[main,...[...names].filter(n=>n!==main)]:[...names];
 }
 function addonRefOnce(refs){
 const seen=new Set();
@@ -10553,7 +10575,7 @@ async function openPhoneAppViewer(preset,seq){
 const rid=hostRoomId()||"_global",app=preset.app||{},isA=Array.isArray,to=showToast,ar=(e,l)=>(e.setAttribute("aria-label",l),e),isCB=app.kind==="community-board",isTA=app.kind==="tarot-app",PFX=isCB?"zcb-":isTA?"zta-":"zla-";
 const {themes:TH=[],categories:CT=["랜덤"],diaryTypes:DT=[],anniversaryPresets:AP=["직접 입력"],weathers:WT=["맑음"],moods:MD=["평온"],relations:RL=["연인"],prompts:PR={},icons:I={},ui:U={}}=app;
 if(isTA||app.kind==="couple-journal"){document.getElementById("zla-app-css")?.remove()}else if(preset.styles?.css&&!validateAddonCss(preset.styles.css)){let se=document.getElementById("zla-app-css");if(!se){se=_el("style");se.id="zla-app-css";(document.head||document.documentElement||document.body)?.append(se);}se.textContent=preset.styles.css;}
-const room=rid!=="_global"?(await getState()).rooms?.[rid]:null,people=addonRoomPeople(room);
+const room=rid!=="_global"?(await getState()).rooms?.[rid]:null,people=addonRoomPeople(room),myName=isCB?"":await addonMyName(rid);if(seq!==ui.viewerSeq)return;
 const pk=n=>"app."+rid+"."+preset.id+"."+encodeURIComponent(String(n||"default").slice(0,40));
 const td=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const uid=p=>p+"_"+now()+"_"+Math.random().toString(36).slice(2,5),pad=n=>String(n).padStart(2,"0");
@@ -10688,8 +10710,10 @@ viewer.append(shell);
       function createDefaultSettings() {
         return {
           // 1. 프로필·날짜
-          userName: "나",
+          userName: myName||"나",
           charName: people[0]||room?.roomName||"상대",
+          namedUser: false, // typed by the player: never replaced
+          namedChar: false,
           relation: "썸 · 탐색 중",
           dateMode: "real", // real | story
           storyDate: td(),
@@ -10833,7 +10857,10 @@ const settings=raw.settings||{
 userName:prior.userName,charName:cfg.defTarget,relation:cfg.relation,dateMode:cfg.dateMode,storyDate:cfg.storyDate||td(),includeReversed:cfg.useReversed,
 answerLength:({short:"짧게",medium:"보통",long:"자세히"})[cfg.length],memoryScope:({all:"narrative_memory_recent",narrative:"narrative_memory",recent:"recent",none:"none"})[cfg.refScope],
 wideMode:raw.wide,customPrompt:cfg.extraGuide,shuffleAnim:cfg.shufAnim,revealAnim:cfg.revAnim,animSpeed:cfg.speed,soundOn:cfg.sfx,vibrateOn:cfg.vib,revealMode:cfg.revMode};
+const auto={u:fresh.userName,c:fresh.charName};
 for(const k of Object.keys(fresh))if(!k.startsWith("zerobook")&&typeof settings[k]===typeof fresh[k])fresh[k]=settings[k];
+if(!fresh.namedUser&&fresh.userName==="나")fresh.userName=auto.u;
+if(!fresh.namedChar&&fresh.charName===knowledgePeople(room||emptyRoom(""))[0])fresh.charName=auto.c; // the old default
 if(!Object.hasOwn(CARD_BACKS,fresh.cardBack))fresh.cardBack="celestial";
 if(!["none","recent","narrative_memory","narrative_memory_recent"].includes(fresh.memoryScope))fresh.memoryScope="none";
 const sessions=createFreshConsultSessions();
@@ -11671,11 +11698,11 @@ finally{locked=state.typing=false;state.sending="";renderConsult()}
 
         // Bindings: Section 1 (프로필·날짜)
         settingsBody.querySelector("#set-user-name").addEventListener("input", e => {
-          s.userName = e.target.value;
+          s.userName = e.target.value;s.namedUser = !!s.userName.trim();
           renderReading(); renderArchive();
         });
         settingsBody.querySelector("#set-char-name").addEventListener("input", e => {
-          s.charName = e.target.value;
+          s.charName = e.target.value;s.namedChar = !!s.charName.trim();
           renderReading(); renderArchive();
         });
         settingsBody.querySelector("#set-relation").addEventListener("input", e => {
@@ -12197,12 +12224,17 @@ let partner=people[0]||room?.roomName||"상대방";
 const dr0=()=>({type:"mine",date:td(),title:"",weather:"맑음",mood:"평온",body:"",photo:""});
 const mkQa=o=>({id:uid("qa"),num:d.qa.length+1,date:td(),userAnswer:"",guessAnswer:"",charAnswer:"",revealed:false,fav:false,comments:[],createdAt:now(),...o});
 const mkDy=o=>({id:uid("dy"),...dr0(),fav:false,comments:[],createdAt:now(),updatedAt:now(),...o});
-const defD=n=>({v:1,profile:{userName:"나",charName:n||"상대방",userAvatar:"",charAvatar:"",bgImage:"",relation:"연인",startDate:td(),dateMode:"real"},theme:TH[0]?.id||"rose",gen:{count:3,categories:["일상","연애·감정","추억·과거"],length:"medium",answerMode:"direct",keepTone:true,dedupe:true,refScope:"narrative",extraGuide:""},memSync:{qa:false,diary:false},qa:[],diary:[],draft:dr0(),anniversaries:[],letters:[],memories:[]});
+const defD=n=>({v:1,profile:{userName:myName||"나",charName:n||"상대방",userAvatar:"",charAvatar:"",bgImage:"",relation:"연인",startDate:td(),dateMode:"real"},theme:TH[0]?.id||"rose",gen:{count:3,categories:["일상","연애·감정","추억·과거"],length:"medium",answerMode:"direct",keepTone:true,dedupe:true,refScope:"narrative",extraGuide:""},memSync:{qa:false,diary:false},qa:[],diary:[],draft:dr0(),anniversaries:[],letters:[],memories:[]});
 const normD=(r,n)=>{const b=defD(n);if(!r||typeof r!=="object")return b;const o={...b,...r,profile:{...b.profile,...r.profile},gen:{...b.gen,...r.gen},memSync:{...b.memSync,...r.memSync},draft:{...b.draft,...r.draft}};for(const k of ["qa","diary","anniversaries","letters","memories"])o[k]=isA(r[k])?r[k]:[];return o;};
-let d=normD(await addonRawRead(pk(partner)),partner),P=d.profile,G=d.gen;
+// Records are kept under the partner's name of that time. Open the ones that hold something, whatever name they are under.
+let dkey=pk(partner),saved=null,keyName=partner;
+{const pre=pk("x").slice(0,-1),size=r=>(r?.qa?.length||0)+(r?.diary?.length||0)+(r?.anniversaries?.length||0)+(r?.letters?.length||0)+(r?.memories?.length||0),reg=rid==="_global"?[]:((await loadRoomCfg(rid))?.appKeys||[]).filter(k=>k.startsWith(pre));
+for(const k of new Set([dkey,...reg,...people.map(pk)])){const r=await addonRawRead(k);if(r&&typeof r==="object"&&(!saved||size(r)>size(saved))){saved=r;dkey=k;try{keyName=decodeURIComponent(k.slice(pre.length));}catch(_){}}}
+if(saved?.profile){const p=saved.profile;if(!p.namedUser&&p.userName==="나")p.userName=myName||"나";if(!p.namedChar&&p.charName===keyName&&!size(saved))p.charName=partner;else if(p.charName===keyName)partner=keyName;}}
+let d=normD(saved,partner),P=d.profile,G=d.gen;
 if(seq!==ui.viewerSeq)return;
 const day=()=>P.dateMode==="story"&&P.storyDate?P.storyDate:td();
-const sv=async()=>{const k=pk(partner);await addonRawWrite(k,d);await regAppKey(k);};
+const sv=async()=>{await addonRawWrite(dkey,d);await regAppKey(dkey);};
 const sv0=()=>void sv(),phone=shell;
 const exQ=()=>d.qa.slice(0,40).map(q=>q.question).join(" / ");
 const pickImg=(px,cb)=>{const f=el("input");f.type="file";f.accept="image/*";f.onchange=()=>{const fl=f.files?.[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,px/Math.max(im.width,im.height)),cv=el("canvas");cv.width=Math.max(1,im.width*sc|0);cv.height=Math.max(1,im.height*sc|0);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);const w=cv.toDataURL("image/webp",.8);cb(w.startsWith("data:image/webp")?w:cv.toDataURL("image/jpeg",.8));};im.src=r.result;};r.readAsDataURL(fl);};f.click();};
@@ -13083,9 +13115,9 @@ if(mem?.items?.some(x=>x.presetId===preset.id&&ids.has(x.loveId))){
 mem.items=mem.items.filter(x=>x.presetId!==preset.id||!ids.has(x.loveId));
 await tx.stageWrite(key,mem);
 }
-await tx.stageWrite(pk(partner),next);
+await tx.stageWrite(dkey,next);
 });
-await regAppKey(pk(partner));d=next;P=d.profile;G=d.gen;
+await regAppKey(dkey);d=next;P=d.profile;G=d.gen;
 if(seq===ui.viewerSeq){await mountLove();to(msg)}
 }catch(e){showToast(e.message||"저장하지 못했어요.")}
 }
@@ -13116,9 +13148,10 @@ const cfg=tempSettings.settings;
 cfg.customRelationship=by("input-rel-custom").value.trim();cfg.storyDate=by("input-story-date").value;cfg.extraPrompt=by("input-ai-prompt").value.trim();
 if(cfg.relationship==="직접 입력"&&!cfg.customRelationship)return showToast("관계를 입력해 주세요.");
 if(cfg.dateMode==="story"&&!cfg.storyDate)return showToast("작중 날짜를 선택해 주세요.");
-const p={...P,charName:by("input-char-name").value.trim()||partner,userName:by("input-user-name").value.trim()||"나",charAvatar:tempSettings.charImg,userAvatar:tempSettings.userImg,startDate:by("input-start-date").value||td(),memo:by("input-memo").value.trim(),relation:cfg.relationship==="직접 입력"?cfg.customRelationship:cfg.relationship,dateMode:cfg.dateMode,storyDate:cfg.storyDate||td()};
+const cn=by("input-char-name").value.trim(),un=by("input-user-name").value.trim();
+const p={...P,charName:cn||partner,userName:un||myName||"나",namedChar:!!cn&&(!!P.namedChar||cn!==P.charName),namedUser:!!un&&(!!P.namedUser||un!==P.userName),charAvatar:tempSettings.charImg,userAvatar:tempSettings.userImg,startDate:by("input-start-date").value||td(),memo:by("input-memo").value.trim(),relation:cfg.relationship==="직접 입력"?cfg.customRelationship:cfg.relationship,dateMode:cfg.dateMode,storyDate:cfg.storyDate||td()};
 const g={...G,count:cfg.questionCount,categories:[...cfg.categories],answerMode:cfg.answerMode,dedupe:cfg.preventDuplicate,length:cfg.aiLength==="normal"?"medium":cfg.aiLength,refScope:cfg.aiScope==="lore_mem"?"narrative":cfg.aiScope,keepTone:cfg.keepTone,extraGuide:cfg.extraPrompt};
-await addonRawWrite(pk(partner),{...d,profile:p,gen:g});await regAppKey(pk(partner));
+await addonRawWrite(dkey,{...d,profile:p,gen:g});await regAppKey(dkey);
 d.profile=P=p;d.gen=G=g;state.settings=settingsFromBook();
 state.profile={...p,charImg:p.charAvatar,userImg:p.userAvatar};
 state.selectedDate=day();state.calYear=+day().slice(0,4);state.calMonth=+day().slice(5,7)-1;

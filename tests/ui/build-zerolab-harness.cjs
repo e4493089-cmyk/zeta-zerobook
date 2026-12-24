@@ -111,7 +111,8 @@ const visibleCards=r=>r?.cards||[],memoryAvailability=v=>v||"active",knowledgeRo
 const knowledgePeople=r=>[...new Set((r?.cards||[]).flatMap(c=>c.people||[]))];
 const hostRoomId=()=>currentRoom,roomPlotTitle=async()=>H.plotTitle||"";let archiveTab="addons";
 const ensurePanel=()=>{},clearLauncherAlert=()=>{},refreshPanel=async()=>{},refreshInjectionWidget=async()=>{};
-const getState=async()=>({rooms:{"room-A":{roomId:"room-A",roomName:"가상 테스트방",turns:[{user:"바닷가를 걷자",ai:"@가상 A: 좋아."}],cards:[{type:"character",title:"가상 A",people:["가상 A"],text:"조용한 성격"},{type:"character",title:"가상 B",people:["가상 B"],text:"밝은 성격"}],narrative:{text:"가상 인물들이 바닷가를 걷는다.",stale:false}}}});
+const requestRoomApi=async()=>({messages:H.messages||[]});
+const getState=async()=>({rooms:{"room-A":H.room||{roomId:"room-A",roomName:"가상 테스트방",turns:[{user:"바닷가를 걷자",ai:"@가상 A: 좋아."}],cards:[{type:"character",title:"가상 A",people:["가상 A"],text:"조용한 성격"},{type:"character",title:"가상 B",people:["가상 B"],text:"밝은 성격"}],narrative:{text:"가상 인물들이 바닷가를 걷는다.",stale:false}}}});
 const showToast=(m,e)=>{H.log.push((e?"ERR ":"")+m);};
 const storageBackend=async()=>"gm";
 const get=async(k,fb)=>{H.reads++;return store.has(k)?clone(store.get(k)):fb;};
