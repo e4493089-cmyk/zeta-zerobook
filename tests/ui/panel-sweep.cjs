@@ -19,14 +19,15 @@ for(const branch of [fs.existsSync(path.join(root,'zerobook-beta.user.js'))?'bet
   const result=await p.evaluate(async(width)=>{
    const root=document.querySelector('#zlm-overlay'),issues=[],tabs=[...root.querySelectorAll('[data-archive-tab]')].map(x=>x.dataset.archiveTab);
    const vis=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>0&&r.height>0&&c.visibility!=='hidden'&&c.display!=='none'&&c.opacity!=='0'&&!e.closest('[hidden]')&&!(e.closest('details:not([open])')&&e.tagName!=='SUMMARY'&&!e.matches('details>summary'))};
-   for(const tab of tabs){
-    window.testBook.selectArchiveTab(tab);await new Promise(r=>requestAnimationFrame(r));
+   const page0=t=>root.querySelector('[data-archive-page="'+t+'"]');
+   for(const step of tabs.flatMap(t=>t==='engine'?['engine:summary','engine:timeline','engine:history']:[t])){
+    const [tab,part]=step.split(':');window.testBook.selectArchiveTab(tab);if(part)page0(tab).querySelector('[data-lore-tab="'+part+'"]').click();await new Promise(r=>requestAnimationFrame(r));
     const page=root.querySelector('[data-archive-page="'+tab+'"]');if(!page)continue;
     page.querySelectorAll('details').forEach(d=>d.open=true);await new Promise(r=>requestAnimationFrame(r));
     if(page.scrollWidth>page.clientWidth+2)issues.push(tab+' sideways +'+(page.scrollWidth-page.clientWidth));
     for(const e of page.querySelectorAll('button,input:not([type=hidden]),select,textarea,summary,label,a,h2,h3,p,span,div')){
-     // The lorebook category row scrolls sideways by design: each tab must fit on the screen once scrolled to.
-     if(!vis(e))continue;const row=e.closest('#zlm-lore-tabs');if(row&&e!==row)e.scrollIntoView({block:'nearest',inline:'nearest'});const r=e.getBoundingClientRect(),name=tab+' '+e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+'['+String(e.textContent||e.value||'').trim().slice(0,12)+']';
+     // A category row scrolls sideways by design: each tab must fit on the screen once scrolled to.
+     if(!vis(e))continue;const row=e.closest('.zlm-pill-tabs');if(row&&e!==row)e.scrollIntoView({block:'nearest',inline:'nearest'});const r=e.getBoundingClientRect(),name=tab+' '+e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+'['+String(e.textContent||e.value||'').trim().slice(0,12)+']';
      if(r.right>innerWidth+1||r.left<-1)issues.push(name+' outside screen '+Math.round(r.left)+'..'+Math.round(r.right));
      if(['BUTTON','SELECT'].includes(e.tagName)||e.matches('input:not([type=checkbox]):not([type=radio])')){
       if(width<=430&&r.height<32)issues.push(name+' touch height '+Math.round(r.height));

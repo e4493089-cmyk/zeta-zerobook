@@ -61,9 +61,9 @@ const root=path.resolve(__dirname,'../..');
   await p.focus('#zlm-lore-tabs [aria-selected=true]');await p.keyboard.press('Home');assert.equal((await tabs()).all[1],'true','arrow keys move between tabs');
   assert.equal(await p.evaluate(()=>document.querySelector('#zlm-overlay .zlm-shell').scrollWidth<=document.querySelector('#zlm-overlay .zlm-shell').clientWidth+1),true,'no sideways scroll');
   if(process.env.ZLM_SHOT){await flip('c','주입 안 함');await p.evaluate(()=>document.getElementById('zlm-lore-tabs').scrollIntoView({block:'start'}));await p.screenshot({path:process.env.ZLM_SHOT+'-lore-'+size.width+'.png'});await flip('c','키워드 발동');}
-  // Memory tab: the drop-down is back, and an always-on note returns to always-on.
+  // Memory tab: its own category tabs replace the drop-down (1.10.97), and an always-on note returns to always-on.
   await p.evaluate(()=>window.testBook.selectArchiveTab('classified'));await p.waitForSelector(sw('n1'));
-  assert.equal(await p.isVisible('#zlm-lore-tabs'),false);assert.equal(await p.evaluate(()=>document.getElementById('zlm-card-filter').closest('label').hidden),false);
+  assert.equal(await p.isVisible('#zlm-lore-tabs'),false);assert.equal(await p.isVisible('#zlm-note-tabs'),true);
   assert.equal(await badge('n1'),'상시 주입');await flip('n1','주입 안 함');assert.equal((await stored('n1')).resumeMode,'always');
   await p.evaluate(async()=>{await window.testBook.refreshPanel();});await flip('n1','상시 주입');
   const n=await stored('n1');assert.equal(n.mode,'always');assert.equal(n.resumeMode,undefined);

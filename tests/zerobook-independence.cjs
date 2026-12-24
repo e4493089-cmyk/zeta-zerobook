@@ -24,7 +24,7 @@ function fixture(fault,delays={}){
   function draw(k,target){el(target).textContent=read(k,k)}
   const noop=()=>{},done=async()=>{};
   const deps={
-    document,roomIdFromUrl:()=>id,hostRoomId:()=>id,getState:async()=>({rooms}),
+    document,archiveTab:'overview',roomIdFromUrl:()=>id,hostRoomId:()=>id,getState:async()=>({rooms}),
     getSettings:async()=>read('settings',{apiProvider:'none'}),getSecrets:async()=>read('keys',{}),
     refreshCloudForm:async()=>draw('cloud','zlm-cloud-status'),
     loadSaveForm:(k,i,f)=>f(),semanticEnabled:()=>true,validSemanticRows:(_,v)=>v,
