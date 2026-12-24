@@ -96,6 +96,36 @@ test("the story leaves a secret out while someone who does not know it speaks", 
   assert.match(story(r, "[가람]\n안녕.\n").text, /털어놓았다/); assert.match(story(r, "[나루]\n안녕.\n", "legacy").text, /털어놓았다/);
   assert.match(r.narrative.text, /털어놓았다/, "the saved story is untouched");
 });
+const other = () => "[가람]\n전혀 다른 이야기를 시작했다.";
+test("a note comes back when its source reads as before, unless it was replaced", () => {
+  const t = talk(), refs = refsOf(t), mk = (x = {}, r = {}) => { const o = room(t, [card({ sourceRefs: [refs[4]], ...x })], t.length, r); return o; }, next = edit(t, 4, 1, other);
+  let r = mk(); change(r, next); assert.equal(r.cards[0].staleReason, "source-edit"); r.cards = plain(ctx.normalizeCards(r.cards)); assert.equal(r.cards[0].staleReason, "source-edit", "kept in storage"); change(r, t); assert.equal(r.cards[0].stale, false); assert.equal(r.cards[0].staleReason, undefined);
+  for (const why of ["revision-rollback", "rebuild"]) { r = mk({ stale: true, staleReason: why }); change(r, t); assert.equal(r.cards[0].stale, true, why); }
+  r = mk({ stale: true, updatedAt: 9 }); change(r, t); assert.equal(r.cards[0].stale, false, "blocked before reasons were kept");
+  r = mk({ stale: true, updatedAt: 9 }, { fullImport: { completedAt: 9 } }); change(r, t); assert.equal(r.cards[0].stale, true, "replaced by a rebuild");
+  r = mk({ stale: true, updatedAt: 9 }, { memoryHistory: [{ id: "h", at: 8, reason: "복원 직전", narrative: { text: "x", refs: [] }, cards: [], segments: [] }] }); change(r, t); assert.equal(r.cards[0].stale, true, "left out by a restore");
+  r = mk({ stale: true, updatedAt: 9 }); r.narrative.refs = refs.slice(0, 3); change(r, t); assert.equal(r.cards[0].stale, true, "not covered yet");
+  r = mk({ stale: true, staleReason: "source-edit" }); r.cards.push(plain(ctx.normalizeCards([card({ id: "c2", sourceRefs: [refs[4]] })]))[0]); change(r, t); assert.equal(r.cards[0].stale, true, "a live note already took its place");
+});
+test("going back to earlier stretches also takes back notes from later turns", () => {
+  const t = talk(), refs = refsOf(t), r = room(t, [card({ id: "early", title: "가", sourceRefs: [refs[2]] }), card({ id: "late", title: "나", sourceRefs: [refs[10]] }), card({ id: "grown", title: "다", body: "나중 내용", sourceRefs: [refs[1], refs[11]] }), card({ id: "locked", title: "라", locked: true, sourceRefs: [refs[10]] }), card({ id: "edited", title: "마", sourceRefs: [refs[8]] })]);
+  let g = plain(ctx.addSegment([], "첫 구간", refs.slice(0, 8), 5)); r.segments = plain(ctx.addSegment(g, "둘째 구간", refs.slice(8), 6));
+  r.memoryHistory = [{ id: "h", at: 3, reason: "x", narrative: { text: "", refs: [] }, cards: plain(ctx.normalizeCards([card({ id: "grown", title: "다", body: "처음 내용", sourceRefs: [refs[1]] })])), segments: [] }];
+  const diff = change(r, edit(t, 8, 1, other), true), by = id => r.cards.find(c => c.id === id);
+  assert.equal(diff.recovered, 8); assert.equal(by("early").stale, false); assert.deepEqual([by("late").stale, by("late").staleReason], [true, "revision-rollback"]);
+  assert.deepEqual([by("grown").stale, by("grown").body, by("grown").sourceRefs], [false, "처음 내용", [refs[1]]]); assert.equal(by("locked").stale, false); assert.equal(by("edited").staleReason, "source-edit");
+  change(r, t); assert.equal(by("late").stale, true, "waits for the new summary"); assert.equal(by("edited").stale, false);
+});
+test("everyday words no longer block, words that flip the story do", () => {
+  const long = v => "둘은 언덕 위 식당에서 창밖을 보며 " + v + " 천천히 이야기를 나누고 노을을 바라보았다";
+  for (const [a, b] of [["맛있게 먹고", "맛나게 먹고"], ["앞치마를 두르고", "앞치마를 둘르고"], ["배고파 죽겠다며 웃고", "배고파 죽겟다며 웃고"], ["맞춤법을 고치고", "맞춤뻡을 고치고"]]) assert.equal(ctx.isMinorText(long(a), long(b)), true, a);
+  for (const [a, b] of [["진짜 반지를 보고", "가짜 반지를 보고"], ["진실을 말하고", "거짓을 말하고"], ["맛있게 먹고", "맛없게 먹고"], ["돈이 있어서 웃고", "돈이 없어서 웃고"], ["네 말이 맞다고 하고", "네 말이 틀리다고 하고"], ["문 앞에 서서", "문 뒤에 서서"], ["그가 살았다고 하고", "그가 죽었다고 하고"]]) assert.equal(ctx.isMinorText(long(a), long(b)), false, a);
+});
+test("a short sentence that tells the secret is left out, naming the thing is not", () => {
+  const r = room(talk(2), [card({ id: "n", type: "knowledge", title: "구리 열쇠 사연", body: "서랍 안쪽 구리 열쇠는 돌아가신 이모가 남긴 유품이다.", knows: ["가람"], notKnows: ["나루"] })]);
+  r.narrative.text = "둘은 언덕을 걸었다. 구리 열쇠는 사실 유품이었다. 나루는 구리 열쇠를 주웠다."; const s = story(r, "[나루]\n안녕.\n").text;
+  assert.ok(!s.includes("유품이었다")); assert.match(s, /열쇠를 주웠다/); assert.match(story(r, "[가람]\n안녕.\n").text, /유품이었다/);
+});
 for (const f of failures) console.log("FAIL " + f);
 assert.equal(failures.length, 0);
 console.log("Small edits rebound, real changes strict, chunk notes, prefix recovery, secrets in the story");

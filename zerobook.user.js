@@ -2546,7 +2546,7 @@
     if(next.next===next.parts.length){
       captureMemoryRevision(target,"전체 재구축 전");target.segments=normalizeSegments([...(target.segments||[]),...next.segments]);
       const manualKeys=new Set(target.cards.filter(c=>noteKind(c)&&(c.source!=="memory-ai"||isLocked(c))&&!c.deleted).map(noteKey));
-      if(current.classifiedBuild&&!emptyGenerated)target.cards=target.cards.map(c=>noteKind(c)&&c.source==="memory-ai"&&!isLocked(c)&&!c.deleted?{...c,stale:true,updatedAt:stamp}:c);
+      if(current.classifiedBuild&&!emptyGenerated)target.cards=target.cards.map(c=>noteKind(c)&&c.source==="memory-ai"&&!isLocked(c)&&!c.deleted?{...c,stale:true,staleReason:"rebuild",updatedAt:stamp}:c);
       target.cards=normalizeCards([...target.cards,...next.memoryCards.filter(c=>!manualKeys.has(noteKey(c)))]);
       appendLoreCards(target,next.cards,stamp);applyNarrative(target,summary,baseText,baseRefs,current.parts[current.next],stamp);if(current.mode==="manual")target.narrative.manual=true;target.archiveLegacyStale=false;
       target.fullImport={completedAt:stamp,found:refs.length,added:refs.length,model:next.mode==="manual"?"manual-json":next.model};
@@ -2874,9 +2874,9 @@
     const next=normalizeCards(room.cards).map(c=>{
       if(c.collection!=="memory"||c.source!=="memory-ai"||isLocked(c)||c.deleted)return c;
       const before=old.get(c.id);old.delete(c.id);
-      if(!before||before.deleted)return {...c,stale:true,updatedAt:stamp};
+      if(!before||before.deleted)return {...c,stale:true,...(c.stale?{}:{staleReason:"revision-rollback"}),updatedAt:stamp};
       const lost=before.stale||before.sourceRefs.some(r=>!valid.has(r))&&!keepChunkEvidence(before,valid,turnIds);
-      return {...before,locked:c.locked,retention:c.retention,mode:c.mode,importance:c.importance,availability:memoryAvailability(c.availability),supersededBy:c.supersededBy,rules:c.rules,stale:lost,sourceRefs:before.sourceRefs,updatedAt:stamp};
+      return {...before,locked:c.locked,retention:c.retention,mode:c.mode,importance:c.importance,availability:memoryAvailability(c.availability),supersededBy:c.supersededBy,rules:c.rules,stale:lost,...(lost&&!before.stale?{staleReason:"source-edit"}:{}),sourceRefs:before.sourceRefs,updatedAt:stamp};
     });
     // Deleted or absent cards are deliberately not resurrected.
     room.cards=normalizeCards(next);
@@ -3175,7 +3175,7 @@
     const byId=new Map();
     for(const c of Array.isArray(input)?input:[]){
       if(!c||typeof c!=="object"||typeof c.id!=="string"||!Object.hasOwn(CARD_TYPES,c.type))continue;
-      const next={id:c.id,type:c.type,locked:c.locked===true,retention:retentionTurns(c.retention),importance:memoryImportance(c.importance),life:memoryLife(c.life),availability:memoryAvailability(c.availability),supersededBy:typeof c.supersededBy==="string"?c.supersededBy.slice(0,200):"",rules:normalizeLoreRules(c.rules),people:memoryNames(c.people),knows:memoryNames(c.knows),uncertain:memoryNames(c.uncertain),notKnows:memoryNames(c.notKnows),knowledgeDetail:String(c.knowledgeDetail||"").slice(0,2000),collection:c.type==="ooc"?"ooc":c.collection==="memory"?"memory":"lore",title:String(c.title||"").slice(0,200),body:String(c.body||""),...(c.type==="ooc"&&c.oocChat&&typeof c.oocChat==="object"?{oocChat:{user:String(c.oocChat.user||""),reply:String(c.oocChat.reply||""),legacy:String(c.oocChat.legacy||"")}}:{}),date:String(c.date||"").slice(0,80),keywords:String(c.keywords||"").slice(0,500),mode:c.type==="ooc"?"off":Object.hasOwn(CARD_MODES,c.mode)?c.mode:"auto",source:String(c.source||"manual"),sourceRefs:Array.isArray(c.sourceRefs)?c.sourceRefs.filter(x=>typeof x==="string"):[],...(c.evidenceScope==="chunk"?{evidenceScope:"chunk",...(c.evidenceTotal>0?{evidenceTotal:Math.floor(c.evidenceTotal)}:{})}:{}),importId:typeof c.importId==="string"?c.importId:"",importRefs:Array.isArray(c.importRefs)?c.importRefs.filter(x=>typeof x==="string"):[],stale:c.stale===true,createdAt:Number(c.createdAt)||0,updatedAt:Number(c.updatedAt)||0,deleted:c.deleted===true,...(c.deleted===true?deletionMeta(c):{})};
+      const next={id:c.id,type:c.type,locked:c.locked===true,retention:retentionTurns(c.retention),importance:memoryImportance(c.importance),life:memoryLife(c.life),availability:memoryAvailability(c.availability),supersededBy:typeof c.supersededBy==="string"?c.supersededBy.slice(0,200):"",rules:normalizeLoreRules(c.rules),people:memoryNames(c.people),knows:memoryNames(c.knows),uncertain:memoryNames(c.uncertain),notKnows:memoryNames(c.notKnows),knowledgeDetail:String(c.knowledgeDetail||"").slice(0,2000),collection:c.type==="ooc"?"ooc":c.collection==="memory"?"memory":"lore",title:String(c.title||"").slice(0,200),body:String(c.body||""),...(c.type==="ooc"&&c.oocChat&&typeof c.oocChat==="object"?{oocChat:{user:String(c.oocChat.user||""),reply:String(c.oocChat.reply||""),legacy:String(c.oocChat.legacy||"")}}:{}),date:String(c.date||"").slice(0,80),keywords:String(c.keywords||"").slice(0,500),mode:c.type==="ooc"?"off":Object.hasOwn(CARD_MODES,c.mode)?c.mode:"auto",source:String(c.source||"manual"),sourceRefs:Array.isArray(c.sourceRefs)?c.sourceRefs.filter(x=>typeof x==="string"):[],...(c.evidenceScope==="chunk"?{evidenceScope:"chunk",...(c.evidenceTotal>0?{evidenceTotal:Math.floor(c.evidenceTotal)}:{})}:{}),importId:typeof c.importId==="string"?c.importId:"",importRefs:Array.isArray(c.importRefs)?c.importRefs.filter(x=>typeof x==="string"):[],stale:c.stale===true,...(c.stale===true&&["source-edit","revision-rollback","rebuild"].includes(c.staleReason)?{staleReason:c.staleReason}:{}),createdAt:Number(c.createdAt)||0,updatedAt:Number(c.updatedAt)||0,deleted:c.deleted===true,...(c.deleted===true?deletionMeta(c):{})};
       // Keep older knows/uncertain fields compatible with existing exports and AI responses.
       next.hiding=memoryNames(c.hiding).filter(n=>next.knows.includes(n));
       next.mistaken=memoryNames(c.mistaken).filter(n=>next.uncertain.includes(n));
@@ -4036,9 +4036,11 @@
     const text=segments.filter(x=>x.level===1).sort((a,b)=>at.get(a.refs[0])-at.get(b.refs[0])||b.updatedAt-a.updatedAt).filter(x=>!x.refs.some(r=>seen.has(r))&&x.refs.every(r=>seen.add(r))).map(x=>x.text).join("\n\n");
     return text?{text,refs:turns.map(t=>t.ref),segments}:null;
   }
-  // Sentences of the story that tell a secret are left out while someone who does not know it is speaking.
+  // Sentences of the story that tell a secret are left out while someone who does not know it is speaking:
+  // three shared words, or a word of its title together with one that only its text has (naming the thing alone is no secret).
+  const storyWord=w=>w.replace(/(?<=[가-힣]{2})(?:이다|이었\S*|이라\S*|이며|이고|이지만|입니다|이에요|예요|였\S*)$/u,"");
   function hushStory(text,secrets,names){
-    return text.replace(/[^.!?。\n]+[.!?。]*[ \t]*/gu,line=>{const own=factWords(line,names).filter(w=>!TIME_WORD.test(w));return own.length>=3&&secrets.some(words=>own.filter(w=>words.some(o=>sameWord(w,o))).length>=3)?"":line;}).replace(/\n{3,}/g,"\n\n").trim();
+    return text.replace(/[^.!?。\n]+[.!?。]*[ \t]*/gu,line=>{const own=factWords(line,names).filter(w=>!TIME_WORD.test(w)).map(storyWord),has=(list,w)=>list.some(o=>sameWord(w,o));return own.length>=2&&secrets.some(s=>{const hit=own.filter(w=>has(s.title,w)||has(s.body,w));return hit.length>=3||hit.some(w=>has(s.title,w))&&hit.some(w=>!has(s.title,w));})?"":line;}).replace(/\n{3,}/g,"\n\n").trim();
   }
   // Lorebook order for the new presets: called by this message, then still held, then linked.
   const loreTier=reason=>String(reason).startsWith("연결 · ")?2:reason==="연속 유지"?1:0;
@@ -4102,7 +4104,7 @@
         const n=told[0],who=[n.knows?.length&&"아는 인물: "+n.knows.join(", "),n.hiding?.length&&"숨기는 인물: "+n.hiding.join(", "),n.notKnows?.length&&"모르는 인물: "+n.notKnows.join(", ")].filter(Boolean);
         if(who.length)asides.set(c.id,"\n("+who.join(" · ")+")");
       }
-      const secrets=summary?visible.filter(c=>noteKind(c)&&c.type!=="ooc"&&!c.deleted&&c.mode!=="off"&&memoryAvailability(c.availability)==="active"&&guardedNote(c)&&guard(c)).map(c=>factWords(c.title+" "+c.body,names)):[];
+      const secrets=summary?visible.filter(c=>noteKind(c)&&c.type!=="ooc"&&!c.deleted&&c.mode!=="off"&&memoryAvailability(c.availability)==="active"&&guardedNote(c)&&guard(c)).map(c=>({title:factWords(c.title,names).map(storyWord),body:factWords(c.body,names).map(storyWord)})):[];
       if(secrets.length){tidy=t=>hushStory(stripCites(t),secrets,names);summary=tidy(summary);if(!summary)skipped.push({title:"서사 요약",reason:"비밀 기억 보호"});}
       // A correction by the player rides along with older automatic cards about the same thing until they are updated.
       for(const {text,later} of recentCorrections(room,blockedRefs)){
@@ -6652,7 +6654,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["비밀이 있는 방에서도 오타 수정이 이어져요","비밀 기억이 있으면 그 비밀과 상관없는 대화의 오타 수정까지 '원문 변경'으로 막던 점을 고쳤어요. 비밀이 나오는 대화는 전처럼 조심해서 다뤄요."],["방향이 바뀐 수정은 확인해요","'동쪽'을 '서쪽'으로 고치는 것처럼 방향이나 위치가 바뀌면 작은 수정으로 넘기지 않아요."]];
+    const changes=[["막혔던 기억이 저절로 돌아와요","대화를 고쳐서 '원문 변경'으로 막힌 기억은, 대화를 원래대로 되돌리면 자동으로 다시 써요."],["앞부분으로 돌아갈 때 기억도 함께 맞춰요","크게 고친 대화 때문에 요약을 앞부분으로 되돌리면, 그 뒤 대화에서 나온 기억도 그때 상태로 되돌리거나 새 요약 때까지 쉬게 해요."],["짧게 적힌 비밀도 가려요","서사 요약에 비밀이 짧은 문장으로 적혀 있어도, 모르는 인물이 말하는 장면에서는 빼고 넣어요."],["흔한 말을 다듬어도 막지 않아요","'맛있게'를 '맛나게'로 고치는 것 같은 수정은 넘어가고, '진짜·가짜'처럼 뜻을 뒤집는 말은 확인해요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -14242,7 +14244,7 @@ if(root)await initAddonEngine(root);
   function archiveFreshRefs(room){return new Set(archiveTurns(room.archiveLedger.rows).map(t=>t.ref));}
   // ---- small edits of old turns (typos, spacing, light rewording) keep the memories that rest on them ----
   // Words whose change turns the meaning around: numbers, days, negation and a few opposites. Their order must stay the same.
-  const EDIT_FACTS=/\d+(?:[.,:]\d+)*|(?<![가-힣])(?:한|두|세|네|열|열한|열두|스물|스무|서른|마흔|쉰|[일이삼사오육칠팔구십백천만]+)\s*(?:시|분|초|명|개|살|일|월|년|번|층|호|원|달|주|잔|장|권|마리|배)|다섯|여섯|일곱|여덟|아홉|[월화수목금토일]요일|오늘|내일|모레|어제|그제|오전|오후|새벽|아침|점심|저녁|낮|밤|(?<![가-힣])[안못](?=\s?[가-힣])|못[하해한할했]|않|없|있|아니|아닌|아냐|말(?=아|자|고|라)|모르|모른|몰[라랐]|싫|좋|맞|틀|왼|오른|[동서남북]쪽|아래|위[쪽로에]|앞|뒤|살[아았]|죽|사랑|미워|거절|승낙|허락|취소|성공|실패|이[기겼]|졌|금지|절대|남자|여자/g;
+  const EDIT_FACTS=/\d+(?:[.,:]\d+)*|(?<![가-힣])(?:한|두|세|네|열|열한|열두|스물|스무|서른|마흔|쉰|[일이삼사오육칠팔구십백천만]+)\s*(?:시|분|초|명|개|살|일|월|년|번|층|호|원|달|주|잔|장|권|마리|배)|다섯|여섯|일곱|여덟|아홉|[월화수목금토일]요일|오늘|내일|모레|어제|그제|오전|오후|새벽|아침|점심|저녁|낮|밤|(?<![가-힣])[안못](?=\s?[가-힣])|못[하해한할했]|않|없|(?<![맛멋])있|아니|아닌|아냐|말(?=아|자|고|라)|모르|모른|몰[라랐]|싫|좋|(?<![가-힣])맞(?!춤)|(?<![가-힣])틀(?=[리렸린려림])|진짜|가짜|거짓|진실|비밀|배신|이별|헤어|왼|오른|[동서남북]쪽|아래|위[쪽로에]|(?<![가-힣])[앞뒤](?=[쪽로에의을은이\s]|$)|살[아았]|(?<![가-힣])죽(?![겠겟])|사랑|미워|거절|승낙|허락|취소|성공|실패|이[기겼]|졌|금지|절대|남자|여자/g;
   const editPlain=v=>String(v||"").normalize("NFKC").toLowerCase().replace(/[\s\p{P}~^\x60]+/gu,"");
   function editDistance(a,b,max){
     if(Math.abs(a.length-b.length)>max)return max+1;
@@ -14313,6 +14315,27 @@ if(root)await initAddonEngine(root);
     if(card.sourceRefs.some(r=>!turnIds.has(r.slice(0,r.lastIndexOf(":"))))||kept.length*2<=total)return false;
     card.sourceRefs=kept;card.evidenceTotal=total;return true;
   }
+  // A note set aside only because its source was edited comes back once every source turn reads as before.
+  // Notes replaced by a rebuild or a restore stay out, and so does one whose place a live note has taken.
+  function canReleaseCard(room,card,valid){
+    if(!card.stale||card.deleted||!card.sourceRefs?.length||!card.sourceRefs.every(r=>valid.has(r)))return false;
+    if(card.staleReason&&card.staleReason!=="source-edit")return false;
+    if(!card.staleReason){
+      // Set aside before 1.10.94, without a reason: rule out a rebuild, a restore and turns the story does not cover yet.
+      const told=new Set(room.narrative?.refs||[]);
+      if(card.updatedAt<=(room.fullImport?.completedAt||0)||room.initialBuild||card.sourceRefs.some(r=>!told.has(r))||(room.memoryHistory||[]).some(h=>h.reason==="복원 직전"&&Math.abs(h.at-card.updatedAt)<5000))return false;
+    }
+    return !room.cards.some(o=>o!==card&&!o.stale&&!o.deleted&&o.type===card.type&&loreNameKey(o.title)===loreNameKey(card.title));
+  }
+  // Going back to an earlier story: a note that also rests on later turns returns to its last version from before them, or waits.
+  function rollbackNotes(room,keep,stamp){
+    room.cards=room.cards.map(c=>{
+      if(c.source!=="memory-ai"||c.deleted||isLocked(c)||!c.sourceRefs?.some(r=>!keep.has(r))||c.stale&&c.staleReason!=="source-edit")return c;
+      const old=(room.memoryHistory||[]).map(h=>h.cards.find(x=>x.id===c.id&&!x.stale&&!x.deleted&&x.sourceRefs.length&&x.sourceRefs.every(r=>keep.has(r)))).find(Boolean);
+      if(old)return {...old,locked:c.locked,retention:c.retention,mode:c.mode,importance:c.importance,availability:c.availability,supersededBy:c.supersededBy,rules:c.rules,updatedAt:stamp};
+      return c.stale?c:{...c,stale:true,staleReason:"revision-rollback",updatedAt:stamp};
+    });
+  }
   const liveTurnIds=room=>new Set(room.archiveLedger.rows.filter(r=>r.role==="user").map(r=>r.id));
   function invalidateArchive(room,ledger){
     const prior=room.archiveLedger||normalizeArchiveLedger(null),diff=archiveChanges(prior.rows,ledger.rows);
@@ -14323,7 +14346,8 @@ if(root)await initAddonEngine(root);
     }
     room.archiveLedger=ledger;
     const valid=archiveFreshRefs(room);let turnIds=null;
-    for(const card of room.cards)if(card.sourceRefs?.length&&card.sourceRefs.some(ref=>!valid.has(ref))&&!card.stale){if(!keepChunkEvidence(card,valid,turnIds??=liveTurnIds(room)))card.stale=true;card.updatedAt=now();}
+    for(const card of room.cards)if(card.sourceRefs?.length&&card.sourceRefs.some(ref=>!valid.has(ref))&&!card.stale){if(!keepChunkEvidence(card,valid,turnIds??=liveTurnIds(room))){card.stale=true;card.staleReason="source-edit";}card.updatedAt=now();}
+    for(const card of room.cards)if(canReleaseCard(room,card,valid)){card.stale=false;delete card.staleReason;card.updatedAt=now();}
     if(prior.verifiedAt&&diff.major.length&&room.cards.some(c=>!c.deleted&&["legacy","manual-legacy"].includes(c.source)))room.archiveLegacyStale=true;
     if(room.archiveDraft){
       const d=room.archiveDraft,refs=[...(d.baseRefs||[]),...(d.refs||[])];
@@ -14446,6 +14470,7 @@ if(root)await initAddonEngine(root);
     if(saved.count>Math.max(validPrior?prior.length:0,match?.reason==="서사 갱신 전"?match.narrative.refs.length:0)){
       captureMemoryRevision(room,"직전 요약 복구 전");
       room.narrative={text:saved.text,refs:turns.slice(0,saved.count).map(t=>t.ref),updatedAt:now(),stale:false,last:null};
+      rollbackNotes(room,new Set(room.narrative.refs),now());
       room.archiveCoverage=[...room.narrative.refs];diff.recovered=saved.count;
     }else if(match?.reason==="서사 갱신 전"&&(!validPrior||match.narrative.refs.length>=prior.length)){
       restoreMemoryRevision(room,match,now());
@@ -14453,11 +14478,8 @@ if(root)await initAddonEngine(root);
     }else if(validPrior){
       // A saved narrative base can outlive the bounded card history.
       captureMemoryRevision(room,"직전 요약 복구 전");
-      const newer=new Set(last.refs||[]),stamp=now();
-      for(const c of room.cards){
-        if(c.source!=="memory-ai"||c.deleted||isLocked(c)||!c.sourceRefs?.some(ref=>newer.has(ref)))continue;
-        c.stale=true;c.updatedAt=stamp;
-      }
+      const stamp=now();
+      rollbackNotes(room,new Set(prior),stamp);
       room.narrative={text:last.baseText,refs:[...prior],updatedAt:stamp,stale:false,last:null};
       room.archiveCoverage=[...prior];diff.recovered=prior.length;
     }
