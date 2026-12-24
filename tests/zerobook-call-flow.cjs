@@ -47,6 +47,8 @@ function define(n) {
   const fn = ex(n);
   const text = fn || cl(n);
   if (!text) return;
+  // A local variable that sends something as it is defined (const x = request(...)) is not part of the flow under test.
+  if (!fn && /=\s*request\(/.test(text)) return;
   const code = fn ? fn + "\n;globalThis." + n + "=" + n + ";" : text.replace(/^ *(?:const|let) /, "var ");
   try { vm.runInContext(code, ctx); } catch (e) { stubbed.push(n); ctx[n] = ctx[n] ?? function () {}; return; }
   for (const id of new Set(text.match(/[A-Za-z_$][\w$]*/g))) define(id);

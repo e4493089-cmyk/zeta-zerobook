@@ -15,7 +15,9 @@ const root=path.resolve(__dirname,'../..');
  const rec=(id,type,title,x={})=>({id,type,title,body:title+' 설명',collection:'memory',mode:'auto',keywords:'',rules:{},updatedAt:1e12,createdAt:1e12,importance:3,sourceRefs:[],people:[],source:'memory-manual',...x});
  const cards=[rec('p1','character','가람',{people:['가람'],body:'찻집 주인'}),rec('p2','speech','가람의 말투',{people:['가람'],body:'존댓말을 쓴다'}),rec('r1','relation','가람과 나루',{people:['가람','나루'],body:'오래된 친구'}),rec('r2','relation','나루와 다온',{people:['나루','다온'],body:'이웃'}),
   rec('k1','knowledge','열쇠의 위치',{knows:['나루'],notKnows:['가람']}),rec('k2','knowledge','편지의 주인',{knows:['다온']}),rec('w1','world','등불의 섬'),rec('i1','item','은빛 열쇠'),rec('s1','state','현재 상태',{mode:'always'}),
-  rec('e1','event','축제 약속',{date:'3월 2일'}),rec('e2','milestone','첫 만남',{date:'3월 1일'}),rec('e3','episode','비 오는 날',{date:'3월 3일'}),rec('e4','spine','항구의 시작',{date:'2월 1일'}),rec('t1','thread','사라진 편지',{life:'active'}),rec('t2','thread','풀린 수수께끼',{life:'resolved',date:'3월 4일'})];
+  rec('e1','event','축제 약속',{date:'3월 2일'}),rec('e2','milestone','첫 만남',{date:'3월 1일'}),rec('e3','episode','비 오는 날',{date:'3월 3일'}),rec('e4','spine','항구의 시작',{date:'2월 1일'}),rec('t1','thread','사라진 편지',{life:'active'}),rec('t2','thread','풀린 수수께끼',{life:'resolved',date:'3월 4일'}),
+ // Put away or replaced: never in the timeline (1.10.100).
+ rec('x1','event','치워 둔 사건',{availability:'archived',date:'3월 5일'}),rec('x2','thread','바뀐 떡밥',{life:'active',availability:'superseded',date:'3월 6일'})];
  // People who are described only in the lorebook (1.10.99).
  const book=(id,type,title,x={})=>rec(id,type,title,{collection:'lore',source:'lore-ai',keywords:title,...x});
  cards.push(book('l1','character','라온',{body:'등대지기'}),book('l2','character','나루',{body:'편지를 배달한다'}),book('l3','relation','라온과 가람',{people:['라온','가람'],body:'사촌'}),book('l4','relation','당사자 없는 관계'),book('l5','character','마을 사람들 (가람, 나루)'));
@@ -37,7 +39,7 @@ const root=path.resolve(__dirname,'../..');
   assert.equal(await p.getAttribute('#zlm-people-tabs [data-lore-tab="가람"]','aria-selected'),'true');
   assert.deepEqual(await all('#zlm-person-records .zlm-person-content'),['인물 카드 가람 찻집 주인','호칭·말투 가람의 말투 존댓말을 쓴다']);
   assert.deepEqual(await all('#zlm-person-relations .zlm-person-content'),['↔ 나루 오래된 친구','로어북 ↔ 라온 사촌']);
-  assert.deepEqual(await all('#zlm-knowledge-list .zlm-card-mode'),['모름']);
+  assert.deepEqual(await p.$$eval('#zlm-knowledge-list select',l=>l.map(s=>s.value)),['unknown']);assert.deepEqual(await all('#zlm-knowledge-list .zlm-knowledge-meta>span'),['확인된 인지자: 나루','명시적으로 모르는 인물: 가람']);
   assert.equal(await p.isVisible('#zlm-relation-box'),false);
   const box=async s=>p.evaluate(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]},s);
   const t=await box('#zlm-person-records .zlm-person-content'),e=await box('#zlm-person-records .zlm-icon-only');assert.ok(e[0]>=t[2]-1&&e[1]<t[3],'the edit icon stays beside the text');
@@ -49,7 +51,10 @@ const root=path.resolve(__dirname,'../..');
   await tab('people');await p.click('#zlm-people-tabs [data-lore-tab="가람"]');
   // The choice survives a refresh; a secret with no record for this person can still be reached.
   await p.evaluate(()=>window.testBook.refreshPanel());assert.equal(await p.getAttribute('#zlm-people-tabs [data-lore-tab="가람"]','aria-selected'),'true');
-  await p.click('#zlm-knowledge-list .zlm-card-expand');assert.deepEqual(await all('#zlm-knowledge-list .zlm-card-mode'),['모름','기록 없음']);
+  await p.click('#zlm-knowledge-list .zlm-card-expand');assert.deepEqual(await p.$$eval('#zlm-knowledge-list select',l=>l.map(s=>s.selectedOptions[0].textContent)),['모름','기록 없음']);
+  await p.evaluate(()=>window.testBook.refreshPanel());assert.equal(await p.$$eval('#zlm-knowledge-list select',l=>l.length),2,'the opened list stays open after a refresh');
+  // The name sits in the middle of its chip.
+  assert.ok(await p.$$eval('#zlm-people-tabs [role=tab]',l=>l.every(b=>{const r=document.createRange();r.selectNodeContents(b.firstChild);const t=r.getBoundingClientRect(),o=b.getBoundingClientRect();return Math.abs((t.left+t.right)-(o.left+o.right))<=2;})),'chip text is centred');
   await p.focus('#zlm-people-tabs [aria-selected=true]');await p.keyboard.press('ArrowRight');assert.equal(await p.getAttribute('#zlm-people-tabs [data-lore-tab="나루"]','aria-selected'),'true');
   await p.click('#zlm-people-tabs [role=tab]:first-child');
   // Narrative: each event and each open thread is listed once.
@@ -65,7 +70,7 @@ const root=path.resolve(__dirname,'../..');
   const shown=()=>p.evaluate(()=>[...document.querySelectorAll('#zlm-card-list [data-card-view-id]')].map(e=>e.dataset.cardViewId).sort().join());
   assert.equal(await shown(),'i1,w1');
   const count=await p.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#zlm-note-tabs [role=tab]')].map(b=>[b.dataset.loreTab,Number(b.lastChild.textContent)])));
-  assert.deepEqual(count,{all:15,people:6,world:2,event:6,state:1});
+  assert.deepEqual(count,{all:17,people:6,world:2,event:8,state:1});
   await p.click('#zlm-note-tabs [data-lore-tab=all]');
   // A kind of note can still be found by its name.
   await p.fill('#zlm-card-search','이정표');await p.waitForFunction(()=>document.querySelectorAll('#zlm-card-list [data-card-view-id]').length===1);assert.equal(await shown(),'e2');await p.fill('#zlm-card-search','');await p.waitForFunction(()=>document.querySelectorAll('#zlm-card-list [data-card-view-id]').length>1);
@@ -77,9 +82,18 @@ const root=path.resolve(__dirname,'../..');
   await p.click('[data-action=find-similar]');assert.ok((await p.textContent('#zlm-similar-results')).includes('병합'));
  }
  // Saving what a person knows works from the new row.
- await tab('people');await p.click('#zlm-people-tabs [data-lore-tab="가람"]');await p.click('#zlm-knowledge-list .zlm-btn');
- await p.evaluate(()=>{const s=document.querySelector('#zlm-knowledge-list select');s.value='known';s.dispatchEvent(new Event('change',{bubbles:true}))});await p.click('#zlm-knowledge-list [data-action=knowledge-save]');
- await p.waitForFunction(()=>document.querySelector('#zlm-knowledge-list .zlm-card-mode')?.textContent==='알고 있음',null,{timeout:5000});
+ await tab('people');await p.click('#zlm-people-tabs [data-lore-tab="가람"]');
+ p.on('dialog',()=>errors.push('dialog'));
+ await p.evaluate(()=>{const s=document.querySelector('#zlm-knowledge-list select');s.value='known';s.dispatchEvent(new Event('change',{bubbles:true}))});
+ await p.waitForFunction(()=>{const s=document.querySelector('#zlm-knowledge-list select');return s?.value==='known'&&!s.disabled&&s.dataset.state==='known'},null,{timeout:5000});
+ const savedCard=await p.evaluate(async()=>{const T=window.testBook,id=document.querySelector('#zlm-knowledge-list select').dataset.knowledgeCard,c=(await T.getState()).rooms[T.hostRoomId()].cards.find(x=>x.id===id);return {knows:c.knows.includes('가람'),not:c.notKnows.includes('가람'),locked:c.locked};});assert.deepEqual(savedCard,{knows:true,not:false,locked:true});
+ // The card changed elsewhere in the meantime: nothing is written and the choice goes back.
+ await p.evaluate(async()=>{const T=window.testBook,st=await T.getState(),id=document.querySelector('#zlm-knowledge-list select').dataset.knowledgeCard;st.rooms[T.hostRoomId()].cards.find(x=>x.id===id).body+=' 덧붙임';await T.saveState(st,'test');const s=document.querySelector('#zlm-knowledge-list select');s.value='hiding';s.dispatchEvent(new Event('change',{bubbles:true}));});
+ await p.waitForFunction(()=>{const s=document.querySelector('#zlm-knowledge-list select');return s?.value==='known'&&!s.disabled},null,{timeout:5000});
+ assert.equal(await p.evaluate(async()=>{const T=window.testBook,id=document.querySelector('#zlm-knowledge-list select').dataset.knowledgeCard;return (await T.getState()).rooms[T.hostRoomId()].cards.find(x=>x.id===id).hiding?.length||0;}),0);
+ // Results waiting for review: the same fold as elsewhere, ten pixels apart.
+ await p.evaluate(async()=>{const T=window.testBook,st=await T.getState(),r=st.rooms[T.hostRoomId()];r.summaryReviews=['a','b','c'].map(k=>({id:'review-'+k,scope:'updates',reason:'출처 확인 필요',raw:'{"title":"'+k+'"}',refs:['t1'],importId:'',createdAt:1e12,updatedAt:1e12,deleted:false}));await T.saveState(st,'test');await T.refreshPanel();const box=document.getElementById('zlm-summary-reviews');T.selectArchiveTab(box.closest('[data-archive-page]').dataset.archivePage);for(let e=box;e;e=e.parentElement?.closest('details'))e.open=true;});
+ for(const width of [375,1280]){await p.setViewportSize({width,height:800});const gaps=await p.$$eval('#zlm-summary-review-list>details.zlm-compact-details',l=>l.slice(1).map((d,i)=>Math.round(d.getBoundingClientRect().top-l[i].getBoundingClientRect().bottom)));assert.deepEqual(gaps,[10,10]);if(process.env.ZLM_SHOT)await (await p.$('#zlm-summary-reviews')).screenshot({path:process.env.ZLM_SHOT+'-review-'+width+'.png'});}
  // A room that still has the old nine-part memory keeps its editor.
  await p.evaluate(async()=>{const T=window.testBook,st=await T.getState(),r=st.rooms[T.hostRoomId()];r.longMemory={...(r.longMemory||{}),blocks:{...(r.longMemory?.blocks||{}),currentSituation:'옛 기억'}};await T.saveState(st,'test');await T.refreshPanel();T.selectArchiveTab('classified');document.getElementById('zlm-library-advanced').open=true;});
  assert.equal(await p.isVisible('#zlm-memory'),true,'the old memory editor appears only where that memory exists');

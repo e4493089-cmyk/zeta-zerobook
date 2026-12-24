@@ -26,7 +26,7 @@ test("the card waits with the secret note, on full blocks and between them", () 
   const cards = [note({ notKnows: ["나루"] }), lore()];
   for (const only of [false, true]) { const s = run(cards, { scene: naru, only }); assert.deepEqual(s.ids, []); assert.equal(s.why("l"), "같은 제목의 비밀 기억 보호"); }
   assert.ok(run(cards, { scene: garam }).ids.includes("l"), "someone who knows gets both"); assert.deepEqual(run([note({ hiding: ["가람"], stale: true }), lore()]).ids, [], "held while the source is re-checked");
-  for (const x of [{ source: "manual" }, { locked: true }]) assert.deepEqual(run([cards[0], lore(x)], { scene: naru }).ids, ["l"], "the user's own card stays"); assert.deepEqual(run([note({ notKnows: ["나루"], mode: "off" }), lore()], { scene: naru }).ids, ["l"], "a note the user turned off holds nothing");
+  for (const x of [{ source: "manual" }, { locked: true }]) assert.deepEqual(run([cards[0], lore(x)], { scene: naru }).ids, ["l"], "the user's own card stays"); assert.deepEqual(run([note({ notKnows: ["나루"], mode: "off" }), lore()], { scene: naru }).ids, [], "a secret note the user turned off still guards its secret (1.10.100)"); assert.deepEqual(run([note({ mode: "off" }), lore()], { scene: naru }).ids, ["l"], "an open note that is off holds nothing");
   assert.deepEqual(run(cards, { scene: naru, preset: "legacy" }).ids, ["l"], "legacy rooms are unchanged");
 });
 const second = (x = {}) => lore({ id: "l2", type: "event", body: "사진관에서 첫 사진을 찍은 날이다.", ...x });

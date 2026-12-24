@@ -30,6 +30,16 @@ for (const preset of ["mixed", "legacy"]) {
 const room = { cards: [norm(ctx.switchedCard(lore(), false))], participantNames: [] };
 ctx.applyLoreUpdates(room, [{ op: "update", id: "l", type: "place", title: "언덕 찻집", keywords: "언덕 찻집", body: "화요일과 수요일에 쉰다.", sourceRefs: [1] }], ["t9"], T + 5, false, true, []);
 assert.ok(room.cards.every(c => c.mode === "off"), JSON.stringify(plain(room.cards)));
+// 1.10.100: a secret note that is switched off still keeps the story and the lorebook from telling the secret
+const secret = note({ type: "knowledge", title: "은빛 열쇠의 출처", body: "은빛 열쇠는 나루가 옛 등대 창고에서 몰래 훔친 물건이다.", sourceRefs: [], evidenceScope: undefined, mode: "auto", knows: ["나루"], notKnows: ["가람"] });
+const key = lore({ type: "item", title: "은빛 열쇠", body: "나루가 옛 등대 창고에서 몰래 훔친 열쇠.", keywords: "은빛 열쇠", sourceRefs: [] });
+const tell = (c, speaker, preset = "mixed") => plain(ctx.memoryWithCards({ roomId: "r", participantNames: [], longMemory: { blocks: [], content: "" }, turns: [], cards: [c, key], narrative: { text: "둘은 항구에서 만났다. 나루는 은빛 열쇠를 등대 창고에서 몰래 훔쳤다. 비가 내렸다.", refs: [] }, archiveLedger: { rows: [] }, segments: [] }, "은빛 열쇠 이야기를 해 줘", 8000, "[" + speaker + "]\n그 열쇠는 뭐야?", {}, {}, { preset, mode: "auto" }, false, null, false));
+for (const c of [secret, norm(ctx.switchedCard(secret, false))]) {
+  const r = tell(c, "가람"); assert.ok(!/훔/.test(r.text), c.mode + ": " + r.text); assert.match(r.text, /비가 내렸다/); assert.ok(!r.picked.some(p => p.id === "l"));
+  assert.match(tell(c, "나루").text, /몰래 훔쳤다/, "someone who knows it is speaking");
+}
+assert.ok(!tell(norm(ctx.switchedCard(secret, false)), "나루").picked.some(p => p.id === "n"), "the note itself stays out");
+assert.ok(!/아는 인물/.test(tell(norm(ctx.switchedCard(secret, false)), "나루").text), "nor does it add who knows");
 // every type has a tab
 const keys = plain(ctx.LORE_TABS).map(t => t[0]);
 for (const t of Object.keys(ctx.CARD_TYPES)) assert.ok(keys.slice(1).includes(ctx.loreTab(t)), t);
