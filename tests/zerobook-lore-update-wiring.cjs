@@ -27,6 +27,7 @@ const { load } = require("./lib/policy-harness.cjs");
   reset(new Error("network")); msg = await run(); assert.match(msg, /건너뛰었어요/); assert.equal(saves, 0);
   reset("{}"); assert.match(await run(), /건너뛰었어요/);
   reset(JSON.stringify({ ops: [] })); assert.equal(await run({ autoCards: false }), "", "automatic summaries off: no lorebook request"); assert.equal(asks.length, 0);
+  assert.equal(await run({ autoCards: true, autoLore: false }), "", "only the lorebook pass is off"); assert.equal(asks.length, 0); await run({ autoCards: true, autoLore: true }); assert.equal(asks.length, 1);
   reset(JSON.stringify({ ops: [{ op: "update", id: "a", title: "x", body: "짧", keywords: "새벽 시장", source: [1] }] }));
   msg = await run(); assert.match(msg, /반영 보류 1/); assert.equal(saves, 0, "a held-back change saves nothing");
   // A correction newer than the summary window is sent along, and the card that cites it keeps that turn's reference.

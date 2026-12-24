@@ -81,11 +81,15 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     assert.equal(await told([{ hint: "첫째." }, good, good]), "생성 완료"); assert.equal(await asked(), 2); assert.ok((await text()).includes("둘째."));
     assert.equal(await told([{ hint: "첫째." }, { hint: "둘째." }, good]), "AI가 빠뜨린 내용이 있어요. 다시 만들어 보세요."); assert.equal(await asked(), 2); assert.ok((await text()).includes("첫째."));
     const count = () => p.evaluate(() => document.querySelector(".zae-recbar select").options.length), had = await count();
-    assert.equal(await told([{ hint: "첫째." }, "fail"]), "AI가 빠뜨린 내용이 있어요. 다시 만들어 보세요.", "a failed second try keeps the first answer"); assert.equal(await count(), had + 1, "one record for both tries");
+    // A second try that fails keeps the first answer and says why; an unreadable answer is only "left out" plus one log line (1.10.112).
+    const cards = () => p.evaluate(() => document.getElementById("zlm-notify")?.textContent || ""), formatLogs = () => p.evaluate(() => H.log.filter(l => l.startsWith("diag addon-error") && l.includes("response-format")).length);
+    const logs = await formatLogs(); await told([{ hint: "첫째." }, "fail"]); assert.match(await cards(), /빠진 내용을 다시 만들지 못했어요\. API 키 또는 인증을 확인해 주세요/); assert.ok((await text()).includes("첫째.")); assert.equal(await count(), had + 1, "one record for both tries"); assert.equal(await formatLogs(), logs);
+    await p.evaluate(() => document.getElementById("zlm-notify")?.remove());
+    assert.equal(await told([{ hint: "첫째." }, "broken"]), "AI가 빠뜨린 내용이 있어요. 다시 만들어 보세요."); assert.equal(await cards(), ""); assert.equal(await formatLogs(), logs + 1); assert.equal(await count(), had + 2);
     await p.evaluate(() => { askDelay = 400; }); await told([{ hint: "첫째." }, good]);
     assert.equal(await p.evaluate(() => document.getElementById("zl-toast").textContent), "빠진 내용이 있어 한 번 더 만들고 있어요.");
     await p.evaluate(() => [...document.querySelectorAll(".zae-loading button")].find(b => b.textContent === "취소").click()); await p.waitForTimeout(500);
-    assert.equal(await count(), had + 1, "stopping the second try saves nothing"); await p.evaluate(() => { askDelay = 0; });
+    assert.equal(await count(), had + 2, "stopping the second try saves nothing"); await p.evaluate(() => { askDelay = 0; });
     const miss = await p.evaluate(() => { const o = { output: { mode: "json", schema: { l: { type: "list", item: { type: "object", fields: { a: { type: "text" }, b: { type: "text", optional: true } } } } } } }; return [[{ a: "x" }, { a: "y", b: null }], [{ a: "x" }, {}], [{ a: null }], [{ a: "" }, { a: "z", b: "" }]].map(l => parseAndValidateAddonOutput(JSON.stringify({ l }), o).missing); });
     assert.deepEqual(miss, [0, 1, 1, 1]);
     // The copy button says it copied, above the settings window, and the words are the guide (1.10.107).

@@ -18,6 +18,12 @@ const root=path.resolve(__dirname,'../..');
  assert.equal(await on(),false);await p.click('label:has(#zlm-auto-first)');await p.waitForTimeout(250);assert.equal(await on(),true);
  await p.evaluate(()=>window.testBook.askAutoFirstBuild());assert.equal(await p.$('#zlm-first-start-ask'),null,'already on: no question');
  await p.click('label:has(#zlm-auto-first)');await p.waitForTimeout(250);assert.equal(await on(),false);
+ // the lorebook pass has its own switch: on by default (as before), and turning it off leaves the summaries on (1.10.112)
+ const lore=()=>p.evaluate(async()=>{const s=await window.testBook.getSettings();return [s.autoLore,s.autoCards,document.getElementById('zlm-auto-lore').checked];});
+ assert.deepEqual(await lore(),[true,true,true]);await p.click('label:has(#zlm-auto-lore)');await p.waitForTimeout(250);assert.deepEqual(await lore(),[false,true,false]);
+ await p.evaluate(()=>window.testBook.refreshPanel());await p.waitForTimeout(200);assert.deepEqual(await lore(),[false,true,false],'stays off');
+ for(const width of [375,1280]){await p.setViewportSize({width,height:900});await p.waitForTimeout(150);await p.evaluate(()=>document.getElementById('zlm-auto-lore').scrollIntoView({block:'center'}));assert.ok(await p.evaluate(()=>{const l=document.querySelector('label:has(#zlm-auto-lore)').getBoundingClientRect(),h=document.getElementById('zlm-auto-lore-hint').getBoundingClientRect();return l.left>=0&&l.right<=innerWidth&&h.right<=innerWidth&&h.top>=l.bottom-1;}));await shot('lore-'+width);}
+ await p.click('label:has(#zlm-auto-lore)');await p.waitForTimeout(250);
  // question: once; "yes" turns the setting on and the switch follows
  await p.evaluate(()=>window.testBook.askAutoFirstBuild());await p.waitForSelector('#zlm-first-start-ask[open]');await shot('ask');
  await p.click('#zlm-first-start-ask button:has-text("자동으로 하기")');await p.waitForTimeout(250);
