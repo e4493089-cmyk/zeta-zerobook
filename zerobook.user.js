@@ -3705,10 +3705,12 @@
     return compactPrompt(rules)+fix+"\n\n[Existing lorebook]\n"+JSON.stringify(index)+cand+known+"\n\n[New turns]\n"+turns.map((t,i)=>"["+(i+1)+"턴] 사용자: "+t.user+"\nAI: "+t.ai).join("\n\n");
   }
   // Same strict parser as everywhere. Only when the first parse fails: raw line breaks and tabs inside a quoted value are
-  // escaped, and a comma before a closing } or ] outside quotes is dropped. Nothing is added, closed or guessed.
+  // escaped, and a comma before a closing } or ] outside quotes is dropped. Words before and after the one object are left
+  // out; a second object or any other bracket there means the answer is refused. Nothing is added, closed or guessed.
   function parseLoreJson(raw){
     try{return parseModelJson(raw);}catch(e){
-      const input=stripFence(String(raw||"").replace(/^\uFEFF/,"").trim());let out="",quoted=false;
+      const text=stripFence(String(raw||"").replace(/^\uFEFF/,"").trim()),start=Math.max(0,text.indexOf("\u007b")),input=text.slice(start);let out="",quoted=false,depth=0;
+      if(/[\[\]\u007d]/.test(text.slice(0,start)))throw e;
       for(let i=0;i<input.length;i++){
         const ch=input[i];
         if(quoted){
@@ -3719,6 +3721,8 @@
         if(ch==='"')quoted=true;
         else if(ch===","&&/^\s*[\u007d\]]/.test(input.slice(i+1,i+200)))continue;
         out+=ch;
+        if(ch==="\u007b"||ch==="[")depth++;
+        else if((ch==="\u007d"||ch==="]")&&--depth===0){if(/[{}\[\]]/.test(input.slice(i+1)))throw e;break;}
       }
       try{return JSON.parse(out);}catch(_){throw e;}
     }
@@ -6579,7 +6583,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["연결 시험을 취소할 수 있어요","설정의 연결 시험은 이제 20초까지만 기다려요. 시험하는 동안 버튼이 '시험 취소'로 바뀌고, 누르면 바로 멈춰요."],["가져온 요약이 저장되지 않던 문제","아이폰에서 '검증 및 저장'을 두 번 눌러도 아무 반응이 없던 문제를 고쳤어요. 비교 화면이 나오면 버튼이 '선택 항목 저장 확정'으로 바뀌고, 누르면 확인 창 없이 바로 저장돼요."],["API 키 오류를 바르게 알려요","키가 틀렸는데 모델을 확인하라고 나오던 안내를 고쳤어요. 틀린 키로 모델 정보를 계속 다시 묻지도 않아요."]];
+    const changes=[["설명이 붙은 답도 읽어요","AI가 결과 앞뒤에 '요약입니다' 같은 말을 붙여도 요약이 실패하지 않아요. 로어북 종류를 '장소', '물건'처럼 한글로 보내도 저장해요."],["나뉜 현재 상태를 버리지 않아요","AI가 현재 상태를 둘로 나눠 보내면 마지막 것을 쓰고, 나머지는 요약 검토에 남겨요."],["실패가 이어지면 더 오래 쉬어요","자동 요약이 계속 실패하면 1턴, 2턴, 4턴, 5턴으로 쉬는 시간을 늘려요. 같은 알림이 자주 뜨지 않아요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -14407,7 +14411,7 @@ if(root)await initAddonEngine(root);
   function repairApiCard(input,refs,scope,memory){
     if(!input||typeof input!=="object"||Array.isArray(input))return input;
     const c={...input};
-    if(scope==="cards"&&typeof c.type==="string"){const t=c.type.trim().toLowerCase();c.type=LORE_TYPE_ALIASES[t]||t;}
+    if(scope==="cards"&&typeof c.type==="string")c.type=loreTypeName(c.type);
     const text=v=>typeof v==="string"?v.trim():Array.isArray(v)&&v.every(x=>typeof x==="string")?v.join(", "):"";
     c.date=text(c.date).slice(0,80);c.keywords=text(c.keywords).slice(0,500);
     // Do not substitute a character title for missing lore triggers.
@@ -14458,12 +14462,14 @@ if(root)await initAddonEngine(root);
     }
     return c;
   }
-  // One scene has one current state. When a model splits it, the last usable one is kept (with a stored id if only another had it).
-  function singleState(list){
+  // One scene has one current state. When a model splits it, the last usable one is kept (with a stored id if only another
+  // had it). The others go to `dropped`: a split often puts the place in one and the mood in the other.
+  function singleState(list,dropped=[]){
     const state=c=>c&&typeof c==="object"&&typeof c.type==="string"&&c.type.trim().toLowerCase()==="state",states=list.filter(state);
     if(states.length<2)return list;
     const text=x=>typeof x==="string"&&!!x.trim(),last=states.filter(c=>text(c.title)&&text(c.body)).at(-1)||states.at(-1);
     const id=text(last.id)?last.id:states.findLast(c=>text(c.id))?.id??last.id;
+    dropped.push(...states.filter(c=>c!==last&&text(c.body)&&c.body.trim()!==String(last.body||"").trim()));
     return list.filter(c=>!state(c)||c===last).map(c=>c===last?{...c,id}:c);
   }
   function prepareApiNarrative(raw,refs,max,includeLore,memory){
@@ -14478,7 +14484,10 @@ if(root)await initAddonEngine(root);
     let sanitized=0;
     // Counts items the strict parser would have refused as they came.
     const countRepaired=(scope,input)=>{try{(scope==="cards"?parseLoreCards:parseNoteUpdates)([input],refs);}catch(e){if(!e.zlmValidation)throw e;sanitized++;}};
-    if(Array.isArray(v?.updates)){const list=singleState(v.updates);sanitized+=v.updates.length-list.length;v.updates=list;}
+    if(Array.isArray(v?.updates)){
+      const dropped=[],list=singleState(v.updates,dropped);sanitized+=v.updates.length-list.length-dropped.length;v.updates=list;
+      for(const c of dropped)reject("updates",c,Error("현재 상태가 둘로 나뉘어 왔어요. 마지막 것만 반영했으니 빠진 내용이 있는지 확인하세요."),0);
+    }
     for(const scope of ["cards","updates"]){
       if(!Array.isArray(v?.[scope])){reject("response",{[scope]:v?.[scope]??null},scope+" 목록이 없거나 배열이 아닙니다.",0);continue;}
       // Fast path: validate the complete batch exactly once. Invalid batches retain the original per-item isolation.
@@ -14658,7 +14667,7 @@ if(root)await initAddonEngine(root);
     showToast(message);setLauncherAlert(message);
   }
   // Automatic summaries only: the first passing failure waits one turn without an alert; from the second in a row the user
-  // is told and the next try waits two turns. Kept in memory per room, so a reload or another model starts over.
+  // is told and the next tries wait 2, 4, then 5 turns. Kept in memory per room, so a reload or another model starts over.
   const autoSummaryHold=new Map();
   const storyTurnCount=room=>archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user)).length;
   function passingSummaryError(e){return !!e&&!e.zlmPaused&&!e.zlmPartSaved&&(!!e.zlmValidation||e.zlmRetry===true&&!requestMayHaveBeenGenerated(e));}
@@ -14667,10 +14676,11 @@ if(root)await initAddonEngine(root);
     if(hold.model!==summaryModelKey(cfg)){autoSummaryHold.delete(id);return false;}
     const count=storyTurnCount(room);return count>=hold.at&&count<hold.until;
   }
+  const autoSummaryWait=streak=>Math.min(5,2**(streak-1));
   function holdAutoSummary(id,room,cfg,e){
     if(!cfg||!passingSummaryError(e))return 0;
     const at=storyTurnCount(room),streak=(autoSummaryHold.get(id)?.streak||0)+1;
-    autoSummaryHold.set(id,{streak,at,until:at+(streak===1?1:2),model:summaryModelKey(cfg)});
+    autoSummaryHold.set(id,{streak,at,until:at+autoSummaryWait(streak),model:summaryModelKey(cfg)});
     return streak;
   }
   function regularChunk(turns,provider,chars,retry){
@@ -14804,7 +14814,7 @@ if(root)await initAddonEngine(root);
       if(ownTask){
         const streak=holdAutoSummary(id,room,cfg,e);
         if(streak===1){e.zlmQuiet=true;endSummaryTask(task,"idle","자동 요약을 잠시 미뤘어요 · 다음 턴에 다시 시도해요.",e,"error");}
-        else{if(streak>1)e.message+=" · 대화가 2턴 더 쌓이면 다시 시도해요.";endSummaryTask(task,"error","자동 요약 실패 · "+task.detail+" · "+(e.message||"알 수 없는 오류"),e);}
+        else{if(streak>1)e.message+=" · 대화가 "+autoSummaryWait(streak)+"턴 더 쌓이면 다시 시도해요.";endSummaryTask(task,"error","자동 요약 실패 · "+task.detail+" · "+(e.message||"알 수 없는 오류"),e);}
       }
       throw e;
     }

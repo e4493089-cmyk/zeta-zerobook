@@ -22,6 +22,8 @@ const root=path.resolve(__dirname,'../..');
   Object.assign(window,{GM_getValue:(k,v)=>m.get(k)??v,GM_setValue:(k,v)=>{if(window.__failWrites)throw new DOMException('disk full','QuotaExceededError');m.set(k,v)},GM_deleteValue:k=>m.delete(k),GM_listValues:()=>[...m.keys()],
    GM_xmlhttpRequest:r=>{
     if(!/api\.openai\.com\/v1\/chat\/completions/.test(r.url)){queueMicrotask(()=>r.onerror?.({status:0}));return {abort(){}};}
+    // The separate lorebook tidy-up call (added after this test was written; its own 4,000 limit) is not a build part: counted apart.
+    if(JSON.parse(r.data).max_completion_tokens===4000){window.__lore=(window.__lore||0)+1;queueMicrotask(()=>r.onload({status:200,responseText:JSON.stringify({choices:[{finish_reason:'stop',message:{content:'{"cards":[]}'}}],usage:{}}),responseHeaders:''}));return {abort(){}};}
     const i=window.__sent.length,step=window.__script[Math.min(i,window.__script.length-1)];window.__sent.push(step.kind);try{(window.__tokens=window.__tokens||[]).push(JSON.parse(r.data).max_completion_tokens);}catch(_){}(window.__heads=window.__heads||[]).push(String(r.data).slice(0,0)+(()=>{try{const j=JSON.parse(r.data);const m=j.messages?.at(-1)?.content||'';return m.length+' '+(/Recover missing structured memory/.test(m)?'RECOVER':/Summarize ONLY/.test(m)?'APPEND':'FULL')+' '+m.slice(0,60).replace(/\n/g,' ');}catch(_){return ''}})());
     if(step.kind==='hang'){window.__hung=r;return {abort(){queueMicrotask(()=>r.onabort?.({}))}};}
     queueMicrotask(()=>{
@@ -48,13 +50,13 @@ const root=path.resolve(__dirname,'../..');
  };});
  const run=async(label,script)=>{
   const out=await p.evaluate(async([script,goodSrc])=>{
-   const ok=eval(goodSrc);window.__script=script.map(s=>({...s,content:ok}));window.__sent=[];
+   const ok=eval(goodSrc);window.__script=script.map(s=>({...s,content:ok}));window.__sent=[];window.__lore=0;
    const T=window.testBook;await window.__seed();
    let error='';try{await T.collectFullHistory('demo');}catch(e){error=String(e.message).slice(0,160);}
    const after=(await T.getState()).rooms.demo;
-   return {sent:window.__sent.length,kinds:[...new Set(window.__sent)].join('/'),error,next:after.initialBuild?.next,parts:after.initialBuild?.parts?.length};
+   return {sent:window.__sent.length,lore:window.__lore,kinds:[...new Set(window.__sent)].join('/'),error,next:after.initialBuild?.next,parts:after.initialBuild?.parts?.length};
   },[script,good]);
-  console.log(label.padEnd(34),JSON.stringify(out));return out;
+  console.log(label.padEnd(34),JSON.stringify(out));assert.ok(out.lore<=1,'at most one lorebook call');if(out.error)assert.equal(out.lore,0,'no lorebook call after a failed build');return out;
  };
  const secs=[20,60,145,300,599,600,900,1800];
  const r0=await run('정상(모든 구간 성공)',[{kind:'ok'}]);if(process.env.HEADS)console.log((await p.evaluate(()=>window.__heads)).slice(0,4));

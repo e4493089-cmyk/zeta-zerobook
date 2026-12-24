@@ -42,11 +42,24 @@ test("type names", () => {
 test("two current states", () => {
   const st = x => ({ ...base, type: "state", title: "현재 상태", ...x });
   let r = run([st({ body: "가람은 거리에 있다." }), base, st({ body: "가람은 서점에 있다." })]);
-  assert.deepEqual(r.reviews, []); assert.deepEqual(r.ok.filter(u => u.type === "state").map(u => u.body), ["가람은 서점에 있다."]); assert.equal(r.ok.length, 2); assert.equal(r.fixed, 1);
+  // 1.10.89 (review): the state that is not used is kept for the user instead of being dropped in silence.
+  assert.equal(r.reviews.length, 1); assert.match(r.reviews[0], /현재 상태가 둘로/); assert.deepEqual(r.ok.filter(u => u.type === "state").map(u => u.body), ["가람은 서점에 있다."]); assert.equal(r.ok.length, 2); assert.equal(r.fixed, 0);
+  r = run([st({ body: "가람은 서점에 있다." }), st({ body: "가람은 서점에 있다. " })]); assert.deepEqual(r.reviews, [], "the same text twice needs no review"); assert.equal(r.fixed, 1);
   r = run([st({ body: "가람은 거리에 있다." }), st({ body: "" })]); assert.equal(r.ok[0].body, "가람은 거리에 있다.", "an empty last one does not win");
   const old = stored({ type: "state", title: "현재 상태", mode: "always" });
   r = run([st({ id: "m1", op: "change", body: "가람은 거리에 있다." }), st({ op: "add", body: "가람은 서점에 있다." })], [old]);
-  assert.deepEqual(r.reviews, []); assert.deepEqual([r.ok[0].id, r.ok[0].op], ["m1", "change"]);
+  assert.equal(r.reviews.length, 1); assert.deepEqual([r.ok[0].id, r.ok[0].op], ["m1", "change"]);
+});
+test("lorebook types in Korean", () => {
+  const cards = ["장소", " 물건 ", "NPC", "lore", "없는종류"].map((type, i) => ({ type, title: "카드" + i, body: "내용 " + i, date: "", keywords: "카드" + i, source: [1] }));
+  const p = ctx.prepareApiNarrative(JSON.stringify({ summary: "요약", cards, updates: [] }), refs, 6000, true).parsed;
+  assert.deepEqual(plain(p.cards.map(c => c.type)), ["lore", "item", "character", "lore"]); assert.equal(p.reviews.length, 1);
+});
+test("words around a broken answer", () => {
+  const want = { summary: "첫줄\n둘째줄" }, body = '{"summary": "첫줄\n둘째줄",}';
+  for (const x of ["요약입니다.\n" + body, body + "\n이상입니다.", "결과:\n```json\n" + body + "\n```\n끝", "'요약' \"결과\"\n" + body]) assert.deepEqual(plain(ctx.parseLoreJson(x)), want, x);
+  assert.deepEqual(plain(ctx.parseLoreJson('안내 {"a":"닫는 } 와 [ 는 글자",} 끝')), { a: "닫는 } 와 [ 는 글자" });
+  for (const x of [body + body, "예시 {} 결과 " + body, "[" + body + "]x", body + " 참고 [1]", "[1] " + body, "설명 " + body.slice(0, -2)]) assert.throws(() => ctx.parseLoreJson(x), undefined, x);
 });
 test("real problems stay blocked, alone", () => {
   const old = stored(), bad = [
@@ -99,7 +112,10 @@ test("first passing failure is quiet, the second is told", async () => {
     let x = await go(); assert.equal(x.e.zlmQuiet, true, name); assert.equal(x.end[0], "idle");
     x = await go(); assert.deepEqual([x.sent, x.r.kind], [0, "paused"], "no resend until a new turn");
     env.turns++; x = await go(); assert.equal(x.sent, 1); assert.ok(!x.e.zlmQuiet); assert.equal(x.end[0], "error"); assert.match(x.e.message, /2턴/);
-    env.turns++; assert.equal((await go()).sent, 0); env.turns++; x = await go(); assert.equal(x.sent, 1); assert.equal(x.end[0], "error", "still failing: told again");
+    for (const [wait, next] of [[2, 4], [4, 5], [5, 5]]) {
+      for (let i = 1; i < wait; i++) { env.turns++; assert.equal((await go()).sent, 0, "waits " + wait); }
+      env.turns++; x = await go(); assert.equal(x.sent, 1); assert.equal(x.end[0], "error", "still failing: told again"); assert.ok(x.e.message.includes(next + "턴 더"));
+    }
   }
 });
 test("settings problems and possibly billed requests are told at once", async () => {
