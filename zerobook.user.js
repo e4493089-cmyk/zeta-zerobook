@@ -6740,7 +6740,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["제로랩 취소 안내","생성을 취소했을 때 나오는 안내가 앱 화면 뒤에 가려지지 않아요."],["카드 뽑기 버튼","직접 만든 모듈에 적은 버튼 이름이 그대로 나와요."],["AI 제작 가이드","그림 확인 문법과 대상 고르는 순서를 더 분명하게 적었어요."]];
+    const changes=[["빠진 내용 알림","AI가 제로랩 결과의 일부를 빼먹으면 생성 완료 대신 알려 줘요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -9693,10 +9693,12 @@ const m=val.trim().replace(/,/g,"").match(/^(-?\d+(?:\.\d+)?)\s*([kKmM천만]?)/
 if(!m)return NaN;
 return Number(m[1])*({k:1e3,K:1e3,"천":1e3,m:1e6,M:1e6,"만":1e4}[m[2]]||1);
 }
+let addonMissing=0;// required fields left out or empty in the last answer
 function validateSchemaNode(val,spec,depth=0,path="출력"){
 if(depth>5)throw addonFormatError("출력 스키마 깊이 초과",path);
 if(!spec||typeof spec!=="object")return val;
 if(spec.type==="text"){
+if((val==null||val==="")&&!spec.optional)addonMissing++;
 if(val==null)return "";
 if(typeof val==="number"||typeof val==="boolean")val=String(val);
 if(typeof val!=="string")throw addonFormatError("글자 항목인데 다른 형식이 왔어요.",path);
@@ -9722,6 +9724,7 @@ for(const [k,fs] of Object.entries(fields)){
 if(k==="type")continue;
 if(val[k]===undefined){
 if(fs.optional)continue;
+addonMissing++;
 if(fs.type==="list"){out[k]=[];continue;}
 if(fs.type==="text"){out[k]="";continue;}
 if(fs.type==="boolean"){out[k]=false;continue;}
@@ -9748,7 +9751,7 @@ if(k===field||k==="memoryCandidates"||ADDON_DANGEROUS_KEYS.has(k))continue;
 if(typeof v==="string"&&v.trim())data[k]=v.trim().slice(0,400);
 }
 }else{
-const schema={...(outSpec.schema||{})};delete schema.memoryCandidates;
+const schema={...(outSpec.schema||{})};delete schema.memoryCandidates;addonMissing=0;
 data=validateSchemaNode(parsed,{type:"object",fields:schema},0);
 }
 const candidates=[];
@@ -9758,9 +9761,9 @@ for(const c of parsed.memoryCandidates.slice(0,3)){
 if(typeof c==="string"&&c.trim())candidates.push(c.trim().slice(0,maxC));
 }
 }
-return {data,candidates};
+return {data,candidates,missing:outSpec.mode==="html"?0:addonMissing};
 }
-// Character-perspective reference collector with cross-reference secret leak prevention (§6.1)
+// Reference collector: keeps secrets from the chosen character's view (§6.1)
 // The character with the most lines, a registered one first; the memory list is only in 가나다 order.
 function addonMainPerson(room){
 const count=new Map(),rows=room?.archiveLedger?.rows||[],texts=rows.length?rows.map(r=>r.role==="assistant"?r.spoken:""):(room?.turns||[]).map(t=>t.ai);
@@ -9913,7 +9916,7 @@ await addonRawWrite(k,val,to);
 if(!equalData(val,await addonRawRead(k,to)))throw Error("부가기능 저장소 전환 비교 실패 · 원본 유지");
 copied.push(k);
 }
-// Remove plaintext GM addon keys only after GM -> IDB migration is 100% verified (§10.1)
+// Plaintext GM addon keys go only after the IDB copy is verified (§10.1)
 if(from==="gm"&&to==="idb")for(const k of copied){try{await addonRawDelete(k,"gm");}catch(_){}}
 }
 async function deleteRoomAddonData(roomId){
@@ -10028,7 +10031,7 @@ return cat;
 addonCatalogInFlight=p;const clr=()=>{if(addonCatalogInFlight===p)addonCatalogInFlight=null;};p.then(clr,clr);
 return p;
 }
-// The confirm window lives inside the Zero Lab screen; installing without that screen never widens rights silently.
+// Without the Zero Lab screen there is no confirm window, so rights are never widened.
 let addonConfirm=null;
 async function installOfficialPreset(cat,entry){
 const base=`${ADDON_CATALOG_REPO}/${cat.commit}/`,pRes=await request({method:"GET",url:base+entry.file,anonymous:true,timeout:20000});
@@ -10744,7 +10747,7 @@ const recRefs=(rCfg.records||[]).filter(r=>r.presetId===preset.id).sort((a,b)=>b
 const records=(await Promise.all(recRefs.map(r=>addonRawRead("record."+rid+"."+preset.id+"."+r.id)))).filter(Boolean);
 if(seq!==ui.viewerSeq||rid!==hostRoomId())return;
 ui.records=records;
-// Open on the newest record; its category becomes the current one.
+// Open on the newest record and its category.
 if(ui.records[0])showRecord(ui.records[0]);
 paintViewer();
 viewer.hidden=false;
@@ -13487,9 +13490,9 @@ if(k.startsWith("draw."))return JSON.stringify(drawSnap[k.slice(5)]||[]);
 return "";
 });
 const schemaHint=preset.output?.mode==="html"
-// Keep the other plain fields HTML presets ask for (to, date, memo).
+// HTML presets keep their other plain fields.
 ?`\n반드시 JSON 객체 하나만 출력하라. 제한 HTML 본문은 "${preset.output.field||"page"}" 필드에 넣고, 요청문에 적힌 다른 글자 필드(날짜·수신인 등)도 같은 객체에 문자열로 함께 넣는다.${preset.memory?.allowed?' 기억 후보는 "memoryCandidates":["..."]로 넣는다.':""}`
-:`\n반드시 지정된 JSON 스키마 객체만 출력하라. 글자 항목은 문자열, 숫자 항목은 숫자로 쓴다. 스키마: ${JSON.stringify(preset.output?.schema||{})}`;
+:`\n반드시 지정된 JSON 스키마 객체만 출력하고, 목록의 모든 묶음까지 optional이 아닌 항목을 빠짐없이 채운다. 글자 항목은 문자열, 숫자 항목은 숫자로 쓴다. 스키마: ${JSON.stringify(preset.output?.schema||{})}`;
 return {system:ADDON_FIXED_SAFETY+"\n"+fill(preset.prompt.system)+schemaHint,user:fill(preset.prompt.user),maskedSecrets:col.maskedSecrets||0};
 }
 // A sheet appears only when a person or an input must be chosen; the request text stays in its advanced section.
@@ -13580,7 +13583,7 @@ const parsed=parseAndValidateAddonOutput(raw,preset);candidates=parsed.candidate
 rec={id:"rec_"+now()+"_"+Math.random().toString(36).slice(2,7),presetId:preset.id,presetVersion:preset.version,templateHash:preset._meta?.tplHash||"",createdAt:now(),state:stateSnap,inputs,targets,draw:drawSnap,output:parsed.data,usage:{promptChars:built.system.length+built.user.length,outputChars:String(raw).length}};
 await saveAddonRecord(rid,preset,rec,candidates,guard);
 addRecordToView(preset,rec,seq);
-if(alive())zlToast("생성 완료");
+if(alive())zlToast(parsed.missing?"AI가 빠뜨린 내용이 있어요. 다시 만들어 보세요.":"생성 완료");
 }catch(e){
 if(e?.name==="AbortError"||ctrl.signal.aborted)return;
 if(rec&&hostRoomId()===rid){

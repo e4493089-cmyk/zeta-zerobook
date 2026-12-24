@@ -71,6 +71,12 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     await p.evaluate(() => [...document.querySelectorAll(".zae-loading button")].find(b => b.textContent === "취소").click()); await p.waitForTimeout(100);
     const stopped = await p.evaluate(() => { const t = document.getElementById("zl-toast"), r = t?.getBoundingClientRect(); if (!t) return null; t.style.pointerEvents = "auto"; const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === t; t.style.pointerEvents = "none"; askDelay = 0; return { text: t.textContent, top }; });
     assert.deepEqual(stopped, { text: "생성을 취소했어요.", top: true });
+    // An answer with a required field left out is kept, but the person is told; an optional one is not mentioned (1.10.110).
+    const told = async a => { await p.evaluate(a => { ANSWERS["user.own-label"] = a; document.getElementById("zl-toast")?.remove(); }, a); await p.evaluate(() => [...document.querySelectorAll(".zae-viewer .zae-vdock .zae-btn.primary")].pop().click()); await p.waitForTimeout(500); return p.evaluate(() => document.getElementById("zl-toast")?.textContent); };
+    assert.equal(await told({ hint: "열린 문." }), "AI가 빠뜨린 내용이 있어요. 다시 만들어 보세요."); f = await frame(".read"); assert.ok((await f.textContent(".read")).includes("열린 문."));
+    assert.equal(await told({ readings: ["가.", "나."], hint: "열린 문." }), "생성 완료");
+    const miss = await p.evaluate(() => { const o = { output: { mode: "json", schema: { l: { type: "list", item: { type: "object", fields: { a: { type: "text" }, b: { type: "text", optional: true } } } } } } }; return [[{ a: "x" }, { a: "y", b: null }], [{ a: "x" }, {}], [{ a: null }], [{ a: "" }, { a: "z", b: "" }]].map(l => parseAndValidateAddonOutput(JSON.stringify({ l }), o).missing); });
+    assert.deepEqual(miss, [0, 1, 1, 1]);
     // The copy button says it copied, above the settings window, and the words are the guide (1.10.107).
     await p.evaluate(async () => { Object.defineProperty(navigator, "clipboard", { value: { writeText: async t => { window.__copied = t; } }, configurable: true }); document.querySelector(".zae-viewer [aria-label*=뒤로]")?.click(); [...document.querySelectorAll("#zlm-zerolab-bar button")].find(b => b.getAttribute("aria-label") === "제로랩 설정").click(); });
     await p.waitForTimeout(500);
