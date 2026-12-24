@@ -1,0 +1,61 @@
+// The authoring guide people paste into an AI: its two examples install, run and look right, and what it says about the engine
+// is what the engine does. Needs Playwright + Chromium. Fictional data only.
+const path = require("node:path"), assert = require("node:assert/strict"), { execFileSync } = require("node:child_process");
+const pw = require("playwright");
+if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, "build-zerolab-harness.cjs")], { stdio: "ignore" });
+(async () => {
+  const b = await pw.chromium.launch();
+  try {
+    const p = await b.newPage({ viewport: { width: 360, height: 740 } }), errors = []; p.on("pageerror", e => errors.push(String(e)));
+    await p.goto("file://" + path.join(__dirname, "out", "zerolab.html").replace(/\\/g, "/"));
+    const guide = await p.evaluate(async () => { await H.boot(); await H.installAll(); return ADDON_AI_GUIDE; });
+    // Every top-level field, reference source, tag and genre the validator knows is named, and nothing else is offered as a field.
+    const facts = await p.evaluate(() => ({ keys: [...ADDON_TOP_KEYS], genres: [...ADDON_GENRES], tags: [...ADDON_ALLOWED_TAGS], cards: [...ADDON_REF_CARD_TYPES] }));
+    for (const k of [...facts.keys, ...facts.genres, ...facts.cards, "turns.recent", "turns.range", "narrative", "records"]) assert.ok(guide.includes(k), "guide names " + k);
+    const tagLine = guide.split("\n").find(l => l.startsWith("- 태그:")); for (const t of ["div", "details", "ruby", "table", "img", "figure"]) assert.ok(tagLine.includes(t));
+    for (const t of tagLine.replace("- 태그:", "").replace("h1~h4", "h1 h2 h3 h4").replace(/\./g, "").trim().split(/\s+/)) assert.ok(facts.tags.includes(t), "tag " + t);
+    const examples = [...guide.matchAll(/```json\n([\s\S]*?)\n```/g)].map(m => JSON.parse(m[1])); assert.equal(examples.length, 2);
+    for (const x of examples) {
+      assert.deepEqual(await p.evaluate(x => validateAddonPreset(x, false), x), { ok: true, errors: [] });
+      assert.ok(Object.keys(x).every(k => facts.keys.includes(k)) && !x.app);
+      for (const r of x.references) assert.equal(x.prompt.user.split("{{ref." + r.id + "}}").length, 2, "each reference is used once");
+      for (const r of x.references) if (r.source === "turns.recent") assert.ok(r.maxChars >= r.count * 700);
+    }
+    // The rules that are easy to get wrong.
+    const rule = await p.evaluate(() => {
+      const base = JSON.parse(ADDON_AI_GUIDE.match(/```json\n([\s\S]*?)\n```/)[1]), bad = f => { const x = clone(base); f(x); return !validateAddonPreset(x, false).ok; };
+      const T = (t, d, o) => renderAddonTemplate(t, d, o), cls = (tpl, d) => sanitizeAddonHtml(T(tpl, d), extractTemplateClasses(tpl, base));
+      const schema = { mode: "json", schema: { a: { type: "text", desc: "설명", max: 5 }, k: { type: "enum", values: ["x"] }, o: { type: "text", optional: true } } }, parse = v => { try { return parseAndValidateAddonOutput(JSON.stringify(v), { output: schema }).data; } catch (_) { return "fail"; } };
+      const room = { turns: Array.from({ length: 5 }, (_, i) => ({ user: "u" + i, ai: "가".repeat(200) })) };
+      return {
+        rejects: [bad(x => x.extra = 1), bad(x => x.id = "note"), bad(x => x.prompt.user += "{{output.title}}"), bad(x => x.prompt.user += "{{#if input.topic}}"), bad(x => x.styles.css += ".a{background:url(x)}"), bad(x => x.template.main += "<svg></svg>"), bad(x => x.references[0].maxChars = 50), bad(x => x.references[1].types.push("ooc")), bad(x => x.resources.a = { type: "svg", src: "a.svg" })],
+        res: [T("{{res 'moon'}}|{{res moon}}|{{res art}}", { art: "moon", resources: { moon: "M" } })],
+        classes: [cls("<p class='m-{{output.mood}}'>a</p>", { output: { mood: "sad" } }), cls("<p class='n {{state.tone}}'>a</p>", { state: { tone: "dry" } }), cls("{{#eq output.mood 'sad'}}<p class='sad' id='i' style='color:red'>a</p>{{/eq}}", { output: { mood: "sad" } })],
+        strips: sanitizeAddonHtml("<button>x</button><a>y</a><details><summary>s</summary>t</details>", new Set()),
+        out: [parse({ a: "가나다라마바사", k: "x" }), parse({ a: "가", k: "y" })],
+        cut: collectAddonReferences({ references: [{ id: "r", source: "turns.recent", count: 5, maxChars: 300 }] }, room).refs.r.includes("u4"),
+        once: (() => { const f = addonRefOnce({ a: "t" }); return [f("a"), f("a")]; })()
+      };
+    });
+    assert.ok(rule.rejects.every(Boolean), "rejected: " + rule.rejects);
+    assert.deepEqual(rule.res, ["M||M"]);
+    assert.deepEqual(rule.classes, ["<p>a</p>", '<p class="n dry">a</p>', '<p class="sad">a</p>']);
+    assert.equal(rule.strips, "y<details><summary>s</summary>t</details>");
+    assert.deepEqual(rule.out, [{ a: "가나다라마", k: "x" }, "fail"]); assert.equal(rule.cut, false); assert.deepEqual(rule.once, ["t", ""]);
+    // Run both from the import window on, as a person would.
+    const press = async t => { await p.evaluate(t => [...document.querySelectorAll(".zae-viewer .zae-vdock .zae-btn")].find(b => b.textContent === t && !b.disabled).click(), t); await p.waitForTimeout(350); };
+    const frame = async s => { const f = await (await p.$(".zae-viewer .zae-iframe")).contentFrame(); await f.waitForSelector(s, { timeout: 4000 }); return f; };
+    const fits = f => f.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+    const shot = n => process.env.ZL_SHOTS ? p.screenshot({ path: process.env.ZL_SHOTS + "/guide-" + n + ".png" }) : null;
+    const open = (x, a) => p.evaluate(async ({ x, a }) => { await installUserPreset(x, "시험"); ANSWERS[x.id] = a; H.room = { roomId: "room-A", roomName: "가상", turns: [{ user: "걷자", ai: "@가상 A: 좋아." }], cards: [{ type: "character", title: "가상 A", people: ["가상 A"], body: "조용함" }], narrative: { text: "", stale: false } }; await H.open(x.id); }, { x, a });
+    await open(examples[0], { title: "우산 이야기", lines: ["첫 문단입니다.", "둘째 문단입니다."], ps: "사실은 기다렸다." });
+    let f = await frame(".empty"); assert.ok(await fits(f)); await shot("a0"); await press("쪽지 쓰기");
+    await p.evaluate(() => [...document.querySelectorAll(".zae-sheet .zae-vdock .zae-btn")].find(b => b.textContent === "생성").click());
+    await p.waitForTimeout(500); f = await frame(".note.soft"); assert.equal(await f.textContent("h1"), "우산 이야기"); assert.equal(await f.$$eval(".note>p", l => l.length), 3); assert.ok((await f.textContent(".to")).includes("가상 A")); await f.click("summary"); assert.ok(await f.isVisible("details p")); assert.ok(await fits(f)); await shot("a1");
+    await open(examples[1], { readings: ["첫 카드 풀이.", "둘째 카드 풀이."], hint: "열린 문." });
+    await frame(".empty"); await press("카드 뽑기"); f = await frame(".back"); assert.equal(await f.$$eval(".back", l => l.length), 2);
+    await press("한 장 공개"); f = await frame(".ico"); assert.equal(await f.$$eval(".ico", l => l.length), 1); await press("한 장 공개"); await shot("b1"); await press("풀이 보기"); await p.waitForTimeout(500);
+    f = await frame(".read"); assert.equal(await f.$$eval(".read p", l => l.length), 3); assert.ok(await f.$$eval(".ico", l => l.length === 2 && l.every(i => i.naturalWidth > 0)), "pictures load"); assert.ok(await fits(f)); await shot("b2");
+    assert.deepEqual(errors, []); console.log("zero lab guide ok");
+  } finally { await b.close(); }
+})().catch(e => { console.error(e); process.exit(1); });

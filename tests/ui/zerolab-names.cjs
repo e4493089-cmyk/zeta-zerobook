@@ -16,6 +16,7 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
         const profile = o => ({ userName: "나", charName: "가람", relation: "연인", startDate: "2026-12-01", dateMode: "real", ...o });
         for (const [n, v] of Object.entries(saved)) await addonRawWrite(pre + encodeURIComponent(n), { v: 1, qa: [], diary: [], ...v, profile: profile(v.profile) });
         if (keys) await addonRawWrite("room.room-A", { genre: "common", favorites: [], hidden: [], records: [], memoryApproved: false, appKeys: keys.map(n => pre + encodeURIComponent(n)) });
+        if (tarot) await addonRawWrite("app.room-A.official.couple-tarot.tarot", { settings: tarot });
         const names = async () => { await H.open("official.love-it"); await w(400); return root(".loveit-shell").querySelector(".couple-names").textContent; };
         const first = await names(), r = root(".loveit-shell");
         r.querySelector("#settings-open-btn,#open-settings").click(); await w(300);
@@ -31,13 +32,15 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     const rows = [{ role: "user", text: "안녕", spoken: "안녕" }, ...["나래", "다온", "나래"].map(n => ({ role: "assistant", text: "가상", spoken: "[서술]\n가상 장면\n\n[" + n + "]\n가상 대사" }))];
     const messages = [{ sender: { type: "USER" }, messageTime: "2026-12-01T00:00:00Z", contents: [{ position: "RIGHT", speakerName: "옛이름" }] }, { sender: { type: "USER" }, messageTime: "2026-12-02T00:00:00Z", contents: [{ position: "RIGHT", speakerName: "라온" }] }, { sender: { type: "BOT" }, messageTime: "2026-12-03T00:00:00Z", contents: [{ position: "LEFT", speakerName: "나래" }] }];
     const qa = [{ id: "q1", num: 1, question: "가상 질문", comments: [] }];
-    const [talk, plot, old, kept, lost, none] = await Promise.all([
+    const [talk, plot, old, kept, lost, none, other, mine] = await Promise.all([
       run({ room: { archiveLedger: { rows } }, messages }),
       run({ room: { archiveLedger: { rows }, participantNames: ["다온"] }, messages }),
       run({ room: { archiveLedger: { rows } }, messages, saved: { 가람: {} } }),
       run({ room: { archiveLedger: { rows } }, messages, saved: { 가람: { qa } } }),
       run({ room: { archiveLedger: { rows } }, messages, saved: { 사라짐: { qa, profile: { charName: "사라짐" } } }, keys: ["사라짐"] }),
-      run({ room: {}, messages: [] })]);
+      run({ room: {}, messages: [] }),
+      run({ room: { archiveLedger: { rows } }, messages, tarot: { charName: "상대", userName: "나", namedChar: false } }),
+      run({ room: { archiveLedger: { rows } }, messages, tarot: { charName: "상대", userName: "나", namedChar: true, namedUser: true } })]);
     assert.equal(talk.first, "나래 · 라온", "most lines, and the newest persona name"); assert.deepEqual(talk.tarot, ["나래", "라온"]);
     assert.equal(talk.typed, "다온 · 나", "typed names stay, even the word 나");
     assert.equal(plot.first, "다온 · 라온", "a registered character comes first");
@@ -45,6 +48,7 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     assert.equal(kept.first, "가람 · 라온", "a record that has something in it keeps its partner");
     assert.equal(lost.first, "사라짐 · 라온", "records under a name no longer listed are found"); assert.deepEqual(lost.stored, ["사라짐"]);
     assert.equal(none.first, "가람 · 나", "nothing known: as before");
+    assert.deepEqual(other.tarot, ["나래", "라온"], "Arcana opened before there was anyone: the placeholder is replaced"); assert.deepEqual(mine.tarot, ["상대", "나"], "unless it was typed");
     console.log("zero lab names ok");
   } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

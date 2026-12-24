@@ -121,8 +121,21 @@ const root=path.resolve(__dirname,'../..');
   await p.evaluate(()=>[...document.querySelectorAll('#zlm-knowledge-list .zlm-state-trigger')].pop().click());
   assert.deepEqual(await p.$eval('#zlm-knowledge-list .zlm-state-menu:not([hidden])',m=>{const r=m.getBoundingClientRect(),a=m.closest('.zlm-tab-content').getBoundingClientRect();return [r.top>=a.top-1,r.bottom<=a.bottom+1,r.left>=a.left,r.right<=a.right]}),[true,true,true,true],'last menu '+size.width);
   if(process.env.ZLM_SHOT)await p.screenshot({path:process.env.ZLM_SHOT+'-last-'+size.width+'.png'});await p.keyboard.press('Escape');
+  // An open menu outlives a refresh without pulling the page back to it; focus returns only when it was in the menu (1.10.106).
+  const kept=await p.evaluate(async()=>{const c=document.querySelector('#zlm-overlay .zlm-tab-content'),open=()=>document.querySelector('#zlm-knowledge-list .zlm-state-menu:not([hidden])'),out={};
+   c.scrollTop=0;document.querySelector('#zlm-knowledge-list .zlm-state-trigger').click();out.focused=!!open().contains(document.activeElement);c.scrollTop=c.scrollHeight;const at=c.scrollTop;
+   await window.testBook.refreshPanel();out.far=[at>100,Math.abs(c.scrollTop-at)<=1,!!open(),!!open()?.contains(document.activeElement)];
+   document.activeElement.blur();await window.testBook.refreshPanel();out.away=[Math.abs(c.scrollTop-at)<=1,!!open(),document.activeElement===document.body];return out;});
+  assert.deepEqual(kept,{focused:true,far:[true,true,true,true],away:[true,true,true]},'menu after a refresh '+size.width);await p.evaluate(()=>document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));assert.equal(await open(),0);
  }
  await p.setViewportSize({width:1280,height:800});await p.evaluate(async()=>{const T=window.testBook,st=await T.getState();st.rooms[T.hostRoomId()].cards=st.rooms[T.hostRoomId()].cards.filter(c=>!c.id.startsWith('many'));await T.saveState(st,'test');await T.refreshPanel();});
+ // Two relation cards for one pair: the newest names the line, and with equal dates the locked one does (1.10.106).
+ for(const [a,b,want] of [[{updatedAt:1000},{updatedAt:2000},'신뢰하는 동료'],[{updatedAt:2000},{updatedAt:1000},'서먹한 사이'],[{updatedAt:1000},{updatedAt:1000,locked:true},'신뢰하는 동료']]){
+  await p.evaluate(async({a,b,rel})=>{const T=window.testBook,st=await T.getState(),r=st.rooms[T.hostRoomId()];r.cards=[...r.cards.filter(c=>!c.id.startsWith('pair')),{...rel,id:'pair1',title:'서먹한 사이',people:['가람','마루'],...a},{...rel,id:'pair2',title:'신뢰하는 동료',people:['마루','가람'],...b}];await T.saveState(st,'test');await T.refreshPanel();},{a,b,rel:rec('pair','relation','가상 관계')});
+  await p.click('#zlm-people-tabs [role=tab]:first-child');await p.evaluate(()=>{document.getElementById('zlm-relation-box').open=true});
+  const t=(await p.$$eval('#zlm-relation-graph .zlm-graph-label text',l=>l.map(e=>e.textContent))).filter(t=>/서먹한|신뢰하는/.test(t));assert.deepEqual(t,[want]);
+ }
+ await p.evaluate(async()=>{const T=window.testBook,st=await T.getState(),r=st.rooms[T.hostRoomId()];r.cards=r.cards.filter(c=>!c.id.startsWith('pair'));await T.saveState(st,'test');await T.refreshPanel();document.getElementById('zlm-relation-box').open=false;});await p.click('#zlm-people-tabs [data-lore-tab="가람"]');
  // Results waiting for review: the same fold as elsewhere, ten pixels apart.
  await p.evaluate(async()=>{const T=window.testBook,st=await T.getState(),r=st.rooms[T.hostRoomId()];r.summaryReviews=['a','b','c'].map(k=>({id:'review-'+k,scope:'updates',reason:'출처 확인 필요',raw:'{"title":"'+k+'"}',refs:['t1'],importId:'',createdAt:1e12,updatedAt:1e12,deleted:false}));await T.saveState(st,'test');await T.refreshPanel();const box=document.getElementById('zlm-summary-reviews');T.selectArchiveTab(box.closest('[data-archive-page]').dataset.archivePage);for(let e=box;e;e=e.parentElement?.closest('details'))e.open=true;});
  for(const width of [375,1280]){await p.setViewportSize({width,height:800});const gaps=await p.$$eval('#zlm-summary-review-list>details.zlm-compact-details',l=>l.slice(1).map((d,i)=>Math.round(d.getBoundingClientRect().top-l[i].getBoundingClientRect().bottom)));assert.deepEqual(gaps,[10,10]);if(process.env.ZLM_SHOT)await (await p.$('#zlm-summary-reviews')).screenshot({path:process.env.ZLM_SHOT+'-review-'+width+'.png'});}

@@ -78,7 +78,7 @@ const shots = process.env.ZL_SHOTS || "";
       const r = await p.evaluate(async ({ sel, btn }) => {
         const r = __root(sel); r.querySelector(".settings-btn,#settings-open-btn")?.click(); await __w(200);
         const bg = document.querySelector(".zl-sub-bg"), out = [], up = async () => { r.querySelector(btn).click(); await __w(80); return !bg.hidden && !!bg.querySelector("[role=alertdialog]"); };
-        H.log.length = 0; const said = () => H.log.some(x => /삭제했|비웠/.test(x)) || /삭제했|비웠/.test(r.querySelector("#toast,.toast")?.textContent || ""); const no = [() => bg.querySelector(".zl-sbtn").click(), () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })), () => bg.click()];
+        H.log.length = 0; const said = () => H.log.some(x => /삭제했|비웠/.test(x)) || /삭제했|비웠/.test(__root(sel).querySelector("#toast.show,.toast.show,#toast,.toast")?.textContent || ""); const no = [() => bg.querySelector(".zl-sbtn").click(), () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })), () => bg.click()];
         for (const f of no) { const shown = await up(); f(); await __w(150); out.push([shown, bg.hidden, !said(), !document.querySelector(".zae-viewer").hidden]); }
         const shown = await up(), focused = document.activeElement?.textContent; bg.querySelector(".zl-sbtn.danger").click(); await __w(500);
         return { out, yes: [shown, bg.hidden, said()], focused };
