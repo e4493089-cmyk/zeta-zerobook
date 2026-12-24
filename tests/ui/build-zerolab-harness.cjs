@@ -116,6 +116,7 @@ const showToast=(m,e)=>{H.log.push((e?"ERR ":"")+m);};
 const storageBackend=async()=>"gm";
 const get=async(k,fb)=>{H.reads++;return store.has(k)?clone(store.get(k)):fb;};
 const set=async(k,v)=>{H.writes++;store.set(k,clone(v));};
+const getSettings=async()=>({apiProvider:"none"});
 const deleteValue=async k=>{store.delete(k);};
 const vaultRead=async()=>null,vaultWrite=async()=>{},vaultDelete=async()=>{};
 const serializedMutation=async(_d,fn)=>fn();

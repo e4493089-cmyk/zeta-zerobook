@@ -17,4 +17,8 @@ assert.ok(/@font-face\{font-family:"ZLM Pretendard Variable";/.test(src), "docum
 assert.ok(/#zlm-zerolab-bar\{[^}]*font-family:"ZLM Pretendard Variable"/.test(src), "toolbar uses Pretendard");
 assert.ok(/#zlm-zerolab-host\{font-family:"ZLM Pretendard Variable"/.test(src), "settings window / sheets host uses Pretendard");
 assert.ok(/#zlm-button,#zlm-overlay,#zlm-toast,#zlm-notify\{font-family:"ZLM Pretendard Variable"/.test(src), "manager/overlay uses Pretendard");
+// The tarot screen is a shadow tree: a font declared inside it is ignored, so it must use the document-level family of its design.
+const tarot = src.split("\n").find(l => l.startsWith('root.innerHTML="  <style>') && l.includes("arc-body"));
+assert.ok(tarot && !tarot.includes("@font-face"), "no unused @font-face in the tarot shadow tree");
+assert.ok(/--font-main: 'ZLM SUIT Variable',/.test(tarot) && /@font-face\{font-family:"ZLM SUIT Variable";/.test(src), "tarot uses the document-level SUIT font");
 console.log("zero lab fonts ok");
