@@ -4199,7 +4199,9 @@
     const size=k=>groups[k].length?headers[k].length+1+groups[k].join("\n\n").length:0;
     const secOut={narrative:size("narrative"),lore:size("lore"),fixed:size("fixed"),state:size("state"),memory:size("memory")+size("pinned")};
     if(addonSize)secOut.addon=addonSize;
-    return {text,sectionTexts,sections:secOut,picked,skipped,legacyChars:0};
+    // A card can fail its own keywords and still come in through a link: list it only as included.
+    const left=v2?skipped.filter(x=>!x.id||!selectedIds.has(x.id)):skipped;
+    return {text,sectionTexts,sections:secOut,picked,skipped:left,legacyChars:0};
   }
   const libraryReportKey=id=>"zetaMemory.v2.lastInjection."+id;
   const lastTurnInjectionKey=id=>"zetaMemory.v2.lastTurnInjection."+id;
@@ -6541,7 +6543,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["비밀이 로어북으로 새지 않게 더 꼼꼼히 막아요","'달빛사진관'과 '달빛 사진관'처럼 띄어쓰기만 다른 제목도 같은 대상으로 봐요. 같은 카드가 두 장 생기는 일도 줄어요."],["더 새로운 내용이 들어가요","같은 장소가 기억 노트와 로어북에 모두 있으면 하나만 넣고, 노트가 나중에 더 자세해졌으면 노트를 넣어요. 혼합형 방에 적용돼요."],["제로랩을 휴대폰에서 쓰기 편해졌어요","키보드가 올라와도 입력창과 하단 메뉴가 가려지지 않고, 확인 창과 화면 전환 기준을 앱마다 똑같이 맞췄어요. 너무 작던 글자도 키웠어요."],["기본값 복원이 혼합형으로 바뀌었어요","'설정 → 분류별 주입 용량 → 기본값 복원'을 누르면 새 방과 같은 혼합형이 돼요."]];
+    const changes=[["주입 기록이 정확해졌어요","연결된 기억으로 들어간 카드가 '제외된 기억'에도 함께 보이던 문제를 고쳤어요. 답변에 넣는 기억은 그대로예요."],["커뮤니티 반응 화면이 깨지던 문제를 고쳤어요","예전에 설치한 앱이면 열 때 새 버전으로 자동으로 맞춰요. 쓰던 글과 설정은 그대로 남아요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -10076,8 +10078,22 @@ if(latest)showRecord(latest);
 else{const base=defaultState(p);for(const k of Object.keys(base))if(!p.state[k].input&&!partitionVars(p).includes(k))ui.state[k]=base[k];ui.draw={};ui.recId=null;}
 }
 function pickInputs(p,st){const out={};for(const [k,v] of Object.entries(p.state||{}))if(v.input)out[k]=st[k];return out;}
+// The community screen drawn here needs the design file of the same generation: an older installed copy has none of its styles.
+const COMMUNITY_DESIGN="3.3.0";
+async function matchOfficialDesign(preset){
+if(preset.app?.kind!=="community-board"||preset._meta?.official!==true||zlVerCmp(preset.version,COMMUNITY_DESIGN)>=0)return preset;
+showToast(preset.name+" 앱을 새 버전으로 맞추는 중이에요");
+try{
+const cat=await fetchAddonCatalog(false),entry=cat.presets.find(x=>x.id===preset.id);
+if(entry&&await installOfficialPreset(cat,entry)){const next=await addonRawRead("preset."+preset.id);if(next&&zlVerCmp(next.version,COMMUNITY_DESIGN)>=0)return next;}
+}catch(e){runtimeDiag("addon-error",{reason:diagReason(e)});}
+showToast("새 버전을 받지 못했어요. 제로랩 설정 → 스토어에서 업데이트해 주세요.",true);
+return null;
+}
 async function openAddonViewer(preset){
-const seq=++ui.viewerSeq;cancelGeneration(false);
+const seq=++ui.viewerSeq,openedRoom=hostRoomId();cancelGeneration(false);
+preset=await matchOfficialDesign(preset);
+if(!preset||seq!==ui.viewerSeq||openedRoom!==hostRoomId())return;
 ui.activePreset=preset;ui.immersive=false;ui.draw={};ui.recId=null;ui.work=new Map();ui.menuOpen=false;floatBar.hidden=true;
 if(["couple-journal","community-board","tarot-app"].includes(preset.app?.kind)){await openPhoneAppViewer(preset,seq);return;}
 ui.state=defaultState(preset);

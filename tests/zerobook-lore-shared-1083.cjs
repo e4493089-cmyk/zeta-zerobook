@@ -50,6 +50,12 @@ test("restore defaults uses the preset of a new room", () => {
   assert.match(src, /injection-budget-reset"\)\.onclick=\(\)=>\{persist\(p=>Object\.assign\(p,normalizeInjectionBudget\(\{preset:"mixed"\}\)\),true\);\}/);
   assert.equal(ctx.normalizeInjectionBudget(null).preset, "legacy", "a room with nothing saved still reads as legacy");
 });
+test("a card that comes in through a link is not also listed as left out", () => {
+  const owner = lore({ id: "o", title: "나루", keywords: "나루", body: "사진관 주인이다." });
+  const cards = [note({ id: "e", type: "event", title: "필름을 맡긴 날", keywords: "필름", body: "사진관에서 나루에게 필름을 맡겼다.", people: ["나루"] }), owner];
+  const s = plain(ctx.memoryWithCards(room(cards), "필름 찾으러 가자", 8000, "", {}, {}, { preset: "mixed" }));
+  assert.match(s.picked.find(p => p.id === "o")?.reason || "", /^연결 · /); assert.equal(s.skipped.some(x => x.id === "o"), false);
+});
 for (const f of failures) console.log("FAIL " + f);
 assert.equal(failures.length, 0);
 console.log("Shared places: guard, newer copy, always-on note, defaults");
