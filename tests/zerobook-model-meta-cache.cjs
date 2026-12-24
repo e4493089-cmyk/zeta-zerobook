@@ -12,6 +12,7 @@ function extract(start) {
   return src.slice(i, j + 1);
 }
 const line = re => { const m = src.match(re); assert.ok(m, String(re)); return m[0]; };
+const HASH = extract("function hashText(");
 const DECLS = [line(/^ *const modelMeta=new Map\(\),MODEL_META_KEY=.*$/m), line(/^ *const MODEL_META_KEY2=.*$/m)].join("\n");
 const FNS = ["function validModelMeta(", "function modelMetaFresh(", "function modelMetaShared(", "async function openRouterModels(", "async function loadModelMeta(", "async function loadModelMetaNow("].map(extract).join("\n");
 const H = 3600000, MIN = 60000, DAY = 24 * H;
@@ -20,7 +21,7 @@ const H = 3600000, MIN = 60000, DAY = 24 * H;
 function openTab(store, clock, net) {
   const sb = { console: { warn() {} }, Date: { now: () => clock.t }, store, net, JSON, Math, Object, Number, Array, Promise, encodeURIComponent, Map };
   vm.createContext(sb);
-  vm.runInContext(DECLS + "\n" +
+  vm.runInContext(HASH + "\n" + DECLS + "\n" +
     "const get=async(k,fb)=>store.has(k)?JSON.parse(JSON.stringify(store.get(k))):fb,set=async(k,v)=>{store.set(k,JSON.parse(JSON.stringify(v)));};\n" +
     "const getSecrets=async()=>net.secrets;\n" +
     "const request=async o=>net.handle(o);\n" + FNS +

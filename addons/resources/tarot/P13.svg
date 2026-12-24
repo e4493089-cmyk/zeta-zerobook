@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="QUEEN OF PENTACLES">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">Q</text>
+    <text x="150" y="463" font-size="13.0" font-weight="600" letter-spacing="1.8">QUEEN OF PENTACLES</text>
+  </g>
+  <g id="illustration-queen-of-pentacles">
+    <path d="M 54.0 83.5 Q 55.4 88.6 60.5 90.0 Q 55.4 91.4 54.0 96.5 Q 52.6 91.4 47.5 90.0 Q 52.6 88.6 54.0 83.5 Z" fill="#141414"/>
+    <path d="M 246.0 83.5 Q 247.4 88.6 252.5 90.0 Q 247.4 91.4 246.0 96.5 Q 244.6 91.4 239.5 90.0 Q 244.6 88.6 246.0 83.5 Z" fill="#141414"/>
+    <path d="M 234.0 180.0 Q 235.3 184.7 240.0 186.0 Q 235.3 187.3 234.0 192.0 Q 232.7 187.3 228.0 186.0 Q 232.7 184.7 234.0 180.0 Z" fill="#141414"/>
+    <circle cx="46.0" cy="154.0" r="1.8" fill="#141414"/>
+    <circle cx="254.0" cy="154.0" r="1.8" fill="#141414"/>
+    <circle cx="246.0" cy="266.0" r="1.8" fill="#141414"/>
+    <!-- Botanical Rose Bower Arch -->
+    <g>
+      <path d="M 42 396 L 42 186 C 42 114 90 80 150 80 C 210 80 258 114 258 186 L 258 340" fill="none" stroke="#141414" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M 48 164 C 36 148 44 130 58 124 C 60 140 58 154 48 164 Z" fill="#141414"/>
+      <path d="M 76 116 C 72 98 86 86 102 88 C 96 102 88 112 76 116 Z" fill="#141414"/>
+      <path d="M 224 116 C 228 98 214 86 198 88 C 204 102 212 112 224 116 Z" fill="#141414"/>
+      <path d="M 252 164 C 264 148 256 130 242 124 C 240 140 242 154 252 164 Z" fill="#141414"/>
+      <!-- Stylized 5-Petal Arch Rose -->
+      <g>
+        <g transform="translate(150,82) rotate(0)"><path d="M -5 -4 C -10 -14 10 -14 5 -4 Z" fill="#141414" stroke="#FFFFFF" stroke-width="1.2"/></g><g transform="translate(150,82) rotate(72)"><path d="M -5 -4 C -10 -14 10 -14 5 -4 Z" fill="#141414" stroke="#FFFFFF" stroke-width="1.2"/></g><g transform="translate(150,82) rotate(144)"><path d="M -5 -4 C -10 -14 10 -14 5 -4 Z" fill="#141414" stroke="#FFFFFF" stroke-width="1.2"/></g><g transform="translate(150,82) rotate(216)"><path d="M -5 -4 C -10 -14 10 -14 5 -4 Z" fill="#141414" stroke="#FFFFFF" stroke-width="1.2"/></g><g transform="translate(150,82) rotate(288)"><path d="M -5 -4 C -10 -14 10 -14 5 -4 Z" fill="#141414" stroke="#FFFFFF" stroke-width="1.2"/></g>
+        <circle cx="150" cy="82" r="4.2" fill="#FFFFFF" stroke="#141414" stroke-width="1.4"/>
+      </g>
+      <!-- Delicate Side Sparkle Flowers -->
+      <path d="M 56.0 182.5 Q 57.6 188.3 63.5 190.0 Q 57.6 191.7 56.0 197.5 Q 54.4 191.7 48.5 190.0 Q 54.4 188.3 56.0 182.5 Z" fill="#141414"/>
+      <path d="M 244.0 182.5 Q 245.7 188.3 251.5 190.0 Q 245.7 191.7 244.0 197.5 Q 242.3 191.7 236.5 190.0 Q 242.3 188.3 244.0 182.5 Z" fill="#141414"/>
+    </g>
+    <!-- Minimalist Carved Throne Back -->
+    <g>
+      <path d="M 52 406 L 52 210 L 63 198 L 74 210 L 74 406 Z" fill="#FFFFFF" stroke="#141414" stroke-width="2.0" stroke-linejoin="round"/>
+      <line x1="63" y1="212" x2="63" y2="394" stroke="#141414" stroke-width="1.1"/>
+      <circle cx="63" cy="195" r="4.2" fill="#141414"/>
+    </g>
+    <!-- Regal Seated Queen Silhouette (Exquisite Classical Profile) -->
+    <g>
+      <!-- Queen's Crown -->
+      <path d="M 106 156 L 102 132 L 114 142 L 123 124 L 132 142 L 144 132 L 140 156 Z" fill="#141414"/>
+      <line x1="107" y1="152" x2="139" y2="152" stroke="#FFFFFF" stroke-width="1.4"/>
+      <circle cx="123" cy="122" r="2.4" fill="#141414"/>
+      <circle cx="102" cy="130" r="2.0" fill="#141414"/>
+      <circle cx="144" cy="130" r="2.0" fill="#141414"/>
+      <!-- Sculpted Queen Profile: smooth forehead, delicate nose, poised lips, chin, graceful neck, flowing veil & seated gown -->
+      <path d="M 104 158 C 92 166 84 186 80 214 C 76 246 74 282 74 322 L 74 406 L 198 406 C 194 374 188 342 182 318 C 178 302 164 294 148 292 C 156 280 166 274 176 268 L 178 256 C 164 256 150 256 142 246 C 138 235 135 224 131 216 C 134 212 138 209 143 207 C 146 205 147 202 146 199 C 148 197 148 194 146 192 C 150 190 153 188 152 185 C 149 180 146 175 144 168 C 142 161 136 157 128 157 Z" fill="#141414"/>
+      <!-- Flowing Veil & Gown Fold Lines -->
+      <path d="M 106 168 C 96 196 92 238 90 296" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M 118 228 C 122 256 126 286 120 326 C 116 352 114 376 116 398" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M 138 302 C 146 334 150 368 154 398" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M 156 306 C 164 336 170 368 176 398" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/>
+    </g>
+    <!-- Prominent Pentacle Coin -->
+    <g>
+      <circle cx="190" cy="250" r="32" fill="#FFFFFF" stroke="#141414" stroke-width="2.4"/>
+      <circle cx="190" cy="250" r="27" fill="#141414"/>
+      <polygon points="190.0,228.0 202.9,267.8 169.1,243.2 210.9,243.2 177.1,267.8" fill="none" stroke="#FFFFFF" stroke-width="2.0" stroke-linejoin="miter"/>
+      <circle cx="190" cy="250" r="3.2" fill="#FFFFFF"/>
+    </g>
+    <!-- Ground Line & Rabbit Silhouette -->
+    <g>
+      <line x1="36" y1="406" x2="264" y2="406" stroke="#141414" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M 214 406 C 212 396 218 384 228 378 C 228 372 230 366 234 363 C 231 354 231 344 235 340 C 238 344 239 352 239 360 C 242 353 246 346 250 344 C 251 350 248 358 244 364 C 250 366 252 372 248 376 C 245 379 242 380 242 383 C 248 388 250 398 246 406 Z" fill="#141414"/>
+      <circle cx="212" cy="399" r="4.5" fill="#141414"/>
+      <path d="M 202 406 L 198 394 M 206 406 L 208 396 M 254 406 L 258 394" stroke="#141414" stroke-width="1.4" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

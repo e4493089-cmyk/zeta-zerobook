@@ -15,6 +15,17 @@ const clean=sanitize({...frame,entries:[data],snapshot:data,frames:[frame]});
 assert.equal(clean.entries[0].reason,"http-400");
 assert.equal(clean.frames[0].runtime[0].event,"ui-error");
 assert(!JSON.stringify(clean).includes(marker));
+const reportApi=Function(part("  function failureDigest(","  async function sendDiagnosticReport(")+"return {diagnosticNote,legacyDiagnosticPayload}")();
+const model="chatgpt/gpt-6.1-sol";
+const report=sanitize({...frame,snapshot:{model:"gemini/gemini-3.5-flash-lite"},frames:[],entries:[{...data,model,event:"summary-api-error",reason:"model-not-found",status:400}]});
+assert.equal(report.entries[0].model,model);
+for(const description of [reportApi.diagnosticNote(report,""),reportApi.legacyDiagnosticPayload(report,"").description]){
+ assert(description.includes(model)&&description.includes(report.snapshot.model));
+ assert(description.includes("모델 사용 불가")&&!description.includes(marker));
+}
+for(const unsafe of ["chatgpt/sk-12345","openai/"+marker,"openrouter/x/AIza12345","gemini/gemini-hello world","openai/https://example.invalid"]){
+ assert.equal(sanitize({...report,snapshot:{model:unsafe}}).snapshot.model,undefined);
+}
 const functions=["archiveCodec","archiveBackupBlob","archiveBackupText","deriveKey","encryptCloudBackup","decryptCloudBackup"].map(name=>part("  async function "+name+"(","\n  }")+"\n  }").join("\n");
 const base64=part("  const toB64 =","  const fromB64 =")+part("  const fromB64 =","\n");
 const {encrypt,decrypt}=Function("crypto","encoder",base64+"\n"+functions+"\nreturn {encrypt:encryptCloudBackup,decrypt:decryptCloudBackup}")(

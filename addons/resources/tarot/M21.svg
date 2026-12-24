@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="THE WORLD">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">XXI</text>
+    <text x="150" y="463" font-size="14.0" font-weight="600" letter-spacing="2.6">THE WORLD</text>
+  </g>
+  <g id="illustration-the-world">
+    <!-- Four Corner Cosmic Guardians (Stars + Emblematic Corners) -->
+    <g>
+      <polygon points="56.0,86.0 57.5,94.3 64.5,89.5 59.7,96.5 68.0,98.0 59.7,99.5 64.5,106.5 57.5,101.7 56.0,110.0 54.5,101.7 47.5,106.5 52.3,99.5 44.0,98.0 52.3,96.5 47.5,89.5 54.5,94.3" fill="#141414"/> <polygon points="244.0,86.0 245.5,94.3 252.5,89.5 247.7,96.5 256.0,98.0 247.7,99.5 252.5,106.5 245.5,101.7 244.0,110.0 242.5,101.7 235.5,106.5 240.3,99.5 232.0,98.0 240.3,96.5 235.5,89.5 242.5,94.3" fill="#141414"/>
+      <polygon points="56.0,382.0 57.5,390.3 64.5,385.5 59.7,392.5 68.0,394.0 59.7,395.5 64.5,402.5 57.5,397.7 56.0,406.0 54.5,397.7 47.5,402.5 52.3,395.5 44.0,394.0 52.3,392.5 47.5,385.5 54.5,390.3" fill="#141414"/> <polygon points="244.0,382.0 245.5,390.3 252.5,385.5 247.7,392.5 256.0,394.0 247.7,395.5 252.5,402.5 245.5,397.7 244.0,406.0 242.5,397.7 235.5,402.5 240.3,395.5 232.0,394.0 240.3,392.5 235.5,385.5 242.5,390.3" fill="#141414"/>
+      <path d="M 56.0 240.0 Q 57.3 244.7 62.0 246.0 Q 57.3 247.3 56.0 252.0 Q 54.7 247.3 50.0 246.0 Q 54.7 244.7 56.0 240.0 Z" fill="#141414"/> <path d="M 244.0 240.0 Q 245.3 244.7 250.0 246.0 Q 245.3 247.3 244.0 252.0 Q 242.7 247.3 238.0 246.0 Q 242.7 244.7 244.0 240.0 Z" fill="#141414"/>
+    </g>
+    <!-- Oval Laurel Wreath of Completion -->
+    <ellipse cx="150" cy="246" rx="74" ry="116" fill="none" stroke="#141414" stroke-width="2.0"/>
+    <g><ellipse cx="224.0" cy="246.0" rx="9.5" ry="4.5" transform="rotate(90.0 224.0 246.0)" fill="#141414"/><ellipse cx="222.1" cy="271.8" rx="9.5" ry="4.5" transform="rotate(102.9 222.1 271.8)" fill="#141414"/><ellipse cx="216.7" cy="296.3" rx="9.5" ry="4.5" transform="rotate(115.7 216.7 296.3)" fill="#141414"/><ellipse cx="207.9" cy="318.3" rx="9.5" ry="4.5" transform="rotate(128.6 207.9 318.3)" fill="#141414"/><ellipse cx="196.1" cy="336.7" rx="9.5" ry="4.5" transform="rotate(141.4 196.1 336.7)" fill="#141414"/><ellipse cx="182.1" cy="350.5" rx="9.5" ry="4.5" transform="rotate(154.3 182.1 350.5)" fill="#141414"/><ellipse cx="166.5" cy="359.1" rx="9.5" ry="4.5" transform="rotate(167.1 166.5 359.1)" fill="#141414"/><ellipse cx="150.0" cy="362.0" rx="9.5" ry="4.5" transform="rotate(180.0 150.0 362.0)" fill="#141414"/><ellipse cx="133.5" cy="359.1" rx="9.5" ry="4.5" transform="rotate(192.9 133.5 359.1)" fill="#141414"/><ellipse cx="117.9" cy="350.5" rx="9.5" ry="4.5" transform="rotate(205.7 117.9 350.5)" fill="#141414"/><ellipse cx="103.9" cy="336.7" rx="9.5" ry="4.5" transform="rotate(218.6 103.9 336.7)" fill="#141414"/><ellipse cx="92.1" cy="318.3" rx="9.5" ry="4.5" transform="rotate(231.4 92.1 318.3)" fill="#141414"/><ellipse cx="83.3" cy="296.3" rx="9.5" ry="4.5" transform="rotate(244.3 83.3 296.3)" fill="#141414"/><ellipse cx="77.9" cy="271.8" rx="9.5" ry="4.5" transform="rotate(257.1 77.9 271.8)" fill="#141414"/><ellipse cx="76.0" cy="246.0" rx="9.5" ry="4.5" transform="rotate(270.0 76.0 246.0)" fill="#141414"/><ellipse cx="77.9" cy="220.2" rx="9.5" ry="4.5" transform="rotate(282.9 77.9 220.2)" fill="#141414"/><ellipse cx="83.3" cy="195.7" rx="9.5" ry="4.5" transform="rotate(295.7 83.3 195.7)" fill="#141414"/><ellipse cx="92.1" cy="173.7" rx="9.5" ry="4.5" transform="rotate(308.6 92.1 173.7)" fill="#141414"/><ellipse cx="103.9" cy="155.3" rx="9.5" ry="4.5" transform="rotate(321.4 103.9 155.3)" fill="#141414"/><ellipse cx="117.9" cy="141.5" rx="9.5" ry="4.5" transform="rotate(334.3 117.9 141.5)" fill="#141414"/><ellipse cx="133.5" cy="132.9" rx="9.5" ry="4.5" transform="rotate(347.1 133.5 132.9)" fill="#141414"/><ellipse cx="150.0" cy="130.0" rx="9.5" ry="4.5" transform="rotate(360.0 150.0 130.0)" fill="#141414"/><ellipse cx="166.5" cy="132.9" rx="9.5" ry="4.5" transform="rotate(372.9 166.5 132.9)" fill="#141414"/><ellipse cx="182.1" cy="141.5" rx="9.5" ry="4.5" transform="rotate(385.7 182.1 141.5)" fill="#141414"/><ellipse cx="196.1" cy="155.3" rx="9.5" ry="4.5" transform="rotate(398.6 196.1 155.3)" fill="#141414"/><ellipse cx="207.9" cy="173.7" rx="9.5" ry="4.5" transform="rotate(411.4 207.9 173.7)" fill="#141414"/><ellipse cx="216.7" cy="195.7" rx="9.5" ry="4.5" transform="rotate(424.3 216.7 195.7)" fill="#141414"/><ellipse cx="222.1" cy="220.2" rx="9.5" ry="4.5" transform="rotate(437.1 222.1 220.2)" fill="#141414"/></g>
+    <!-- Top & Bottom Infinity Ribbons -->
+    <path d="M 150.0 126.0 C 139.0 118.0 128.0 118.0 128.0 126.0 C 128.0 134.0 139.0 134.0 150.0 126.0 C 161.0 118.0 172.0 118.0 172.0 126.0 C 172.0 134.0 161.0 134.0 150.0 126.0 Z" fill="none" stroke="#141414" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M 150.0 366.0 C 139.0 358.0 128.0 358.0 128.0 366.0 C 128.0 374.0 139.0 374.0 150.0 366.0 C 161.0 358.0 172.0 358.0 172.0 366.0 C 172.0 374.0 161.0 374.0 150.0 366.0 Z" fill="none" stroke="#141414" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Dancing Figure Holding Two Wands Inside Wreath -->
+    <g>
+      <circle cx="150" cy="176" r="12.5" fill="#141414"/>
+      <!-- Graceful Dancing Pose -->
+      <path d="M 142 192 L 158 192 L 178 214 L 188 206 L 194 214 L 176 230 L 160 214 L 158 264 L 176 300 L 166 306 L 150 278 L 146 332 L 134 332 L 138 262 L 136 214 L 118 232 L 106 216 L 114 208 L 122 216 Z" fill="#141414"/>
+      <!-- Flowing Sash -->
+      <path d="M 122 218 C 110 244 128 268 176 276 C 188 278 194 294 186 308" fill="none" stroke="#141414" stroke-width="4.2" stroke-linecap="round"/>
+      <!-- Twin Short Wands -->
+      <line x1="100" y1="196" x2="116" y2="230" stroke="#141414" stroke-width="2.8" stroke-linecap="round"/>
+      <line x1="200" y1="196" x2="184" y2="230" stroke="#141414" stroke-width="2.8" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

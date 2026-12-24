@@ -7,7 +7,7 @@ function env(seed = {}) {
 }
 function snapshot(ctx, room, budget, options = {}) {
   return QUERIES.map(q => {
-    const r = ctx.memoryWithCards(room, q, options.allowed || 6000, "", {}, {}, budget, false, !!options.onlyLore);
+    const r = ctx.memoryWithCards(room, q, options.allowed || 6000, "", {}, {}, budget, false, null, !!options.onlyLore);
     return { q, text: r.text, picked: r.picked.map(p => [p.id, p.section, p.reason]), skipped: r.skipped.map(p => [p.id || p.title, p.reason]) };
   });
 }

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="JUDGEMENT">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">XX</text>
+    <text x="150" y="463" font-size="14.0" font-weight="600" letter-spacing="2.6">JUDGEMENT</text>
+  </g>
+  <g id="illustration-judgement">
+    <path d="M 58.0 89.5 Q 59.4 94.6 64.5 96.0 Q 59.4 97.4 58.0 102.5 Q 56.6 97.4 51.5 96.0 Q 56.6 94.6 58.0 89.5 Z" fill="#141414"/>
+    <path d="M 242.0 89.5 Q 243.4 94.6 248.5 96.0 Q 243.4 97.4 242.0 102.5 Q 240.6 97.4 235.5 96.0 Q 240.6 94.6 242.0 89.5 Z" fill="#141414"/>
+    <circle cx="48.0" cy="220.0" r="1.8" fill="#141414"/>
+    <circle cx="252.0" cy="220.0" r="1.8" fill="#141414"/>
+    <line x1="155.1" y1="222.9" x2="181.3" y2="279.1" stroke="#141414" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="152.5" y1="223.7" x2="165.4" y2="284.4" stroke="#141414" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="150.0" y1="224.0" x2="150.0" y2="286.0" stroke="#141414" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="147.5" y1="223.7" x2="134.6" y2="284.4" stroke="#141414" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="144.9" y1="222.9" x2="118.7" y2="279.1" stroke="#141414" stroke-width="1.4" stroke-linecap="round"/>
+    <!-- Archangel Emerging from Clouds with Spread Wings -->
+    <g>
+      <path d="M 136 132 C 100 100 66 96 44 114 C 58 128 74 134 94 138 C 72 142 60 150 58 158 C 82 162 106 156 134 148 Z" fill="#141414"/>
+      <path d="M 164 132 C 200 100 234 96 256 114 C 242 128 226 134 206 138 C 228 142 240 150 242 158 C 218 162 194 156 166 148 Z" fill="#141414"/>
+      <circle cx="150" cy="116" r="13.5" fill="#141414"/>
+      <path d="M 132 134 L 168 134 L 174 172 L 126 172 Z" fill="#141414"/>
+      <g transform="translate(150.0,174.0) scale(1.18)"><path d="M -38 10 C -44 0 -36 -12 -24 -9 C -18 -22 2 -24 12 -14 C 22 -18 38 -10 36 4 C 42 8 38 14 30 14 L -32 14 C -38 14 -40 12 -38 10 Z" fill="#FFFFFF" stroke="#141414" stroke-width="1.9" stroke-linejoin="round"/></g>
+      <!-- Trumpet & Cross Banner -->
+      <polygon points="146,136 154,136 164,212 136,212" fill="#141414"/>
+      <rect x="132" y="182" width="36" height="36" fill="#FFFFFF" stroke="#141414" stroke-width="2.0"/>
+      <line x1="150" y1="186" x2="150" y2="214" stroke="#141414" stroke-width="2.4"/>
+      <line x1="136" y1="200" x2="164" y2="200" stroke="#141414" stroke-width="2.4"/>
+    </g>
+    <!-- Rising Awakened Silhouettes Emerging from Coffins Over Sea -->
+    <g>
+      <!-- Left Figure -->
+      <circle cx="80" cy="316" r="9.5" fill="#141414"/>
+      <path d="M 64 294 L 74 328 L 86 328 L 96 294 L 90 292 L 82 320 L 78 320 L 70 292 Z" fill="#141414"/>
+      <path d="M 70 328 L 90 328 L 92 368 L 68 368 Z" fill="#141414"/>
+      <!-- Center Figure -->
+      <circle cx="150" cy="304" r="10.5" fill="#141414"/>
+      <path d="M 132 280 L 144 318 L 156 318 L 168 280 L 162 278 L 152 310 L 148 310 L 138 278 Z" fill="#141414"/>
+      <path d="M 138 318 L 162 318 L 165 368 L 135 368 Z" fill="#141414"/>
+      <!-- Right Figure -->
+      <circle cx="220" cy="316" r="9.5" fill="#141414"/>
+      <path d="M 204 294 L 214 328 L 226 328 L 236 294 L 230 292 L 222 320 L 218 320 L 210 292 Z" fill="#141414"/>
+      <path d="M 210 328 L 230 328 L 232 368 L 208 368 Z" fill="#141414"/>
+    </g>
+    <g><path d="M 32 366 Q 52 357 72 366 T 112 366 T 152 366 T 192 366 T 232 366 T 268 366 L 268 420 L 32 420 Z" fill="#141414"/><path d="M 34 380 Q 54 371 74 380 T 114 380 T 154 380 T 194 380 T 234 380 T 266 380" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round"/><path d="M 34 396 Q 54 387 74 396 T 114 396 T 154 396 T 194 396 T 234 396 T 266 396" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round"/><path d="M 34 412 Q 54 403 74 412 T 114 412 T 154 412 T 194 412 T 234 412 T 266 412" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/></g>
+  </g>
+</svg>

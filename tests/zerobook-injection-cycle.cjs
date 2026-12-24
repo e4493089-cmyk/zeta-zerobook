@@ -54,7 +54,7 @@ function build(room, query, retained = {}) {
     noteRank: () => { throw Error("full selection must not run in lore-only mode"); }
   });
   vm.runInContext(["loreRuleText", "normalizeLoreRules", "loreTerms", "loreActivation", "memoryWithCards"].map(n => extract("function " + n + "(")).join("\n"), ctx);
-  return ctx.memoryWithCards(room, query, 8000, "", retained, {}, null, false, true);
+  return ctx.memoryWithCards(room, query, 8000, "", retained, {}, null, false, null, true);
 }
 {
   const card = (id, keywords, extra = {}) => ({ id, title: id, body: id + " 본문", type: "place", collection: "lore", mode: "auto", keywords, rules: {}, updatedAt: 1, importance: 3, ...extra });

@@ -4,7 +4,7 @@ const recover=Function('archiveTurns','isOoc','matchingRevision',part('recoverAr
 const room={narrative:{manual:true,stale:true,refs:['1:a'],text:'kept'}};
 recover(room,{rows:[{ref:'1:b'}]},{});assert(room.narrative.stale);
 recover(room,{rows:[{ref:'1:a'}]},{});assert(!room.narrative.stale);assert.equal(room.narrative.text,'kept');
-const parse=Function('parseModelJson','parseNarrativeResult',src.match(/const LORE_TYPE_ALIASES=.*;/)[0]+part('parseNarrativeManual')+';return parseNarrativeManual')(JSON.parse,JSON.parse);
+const parse=Function('parseModelJson','parseNarrativeResult',src.match(/const LORE_TYPE_ALIASES=.*;/)[0]+src.match(/const LORE_TYPE_NAMES=.*;/)[0]+part('parseNarrativeManual')+';return parseNarrativeManual')(JSON.parse,JSON.parse);
 assert.deepEqual(parse(JSON.stringify({summary:'ok',cards:[' PLACE ','인물','unknown'].map(type=>({type}))}),{},[],true).cards.map(c=>c.type),['lore','character','unknown']);
 const timers=[],events={},posts=[],window={fetch(){},postMessage(m){posts.push(m)},addEventListener(k,f){events[k]=f}};
 const doc={head:{appendChild(){}},createElement:()=>({remove(){}}),querySelector(){},readyState:'loading',addEventListener(){},removeEventListener(){}};

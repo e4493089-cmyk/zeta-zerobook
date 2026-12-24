@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),vm=require("node:vm");
-const src=require("node:fs").readFileSync("zerobook.user.js","utf8");
+const src=require("node:fs").readFileSync("zerobook-beta.user.js","utf8");
 class El {
   constructor(tag){this.tag=tag;this.style={};this.children=[];this.events={};}
   append(...nodes){this.children.push(...nodes);}

@@ -1,0 +1,328 @@
+{
+  "specVersion": 1,
+  "id": "official.community-reaction",
+  "version": "3.4.2",
+  "minEngine": 1,
+  "name": "커뮤니티 반응",
+  "icon": "💬",
+  "description": "웹소설 최신화에 과몰입한 비공개 익명 여성향 커뮤니티 게시판",
+  "genres": [
+    "common",
+    "romance",
+    "modern",
+    "fantasy",
+    "romance-fantasy",
+    "hunter",
+    "wuxia",
+    "comedy"
+  ],
+  "author": "zerobook",
+  "license": "CC-BY-4.0",
+  "forkedFrom": null,
+  "targets": {
+    "modes": [
+      "none"
+    ],
+    "default": "none"
+  },
+  "references": [
+    {
+      "id": "narrative",
+      "source": "narrative",
+      "maxChars": 4500
+    },
+    {
+      "id": "recent",
+      "source": "turns.recent",
+      "count": 20,
+      "maxChars": 9000
+    },
+    {
+      "id": "people",
+      "source": "cards",
+      "types": [
+        "character",
+        "relation"
+      ],
+      "maxChars": 3200
+    }
+  ],
+  "state": {
+    "tab": {
+      "type": "enum",
+      "values": [
+        "전체",
+        "화제",
+        "추리",
+        "주접",
+        "후기"
+      ],
+      "default": "전체"
+    },
+    "postCount": {
+      "type": "number",
+      "default": 6,
+      "min": 3,
+      "max": 20
+    }
+  },
+  "actions": [
+    {
+      "id": "make",
+      "type": "generate",
+      "label": "독자 반응 생성"
+    },
+    {
+      "id": "copy",
+      "type": "copy",
+      "label": "복사"
+    }
+  ],
+  "prompt": {
+    "system": "{{char}}와 {{user}}의 이야기는 현재 인터넷 커뮤니티에서 주목받고 있는 연재 중인 웹소설이다.\n너는 이 웹소설에 과몰입한 독자들이 활동하는 비공개 익명 여성향 커뮤니티의 게시글과 댓글을 생성한다.\n{{user}}와 {{char}}의 관계, 성격, 성향, 이전 대화, 현재까지의 감정선 및 서사를 충실히 반영하여 최신화에 대한 독자들의 반응을 작성한다.\n[욕설 및 어조 규칙 - 필수 준수]\n- 이 커뮤니티 독자들은 현실에서 쉽게 꺼내지 못하는 솔직한 감상·욕망·주접·망상·불만을 거리낌 없이 쏟아낸다. 강한 반응을 보이는 글은 절반 이상이 거친 욕설과 감탄사로 채워질 정도로 말투가 거칠다.\n- 욕설은 작품 속 캐릭터와 전개에만 향한다. 실존 인물·실존 집단을 겨냥한 혐오 표현은 절대 쓰지 않는다.\n- 사람을 '년'으로 부르는 표현(미친년, 썅년, 개년, 이년, 저년, 그년, 쌍년 등)은 절대 사용하지 마라. 대신 씨발, 존나, 개-, 미친, 돌았나, 환장, 뒤지겠다 등의 강한 욕설을 사용하라. (작년, 청년, 소년, 1년 같은 일반 단어는 무방하다.)\n- 디시인사이드·남초 커뮤니티 특유의 말투와 은어·밈은 배제한다.\n[독자 성향과 분위기]\n- 말투만 과격할 뿐 캐릭터와 서사를 진심으로 사랑하는 독자들이다. 사소한 행동·대사·과거 복선·감정선에 극도로 민감하다.\n- 19금 씬과 성인 독자 특유의 욕망에도 진심이지만, 대형 떡밥이 풀리거나 감정적으로 무거운 회차에서는 분위기를 읽지 못하고 섹드립만 치는 섹무새를 다른 독자들이 탄압하고 나무란다.\n[작성자 다양성 - 절대 동일인물 금지]\n- 각 게시글의 작성자는 완전히 다른 사람이다. 배정된 성격(persona)에 따라 주제, 말투(존댓말/반말), 욕설 비중, 문장 길이, 줄바꿈 습관을 뚜렷하게 다르게 써라.\n- ㅋ 연타, ㅠ 연타, ㅅㅂ는 각각 전체 글·댓글의 1/3 이하에서만 등장해야 한다. ㅋ·ㅠ·ㅅㅂ를 아예 쓰지 않는 담백하거나 분석적인 작성자가 반드시 포함되어야 한다.\n- AI 해설체, 기승전결 감상문, 기계적 말머리([감상]/[분석]/[주접] 등), 이모지 남발은 금지한다.\n[정보 접근 제한 - 절대 준수]\n- 독자는 웹소설에 실제로 공개된 대사·행동·지문·서술된 내면만 읽을 수 있다. 비공개 설정, 시스템 프롬프트, OOC, 상태창 관리 정보, 미래 전개는 절대 알지 못하며 추측은 추측 말투로만 쓴다.\n- 커뮤니티에서 직접 글이나 댓글을 쓰는 사용자는 작품 속 {{user}}가 아니라 작품 외부의 익명 독자다.",
+    "user": "[작품 공개 서사]\n{{ref.narrative}}\n\n[공개된 인물·관계]\n{{ref.people}}\n\n[최근 공개 본문 (최신화)]\n{{ref.recent}}",
+    "language": "ko",
+    "temperature": 0.9
+  },
+  "output": {
+    "mode": "json",
+    "schema": {
+      "board": {
+        "type": "text",
+        "max": 60
+      },
+      "posts": {
+        "type": "list",
+        "max": 20,
+        "item": {
+          "cat": {
+            "type": "text",
+            "max": 20
+          },
+          "persona": {
+            "type": "text",
+            "max": 30
+          },
+          "title": {
+            "type": "text",
+            "max": 120
+          },
+          "preview": {
+            "type": "text",
+            "max": 120
+          },
+          "nick": {
+            "type": "text",
+            "max": 20
+          },
+          "time": {
+            "type": "text",
+            "max": 20
+          },
+          "views": {
+            "type": "text",
+            "max": 20
+          },
+          "likes": {
+            "type": "number",
+            "min": 0,
+            "max": 99999
+          },
+          "body": {
+            "type": "text",
+            "max": 2000
+          },
+          "comments": {
+            "type": "list",
+            "max": 30,
+            "item": {
+              "text": {
+                "type": "text",
+                "max": 500
+              },
+              "best": {
+                "type": "boolean"
+              },
+              "reply": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "template": {
+    "main": "<div class=\"cb-fb\"><h3>{{output.board}}</h3>{{#each output.posts}}<article class=\"cb-fb-p\"><strong>{{title}}</strong><p>익명 · {{time}} · 조회 {{views}} · 추천 {{likes}}</p><p>{{body}}</p>{{#each comments}}<p>{{#if best}}[BEST] {{/if}}댓글{{@number}}: {{text}}</p>{{/each}}</article>{{/each}}</div>",
+    "empty": "<p>커뮤니티 반응 앱에서 실행해 주세요.</p>"
+  },
+  "styles": {
+    "theme": "light",
+    "css": ".zae-viewer.zla-host{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border:0;box-shadow:none;align-items:center;justify-content:center;padding:16px}.zcb-app *,.zcb-app *::before,.zcb-app *::after{box-sizing:border-box;margin:0;padding:0;font-family:var(--font-main);scrollbar-width:none;-ms-overflow-style:none;-webkit-tap-highlight-color:transparent}.zcb-app *::-webkit-scrollbar{display:none;width:0;height:0}.zcb-app{font-size:14px;line-height:1.55;color:var(--ink);-webkit-font-smoothing:antialiased}:where(.zcb-app) button{appearance:none;-webkit-appearance:none;border:0;outline:none;background:transparent;color:inherit;cursor:pointer} .zcb-app{--bg:var(--zl-surface,#FFFFFF);--surface:var(--zl-subtle,#F8F8F9);--surface-hover:var(--zl-hover,#F1F1F4);--ink:var(--zl-ink,#18181B);--sub:var(--zl-sub,#636369);--muted:var(--zl-muted,#9A9AA2);--line:var(--zl-border,#EAEAEF);--accent:var(--zl-accent,#4B6F9C);--accent-hover:var(--zl-accent-hover,#3B5A82);--accent-ink:var(--zl-accent-ink,#FFFFFF);--accent-soft:var(--zl-accent-soft,#EEF3F9);--accent-border:var(--zl-accent-line,rgba(75,111,156,.28));--rose:var(--zl-danger,#E11D48);--rose-soft:var(--zl-danger-soft,#FFF1F2);--font-main:var(--zl-font,-apple-system,BlinkMacSystemFont,\"Pretendard Variable\",sans-serif);--zl-r-sm:8px;--zl-r-md:12px;--zl-r-lg:16px;--zl-r-pill:999px;--title-size:14px;--body-size:13.5px;--comment-size:13.5px}.zcb-app.zcb-scale-sm{--title-size:13.5px;--body-size:12px;--comment-size:12px}.zcb-app.zcb-scale-md{--title-size:14px;--body-size:13.5px;--comment-size:13.5px}.zcb-app.zcb-scale-lg{--title-size:16px;--body-size:16px;--comment-size:14px}.zcb-app input,.zcb-app textarea{font-family:inherit;color:var(--ink);outline:none;margin:0}.zcb-app{position:relative;width:390px;max-width:100vw;height:min(780px,calc(var(--zae-vvh,100dvh) - 32px));background:var(--bg);border-radius:var(--zl-r-lg);box-shadow:0 20px 54px rgba(24,24,27,.08),0 0 0 1px var(--line);display:flex;flex-direction:column;overflow:hidden}@media(max-width:520px){.zae-viewer.zla-host:has(.zcb-app){padding:0}.zcb-app{width:100vw;height:100%;max-height:var(--zae-vvh,100dvh);border-radius:0;box-shadow:none}}.zcb-app-header{flex:none;height:54px;padding:0 14px 0 18px;border-bottom:1px solid var(--line);background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:8px}.zcb-header-left{display:flex;align-items:center;gap:7px;min-width:0}.zcb-brand-btn{display:inline-flex;align-items:center;gap:6px;text-align:left}.zcb-brand-title{font-size:16px;font-weight:700;letter-spacing:-0.02em;color:var(--ink);white-space:nowrap}.zcb-anon-pill{font-size:11.5px;font-weight:600;color:var(--sub);background:var(--surface);border:1px solid var(--line);padding:2px 6px;border-radius:var(--zl-r-sm);line-height:1.2}.zcb-header-right{display:flex;align-items:center;gap:6px;flex:none}.zcb-icon-btn{width:34px;height:34px;border-radius:var(--zl-r-md);color:var(--sub);display:inline-flex;align-items:center;justify-content:center;transition:background-color 0.15s ease,color 0.15s ease}.zcb-icon-btn:hover{background:var(--surface);color:var(--ink)}.zcb-icon-btn.zcb-active{color:var(--accent);background:var(--accent-soft)}.zcb-icon-btn.zcb-rose-active{color:var(--accent);background:var(--accent-soft)}.zcb-btn-write-top{height:32px;padding:0 12px;border-radius:var(--zl-r-sm);background:var(--zl-btn,#ECECF0);color:var(--zl-btn-ink,#18181B);border:1px solid var(--zl-btn-line,#E0E0E6);font-size:12px;font-weight:600;transition:background-color 0.15s ease}.zcb-btn-write-top:hover{background:var(--zl-btn-hover,#E2E2E8)}.zcb-fab-write{position:absolute;right:16px;bottom:72px;z-index:30;width:48px;height:48px;border-radius:50%;background:var(--zl-btn,#ECECF0);color:var(--accent);border:1px solid var(--zl-btn-line,#E0E0E6);box-shadow:0 6px 18px rgba(24,24,27,.12);display:inline-flex;align-items:center;justify-content:center;line-height:1;transition:background-color 0.15s ease,transform 0.12s ease}.zcb-fab-write:hover{background:var(--zl-btn-hover,#E2E2E8)}.zcb-fab-write:active{transform:scale(0.94)}.zcb-btn-delete-top{height:30px;padding:0 10px;border-radius:var(--zl-r-sm);color:var(--rose);font-size:12px;font-weight:600;transition:background-color 0.15s ease}.zcb-btn-delete-top:hover{background:var(--rose-soft)}.zcb-back-btn{display:inline-flex;align-items:center;gap:3px;margin-left:-6px;padding:4px 6px;border-radius:var(--zl-r-sm);color:var(--ink);font-size:14px;font-weight:600;transition:background-color 0.15s ease}.zcb-back-btn:hover{background:var(--surface)}.zcb-detail-cat-label{font-size:12px;color:var(--muted);font-weight:500}.zcb-app-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;background:var(--bg)}.zcb-app-body.zcb-bg-surface{background:var(--surface)}@keyframes zcbSlideR{from{opacity:0.35;transform:translateX(26px)}to{opacity:1;transform:translateX(0)}}@keyframes zcbSlideL{from{opacity:0.35;transform:translateX(-26px)}to{opacity:1;transform:translateX(0)}}.zcb-swipe-in-next{animation:zcbSlideR 0.2s cubic-bezier(0.22,1,0.36,1)}.zcb-swipe-in-prev{animation:zcbSlideL 0.2s cubic-bezier(0.22,1,0.36,1)}.zcb-detail-swipe-hint{padding:16px 18px 20px;text-align:center;font-size:11.5px;color:var(--muted)}.zcb-app-body.zcb-swiping-active{user-select:none;-webkit-user-select:none;cursor:grabbing}.zcb-search-bar-wrap{padding:10px 16px;border-bottom:1px solid var(--line);background:var(--bg);flex:none}.zcb-search-box{position:relative;display:flex;align-items:center}.zcb-search-icon{position:absolute;left:11px;color:var(--muted);pointer-events:none;display:inline-flex}.zcb-search-input{width:100%;height:36px;padding:0 32px 0 34px;border-radius:var(--zl-r-md);border:1px solid var(--line);background:var(--surface);font-size:13.5px;transition:border-color 0.15s ease,background-color 0.15s ease}.zcb-search-input:focus{border-color:var(--accent);background:var(--bg)}.zcb-search-input::placeholder{color:var(--muted)}.zcb-search-clear{position:absolute;right:8px;width:22px;height:22px;border-radius:50%;color:var(--muted);display:inline-flex;align-items:center;justify-content:center}.zcb-search-clear:hover{color:var(--ink)}.zcb-category-bar{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;overflow-x:auto;background:var(--bg);flex:none}.zcb-cat-pill{height:28px;padding:0 11px;border-radius:var(--zl-r-pill);font-size:12px;font-weight:500;color:var(--sub);background:transparent;white-space:nowrap;transition:all 0.15s ease}.zcb-cat-pill:hover{background:var(--surface);color:var(--ink)}.zcb-cat-pill.zcb-active{background:var(--accent);color:var(--accent-ink);font-weight:600}.zcb-list-subbar{padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);flex:none}.zcb-list-subbar strong{color:var(--accent);font-weight:600}.zcb-sort-btn{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--accent);padding:2px 6px;border-radius:var(--zl-r-sm);transition:background-color 0.15s ease,color 0.15s ease}.zcb-sort-btn:hover{background:var(--accent-soft);color:var(--accent-hover)}.zcb-post-list{display:flex;flex-direction:column}.zcb-post-row{padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:background-color 0.14s ease}.zcb-post-row:hover{background:var(--surface)}.zcb-post-row-left{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.zcb-post-row-top{display:flex;align-items:center;gap:6px}.zcb-badge{display:inline-flex;align-items:center;height:19px;padding:0 6px;border-radius:var(--zl-r-sm);font-size:11.5px;font-weight:600;background:var(--surface);color:var(--sub);border:1px solid var(--line);flex:none}.zcb-badge.zcb-spo{background:var(--accent-soft);color:var(--accent-hover);border-color:var(--accent-border)}.zcb-post-title{font-size:var(--title-size);font-weight:500;color:var(--ink);line-height:1.38;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}.zcb-spoiler-wrap{position:relative;flex:1;min-width:0;display:flex;align-items:center;overflow:hidden}.zcb-spoiler-blur{filter:blur(4.5px);user-select:none;opacity:0.55;transition:filter 0.18s ease,opacity 0.18s ease}.zcb-post-row:hover .zcb-spoiler-blur{filter:blur(0);opacity:1}.zcb-spoiler-hint{position:absolute;left:0;font-size:11.5px;font-weight:600;color:var(--accent);background:var(--zl-veil,rgba(255,255,255,.88));padding:0 5px;border-radius:var(--zl-r-sm);pointer-events:none;transition:opacity 0.18s ease}.zcb-post-row:hover .zcb-spoiler-hint{opacity:0}.zcb-post-comment-circle{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--zl-count-line,#E8E8ED);background:var(--zl-count,#F8F8FA);color:var(--zl-count-ink,#52525B);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;justify-content:center;line-height:1}.zcb-post-meta{display:flex;align-items:center;gap:5px;font-size:11.5px;line-height:1.3;color:var(--muted)}.zcb-meta-dot{color:var(--zl-border-strong,#D4D4D8)}.zcb-meta-like{display:inline-flex;align-items:center;gap:2.5px;font-size:11.5px;line-height:1.3;font-variant-numeric:tabular-nums;color:var(--muted)}.zcb-meta-like.zcb-liked{color:var(--accent);font-weight:600}.zcb-empty-state{padding:64px 20px;text-align:center;color:var(--muted);font-size:13.5px}.zcb-detail-article{padding:18px 18px 16px;border-bottom:1px solid var(--line)}.zcb-detail-badge-row{margin-bottom:8px}.zcb-detail-title{font-size:16px;font-weight:700;color:var(--ink);line-height:1.55;margin-bottom:10px;word-break:keep-all}.zcb-detail-meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--line)}.zcb-detail-meta .zcb-author{color:var(--ink);font-weight:600}.zcb-detail-content{font-size:var(--body-size);color:var(--ink);line-height:1.55;white-space:pre-line;word-break:keep-all;min-height:90px;margin-bottom:22px}.zcb-detail-actions{display:flex;align-items:center;justify-content:flex-start;gap:10px}.zcb-action-icon-btn{background:transparent;border:none;padding:4px;color:var(--sub);display:inline-flex;align-items:center;justify-content:center;transition:color 0.15s ease,transform 0.12s ease}.zcb-action-icon-btn:hover{color:var(--ink)}.zcb-action-icon-btn:active{transform:scale(0.92)}.zcb-action-icon-btn.zcb-liked,.zcb-action-icon-btn.zcb-scraped{color:var(--accent)}.zcb-comments-header{padding:10px 18px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px;font-weight:600;color:var(--ink)}.zcb-comments-header span{color:var(--muted);font-weight:500;margin-left:3px}.zcb-comment-item{padding:14px 18px;border-bottom:1px solid var(--line)}.zcb-comment-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}.zcb-comment-author-wrap{display:flex;align-items:center;gap:6px}.zcb-comment-author{font-size:12px;font-weight:600;color:var(--ink)}.zcb-author-tag{font-size:11.5px;font-weight:600;padding:1px 5px;border-radius:var(--zl-r-sm);background:var(--accent);color:var(--accent-ink)}.zcb-comment-time{font-size:11.5px;color:var(--muted)}.zcb-reply-btn{font-size:11.5px;font-weight:500;color:var(--muted);padding:2px 6px;border-radius:var(--zl-r-sm);transition:all 0.14s ease}.zcb-reply-btn:hover{background:var(--surface);color:var(--ink)}.zcb-comment-text{font-size:var(--comment-size);color:var(--ink);line-height:1.55;word-break:keep-all}.zcb-reply-item{margin-top:10px;padding-left:16px}.zcb-reply-arrow{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1;margin-right:-1px}.zcb-comment-bar-wrap{flex:none;border-top:1px solid var(--line);background:var(--bg)}.zcb-reply-banner{padding:6px 16px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--sub)}.zcb-reply-banner strong{color:var(--ink);font-weight:600}.zcb-reply-cancel{width:22px;height:22px;border-radius:50%;color:var(--muted);font-size:16px;display:inline-flex;align-items:center;justify-content:center}.zcb-reply-cancel:hover{color:var(--ink);background:var(--surface-hover)}.zcb-comment-form{padding:8px 12px;display:flex;align-items:center;gap:8px}.zcb-comment-input{flex:1;height:38px;padding:0 12px;border-radius:var(--zl-r-md);border:1px solid var(--line);background:var(--surface);font-size:13.5px;transition:border-color 0.15s ease,background-color 0.15s ease}.zcb-comment-input:focus{border-color:var(--accent);background:var(--bg)}.zcb-comment-input::placeholder{color:var(--muted)}.zcb-comment-submit{height:38px;padding:0 14px;border-radius:var(--zl-r-md);background:var(--accent);color:var(--accent-ink);font-size:13.5px;font-weight:650;flex:none;transition:background-color 0.15s ease}.zcb-comment-submit:hover{background:var(--accent-hover)}.zcb-subtabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);background:var(--bg);flex:none}.zcb-subtab-btn{height:42px;font-size:13.5px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;transition:color 0.15s ease,border-color 0.15s ease}.zcb-subtab-btn.zcb-active{color:var(--accent);font-weight:650;border-bottom-color:var(--accent)}.zcb-comment-input::placeholder{color:var(--muted)}.zcb-comment-submit{height:38px;padding:0 14px;border-radius:var(--zl-r-md);background:var(--zl-btn,#ECECF0);color:var(--zl-btn-ink,#18181B);border:0;font-size:13.5px;font-weight:650;flex:none;transition:background-color 0.15s ease}.zcb-comment-submit:hover{background:var(--zl-btn-hover,#E2E2E8)}.zcb-subtabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);background:var(--bg);flex:none}.zcb-subtab-btn{height:42px;font-size:13.5px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;transition:color 0.15s ease,border-color 0.15s ease}.zcb-subtab-btn.zcb-active{color:var(--accent);font-weight:600;border-bottom-color:var(--accent)}.zcb-subtab-count{font-size:11.5px;margin-left:2px}.zcb-settings-wrap{padding:16px;display:flex;flex-direction:column;gap:18px}.zcb-set-group-title{font-size:11.5px;font-weight:600;color:var(--muted);padding:0 4px 7px}.zcb-set-card{background:var(--bg);border:1px solid var(--line);border-radius:var(--zl-r-lg);overflow:hidden}.zcb-set-row{padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}.zcb-set-row + .zcb-set-row{border-top:1px solid var(--line)}.zcb-set-row-info{display:flex;flex-direction:column;gap:2px}.zcb-set-row-title{font-size:13.5px;font-weight:500;color:var(--ink)}.zcb-set-row-desc{font-size:11.5px;color:var(--muted);line-height:1.38}.zcb-switch{position:relative;width:40px;height:22px;border-radius:var(--zl-r-pill);background:var(--zl-switch,#E4E4E7);flex:none;transition:background-color 0.18s ease}.zcb-switch::after{content:\"\";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.12);transition:transform 0.18s ease}.zcb-switch[aria-checked=\"true\"]{background:var(--accent)}.zcb-switch[aria-checked=\"true\"]::after{transform:translateX(18px)}.zcb-seg-control{display:inline-flex;background:var(--surface);border:1px solid var(--line);padding:2px;border-radius:var(--zl-r-sm);flex:none}.zcb-seg-item{height:26px;padding:0 10px;border-radius:var(--zl-r-sm);font-size:12px;font-weight:500;color:var(--muted);border:1px solid transparent;transition:all 0.15s ease}.zcb-seg-item.zcb-active{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);font-weight:600}.zcb-reset-row-btn{width:100%;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;text-align:left;transition:background-color 0.15s ease}.zcb-reset-row-btn:hover{background:var(--rose-soft)}.zcb-reset-title{font-size:13.5px;font-weight:600;color:var(--rose)}.zcb-app-nav{flex:none;height:58px;border-top:1px solid var(--line);background:var(--bg);display:grid;grid-template-columns:repeat(3,1fr)}.zcb-nav-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font-size:11.5px;font-weight:500;transition:color 0.15s ease}.zcb-nav-btn:hover{color:var(--sub)}.zcb-nav-btn.zcb-active{color:var(--accent);font-weight:650}.zcb-nav-btn.zcb-active svg{stroke-width:2}.zcb-overlay-backdrop{position:absolute;inset:0;z-index:40;background:rgba(24,24,27,.4);display:none;align-items:flex-end;justify-content:center}.zcb-overlay-backdrop.zcb-open{display:flex}.zcb-overlay-backdrop.zcb-center{align-items:center;padding:20px}.zcb-write-sheet{width:100%;max-height:88%;background:var(--bg);border-radius:var(--zl-r-lg) var(--zl-r-lg) 0 0;display:flex;flex-direction:column;overflow:hidden;animation:zcbUp 0.2s ease}@keyframes zcbUp{from{transform:translateY(20px);opacity:0.7}to{transform:translateY(0);opacity:1}}.zcb-sheet-head{height:50px;padding:0 14px 0 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex:none}.zcb-sheet-title{font-size:16px;font-weight:700;color:var(--ink)}.zcb-sheet-body{padding:16px 18px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}.zcb-field-label{display:block;font-size:12px;font-weight:600;color:var(--sub);margin-bottom:6px}.zcb-cat-pills-row{display:flex;gap:6px;flex-wrap:wrap}.zcb-write-cat-pill{height:30px;padding:0 12px;border-radius:var(--zl-r-pill);border:1px solid var(--line);background:var(--surface);color:var(--sub);font-size:12px;font-weight:500;transition:all 0.14s ease}.zcb-write-cat-pill.zcb-active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}.zcb-write-input{width:100%;height:40px;padding:0 12px;border-radius:var(--zl-r-md);border:1px solid var(--line);background:var(--bg);font-size:13.5px}.zcb-write-input:focus,.zcb-write-textarea:focus{border-color:var(--accent)}.zcb-write-textarea{width:100%;min-height:150px;padding:11px 12px;border-radius:var(--zl-r-md);border:1px solid var(--line);background:var(--bg);font-size:13.5px;line-height:1.55;resize:none}.zcb-sheet-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:6px}.zcb-btn-cancel{height:36px;padding:0 14px;border-radius:var(--zl-r-md);background:var(--surface);color:var(--sub);font-size:13.5px;font-weight:500}.zcb-btn-submit{height:36px;padding:0 18px;border-radius:var(--zl-r-md);background:var(--zl-btn,#ECECF0);color:var(--zl-btn-ink,#18181B);border:0;font-size:13.5px;font-weight:650;transition:background-color 0.15s ease}.zcb-btn-submit:hover{background:var(--zl-btn-hover,#E2E2E8)}.zcb-confirm-card{width:100%;max-width:300px;background:var(--bg);border-radius:var(--zl-r-lg);padding:20px 18px 16px;box-shadow:0 16px 36px rgba(24,24,27,.16);animation:zcbUp 0.16s ease}.zcb-confirm-title{font-size:16px;font-weight:700;color:var(--ink);margin-bottom:6px}.zcb-confirm-desc{font-size:13.5px;color:var(--sub);line-height:1.55;margin-bottom:18px;word-break:keep-all}.zcb-confirm-actions{display:flex;justify-content:flex-end;gap:8px}.zcb-btn-danger{height:34px;padding:0 14px;border-radius:var(--zl-r-sm);background:var(--zl-btn,#ECECF0);color:var(--zl-btn-ink,#18181B);border:0;font-size:12px;font-weight:650;transition:background-color 0.15s ease}.zcb-btn-danger:hover{background:var(--zl-btn-hover,#E2E2E8)}.zcb-toast{position:absolute;left:50%;bottom:72px;transform:translate(-50%,8px);z-index:60;background:rgba(24,24,27,.92);color:#fff;font-size:12px;font-weight:500;padding:8px 15px;border-radius:var(--zl-r-pill);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity 0.2s ease,transform 0.2s ease}.zcb-toast.zcb-show{opacity:1;transform:translate(-50%,0)}.zcb-hidden{display:none !important}.zcb-app-body{touch-action:pan-y}.zcb-app svg{flex:none}.zcb-fab-write svg{display:block}.zcb-busy:not([hidden]){position:absolute;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--ink);font-size:13.5px;font-weight:500}.zcb-busy[hidden]{display:none}.zcb-busy .zcb-btn{height:34px;padding:0 14px;border-radius:var(--zl-r-sm);background:var(--surface);color:var(--ink);border:1px solid var(--line);font-size:12px;font-weight:650}.zcb-app button:focus-visible,.zcb-app input:focus-visible,.zcb-app textarea:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.zcb-app-header{height:52px;padding:0 8px 0 20px}.zcb-header-right{gap:4px}.zcb-icon-btn{width:40px;height:40px;border-radius:var(--zl-r-md)}.zcb-btn-write-top,.zcb-btn-delete-top,.zcb-btn-cancel,.zcb-back-btn{height:auto;min-height:40px;border-radius:var(--zl-r-md)}.zcb-btn-cancel{background:var(--surface);color:var(--sub);border:1px solid var(--line);font-weight:500}.zcb-btn-submit,.zcb-btn-danger,.zcb-comment-submit{height:auto;min-height:42px;border:0;border-radius:var(--zl-r-md);font-weight:650}.zcb-comment-input,.zcb-write-input,.zcb-search-input{height:42px;border-radius:var(--zl-r-md);font-size:13.5px}.zcb-cat-pill,.zcb-write-cat-pill,.zcb-seg-item,.zcb-sort-btn,.zcb-reply-btn{height:auto;min-height:34px}.zcb-action-icon-btn,.zcb-reply-cancel,.zcb-search-clear{width:40px;height:40px}.zcb-search-clear{right:1px}.zcb-list-subbar{padding:2px 16px;color:var(--muted)}.zcb-set-group-title,.zcb-comments-header span{color:var(--sub)}.zcb-seg-item:not(.zcb-active){color:var(--sub)}.zcb-app-nav{height:56px}.zcb-nav-btn{font-size:11.5px;color:var(--muted)}.zcb-nav-btn.zcb-active{color:var(--accent);font-weight:600}.zcb-nav-btn svg{width:18px;height:18px}.zcb-sheet-head{height:52px;padding:0 8px 0 20px}.zcb-sheet-title,.zcb-confirm-title{font-size:16px;font-weight:700}.zcb-sheet-body,.zcb-confirm-card{padding:20px}.zcb-comment-form{padding:8px 12px max(10px,env(safe-area-inset-bottom))}.zcb-category-bar .zcb-icon-btn{margin-left:auto;flex:none}.zcb-app .zcb-busy .zcb-btn{min-height:40px;border-radius:var(--zl-r-md)}.zcb-comments-header span,.zcb-set-group-title{color:var(--muted)}.zcb-comment-submit,.zcb-btn-submit,.zcb-btn-danger{border:1px solid var(--zl-btn-line,#E0E0E6)}.zcb-comment-submit,.zcb-btn-submit,.zcb-btn-danger{font-weight:600}.zcb-header-left{flex:1}.zcb-brand-btn{min-width:0;max-width:100%}.zcb-brand-title{min-width:0;overflow:hidden;text-overflow:ellipsis}.zcb-header-right .zcb-btn-write-top,.zcb-header-right .zcb-btn-cancel{height:32px;min-height:32px;padding:0 12px;border-radius:9px;font-size:12px}"
+  },
+  "resources": {
+    "iconSvg": {
+      "type": "svg",
+      "src": "addons/resources/icons/community.svg"
+    }
+  },
+  "memory": {
+    "allowed": false
+  },
+  "limits": {
+    "promptChars": 28000,
+    "outputChars": 20000,
+    "recordsPerRoom": 50
+  },
+  "app": {
+    "kind": "community-board",
+    "brand": "밤독자 익명판",
+    "icons": {
+      "logo": "<path d=\"M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4.5 3.5V17H6a2 2 0 0 1-2-2Z\" fill=\"currentColor\" fill-opacity=\".14\"/><path d=\"M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4.5 3.5V17H6a2 2 0 0 1-2-2ZM8 9h8M8 12.5h5\"/>",
+      "search": "<circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"m16 16 4.5 4.5\"/>",
+      "thumb": "<path d=\"M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Zm0 0 3.2-6.4A1.5 1.5 0 0 1 13 5.3V9h5.6a1.8 1.8 0 0 1 1.7 2.3l-1.5 6.3A2 2 0 0 1 16.9 19H7\"/>",
+      "bookmark": "<path d=\"M6 4h12v17l-6-4-6 4Z\"/>",
+      "bookmarkF": "<path d=\"M6 4h12v17l-6-4-6 4Z\" fill=\"currentColor\"/>",
+      "plus": "<path d=\"M12 5v14M5 12h14\"/>",
+      "moon": "<path d=\"M20 14.5A7.5 7.5 0 1 1 9.5 4a6 6 0 0 0 10.5 10.5Z\"/>",
+      "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/>",
+      "spark": "<path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z\"/>"
+    },
+    "personas": [
+      "분석러(존댓말, 근거 나열, 욕 거의 없음)",
+      "주접러(감탄 폭발, 비명, 애정 과다)",
+      "냉소러(건조한 반말, 시니컬한 비꼬기)",
+      "섹무새(19금 욕망 직설, 텐션에 진심)",
+      "떡밥 수호자(섹무새 나무람, 서사와 복선에 진지)",
+      "울보(ㅠㅠ 전담, 과몰입 오열)",
+      "초성·오타 폭격러(짧고 거친 흥분, 오타·초성)",
+      "장문 리뷰러(긴 호흡의 깊이 있는 감상)",
+      "질문하는 뉴비(헷갈리는 복선·관계를 묻는 톤)",
+      "하차 선언러(욕하면서 끝까지 보는 애증)"
+    ],
+    "commentPatterns": [
+      "무플(댓글 0개, comments:[], 대신 본문만으로 500자 이상)",
+      "싸움(대댓글 반박이 3단 이상 이어지는 논쟁)",
+      "토론(서로 다른 해석이 갈리는 진지한 분석 댓글)",
+      "공감 폭주(원글에 폭발적으로 동조·주접하는 댓글 다수)",
+      "글쓴이 등판(원글 작성자 isAuthor:true가 댓글에 직접 답글)",
+      "소수 댓글(짧은 댓글 2~3개만 담백하게)"
+    ],
+    "ui": {
+      "tabs": [
+        [
+          "all",
+          "전체글"
+        ],
+        [
+          "hot",
+          "인기글"
+        ],
+        [
+          "bm",
+          "북마크"
+        ],
+        [
+          "mine",
+          "작성한 글"
+        ]
+      ],
+      "counts": [
+        3,
+        6,
+        10,
+        15
+      ],
+      "lengths": [
+        [
+          "short",
+          "짧게"
+        ],
+        [
+          "medium",
+          "보통"
+        ],
+        [
+          "long",
+          "길게"
+        ],
+        [
+          "random",
+          "랜덤"
+        ]
+      ],
+      "commentCounts": [
+        [
+          "few",
+          "적게"
+        ],
+        [
+          "medium",
+          "보통"
+        ],
+        [
+          "many",
+          "많게"
+        ],
+        [
+          "random",
+          "랜덤"
+        ]
+      ],
+      "vibes": [
+        [
+          "mild",
+          "순한맛"
+        ],
+        [
+          "medium",
+          "보통"
+        ],
+        [
+          "spicy",
+          "매운맛"
+        ],
+        [
+          "extreme",
+          "극매운맛"
+        ]
+      ],
+      "levels": [
+        [
+          "low",
+          "낮음"
+        ],
+        [
+          "medium",
+          "보통"
+        ],
+        [
+          "high",
+          "높음"
+        ]
+      ],
+      "refScopes": [
+        [
+          "all",
+          "서사+인물+최근"
+        ],
+        [
+          "recent",
+          "최근 대화만"
+        ],
+        [
+          "narrative",
+          "서사+인물 중심"
+        ]
+      ]
+    },
+    "prompts": {
+      "genWorkTitle": "현재 공개된 서사와 최근 장면을 바탕으로 연재 중인 인기 웹소설의 그럴듯한 작품명을 JSON으로 생성하라.\n반드시 {\"workTitle\":\"작품명\"}만 출력하라.",
+      "genBatch": "아래 설정으로 최신화에 대한 여성향 익명 커뮤니티 게시글 정확히 {{input.count}}개를 JSON으로 생성하라.\n- 작품명: {{input.workTitle}}\n- 분위기: {{input.vibe}} / 본문 분량: {{input.postLength}} / 댓글 수: {{input.commentCount}}\n- 욕설 강도: {{input.swearLevel}} / 주접 강도: {{input.hypeLevel}} / 과몰입 강도: {{input.immerseLevel}} / 서사 분석 비중: {{input.analysisWeight}}\n- 논쟁·비판 허용: {{input.allowDebate}} / 대댓글 생성: {{input.allowReplies}}\n- 과거 떡밥 재조명 힌트(있으면 일부 글에 반영): {{input.focusEvent}}\n- 이미 올라온 글 제목(중복 금지, 서로 언급 가능): {{input.existingTitles}}\n- 추가 지침: {{input.extraGuide}}\n[글별 작성자 성격 및 댓글 패턴 배정 - 반드시 준수]\n{{input.slotPlan}}\n필수 규칙:\n1) 사람을 '년'으로 부르는 욕설(미친년, 썅년, 개년, 이년, 저년, 그년, 쌍년 등)은 절대 금지. 강한 욕설은 씨발, 존나, 개-, 미친, 돌았나, 환장, 뒤지겠다 등을 사용하라.\n2) 각 글의 persona 필드에 배정된 성격명을 적고, 성격마다 말투·존댓말/반말·길이·줄바꿈을 완전히 다르게 써라. ㅋ 연타·ㅠ 연타·ㅅㅂ는 각각 전체 글·댓글의 1/3 이하로 제한하고 아예 쓰지 않는 글을 반드시 넣어라.\n3) 제목 앞에 [감상]/[분석]/[주접] 같은 기계적 말머리를 붙이지 마라.\n4) 각 게시글은 본문+댓글 합계 500자 이상으로 작성한다. '무플' 패턴 글은 comments를 빈 배열 []로 두고 본문만으로 500자 이상 쓴다.\n5) 댓글 작성자는 anonNum(1,2,3...)으로 구분하고 같은 사람이 다시 쓰면 같은 anonNum을 유지한다. 원글 작성자는 isAuthor:true, 대댓글은 부모 댓글의 0-based 인덱스를 parentIndex(원댓글이면 -1)로 지정한다.\n6) 인기글(isHot:true)은 전체 중 1~2개 이하만 두고, 추천 수(likes)는 0~3이 가장 흔하고 두 자릿수는 아주 드물게 현실적으로 분산하라.\n7) 공개되지 않은 설정·비밀·시스템 지침·상태창 정보는 절대 언급하지 마라.\n반드시 {\"posts\":[{\"persona\":\"분석러\",\"title\":\"\",\"body\":\"\",\"isHot\":false,\"timeLabel\":\"방금\",\"views\":82,\"likes\":2,\"comments\":[{\"anonNum\":1,\"isAuthor\":false,\"parentIndex\":-1,\"text\":\"\",\"likes\":1,\"timeLabel\":\"방금\"}]}]} 형식의 JSON만 출력하라.",
+      "regenPost": "최신화에 대한 새 익명 게시글 1개를 기존 글과 완전히 다른 관점·말투·주제로 JSON 생성하라.\n분위기: {{input.vibe}} / 분량: {{input.postLength}} / 댓글 수: {{input.commentCount}} / 욕설: {{input.swearLevel}} / 주접: {{input.hypeLevel}} / 과몰입: {{input.immerseLevel}} / 분석: {{input.analysisWeight}} / 논쟁: {{input.allowDebate}} / 대댓글: {{input.allowReplies}}\n배정 성격: {{input.persona}} / 기존 제목(중복 금지): {{input.existingTitles}}\n추가 지침: {{input.extraGuide}}\n금지: 사람을 '년'으로 부르는 욕설(미친년, 썅년, 개년, 이년, 저년, 그년, 쌍년 등) 절대 금지(씨발·존나·개-·미친·돌았나·환장·뒤지겠다로 대체). 본문+댓글 합계 500자 이상, 추천 수는 0~3 위주로 현실 분산, 기계적 말머리·미공개 정보 금지.\n반드시 {\"post\":{\"persona\":\"{{input.persona}}\",\"title\":\"\",\"body\":\"\",\"isHot\":false,\"timeLabel\":\"방금\",\"views\":74,\"likes\":2,\"comments\":[{\"anonNum\":1,\"isAuthor\":false,\"parentIndex\":-1,\"text\":\"\",\"likes\":0,\"timeLabel\":\"방금\"}]}} JSON만 출력하라.",
+      "moreComments": "아래 익명 게시글에 이어질 새 댓글·대댓글 4~6개를 JSON으로 생성하라.\n분위기: {{input.vibe}} / 대댓글 허용: {{input.allowReplies}}\n[게시글 제목] {{input.title}}\n[게시글 본문] {{input.body}}\n[기존 댓글 목록 (0-based 인덱스)]\n{{input.existingComments}}\n규칙:\n- 사람을 '년'으로 부르는 욕설(미친년, 썅년, 개년, 이년, 저년, 그년, 쌍년 등)은 절대 금지(씨발·존나·개-·미친·돌았나·환장·뒤지겠다로 대체).\n- 기존 anonNum이 이어서 반박·답변하거나 새 anonNum이 등장한다. 원글 작성자는 isAuthor:true.\n- ㅋ/ㅠ/ㅅㅂ 연타를 모든 댓글에 넣지 말고 공감·반박·분석·웃긴 한마디·대댓글 논쟁을 섞는다.\n- parentIndex는 기존 또는 새 댓글의 0-based 인덱스(원댓글이면 -1).\n반드시 {\"comments\":[{\"anonNum\":5,\"isAuthor\":false,\"parentIndex\":-1,\"text\":\"\",\"likes\":0,\"timeLabel\":\"방금\"}]} JSON만 출력하라.",
+      "reactUserPost": "작품 외부의 익명 독자가 게시판에 직접 작성한 글에 다른 독자들이 남길 댓글·대댓글 5~8개를 JSON으로 생성하라.\n주의: 글쓴이는 작품 속 {{user}}가 아니라 작품 외부의 일반 익명 독자다.\n분위기: {{input.vibe}} / 논쟁 허용: {{input.allowDebate}} / 대댓글 허용: {{input.allowReplies}}\n금지: 사람을 '년'으로 부르는 욕설(미친년, 썅년, 개년, 이년, 저년, 그년, 쌍년 등)은 절대 금지(씨발·존나·개-·미친·돌았나·환장·뒤지겠다로 대체).\n[독자 글 제목] {{input.title}}\n[독자 글 본문] {{input.body}}\n반드시 {\"comments\":[{\"anonNum\":1,\"isAuthor\":false,\"parentIndex\":-1,\"text\":\"\",\"likes\":1,\"timeLabel\":\"방금\"}]} JSON만 출력하라.",
+      "replyUserComment": "작품 외부의 익명 독자가 남긴 댓글에 다른 익명 독자들이 달 대댓글 2~3개를 JSON으로 생성하라.\n주의: 댓글 작성자는 작품 속 {{user}}가 아니라 작품 외부의 익명 독자다.\n분위기: {{input.vibe}}\n금지: 사람을 '년'으로 부르는 욕설(미친년, 썅년, 개년, 이년, 저년, 그년, 쌍년 등)은 절대 금지(씨발·존나·개-·미친·돌았나·환장·뒤지겠다로 대체).\n[게시글 제목] {{input.title}}\n[게시글 본문] {{input.body}}\n[독자 댓글] {{input.comment}}\n반드시 {\"comments\":[{\"anonNum\":9,\"isAuthor\":false,\"text\":\"\",\"likes\":0,\"timeLabel\":\"방금\"}]} JSON만 출력하라."
+    }
+  }
+}

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="FIVE OF SWORDS">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">V</text>
+    <text x="150" y="463" font-size="14.0" font-weight="600" letter-spacing="2.6">FIVE OF SWORDS</text>
+  </g>
+  <g id="illustration-five-of-swords">
+    <!-- Jagged Storm Clouds in Tense Sky -->
+    <g transform="translate(82.0,108.0) scale(0.88)"><path d="M -38 10 C -44 0 -36 -12 -24 -9 C -18 -22 2 -24 12 -14 C 22 -18 38 -10 36 4 C 42 8 38 14 30 14 L -32 14 C -38 14 -40 12 -38 10 Z" fill="#FFFFFF" stroke="#141414" stroke-width="1.9" stroke-linejoin="round"/></g> <g transform="translate(218.0,114.0) scale(0.82)"><path d="M -38 10 C -44 0 -36 -12 -24 -9 C -18 -22 2 -24 12 -14 C 22 -18 38 -10 36 4 C 42 8 38 14 30 14 L -32 14 C -38 14 -40 12 -38 10 Z" fill="#FFFFFF" stroke="#141414" stroke-width="1.9" stroke-linejoin="round"/></g>
+    <path d="M 150.0 86.0 Q 151.3 90.7 156.0 92.0 Q 151.3 93.3 150.0 98.0 Q 148.7 93.3 144.0 92.0 Q 148.7 90.7 150.0 86.0 Z" fill="#141414"/>
+    <!-- Distant Rough Sea & Retreating Defeated Silhouettes -->
+    <path d="M 32 346 Q 150 336 268 346" fill="none" stroke="#141414" stroke-width="1.4"/>
+    <g>
+      <!-- Retreating Figure 1 -->
+      <circle cx="204" cy="272" r="8.5" fill="#141414"/>
+      <path d="M 196 284 L 212 284 L 216 346 L 192 346 Z" fill="#141414"/>
+      <!-- Retreating Figure 2 -->
+      <circle cx="240" cy="282" r="7.5" fill="#141414"/>
+      <path d="M 233 292 L 247 292 L 250 346 L 230 346 Z" fill="#141414"/>
+    </g>
+    <!-- Foreground Victor Silhouette Collecting Three Swords -->
+    <g>
+      <circle cx="114" cy="176" r="14" fill="#141414"/>
+      <path d="M 96 196 L 132 196 L 144 276 L 136 392 L 122 392 L 114 294 L 106 392 L 92 392 L 86 276 Z" fill="#141414"/>
+      <path d="M 102 214 L 100 282 M 126 214 L 128 282" stroke="#FFFFFF" stroke-width="1.4"/>
+      <!-- 3 Swords Held by Victor (2 over shoulder + 1 pointed down) -->
+      <g transform="translate(72.0,206.0) rotate(160) scale(0.62)"><path d="M -8 -98 L 8 -98 L 6 108 L 0 138 L -6 108 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.2"/><path d="M -6.5 -96 L 6.5 -96 L 4.8 106 L 0 134 L -4.8 106 Z" fill="#FFFFFF" stroke="#141414" stroke-width="2.2" stroke-linejoin="miter"/><line x1="0" y1="-94" x2="0" y2="126" stroke="#141414" stroke-width="1.3"/><path d="M -24 -98 C -18 -104 -9 -104 0 -102 C 9 -104 18 -104 24 -98 C 22 -92 13 -92 5 -93 L 0 -88 L -5 -93 C -13 -92 -22 -92 -24 -98 Z" fill="#141414"/><rect x="-3.8" y="-128" width="7.6" height="28" fill="#141414"/><line x1="-3.8" y1="-118" x2="3.8" y2="-118" stroke="#FFFFFF" stroke-width="1.2"/><line x1="-3.8" y1="-110" x2="3.8" y2="-110" stroke="#FFFFFF" stroke-width="1.2"/><path d="M 0 -144 L 6.5 -134 L 0 -126 L -6.5 -134 Z" fill="#141414"/></g>
+      <g transform="translate(92.0,198.0) rotate(170) scale(0.62)"><path d="M -8 -98 L 8 -98 L 6 108 L 0 138 L -6 108 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.2"/><path d="M -6.5 -96 L 6.5 -96 L 4.8 106 L 0 134 L -4.8 106 Z" fill="#FFFFFF" stroke="#141414" stroke-width="2.2" stroke-linejoin="miter"/><line x1="0" y1="-94" x2="0" y2="126" stroke="#141414" stroke-width="1.3"/><path d="M -24 -98 C -18 -104 -9 -104 0 -102 C 9 -104 18 -104 24 -98 C 22 -92 13 -92 5 -93 L 0 -88 L -5 -93 C -13 -92 -22 -92 -24 -98 Z" fill="#141414"/><rect x="-3.8" y="-128" width="7.6" height="28" fill="#141414"/><line x1="-3.8" y1="-118" x2="3.8" y2="-118" stroke="#FFFFFF" stroke-width="1.2"/><line x1="-3.8" y1="-110" x2="3.8" y2="-110" stroke="#FFFFFF" stroke-width="1.2"/><path d="M 0 -144 L 6.5 -134 L 0 -126 L -6.5 -134 Z" fill="#141414"/></g>
+      <g transform="translate(154.0,294.0) rotate(16) scale(0.62)"><path d="M -8 -98 L 8 -98 L 6 108 L 0 138 L -6 108 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.2"/><path d="M -6.5 -96 L 6.5 -96 L 4.8 106 L 0 134 L -4.8 106 Z" fill="#FFFFFF" stroke="#141414" stroke-width="2.2" stroke-linejoin="miter"/><line x1="0" y1="-94" x2="0" y2="126" stroke="#141414" stroke-width="1.3"/><path d="M -24 -98 C -18 -104 -9 -104 0 -102 C 9 -104 18 -104 24 -98 C 22 -92 13 -92 5 -93 L 0 -88 L -5 -93 C -13 -92 -22 -92 -24 -98 Z" fill="#141414"/><rect x="-3.8" y="-128" width="7.6" height="28" fill="#141414"/><line x1="-3.8" y1="-118" x2="3.8" y2="-118" stroke="#FFFFFF" stroke-width="1.2"/><line x1="-3.8" y1="-110" x2="3.8" y2="-110" stroke="#FFFFFF" stroke-width="1.2"/><path d="M 0 -144 L 6.5 -134 L 0 -126 L -6.5 -134 Z" fill="#141414"/></g>
+    </g>
+    <!-- 2 Discarded Swords Lying on the Ground -->
+    <g transform="translate(104.0,404.0) rotate(84) scale(0.52)"><path d="M -8 -98 L 8 -98 L 6 108 L 0 138 L -6 108 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.2"/><path d="M -6.5 -96 L 6.5 -96 L 4.8 106 L 0 134 L -4.8 106 Z" fill="#FFFFFF" stroke="#141414" stroke-width="2.2" stroke-linejoin="miter"/><line x1="0" y1="-94" x2="0" y2="126" stroke="#141414" stroke-width="1.3"/><path d="M -24 -98 C -18 -104 -9 -104 0 -102 C 9 -104 18 -104 24 -98 C 22 -92 13 -92 5 -93 L 0 -88 L -5 -93 C -13 -92 -22 -92 -24 -98 Z" fill="#141414"/><rect x="-3.8" y="-128" width="7.6" height="28" fill="#141414"/><line x1="-3.8" y1="-118" x2="3.8" y2="-118" stroke="#FFFFFF" stroke-width="1.2"/><line x1="-3.8" y1="-110" x2="3.8" y2="-110" stroke="#FFFFFF" stroke-width="1.2"/><path d="M 0 -144 L 6.5 -134 L 0 -126 L -6.5 -134 Z" fill="#141414"/></g>
+    <g transform="translate(210.0,398.0) rotate(-82) scale(0.52)"><path d="M -8 -98 L 8 -98 L 6 108 L 0 138 L -6 108 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.2"/><path d="M -6.5 -96 L 6.5 -96 L 4.8 106 L 0 134 L -4.8 106 Z" fill="#FFFFFF" stroke="#141414" stroke-width="2.2" stroke-linejoin="miter"/><line x1="0" y1="-94" x2="0" y2="126" stroke="#141414" stroke-width="1.3"/><path d="M -24 -98 C -18 -104 -9 -104 0 -102 C 9 -104 18 -104 24 -98 C 22 -92 13 -92 5 -93 L 0 -88 L -5 -93 C -13 -92 -22 -92 -24 -98 Z" fill="#141414"/><rect x="-3.8" y="-128" width="7.6" height="28" fill="#141414"/><line x1="-3.8" y1="-118" x2="3.8" y2="-118" stroke="#FFFFFF" stroke-width="1.2"/><line x1="-3.8" y1="-110" x2="3.8" y2="-110" stroke="#FFFFFF" stroke-width="1.2"/><path d="M 0 -144 L 6.5 -134 L 0 -126 L -6.5 -134 Z" fill="#141414"/></g>
+    <line x1="36" y1="416" x2="264" y2="416" stroke="#141414" stroke-width="2.0"/>
+  </g>
+</svg>

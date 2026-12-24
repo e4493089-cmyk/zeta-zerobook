@@ -1,9 +1,9 @@
 const assert=require("node:assert/strict"),vm=require("node:vm"),src=require("node:fs").readFileSync(__dirname+"/../zerobook.user.js","utf8");
 const c={normalizeCards:x=>x,noteKind:()=>true,memoryAvailability:()=>"active",isLocked:x=>!!x.locked,loreTerms:x=>x?x.split(","):[],memoryNames:x=>x||[],memoryImportance:()=>3,now:()=>1,
- parseModelJson:JSON.parse,parseNarrativeResult:JSON.parse,repairApiCard:x=>x,parseNoteUpdates:x=>x,parseLoreCards:x=>x,noteKey:x=>x.title,noteDefaultMode:()=>"auto",
- narrativePrompt:()=>"rewrite",turnAppendBudget:()=>999};
+ parseModelJson:JSON.parse,parseLoreJson:JSON.parse,singleState:x=>x,parseNarrativeResult:JSON.parse,repairApiCard:x=>x,parseNoteUpdates:x=>x,parseLoreCards:x=>x,noteKey:x=>x.title,noteDefaultMode:()=>"auto",
+ narrativePrompt:()=>"rewrite",turnAppendBudget:()=>0};
 vm.createContext(c);
-for(const name of ["noteTerms","noteScore","noteRank","correctionText","historyContext","relationTrace","nextRelationTrace","updateRisk","notePromptContext","applyNoteUpdates","prepareApiNarrative","turnPrompt"]){
+for(const name of ["noteTerms","noteScore","noteRank","correctionText","historyContext","relationTrace","nextRelationTrace","carryKnowledge","updateRisk","notePromptContext","applyNoteUpdates","prepareApiNarrative","turnPrompt"]){
  const i=src.indexOf("function "+name+"(");assert(i>=0,name);
  vm.runInContext(src.slice(i,src.indexOf("\n  }",i)+4),c);
 }
@@ -13,7 +13,7 @@ const snapshot=JSON.stringify(cards),turns=[{ref:"b",user:"정정할게. 은빛�
 const selected=c.notePromptContext(cards,turns,true);
 assert(selected.some(x=>x.id==="0"));assert(selected.some(x=>x.id==="1"&&x.readOnly));assert(selected.some(x=>x.id==="2"));
 assert(!selected.some(x=>x.id==="5"));assert(selected.some(x=>x.id==="19"));
-assert.equal(JSON.stringify(cards),snapshot);assert.equal(c.turnPrompt("old",turns,500,false,[]),"rewrite");
+assert.equal(JSON.stringify(cards),snapshot);assert.equal(c.turnPrompt("old",turns,500,false,[]),"rewrite","no room left: still rewritten (with room, see zerobook-correction-keeps-story-1101)");
 assert.equal(c.correctionText([{user:'"정정할게"라고 말했어'}]),"");
 const old={...card(22,"knowledge"),notKnows:["하나"],body:"하나는 비밀을 모른다"};
 const update={...old,notKnows:[],knows:["하나"],body:"하나는 비밀을 안다",source:[1],sourceRefs:["b"]};

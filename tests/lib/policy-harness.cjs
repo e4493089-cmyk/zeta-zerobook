@@ -7,14 +7,24 @@ const fs = require("node:fs");
 const src = fs.readFileSync(__dirname + "/../../zerobook.user.js", "utf8").replace(/\r\n/g, "\n");
 
 function braced(i) {
-  let depth = 0, j = src.indexOf("{", src.indexOf(")", i));
+  // The body starts after the whole parameter list: a default such as (options = {}, done = () => {}) has braces of its own.
+  let k = src.indexOf("(", i), open = 0; for (; k < src.length; k++) { if (src[k] === "(") open++; else if (src[k] === ")" && --open === 0) break; }
+  let depth = 0, j = src.indexOf("{", k);
   for (; j < src.length; j++) {
     if (src[j] === "{") depth++;
     else if (src[j] === "}" && --depth === 0) break;
   }
   return src.slice(i, j + 1);
 }
+// The source never changes during a run, so each lookup (found or missing) is done once.
+const found = new Map();
 function definition(name) {
+  if (!found.has(name)) { try { found.set(name, { code: lookup(name) }); } catch (e) { found.set(name, { error: e }); } }
+  const hit = found.get(name);
+  if (hit.error) throw hit.error;
+  return hit.code;
+}
+function lookup(name) {
   for (const head of ["  function " + name + "(", "  async function " + name + "("]) {
     const i = src.indexOf(head);
     if (i >= 0) return braced(i + 2);
@@ -62,12 +72,12 @@ function load(seed = {}, roots = ["memoryWithCards", "normalizeInjectionBudget",
   while (changed) {
     changed = false;
     const names = new Set();
-    for (const n of loaded) {
+    for (const n of [...loaded, ...skipped]) { // a const that failed may need one that only it names
       const body = n in seed ? "" : definition(n);
       for (const m of body.matchAll(/\b([A-Za-z_$][\w$]*)\b/g)) names.add(m[1]);
     }
     for (const id of names) {
-      if (loaded.has(id) || id in ctx) continue;
+      if (loaded.has(id) || (id in ctx && !skipped.has(id))) continue; // a failed const is hoisted as undefined: try it again
       let code;
       try { code = definition(id); } catch (_) { continue; }
       // Only helpers: functions, ALL_CAPS tables, arrow-function consts. Never state holders like `room`.

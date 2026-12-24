@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="KING OF WANDS">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">K</text>
+    <text x="150" y="463" font-size="14.0" font-weight="600" letter-spacing="2.6">KING OF WANDS</text>
+  </g>
+  <g id="illustration-king-of-wands">
+    <path d="M 56.0 85.5 Q 57.4 90.6 62.5 92.0 Q 57.4 93.4 56.0 98.5 Q 54.6 93.4 49.5 92.0 Q 54.6 90.6 56.0 85.5 Z" fill="#141414"/>
+    <path d="M 244.0 85.5 Q 245.4 90.6 250.5 92.0 Q 245.4 93.4 244.0 98.5 Q 242.6 93.4 237.5 92.0 Q 242.6 90.6 244.0 85.5 Z" fill="#141414"/>
+    <path d="M 150.0 76.0 Q 151.3 80.7 156.0 82.0 Q 151.3 83.3 150.0 88.0 Q 148.7 83.3 144.0 82.0 Q 148.7 80.7 150.0 76.0 Z" fill="#141414"/>
+    <!-- Regal Flame-Crowned Throne Back -->
+    <rect x="60" y="132" width="180" height="274" rx="4" fill="#FFFFFF" stroke="#141414" stroke-width="2.4"/>
+    <path d="M 70 142 L 230 142 L 230 396 L 70 396 Z" fill="none" stroke="#141414" stroke-width="1.0"/>
+    <!-- Flame & Solar Crests on Throne -->
+    <path d="M 88 166 C 94 152 102 158 98 172 C 94 176 86 172 88 166 Z" fill="#141414"/>
+    <path d="M 212 166 C 206 152 198 158 202 172 C 206 176 214 172 212 166 Z" fill="#141414"/>
+    <!-- Tall Blossoming Staff Held Firmly by King -->
+    <g transform="translate(92.0,246.0) rotate(-2)"><path d="M -4.4 -125.0 Q 0 -131.0 4.4 -125.0 L 5.7 125.0 Q 0 129.0 -5.7 125.0 Z" fill="#141414"/><line x1="0" y1="-115.0" x2="0" y2="115.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/><path d="M 4.4 -77.5 C 14.4 -87.5 22.4 -85.5 24.4 -79.5 C 16.4 -74.5 9.4 -74.5 4.4 -77.5 Z" fill="#141414"/><path d="M -4.4 -31.2 C -15.4 -40.2 -22.4 -36.2 -23.4 -30.2 C -15.4 -27.2 -8.4 -28.2 -4.4 -31.2 Z" fill="#141414"/><path d="M 5.7 22.5 C 14.7 14.5 20.7 17.5 21.7 23.5 C 14.7 26.5 9.7 25.5 5.7 22.5 Z" fill="#141414"/></g>
+    <!-- Seated King of Wands Silhouette -->
+    <g>
+      <g transform="translate(150.0,148.0) scale(1.00)"><path d="M -22 0 L -25 -22 L -12 -11 L 0 -28 L 12 -11 L 25 -22 L 22 0 Z" fill="#141414"/><line x1="-20" y1="-4" x2="20" y2="-4" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="0" cy="-30" r="2.6" fill="#141414"/><circle cx="-25" cy="-24" r="2.2" fill="#141414"/><circle cx="25" cy="-24" r="2.2" fill="#141414"/></g>
+      <circle cx="150" cy="166" r="15.5" fill="#141414"/>
+      <path d="M 135 172 C 135 190 142 204 150 212 C 158 204 165 190 165 172 Z" fill="#141414"/>
+      <path d="M 144 186 L 146 202 M 150 186 L 150 206 M 156 186 L 154 202" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M 106 214 L 194 214 L 204 294 L 192 298 L 196 406 L 104 406 L 108 298 L 96 294 Z" fill="#141414"/>
+      <!-- Royal Mantle & Cape Lines -->
+      <path d="M 118 218 L 150 250 L 182 218" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+      <line x1="150" y1="250" x2="150" y2="398" stroke="#FFFFFF" stroke-width="1.6"/>
+      <line x1="118" y1="304" x2="182" y2="304" stroke="#FFFFFF" stroke-width="1.8"/>
+    </g>
+    <!-- Small Salamander Silhouette at Base Right -->
+    <path d="M 206 404 C 216 392 228 394 238 400 C 246 404 252 398 256 392" fill="none" stroke="#141414" stroke-width="3.2" stroke-linecap="round"/>
+    <ellipse cx="212" cy="396" rx="6" ry="3.5" fill="#141414"/>
+    <line x1="36" y1="406" x2="264" y2="406" stroke="#141414" stroke-width="2.2"/>
+  </g>
+</svg>

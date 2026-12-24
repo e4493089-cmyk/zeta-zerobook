@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="EIGHT OF WANDS">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">VIII</text>
+    <text x="150" y="463" font-size="14.0" font-weight="600" letter-spacing="2.6">EIGHT OF WANDS</text>
+  </g>
+  <g id="illustration-eight-of-wands">
+    <path d="M 236.0 90.5 Q 237.7 96.3 243.5 98.0 Q 237.7 99.7 236.0 105.5 Q 234.3 99.7 228.5 98.0 Q 234.3 96.3 236.0 90.5 Z" fill="#141414"/> <path d="M 62.0 271.5 Q 63.4 276.6 68.5 278.0 Q 63.4 279.4 62.0 284.5 Q 60.6 279.4 55.5 278.0 Q 60.6 276.6 62.0 271.5 Z" fill="#141414"/> <path d="M 246.0 200.5 Q 247.2 204.8 251.5 206.0 Q 247.2 207.2 246.0 211.5 Q 244.8 207.2 240.5 206.0 Q 244.8 204.8 246.0 200.5 Z" fill="#141414"/>
+    <line x1="46.0" y1="108.0" x2="86.0" y2="134.0" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="42.0" y1="168.0" x2="76.0" y2="190.0" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="218.0" y1="272.0" x2="256.0" y2="296.0" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <!-- Eight Swift Wands Flying Across the Sky -->
+    <g transform="translate(122.0,114.0) rotate(-58)"><path d="M -3.3 -92.0 Q 0 -98.0 3.3 -92.0 L 4.2 92.0 Q 0 96.0 -4.2 92.0 Z" fill="#141414"/><line x1="0" y1="-82.0" x2="0" y2="82.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/><path d="M 3.3 -57.0 C 13.3 -67.0 21.3 -65.0 23.3 -59.0 C 15.3 -54.0 8.3 -54.0 3.3 -57.0 Z" fill="#141414"/><path d="M -3.3 -23.0 C -14.3 -32.0 -21.3 -28.0 -22.3 -22.0 C -14.3 -19.0 -7.3 -20.0 -3.3 -23.0 Z" fill="#141414"/><path d="M 4.2 16.6 C 13.2 8.6 19.2 11.6 20.2 17.6 C 13.2 20.6 8.2 19.6 4.2 16.6 Z" fill="#141414"/></g><g transform="translate(130.5,138.5) rotate(-58)"><path d="M -3.3 -92.0 Q 0 -98.0 3.3 -92.0 L 4.2 92.0 Q 0 96.0 -4.2 92.0 Z" fill="#141414"/><line x1="0" y1="-82.0" x2="0" y2="82.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/></g><g transform="translate(139.0,163.0) rotate(-58)"><path d="M -3.3 -92.0 Q 0 -98.0 3.3 -92.0 L 4.2 92.0 Q 0 96.0 -4.2 92.0 Z" fill="#141414"/><line x1="0" y1="-82.0" x2="0" y2="82.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/><path d="M 3.3 -57.0 C 13.3 -67.0 21.3 -65.0 23.3 -59.0 C 15.3 -54.0 8.3 -54.0 3.3 -57.0 Z" fill="#141414"/><path d="M -3.3 -23.0 C -14.3 -32.0 -21.3 -28.0 -22.3 -22.0 C -14.3 -19.0 -7.3 -20.0 -3.3 -23.0 Z" fill="#141414"/><path d="M 4.2 16.6 C 13.2 8.6 19.2 11.6 20.2 17.6 C 13.2 20.6 8.2 19.6 4.2 16.6 Z" fill="#141414"/></g><g transform="translate(147.5,187.5) rotate(-58)"><path d="M -3.3 -92.0 Q 0 -98.0 3.3 -92.0 L 4.2 92.0 Q 0 96.0 -4.2 92.0 Z" fill="#141414"/><line x1="0" y1="-82.0" x2="0" y2="82.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/></g><g transform="translate(156.0,212.0) rotate(-58)"><path d="M -3.3 -92.0 Q 0 -98.0 3.3 -92.0 L 4.2 92.0 Q 0 96.0 -4.2 92.0 Z" fill="#141414"/><line x1="0" y1="-82.0" x2="0" y2="82.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/><path d="M 3.3 -57.0 C 13.3 -67.0 21.3 -65.0 23.3 -59.0 C 15.3 -54.0 8.3 -54.0 3.3 -57.0 Z" fill="#141414"/><path d="M -3.3 -23.0 C -14.3 -32.0 -21.3 -28.0 -22.3 -22.0 C -14.3 -19.0 -7.3 -20.0 -3.3 -23.0 Z" fill="#141414"/><path d="M 4.2 16.6 C 13.2 8.6 19.2 11.6 20.2 17.6 C 13.2 20.6 8.2 19.6 4.2 16.6 Z" fill="#141414"/></g><g transform="translate(164.5,236.5) rotate(-58)"><path d="M -3.3 -92.0 Q 0 -98.0 3.3 -92.0 L 4.2 92.0 Q 0 96.0 -4.2 92.0 Z" fill="#141414"/><line x1="0" y1="-82.0" x2="0" y2="82.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/></g><g transform="translate(173.0,261.0) rotate(-58)"><path d="M -3.3 -92.0 Q 0 -98.0 3.3 -92.0 L 4.2 92.0 Q 0 96.0 -4.2 92.0 Z" fill="#141414"/><line x1="0" y1="-82.0" x2="0" y2="82.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/><path d="M 3.3 -57.0 C 13.3 -67.0 21.3 -65.0 23.3 -59.0 C 15.3 -54.0 8.3 -54.0 3.3 -57.0 Z" fill="#141414"/><path d="M -3.3 -23.0 C -14.3 -32.0 -21.3 -28.0 -22.3 -22.0 C -14.3 -19.0 -7.3 -20.0 -3.3 -23.0 Z" fill="#141414"/><path d="M 4.2 16.6 C 13.2 8.6 19.2 11.6 20.2 17.6 C 13.2 20.6 8.2 19.6 4.2 16.6 Z" fill="#141414"/></g><g transform="translate(181.5,285.5) rotate(-58)"><path d="M -3.3 -92.0 Q 0 -98.0 3.3 -92.0 L 4.2 92.0 Q 0 96.0 -4.2 92.0 Z" fill="#141414"/><line x1="0" y1="-82.0" x2="0" y2="82.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/></g>
+    <!-- Tranquil Winding River Valley Below -->
+    <g>
+      <path d="M 32 420 L 32 362 Q 94 338 156 362 Q 214 342 268 362 L 268 420 Z" fill="#141414"/>
+      <path d="M 136 356 C 118 378 168 394 142 418" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M 146 356 C 128 378 178 394 156 418" fill="none" stroke="#FFFFFF" stroke-width="2.0" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

@@ -24,8 +24,8 @@ async function check(s){
     const hostRoomId=()=>vars.id,get=async()=>vars.mode,set=async(k,v)=>vars.mode=v;
     const window={confirm:()=>true},getSettings=async()=>({apiProvider:"openrouter",apiModels:{openrouter:"test"}});
     const ZAE_SVG={gear:'<svg></svg>'};
-    const RP_SOURCE_GUIDE="";
     const askAI=async(p,j,m,o)=>{vars.calls++;vars.model=o.expectedModel;return "수정"};
+    ${require("./addon-dependencies.cjs")(s)}
     ${s.slice(start,end+5)}
     return manageAddons;
   `)(vars,{createElement:()=>new Node()});
@@ -53,9 +53,11 @@ async function check(s){
   assert(!slot.contains(app)&&findApp()?.dataset.zbRoom==="b","room isolation");
   await click();assert(vars.mode==="paused","disable");
   checkGear();await review();assert(vars.calls===1,"paused blocks review");
-  // 1.10.6: one gear icon for both add-ons, 44px touch targets, no reset button left behind.
-  assert(/open\.innerHTML=/.test(s),"gear icon for 응답 교정");
-  assert(/button\.zb-open-refine\{[^}]*width:44px/.test(s)&&/\.zb-switches button\{[^}]*height:44px/.test(s),"44px touch targets");
+  // 1.10.6: one gear icon for both add-ons, no reset button left behind. 1.10.96: the gears follow the core icon buttons
+  // (30px on a wide screen, 36px on a phone) and both rows share the core switch, as the UI directive set.
+  assert(/open\.innerHTML=ZAE_SVG\.gear;/.test(s)&&/gear\.innerHTML=ZAE_SVG\.gear;/.test(s),"same gear icon for 응답 교정 and 제로랩");
+  assert(/button\.zb-open-refine\{[^}]*width:36px/.test(s)&&/\.zae-switches \.zae-gear\{width:36px;height:36px/.test(s)&&/\.zb-switches button\{[^}]*height:36px/.test(s)&&/@media\(min-width:900px\)\{[^{}]*zb-open-refine[^{}]*\{width:30px!important;height:30px/.test(s),"add-on gears match the core icon buttons");
+  assert(/\.zae-gear\{[^}]*width:44px;height:44px/.test(s),"the separate ZeroLab window keeps its own gear size");
   assert(!/zb-reset|fi-sc-settings|checkIcon/.test(s),"no leftovers of the removed reset button or icon-font fallback");
   return "addon passed";
 }

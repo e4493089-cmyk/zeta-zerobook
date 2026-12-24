@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="THREE OF PENTACLES">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">III</text>
+    <text x="150" y="463" font-size="12.2" font-weight="600" letter-spacing="1.4">THREE OF PENTACLES</text>
+  </g>
+  <g id="illustration-three-of-pentacles">
+    <path d="M 54.0 86.0 Q 55.3 90.7 60.0 92.0 Q 55.3 93.3 54.0 98.0 Q 52.7 93.3 48.0 92.0 Q 52.7 90.7 54.0 86.0 Z" fill="#141414"/>
+    <path d="M 246.0 86.0 Q 247.3 90.7 252.0 92.0 Q 247.3 93.3 246.0 98.0 Q 244.7 93.3 240.0 92.0 Q 244.7 90.7 246.0 86.0 Z" fill="#141414"/>
+    <!-- Grand Gothic Cathedral Stone Archway -->
+    <g>
+      <path d="M 42 414 L 42 204 C 42 126 94 84 150 84 C 206 84 258 126 258 204 L 258 414" fill="none" stroke="#141414" stroke-width="2.6"/>
+      <path d="M 56 414 L 56 208 C 56 142 100 104 150 104 C 200 104 244 142 244 208 L 244 414" fill="none" stroke="#141414" stroke-width="1.3"/>
+      <!-- Three Pentacles Carved into Gothic Tympanum Arch -->
+      <g><circle cx="150.0" cy="146.0" r="21.0" fill="#FFFFFF" stroke="#141414" stroke-width="2.0"/><circle cx="150.0" cy="146.0" r="17.6" fill="#141414"/><polygon points="150.0,130.9 158.9,158.2 135.6,141.3 164.4,141.3 141.1,158.2" fill="none" stroke="#FFFFFF" stroke-width="1.57" stroke-linejoin="miter"/><circle cx="150.0" cy="146.0" r="2.1" fill="#FFFFFF"/></g>
+      <g><circle cx="104.0" cy="198.0" r="21.0" fill="#FFFFFF" stroke="#141414" stroke-width="2.0"/><circle cx="104.0" cy="198.0" r="17.6" fill="#141414"/><polygon points="104.0,182.9 112.9,210.2 89.6,193.3 118.4,193.3 95.1,210.2" fill="none" stroke="#FFFFFF" stroke-width="1.57" stroke-linejoin="miter"/><circle cx="104.0" cy="198.0" r="2.1" fill="#FFFFFF"/></g>
+      <g><circle cx="196.0" cy="198.0" r="21.0" fill="#FFFFFF" stroke="#141414" stroke-width="2.0"/><circle cx="196.0" cy="198.0" r="17.6" fill="#141414"/><polygon points="196.0,182.9 204.9,210.2 181.6,193.3 210.4,193.3 187.1,210.2" fill="none" stroke="#FFFFFF" stroke-width="1.57" stroke-linejoin="miter"/><circle cx="196.0" cy="198.0" r="2.1" fill="#FFFFFF"/></g>
+    </g>
+    <!-- Sculptor on Bench (Left) & Two Consulting Architects with Blueprint (Right) -->
+    <g>
+      <!-- Sculptor Silhouette on Bench Working on Stonework -->
+      <rect x="64" y="366" width="52" height="48" fill="#FFFFFF" stroke="#141414" stroke-width="2.0"/>
+      <circle cx="90" cy="264" r="12" fill="#141414"/>
+      <path d="M 76 280 L 104 280 L 110 366 L 70 366 Z" fill="#141414"/>
+      <path d="M 98 286 L 116 254" stroke="#141414" stroke-width="4.0" stroke-linecap="round"/>
+      <!-- Two Architects / Mentors Holding Scroll Blueprint -->
+      <circle cx="164" cy="296" r="11" fill="#141414"/>
+      <path d="M 150 310 L 178 310 L 182 414 L 146 414 Z" fill="#141414"/>
+      <circle cx="212" cy="292" r="11.5" fill="#141414"/>
+      <path d="M 196 306 L 228 306 L 234 414 L 192 414 Z" fill="#141414"/>
+      <!-- Unrolled Blueprint Scroll -->
+      <rect x="166" y="328" width="44" height="32" rx="2" fill="#FFFFFF" stroke="#141414" stroke-width="1.8"/>
+      <line x1="172" y1="338" x2="204" y2="338" stroke="#141414" stroke-width="1.2"/>
+      <line x1="172" y1="346" x2="204" y2="346" stroke="#141414" stroke-width="1.2"/>
+    </g>
+    <line x1="36" y1="414" x2="264" y2="414" stroke="#141414" stroke-width="2.2"/>
+  </g>
+</svg>

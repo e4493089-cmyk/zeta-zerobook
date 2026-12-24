@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="THE MOON">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">XVIII</text>
+    <text x="150" y="463" font-size="14.0" font-weight="600" letter-spacing="2.6">THE MOON</text>
+  </g>
+  <g id="illustration-moon">
+    <line x1="99.8" y1="126.5" x2="78.5" y2="120.8" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="109.0" y1="108.0" x2="91.7" y2="94.4" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="125.6" y1="94.1" x2="115.3" y2="74.7" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="150.0" y1="88.0" x2="150.0" y2="66.0" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="174.4" y1="94.1" x2="184.7" y2="74.7" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="191.0" y1="108.0" x2="208.3" y2="94.4" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="200.2" y1="126.5" x2="221.5" y2="120.8" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="200.2" y1="153.5" x2="221.5" y2="159.2" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="188.6" y1="174.8" x2="205.0" y2="189.5" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="111.4" y1="174.8" x2="95.0" y2="189.5" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="99.8" y1="153.5" x2="78.5" y2="159.2" stroke="#141414" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M 58.0 89.0 Q 59.5 94.5 65.0 96.0 Q 59.5 97.5 58.0 103.0 Q 56.5 97.5 51.0 96.0 Q 56.5 94.5 58.0 89.0 Z" fill="#141414"/>
+    <path d="M 242.0 89.0 Q 243.5 94.5 249.0 96.0 Q 243.5 97.5 242.0 103.0 Q 240.5 97.5 235.0 96.0 Q 240.5 94.5 242.0 89.0 Z" fill="#141414"/>
+    <path d="M 78.0 160.5 Q 79.2 164.8 83.5 166.0 Q 79.2 167.2 78.0 171.5 Q 76.8 167.2 72.5 166.0 Q 76.8 164.8 78.0 160.5 Z" fill="#141414"/>
+    <path d="M 222.0 160.5 Q 223.2 164.8 227.5 166.0 Q 223.2 167.2 222.0 171.5 Q 220.8 167.2 216.5 166.0 Q 220.8 164.8 222.0 160.5 Z" fill="#141414"/>
+    <circle cx="108.0" cy="86.0" r="1.8" fill="#141414"/>
+    <circle cx="192.0" cy="86.0" r="1.8" fill="#141414"/>
+    <circle cx="46.0" cy="138.0" r="1.7" fill="#141414"/>
+    <circle cx="254.0" cy="138.0" r="1.7" fill="#141414"/>
+    <!-- Bold Full Moon + Prominent Crescent Moon Union -->
+    <g>
+      <circle cx="150" cy="140" r="44" fill="#FFFFFF" stroke="#141414" stroke-width="2.4"/>
+      <circle cx="150" cy="140" r="39" fill="none" stroke="#141414" stroke-width="0.9"/>
+      <!-- Bold Waning Crescent Silhouette inside Full Moon -->
+      <path d="M 159 102 A 39 39 0 1 0 159 178 A 26 36 0 1 1 159 102 Z" fill="#141414"/>
+      <path d="M 169.0 133.2 Q 170.5 138.5 175.8 140.0 Q 170.5 141.5 169.0 146.8 Q 167.5 141.5 162.2 140.0 Q 167.5 138.5 169.0 133.2 Z" fill="#141414"/>
+    </g>
+    <!-- Horizon & Winding Path -->
+    <g>
+      <path d="M 32 272 Q 92 260 150 264 Q 208 260 268 272" fill="none" stroke="#141414" stroke-width="1.4"/>
+      <path d="M 145 264 C 138 286 156 306 142 344" fill="none" stroke="#141414" stroke-width="1.4"/>
+      <path d="M 155 264 C 148 286 166 306 160 344" fill="none" stroke="#141414" stroke-width="1.4"/>
+    </g>
+    <!-- Twin Towers -->
+    <g>
+      <path d="M 40 270 L 40 202 L 47 202 L 47 209 L 53 209 L 53 202 L 61 202 L 61 209 L 67 209 L 67 202 L 74 202 L 74 268 Z" fill="#141414"/>
+      <path d="M 53 226 A 4 4 0 0 1 61 226 L 61 240 L 53 240 Z" fill="#FFFFFF"/>
+      <path d="M 226 268 L 226 202 L 233 202 L 233 209 L 239 209 L 239 202 L 247 202 L 247 209 L 253 209 L 253 202 L 260 202 L 260 270 Z" fill="#141414"/>
+      <path d="M 239 226 A 4 4 0 0 1 247 226 L 247 240 L 239 240 Z" fill="#FFFFFF"/>
+    </g>
+    <!-- Seated Howling Wolf (Left) & Mirrored Companion Wolf/Hound (Right) -->
+    <g>
+      <path d="M 52 346 C 44 336 42 320 48 308 C 52 316 58 322 66 326 C 66 314 74 300 84 290 C 89 280 94 270 98 262 L 97 251 L 104 257 L 109 249 L 111 259 C 118 256 126 250 132 246 C 134 248 133 252 128 256 L 122 260 L 128 262 C 125 267 119 270 113 272 C 117 282 118 294 115 306 L 122 346 L 112 346 L 106 318 L 103 346 L 94 346 L 94 328 C 84 334 74 340 68 346 Z" fill="#141414"/>
+      <g transform="translate(300,0) scale(-1,1)">
+        <path d="M 52 346 C 44 336 42 320 48 308 C 52 316 58 322 66 326 C 66 314 74 300 84 290 C 89 280 94 270 98 262 L 97 251 L 104 257 L 109 249 L 111 259 C 118 256 126 250 132 246 C 134 248 133 252 128 256 L 122 260 L 128 262 C 125 267 119 270 113 272 C 117 282 118 294 115 306 L 122 346 L 112 346 L 106 318 L 103 346 L 94 346 L 94 328 C 84 334 74 340 68 346 Z" fill="#141414"/>
+      </g>
+    </g>
+    <!-- Layered Water Waves at Base -->
+    <g>
+      <path d="M 32 346 Q 52 336 72 346 T 112 346 T 152 346 T 192 346 T 232 346 T 268 346 L 268 422 L 32 422 Z" fill="#141414"/>
+      <path d="M 34 362 Q 54 352 74 362 T 114 362 T 154 362 T 194 362 T 234 362 T 266 362" fill="none" stroke="#FFFFFF" stroke-width="2.0" stroke-linecap="round"/>
+      <path d="M 34 380 Q 54 370 74 380 T 114 380 T 154 380 T 194 380 T 234 380 T 266 380" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M 34 398 Q 54 388 74 398 T 114 398 T 154 398 T 194 398 T 234 398 T 266 398" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="138" y1="412" x2="162" y2="412" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

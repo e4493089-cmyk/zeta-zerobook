@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="FOUR OF WANDS">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#FFFFFF"/>
+  <g id="frame" fill="none" stroke="#141414">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <line x1="36" y1="434" x2="264" y2="434" stroke-width="0.9"/>
+  </g>
+  <g id="typography" fill="#141414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="150" y="48" font-size="16" font-weight="600" letter-spacing="2.4">IV</text>
+    <text x="150" y="463" font-size="14.0" font-weight="600" letter-spacing="2.6">FOUR OF WANDS</text>
+  </g>
+  <g id="illustration-four-of-wands">
+    <path d="M 150.0 78.5 Q 151.7 84.3 157.5 86.0 Q 151.7 87.7 150.0 93.5 Q 148.3 87.7 142.5 86.0 Q 148.3 84.3 150.0 78.5 Z" fill="#141414"/>
+    <path d="M 56.0 96.0 Q 57.3 100.7 62.0 102.0 Q 57.3 103.3 56.0 108.0 Q 54.7 103.3 50.0 102.0 Q 54.7 100.7 56.0 96.0 Z" fill="#141414"/>
+    <path d="M 244.0 96.0 Q 245.3 100.7 250.0 102.0 Q 245.3 103.3 244.0 108.0 Q 242.7 103.3 238.0 102.0 Q 242.7 100.7 244.0 96.0 Z" fill="#141414"/>
+    <!-- Four Tall Canopy Wands -->
+    <g transform="translate(58.0,258.0) rotate(0)"><path d="M -3.8 -122.0 Q 0 -128.0 3.8 -122.0 L 4.9 122.0 Q 0 126.0 -4.9 122.0 Z" fill="#141414"/><line x1="0" y1="-112.0" x2="0" y2="112.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/><path d="M 3.8 -75.6 C 13.8 -85.6 21.8 -83.6 23.8 -77.6 C 15.8 -72.6 8.8 -72.6 3.8 -75.6 Z" fill="#141414"/><path d="M -3.8 -30.5 C -14.8 -39.5 -21.8 -35.5 -22.8 -29.5 C -14.8 -26.5 -7.8 -27.5 -3.8 -30.5 Z" fill="#141414"/><path d="M 4.9 22.0 C 13.9 14.0 19.9 17.0 20.9 23.0 C 13.9 26.0 8.9 25.0 4.9 22.0 Z" fill="#141414"/></g>
+    <g transform="translate(86.0,266.0) rotate(0)"><path d="M -3.6 -114.0 Q 0 -120.0 3.6 -114.0 L 4.6 114.0 Q 0 118.0 -4.6 114.0 Z" fill="#141414"/><line x1="0" y1="-104.0" x2="0" y2="104.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/></g>
+    <g transform="translate(214.0,266.0) rotate(0)"><path d="M -3.6 -114.0 Q 0 -120.0 3.6 -114.0 L 4.6 114.0 Q 0 118.0 -4.6 114.0 Z" fill="#141414"/><line x1="0" y1="-104.0" x2="0" y2="104.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/></g>
+    <g transform="translate(242.0,258.0) rotate(0)"><path d="M -3.8 -122.0 Q 0 -128.0 3.8 -122.0 L 4.9 122.0 Q 0 126.0 -4.9 122.0 Z" fill="#141414"/><line x1="0" y1="-112.0" x2="0" y2="112.0" stroke="#FFFFFF" stroke-width="1.0" stroke-dasharray="10 14"/><path d="M 3.8 -75.6 C 13.8 -85.6 21.8 -83.6 23.8 -77.6 C 15.8 -72.6 8.8 -72.6 3.8 -75.6 Z" fill="#141414"/><path d="M -3.8 -30.5 C -14.8 -39.5 -21.8 -35.5 -22.8 -29.5 C -14.8 -26.5 -7.8 -27.5 -3.8 -30.5 Z" fill="#141414"/><path d="M 4.9 22.0 C 13.9 14.0 19.9 17.0 20.9 23.0 C 13.9 26.0 8.9 25.0 4.9 22.0 Z" fill="#141414"/></g>
+    <!-- Festive Floral Garland Arch -->
+    <path d="M 56 146 Q 150 198 244 146" fill="none" stroke="#141414" stroke-width="3.2"/><path d="M 56 154 Q 150 206 244 154" fill="none" stroke="#141414" stroke-width="1.4"/><circle cx="94" cy="166" r="6.5" fill="#FFFFFF" stroke="#141414" stroke-width="1.8"/><circle cx="94" cy="166" r="2.2" fill="#141414"/><circle cx="124" cy="178" r="6.5" fill="#FFFFFF" stroke="#141414" stroke-width="1.8"/><circle cx="124" cy="178" r="2.2" fill="#141414"/><circle cx="150" cy="182" r="6.5" fill="#FFFFFF" stroke="#141414" stroke-width="1.8"/><circle cx="150" cy="182" r="2.2" fill="#141414"/><circle cx="176" cy="178" r="6.5" fill="#FFFFFF" stroke="#141414" stroke-width="1.8"/><circle cx="176" cy="178" r="2.2" fill="#141414"/><circle cx="206" cy="166" r="6.5" fill="#FFFFFF" stroke="#141414" stroke-width="1.8"/><circle cx="206" cy="166" r="2.2" fill="#141414"/>
+    <!-- Distant Celebration Castle Silhouette -->
+    <path d="M 116 292 L 116 244 L 128 244 L 128 254 L 140 254 L 140 232 L 160 232 L 160 254 L 172 254 L 172 244 L 184 244 L 184 292 Z" fill="#FFFFFF" stroke="#141414" stroke-width="1.8"/>
+    <path d="M 144 292 L 144 268 A 6 6 0 0 1 156 268 L 156 292 Z" fill="#141414"/>
+    <!-- Two Joyous Figures Raising Bouquets Beneath Canopy -->
+    <g>
+      <circle cx="122" cy="316" r="10.5" fill="#141414"/>
+      <path d="M 112 330 L 132 330 L 138 412 L 106 412 Z" fill="#141414"/>
+      <path d="M 114 334 L 96 306 M 130 334 L 142 308" stroke="#141414" stroke-width="3.6" stroke-linecap="round"/>
+      <circle cx="178" cy="316" r="10.5" fill="#141414"/>
+      <path d="M 168 330 L 188 330 L 194 412 L 162 412 Z" fill="#141414"/>
+      <path d="M 170 334 L 158 308 M 186 334 L 204 306" stroke="#141414" stroke-width="3.6" stroke-linecap="round"/>
+    </g>
+    <line x1="36" y1="414" x2="264" y2="414" stroke="#141414" stroke-width="2.2"/>
+  </g>
+</svg>

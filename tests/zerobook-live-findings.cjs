@@ -511,7 +511,7 @@ console.log("asset carrier passed");
   const aliases = Function(code + ";return LORE_TYPE_ALIASES")();
   for (const [from, to] of [["place", "lore"], ["npc", "character"], ["object", "item"], ["relationship", "relation"], ["foreshadowing", "thread"]]) assert.equal(aliases[from], to, from);
   assert.equal(aliases.banana, undefined);
-  assert.ok(extract("function repairApiCard(").includes('if(scope==="cards"&&typeof c.type==="string"){const t=c.type.trim().toLowerCase();c.type=LORE_TYPE_ALIASES[t]||t;}'), "repair maps lore type synonyms");
+  assert.ok(extract("function repairApiCard(").includes('if(scope==="cards"&&typeof c.type==="string")c.type=loreTypeName(c.type);'), "repair maps lore type synonyms");
   const resolve = extract("async function resolveSummaryReview(");
   assert.ok(resolve.includes('zlmReason:"review-edit"') && !/같은 구간을 다시/.test(resolve), "a failed manual save asks for an edit, not a rerun");
   assert.ok(src.includes('"review-edit":["검토 항목 수정 필요"'), "review-edit guidance");

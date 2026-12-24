@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 500" width="300" height="500" role="img" aria-label="Tarot Card Back">
+  <rect x="0" y="0" width="300" height="500" rx="16" fill="#141414"/>
+  <g id="frame" fill="none" stroke="#FFFFFF">
+    <rect x="12" y="12" width="276" height="476" rx="10" stroke-width="1.8"/>
+    <rect x="20" y="20" width="260" height="460" rx="5" stroke-width="1.15"/>
+    <rect x="28" y="28" width="244" height="444" rx="2" stroke-width="0.6"/>
+  </g>
+  <g id="illustration-card-back">
+    <g fill="none" stroke="#FFFFFF">
+      <polygon points="150,42 256,250 150,458 44,250" stroke-width="1.2"/>
+      <polygon points="150,62 242,250 150,438 58,250" stroke-width="0.8"/>
+      <line x1="150" y1="62" x2="150" y2="156" stroke-width="0.9"/>
+      <line x1="150" y1="344" x2="150" y2="438" stroke-width="0.9"/>
+      <line x1="58" y1="250" x2="94" y2="250" stroke-width="0.9"/>
+      <line x1="206" y1="250" x2="242" y2="250" stroke-width="0.9"/>
+      <path d="M 96 112 A 54 54 0 0 1 204 112" stroke-width="1.0"/>
+      <path d="M 96 388 A 54 54 0 0 0 204 388" stroke-width="1.0"/>
+    </g>
+    <g fill="#FFFFFF">
+      <path d="M 132 82 A 20 20 0 1 0 168 82 A 16 14 0 1 1 132 82 Z"/>
+      <path d="M 168 418 A 20 20 0 1 0 132 418 A 16 14 0 1 1 168 418 Z"/>
+    </g>
+    <line x1="198.0" y1="250.0" x2="236.0" y2="250.0" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="183.9" y1="283.9" x2="210.8" y2="310.8" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="150.0" y1="298.0" x2="150.0" y2="336.0" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="116.1" y1="283.9" x2="89.2" y2="310.8" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="102.0" y1="250.0" x2="64.0" y2="250.0" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="116.1" y1="216.1" x2="89.2" y2="189.2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="150.0" y1="202.0" x2="150.0" y2="164.0" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="183.9" y1="216.1" x2="210.8" y2="189.2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="198.0" y1="269.9" x2="216.5" y2="277.6" stroke="#FFFFFF" stroke-width="1.0" stroke-linecap="round"/>
+    <line x1="169.9" y1="298.0" x2="177.6" y2="316.5" stroke="#FFFFFF" stroke-width="1.0" stroke-linecap="round"/>
+    <line x1="130.1" y1="298.0" x2="122.4" y2="316.5" stroke="#FFFFFF" stroke-width="1.0" stroke-linecap="round"/>
+    <line x1="102.0" y1="269.9" x2="83.5" y2="277.6" stroke="#FFFFFF" stroke-width="1.0" stroke-linecap="round"/>
+    <line x1="102.0" y1="230.1" x2="83.5" y2="222.4" stroke="#FFFFFF" stroke-width="1.0" stroke-linecap="round"/>
+    <line x1="130.1" y1="202.0" x2="122.4" y2="183.5" stroke="#FFFFFF" stroke-width="1.0" stroke-linecap="round"/>
+    <line x1="169.9" y1="202.0" x2="177.6" y2="183.5" stroke="#FFFFFF" stroke-width="1.0" stroke-linecap="round"/>
+    <line x1="198.0" y1="230.1" x2="216.5" y2="222.4" stroke="#FFFFFF" stroke-width="1.0" stroke-linecap="round"/>
+    <g>
+      <circle cx="150" cy="250" r="56" fill="none" stroke="#FFFFFF" stroke-width="1.2"/>
+      <circle cx="198.0" cy="250.0" r="1.1" fill="#FFFFFF"/>
+      <circle cx="196.4" cy="262.4" r="1.1" fill="#FFFFFF"/>
+      <circle cx="191.6" cy="274.0" r="1.1" fill="#FFFFFF"/>
+      <circle cx="183.9" cy="283.9" r="1.1" fill="#FFFFFF"/>
+      <circle cx="174.0" cy="291.6" r="1.1" fill="#FFFFFF"/>
+      <circle cx="162.4" cy="296.4" r="1.1" fill="#FFFFFF"/>
+      <circle cx="150.0" cy="298.0" r="1.1" fill="#FFFFFF"/>
+      <circle cx="137.6" cy="296.4" r="1.1" fill="#FFFFFF"/>
+      <circle cx="126.0" cy="291.6" r="1.1" fill="#FFFFFF"/>
+      <circle cx="116.1" cy="283.9" r="1.1" fill="#FFFFFF"/>
+      <circle cx="108.4" cy="274.0" r="1.1" fill="#FFFFFF"/>
+      <circle cx="103.6" cy="262.4" r="1.1" fill="#FFFFFF"/>
+      <circle cx="102.0" cy="250.0" r="1.1" fill="#FFFFFF"/>
+      <circle cx="103.6" cy="237.6" r="1.1" fill="#FFFFFF"/>
+      <circle cx="108.4" cy="226.0" r="1.1" fill="#FFFFFF"/>
+      <circle cx="116.1" cy="216.1" r="1.1" fill="#FFFFFF"/>
+      <circle cx="126.0" cy="208.4" r="1.1" fill="#FFFFFF"/>
+      <circle cx="137.6" cy="203.6" r="1.1" fill="#FFFFFF"/>
+      <circle cx="150.0" cy="202.0" r="1.1" fill="#FFFFFF"/>
+      <circle cx="162.4" cy="203.6" r="1.1" fill="#FFFFFF"/>
+      <circle cx="174.0" cy="208.4" r="1.1" fill="#FFFFFF"/>
+      <circle cx="183.9" cy="216.1" r="1.1" fill="#FFFFFF"/>
+      <circle cx="191.6" cy="226.0" r="1.1" fill="#FFFFFF"/>
+      <circle cx="196.4" cy="237.6" r="1.1" fill="#FFFFFF"/>
+      <polygon points="150.0,204.0 155.4,237.1 174.0,226.0 162.9,244.6 196.0,250.0 162.9,255.4 174.0,274.0 155.4,262.9 150.0,296.0 144.6,262.9 126.0,274.0 137.1,255.4 104.0,250.0 137.1,244.6 126.0,226.0 144.6,237.1" fill="#FFFFFF"/>
+      <circle cx="150" cy="250" r="13" fill="#141414" stroke="#FFFFFF" stroke-width="1.4"/>
+      <circle cx="150" cy="250" r="5" fill="#FFFFFF"/>
+    </g>
+    <path d="M 44.0 36.5 Q 45.6 42.4 51.5 44.0 Q 45.6 45.6 44.0 51.5 Q 42.4 45.6 36.5 44.0 Q 42.4 42.4 44.0 36.5 Z" fill="#FFFFFF"/>
+    <path d="M 256.0 36.5 Q 257.6 42.4 263.5 44.0 Q 257.6 45.6 256.0 51.5 Q 254.3 45.6 248.5 44.0 Q 254.3 42.4 256.0 36.5 Z" fill="#FFFFFF"/>
+    <path d="M 44.0 448.5 Q 45.6 454.4 51.5 456.0 Q 45.6 457.6 44.0 463.5 Q 42.4 457.6 36.5 456.0 Q 42.4 454.4 44.0 448.5 Z" fill="#FFFFFF"/>
+    <path d="M 256.0 448.5 Q 257.6 454.4 263.5 456.0 Q 257.6 457.6 256.0 463.5 Q 254.3 457.6 248.5 456.0 Q 254.3 454.4 256.0 448.5 Z" fill="#FFFFFF"/>
+    <path d="M 66.0 148.0 Q 67.3 152.7 72.0 154.0 Q 67.3 155.3 66.0 160.0 Q 64.7 155.3 60.0 154.0 Q 64.7 152.7 66.0 148.0 Z" fill="#FFFFFF"/>
+    <path d="M 234.0 148.0 Q 235.3 152.7 240.0 154.0 Q 235.3 155.3 234.0 160.0 Q 232.7 155.3 228.0 154.0 Q 232.7 152.7 234.0 148.0 Z" fill="#FFFFFF"/>
+    <path d="M 66.0 340.0 Q 67.3 344.7 72.0 346.0 Q 67.3 347.3 66.0 352.0 Q 64.7 347.3 60.0 346.0 Q 64.7 344.7 66.0 340.0 Z" fill="#FFFFFF"/>
+    <path d="M 234.0 340.0 Q 235.3 344.7 240.0 346.0 Q 235.3 347.3 234.0 352.0 Q 232.7 347.3 228.0 346.0 Q 232.7 344.7 234.0 340.0 Z" fill="#FFFFFF"/>
+    <path d="M 150.0 121.5 Q 151.4 126.6 156.5 128.0 Q 151.4 129.4 150.0 134.5 Q 148.6 129.4 143.5 128.0 Q 148.6 126.6 150.0 121.5 Z" fill="#FFFFFF"/>
+    <path d="M 150.0 365.5 Q 151.4 370.6 156.5 372.0 Q 151.4 373.4 150.0 378.5 Q 148.6 373.4 143.5 372.0 Q 148.6 370.6 150.0 365.5 Z" fill="#FFFFFF"/>
+    <circle cx="150.0" cy="56.0" r="2.2" fill="#FFFFFF"/>
+    <circle cx="150.0" cy="444.0" r="2.2" fill="#FFFFFF"/>
+    <circle cx="54.0" cy="250.0" r="2.2" fill="#FFFFFF"/>
+    <circle cx="246.0" cy="250.0" r="2.2" fill="#FFFFFF"/>
+  </g>
+</svg>
