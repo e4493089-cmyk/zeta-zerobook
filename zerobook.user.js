@@ -3763,11 +3763,14 @@
   const PLAIN_WORD=/^(?:있|없|하는|하고|하며|한다|된다|되어|이다|위해|모든|매우|정정|아니|그게|사실|잘못|바로잡|수정|틀렸)/;
   const sameWord=(a,b)=>a.startsWith(b)||b.startsWith(a);
   function factWords(text,names,drop=[]){return noteTerms(text).filter(w=>!PLAIN_WORD.test(w)&&!names.some(n=>n.length>=2&&(n.includes(w)||w.includes(n)))&&!drop.some(d=>sameWord(w,d)));}
-  function sharedFacts(card,text,names){const own=factWords(card.body,names,noteTerms(card.title)),other=factWords(text,names);return own.filter(w=>other.some(o=>sameWord(w,o))).length;}
-  // Two shared words count only next to a second sign: the same source turn, or the card's name in the note's title.
+  // Times and days are shared by unrelated plans, so they never make two texts the same secret.
+  const TIME_WORD=/^(?:오늘|내일|모레|어제|새벽|아침|점심|저녁|오전|오후|정오|자정|시간|하나|다섯|여섯|일곱|여덟|아홉|열한|열두|만나)/;
+  function sharedFacts(card,text,names){const own=factWords(card.body,names,noteTerms(card.title)),other=factWords(text,names);return own.filter(w=>!TIME_WORD.test(w)&&other.some(o=>sameWord(w,o))).length;}
+  // Two shared words are enough when the note's title names the card. The same source turn alone needs three: one turn often
+  // holds the secret and an everyday plan side by side.
   function tellsNote(note,card,names){
-    const key=loreNameKey(card.title),near=note.evidenceScope!=="chunk"&&(note.sourceRefs||[]).some(r=>r&&(card.sourceRefs||[]).includes(r))||key.length>=2&&loreNameKey(note.title).includes(key);
-    return near&&sharedFacts(card,note.title+" "+note.body,names)>=2;
+    const key=loreNameKey(card.title),named=key.length>=2&&loreNameKey(note.title).includes(key),near=note.evidenceScope!=="chunk"&&(note.sourceRefs||[]).some(r=>r&&(card.sourceRefs||[]).includes(r));
+    return (named||near)&&sharedFacts(card,note.title+" "+note.body,names)>=(named?2:3);
   }
   // What the player asked to keep quiet: the sentence that says so and the ones right next to it.
   const SECRET_CUE=/비밀(?:로|이|인|야|예요|입니다)|말하지\s*(?:마|말)|(?:한테|에게)만\s*(?:말|얘기|이야기|알려|털어)|몰래/;
@@ -6632,7 +6635,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["비밀이 로어북으로 새지 않아요","'비밀로 해 줘'라고 한 이야기는 자동 요약이 로어북 카드로 만들지 않아요. 이미 있는 카드도 그 비밀을 모르는 인물만 나오는 장면에서는 넣지 않아요."],["정정한 말을 바로 써요","'정정할게요'라고 고친 내용은 다음 요약을 기다리지 않고, 관련된 옛 기억 옆에 함께 넣어요."],["요약에 섞인 번호를 지워요","요약 문장에 [1], [1, 2] 같은 번호가 남지 않아요."],["지어낸 날짜를 걸러요","이야기에 나온 적 없는 연도를 AI가 붙이면, 자동 요약으로 저장할 때 빼요."],["연결 시험과 자동 요약을 다듬었어요","연결 시험이 시간을 넘기면 요청도 함께 멈춰요. 모델을 바꾸면 앞 모델의 실패 횟수를 이어받지 않아요."]];
+    const changes=[["비밀 보호가 엉뚱한 카드에 걸리지 않아요","비밀 이야기와 같은 날 나온 약속 시간 같은 평범한 카드에 '아는 인물' 표시가 붙거나 빠지던 문제를 고쳤어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");

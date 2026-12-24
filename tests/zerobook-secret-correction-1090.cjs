@@ -27,6 +27,11 @@ test("unrelated, hand-written and locked cards and legacy rooms are untouched", 
   for (const c of [open, far, keyCard({ source: "manual" }), keyCard({ locked: true })]) { const s = run([secretNote(), c], { scene: naru }); assert.ok(s.ids.includes("l"), JSON.stringify(c)); assert.ok(!s.text.includes("아는 인물: 가람, 다온)")); }
   const old = run([secretNote(), keyCard()], { scene: naru, preset: "legacy" }); assert.deepEqual(old.ids, ["l"]); assert.ok(!old.text.includes("아는 인물"));
 });
+test("a plan from the same turn is not the secret", () => {
+  const n = secretNote({ body: secretNote().body + " 둘은 내일 아침 일곱 시에 세탁방에서 만나기로 했다." }), plan = keyCard({ type: "lore", title: "물결 세탁방 약속", keywords: "구리 열쇠", body: "내일 만나는 시간은 아침이다." });
+  const s = run([n, plan], { scene: naru }); assert.ok(s.ids.includes("l")); assert.ok(!s.text.includes("아는 인물"));
+  assert.ok(!run([n, plan], { scene: naru }).why("l")); assert.ok(!run([secretNote(), keyCard({ title: "서랍 속 유품" })], { scene: naru }).ids.includes("l"), "three shared words from one turn still count");
+});
 const told = "다온 씨한테만 말할게요. 사실 그 구리 열쇠는 돌아가신 이모가 남긴 거예요. 나루 씨한테는 비밀로 해 줘요.";
 const apply = (cards, op, turns) => { const r = room(cards), { summary } = ctx.applyLoreUpdates(r, [{ op: "add", id: "", type: "item", title: "구리 열쇠", keywords: "구리 열쇠", body: keyCard().body, sourceRefs: [1], ...op }], ["t1", "t2"], 60, false, true, ctx.secretSentences(turns)); return { ...plain(summary), cards: plain(r.cards) }; };
 test("what the player asked to keep quiet is not written into a card", () => {
