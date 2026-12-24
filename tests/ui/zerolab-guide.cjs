@@ -14,6 +14,10 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     for (const k of [...facts.keys, ...facts.genres, ...facts.cards, "turns.recent", "turns.range", "narrative", "records"]) assert.ok(guide.includes(k), "guide names " + k);
     const tagLine = guide.split("\n").find(l => l.startsWith("- 태그:")); for (const t of ["div", "details", "ruby", "table", "img", "figure"]) assert.ok(tagLine.includes(t));
     for (const t of tagLine.replace("- 태그:", "").replace("h1~h4", "h1 h2 h3 h4").replace(/\./g, "").trim().split(/\s+/)) assert.ok(facts.tags.includes(t), "tag " + t);
+    const banned = guide.split("\n").find(l => l.startsWith("- 설치 거부:")); for (const t of "script style svg math iframe object embed form base meta link audio video".split(" ")) { assert.ok(banned.includes(t)); assert.equal(await p.evaluate(t => { const x = JSON.parse(ADDON_AI_GUIDE.match(/```json\n([\s\S]*?)\n```/)[1]); x.template.main += "<" + t + ">"; return validateAddonPreset(x, false).ok; }, t), false, "refused " + t); }
+    // A picture whose namespace is missing, right, or turned into a link by a chat app is drawn all the same (1.10.108).
+    const drawn = await p.evaluate(async () => { const u = "http://www.w3.org/2000/svg", out = []; for (const a of ["", " xmlns='" + u + "'", " xmlns='[" + u + "](" + u + ")'", ' xmlns="' + u + '" xmlns:xlink="http://www.w3.org/1999/xlink"']) { const i = new Image(); i.src = addonSvgDataUri("<svg" + a + " viewBox='0 0 24 24'><path d='M2 2h9v9z'/></svg>"); await i.decode().catch(() => {}); out.push(i.naturalWidth > 0); } return out; });
+    assert.deepEqual(drawn, [true, true, true, true]);
     const examples = [...guide.matchAll(/```json\n([\s\S]*?)\n```/g)].map(m => JSON.parse(m[1])); assert.equal(examples.length, 2);
     for (const x of examples) {
       assert.deepEqual(await p.evaluate(x => validateAddonPreset(x, false), x), { ok: true, errors: [] });
@@ -45,13 +49,16 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     // Run both from the import window on, as a person would.
     const press = async t => { await p.evaluate(t => [...document.querySelectorAll(".zae-viewer .zae-vdock .zae-btn")].find(b => b.textContent === t && !b.disabled).click(), t); await p.waitForTimeout(350); };
     const frame = async s => { const f = await (await p.$(".zae-viewer .zae-iframe")).contentFrame(); await f.waitForSelector(s, { timeout: 4000 }); return f; };
+    // The page fills everything between the bars; a hidden box once took half of it (1.10.108).
+    const fills = async () => { const r = await p.evaluate(() => { const v = document.querySelector(".zae-viewer"), h = s => v.querySelector(s).getBoundingClientRect(); return { frame: h(".zae-iframe").height, stage: h(".zae-vstage").height, page: innerHeight }; }); assert.ok(Math.abs(r.frame - r.stage) <= 1 && r.stage > r.page * .6, "the page fills the viewer " + JSON.stringify(r)); };
     const fits = f => f.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
     const shot = n => process.env.ZL_SHOTS ? p.screenshot({ path: process.env.ZL_SHOTS + "/guide-" + n + ".png" }) : null;
     const open = (x, a) => p.evaluate(async ({ x, a }) => { await installUserPreset(x, "시험"); ANSWERS[x.id] = a; H.room = { roomId: "room-A", roomName: "가상", turns: [{ user: "걷자", ai: "@가상 A: 좋아." }], cards: [{ type: "character", title: "가상 A", people: ["가상 A"], body: "조용함" }], narrative: { text: "", stale: false } }; await H.open(x.id); }, { x, a });
     await open(examples[0], { title: "우산 이야기", lines: ["첫 문단입니다.", "둘째 문단입니다."], ps: "사실은 기다렸다." });
-    let f = await frame(".empty"); assert.ok(await fits(f)); await shot("a0"); await press("쪽지 쓰기");
+    let f = await frame(".empty"); assert.ok(await fits(f)); await fills(); await shot("a0"); await press("쪽지 쓰기");
     await p.evaluate(() => [...document.querySelectorAll(".zae-sheet .zae-vdock .zae-btn")].find(b => b.textContent === "생성").click());
-    await p.waitForTimeout(500); f = await frame(".note.soft"); assert.equal(await f.textContent("h1"), "우산 이야기"); assert.equal(await f.$$eval(".note>p", l => l.length), 3); assert.ok((await f.textContent(".to")).includes("가상 A")); await f.click("summary"); assert.ok(await f.isVisible("details p")); assert.ok(await fits(f)); await shot("a1");
+    await p.waitForTimeout(500); f = await frame(".note.soft"); assert.equal(await f.textContent("h1"), "우산 이야기"); assert.equal(await f.$$eval(".note>p", l => l.length), 3); assert.ok((await f.textContent(".to")).includes("가상 A")); await f.click("summary"); assert.ok(await f.isVisible("details p")); assert.ok(await fits(f)); await fills(); await shot("a1");
+    const full = await p.evaluate(() => { const v = document.querySelector(".zae-viewer"); v.classList.add("immersive"); const r = [v.querySelector(".zae-iframe").getBoundingClientRect().height, v.clientHeight]; v.classList.remove("immersive"); return r; }); assert.ok(full[1] - full[0] <= 2, "immersive view has no bars " + full);
     await open(examples[1], { readings: ["첫 카드 풀이.", "둘째 카드 풀이."], hint: "열린 문." });
     await frame(".empty"); await press("카드 뽑기"); f = await frame(".back"); assert.equal(await f.$$eval(".back", l => l.length), 2);
     await press("한 장 공개"); f = await frame(".ico"); assert.equal(await f.$$eval(".ico", l => l.length), 1); await press("한 장 공개"); await shot("b1"); await press("풀이 보기"); await p.waitForTimeout(500);
