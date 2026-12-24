@@ -16,6 +16,9 @@ const root=path.resolve(__dirname,'../..');
  const cards=[rec('p1','character','가람',{people:['가람'],body:'찻집 주인'}),rec('p2','speech','가람의 말투',{people:['가람'],body:'존댓말을 쓴다'}),rec('r1','relation','가람과 나루',{people:['가람','나루'],body:'오래된 친구'}),rec('r2','relation','나루와 다온',{people:['나루','다온'],body:'이웃'}),
   rec('k1','knowledge','열쇠의 위치',{knows:['나루'],notKnows:['가람']}),rec('k2','knowledge','편지의 주인',{knows:['다온']}),rec('w1','world','등불의 섬'),rec('i1','item','은빛 열쇠'),rec('s1','state','현재 상태',{mode:'always'}),
   rec('e1','event','축제 약속',{date:'3월 2일'}),rec('e2','milestone','첫 만남',{date:'3월 1일'}),rec('e3','episode','비 오는 날',{date:'3월 3일'}),rec('e4','spine','항구의 시작',{date:'2월 1일'}),rec('t1','thread','사라진 편지',{life:'active'}),rec('t2','thread','풀린 수수께끼',{life:'resolved',date:'3월 4일'})];
+ // People who are described only in the lorebook (1.10.99).
+ const book=(id,type,title,x={})=>rec(id,type,title,{collection:'lore',source:'lore-ai',keywords:title,...x});
+ cards.push(book('l1','character','라온',{body:'등대지기'}),book('l2','character','나루',{body:'편지를 배달한다'}),book('l3','relation','라온과 가람',{people:['라온','가람'],body:'사촌'}),book('l4','relation','당사자 없는 관계'),book('l5','character','마을 사람들 (가람, 나루)'));
  await p.evaluate(async cards=>{const T=window.testBook,st=await T.getState(),id=T.hostRoomId();st.rooms[id]={...(st.rooms[id]||{}),cards};await T.saveState(st,'test');await T.refreshPanel();},cards);
  const all=s=>p.evaluate(s=>[...document.querySelectorAll(s)].filter(e=>e.offsetParent).map(e=>e.innerText.replace(/\s+/g,' ').trim()),s);
  const tab=t=>p.evaluate(t=>window.testBook.selectArchiveTab(t),t);
@@ -24,8 +27,8 @@ const root=path.resolve(__dirname,'../..');
   await p.setViewportSize(size);
   // People: everyone at a glance, then one person on one screen.
   await tab('people');
-  assert.deepEqual(await all('#zlm-people-tabs [role=tab]'),['전체','가람','나루','다온']);
-  assert.deepEqual(await all('[data-person-card]'),['가람 찻집 주인 존댓말을 쓴다 관계 1 · 인지 1','나루 프로필 기록 없음 관계 2 · 인지 1','다온 프로필 기록 없음 관계 1 · 인지 1']);
+  assert.deepEqual(await all('#zlm-people-tabs [role=tab]'),['전체','가람','나루','다온','라온']);
+  assert.deepEqual(await all('[data-person-card]'),['가람 찻집 주인 존댓말을 쓴다 관계 2 · 인지 1','나루 편지를 배달한다 관계 2 · 인지 1','다온 프로필 기록 없음 관계 1 · 인지 1','라온 등대지기 관계 1 · 인지 0']);
   const cols=await p.evaluate(()=>new Set([...document.querySelectorAll('[data-person-card]')].map(e=>Math.round(e.getBoundingClientRect().x))).size);assert.equal(cols,size.width<700?1:2,'columns');
   assert.equal(await p.isVisible('#zlm-knowledge-list'),false);
   assert.equal(await p.evaluate(()=>document.getElementById('zlm-relation-box').open),false,'the drawing stays folded');
@@ -33,13 +36,17 @@ const root=path.resolve(__dirname,'../..');
   assert.equal(await p.inputValue('#zlm-person-manager-select').catch(()=>p.evaluate(()=>document.getElementById('zlm-person-manager-select').value)),'가람','the hidden select follows');
   assert.equal(await p.getAttribute('#zlm-people-tabs [data-lore-tab="가람"]','aria-selected'),'true');
   assert.deepEqual(await all('#zlm-person-records .zlm-person-content'),['인물 카드 가람 찻집 주인','호칭·말투 가람의 말투 존댓말을 쓴다']);
-  assert.deepEqual(await all('#zlm-person-relations .zlm-person-content'),['↔ 나루 오래된 친구']);
+  assert.deepEqual(await all('#zlm-person-relations .zlm-person-content'),['↔ 나루 오래된 친구','로어북 ↔ 라온 사촌']);
   assert.deepEqual(await all('#zlm-knowledge-list .zlm-card-mode'),['모름']);
   assert.equal(await p.isVisible('#zlm-relation-box'),false);
   const box=async s=>p.evaluate(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]},s);
   const t=await box('#zlm-person-records .zlm-person-content'),e=await box('#zlm-person-records .zlm-icon-only');assert.ok(e[0]>=t[2]-1&&e[1]<t[3],'the edit icon stays beside the text');
   assert.equal(await p.evaluate(()=>{const s=document.querySelector('#zlm-overlay .zlm-shell');return s.scrollWidth<=s.clientWidth+1}),true,'no sideways scroll');
   if(process.env.ZLM_SHOT)await p.screenshot({path:process.env.ZLM_SHOT+'-person-'+size.width+'.png'});
+  // A lorebook card is marked, and its edit button opens it in the lorebook.
+  await p.click('#zlm-people-tabs [data-lore-tab="라온"]');assert.deepEqual(await all('#zlm-person-records .zlm-person-content'),['인물 카드 · 로어북 라온 등대지기']);
+  await p.click('#zlm-person-records .zlm-icon-only');await p.waitForSelector('#zlm-card-title',{state:'visible'});assert.equal(await p.inputValue('#zlm-card-title'),'라온');assert.equal(await p.getAttribute('[data-archive-tab=library]','aria-selected'),'true');
+  await tab('people');await p.click('#zlm-people-tabs [data-lore-tab="가람"]');
   // The choice survives a refresh; a secret with no record for this person can still be reached.
   await p.evaluate(()=>window.testBook.refreshPanel());assert.equal(await p.getAttribute('#zlm-people-tabs [data-lore-tab="가람"]','aria-selected'),'true');
   await p.click('#zlm-knowledge-list .zlm-card-expand');assert.deepEqual(await all('#zlm-knowledge-list .zlm-card-mode'),['모름','기록 없음']);

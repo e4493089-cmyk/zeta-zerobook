@@ -2978,7 +2978,7 @@
     return (a.createdAt||0)-(b.createdAt||0)||String(a.id||"").localeCompare(String(b.id||""));
   }
   function relationshipEdges(room){
-    return managementCards(room).filter(c=>noteKind(c)&&c.type==="relation"&&!c.stale&&memoryAvailability(c.availability)==="active").map(c=>({card:c,people:memoryNames(c.people)}));
+    return managementCards(room).filter(c=>c.type==="relation"&&!c.stale&&memoryAvailability(c.availability)==="active"&&(noteKind(c)||memoryNames(c.people).length)).map(c=>({card:c,people:memoryNames(c.people)}));
   }
   function knowledgePeople(room){
     return [...new Set([...memoryPeople(room?.cards||[]),...managementCards(room).filter(c=>noteKind(c)&&!c.stale).flatMap(c=>[...c.knows,...c.uncertain,...c.notKnows])])].sort((a,b)=>a.localeCompare(b,"ko"));
@@ -6697,7 +6697,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["겉모습과 기능은 그대로예요","쓰이지 않던 코드와 겹친 스타일을 지워 파일을 조금 줄였어요. 달라진 기능은 없어요."],["1.10.97에서 바뀐 화면","인물 탭에서 이름을 누르면 한 사람의 기록을 한 화면에서 봐요. 세계관은 기억 탭 안으로, 대화 내보내기는 설정으로 옮겼어요."]];
+    const changes=[["인물 탭이 로어북도 함께 보여요","로어북에 있는 인물 카드와 호칭, 관계도 인물 탭에 나와요. 로어북에서 온 내용에는 '로어북' 표시가 붙고, 편집을 누르면 로어북에서 열려요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -7892,7 +7892,7 @@
       const field=mgEl("label","zlm-field","병합할 본문 (첫 번째 카드에 저장)"),ta=mgEl("textarea");ta.value=a.body===b.body?a.body:a.body+"\n\n"+b.body;ta.maxLength=100000;field.append(ta);item.append(field);
       const apply=mgButton("이 두 카드 병합","merge-similar",a.id);apply.dataset.otherId=b.id;item.append(apply);root.append(item);}
   }
-  function openRecordEditor(c){const origin=archiveTab;selectArchiveTab("classified");fillCardEditor(c);recordEditorOrigin=["people","engine"].includes(origin)?origin:null;}
+  function openRecordEditor(c){const origin=archiveTab;selectArchiveTab(noteKind(c)?"classified":"library");fillCardEditor(c);recordEditorOrigin=["people","engine"].includes(origin)?origin:null;}
   let recordEditorOrigin=null;
   function recordList(root,cards,empty,kinds=false){
     const expanded=new Set([...root.querySelectorAll("details[open][data-record-id]")].map(d=>d.dataset.recordId));
@@ -7927,10 +7927,13 @@
   // Everyone at a glance, or one person's sheet. The hidden select still holds the chosen name.
   function renderPeopleManagement(room){
     const root=document.getElementById("zlm-people-manager");if(!root)return;
-    const at=id=>root.querySelector("#zlm-"+id),names=knowledgePeople(room),sel=at("person-manager-select"),old=sel.value;
+    // People described only in the lorebook belong here too; a title that lists several people is not a name.
+    const usable=managementCards(room).filter(c=>!c.stale&&memoryAvailability(c.availability)==="active"),active=usable.filter(c=>["character","speech","relation"].includes(c.type));
+    const names=[...new Set([...knowledgePeople(room),...active.filter(c=>!noteKind(c)).flatMap(c=>[...memoryNames(c.people),...(c.type==="character"&&c.title.length<=12&&!/[,·/()&]/.test(c.title)?[c.title]:[])])])].sort((a,b)=>a.localeCompare(b,"ko"));
+    const at=id=>root.querySelector("#zlm-"+id),sel=at("person-manager-select"),old=sel.value;
     sel.replaceChildren(new Option("전체",""),...names.map(n=>new Option(n,n)));sel.value=names.includes(old)?old:"";
-    const active=managementCards(room).filter(c=>noteKind(c)&&!c.stale&&memoryAvailability(c.availability)==="active"),edges=relationshipEdges(room);
-    const profile=who=>active.filter(c=>["character","speech"].includes(c.type)&&(memoryNames(c.people).includes(who)||c.type==="character"&&c.title===who)).sort((a,b)=>(a.type==="speech")-(b.type==="speech"));
+    const edges=relationshipEdges(room);
+    const profile=who=>active.filter(c=>["character","speech"].includes(c.type)&&(memoryNames(c.people).includes(who)||c.type==="character"&&c.title===who)).sort((a,b)=>(a.type==="speech")-(b.type==="speech")||noteKind(b)-noteKind(a));
     const known=who=>knowledgeRows(room,who).filter(x=>x.state!=="unrecorded");
     const pick=who=>{sel.value=who;sel.dispatchEvent(new Event("change",{bubbles:true}));};
     const editButton=c=>{const b=mgButton("편집","record-edit",c.id);return zlmIconButton(b,"edit",c.title+" 편집");};
@@ -7967,8 +7970,8 @@
         return;
       }
       const fill=(id,rows,empty)=>at(id).replaceChildren(...(rows.length?rows:[mgEl("p","zlm-meta",empty)]));
-      fill("person-records",profile(who).map(c=>row(badge(CARD_TYPES[c.type]),c.title,c.body,editButton(c))),"프로필 기록이 아직 없어요.");
-      fill("person-relations",edges.filter(e=>e.people.includes(who)).map(e=>row(null,"↔ "+(e.people.filter(n=>n!==who).join(", ")||"당사자 확인 필요"),oneLine(e.card.body||e.card.title),editButton(e.card))),"관계 기록이 아직 없어요.");
+      fill("person-records",profile(who).map(c=>row(badge(CARD_TYPES[c.type]+(noteKind(c)?"":" · 로어북")),c.title,c.body,editButton(c))),"프로필 기록이 아직 없어요.");
+      fill("person-relations",edges.filter(e=>e.people.includes(who)).map(e=>row(noteKind(e.card)?null:badge("로어북"),"↔ "+(e.people.filter(n=>n!==who).join(", ")||"당사자 확인 필요"),oneLine(e.card.body||e.card.title),editButton(e.card))),"관계 기록이 아직 없어요.");
       knowledge(who);
     }
     sel.onchange=paint;paint();
