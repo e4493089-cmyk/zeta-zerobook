@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.112
+// @version      1.10.113
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.112"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.113"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -1729,7 +1729,7 @@
     if(!/^claude-[a-z0-9.-]{1,60}$/.test(model))throw Object.assign(Error("Claude 모델 ID는 claude-로 시작해야 해요."),{zlmReason:"invalid-model-id"});
     // Refusals on these models retry on a fallback model server-side; thinking stays at the model's default.
     const fb=/^claude-(?:fable-5-[12]|opus-5(?:-5)?|sonnet-5-5)$/.test(model),sys=String(options.systemPrompt||"").trim();
-    const body={model,max_tokens:apiOutCap(options),messages:[{role:"user",content:String(prompt||"")+(jsonMode?jsonOnly:"")}],...(sys?{system:sys}:{}),...(Number(options.maxTokens)>0&&options.maxTokens<1024?{output_config:{effort:"low"}}:{}),...(fb?{fallbacks:"default"}:{})};
+    const body={model,max_tokens:apiOutCap(options),messages:[{role:"user",content:String(prompt||"")+(jsonMode?jsonOnly:"")}],...(sys?{system:sys}:{}),...(Number(options.maxTokens)>0&&options.maxTokens<1024&&!/^claude-(?:haiku|sonnet)-4-5/.test(model)?{output_config:{effort:"low"}}:{}),...(fb?{fallbacks:"default"}:{})};
     const res=await memoryRequest(options,"Claude",{method:"POST",url:"https://api.anthropic.com/v1/messages",headers:{"x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true","Content-Type":"application/json",...(fb?{"anthropic-beta":"server-side-fallback-2026-07-01"}:{})},data:JSON.stringify(body),timeout:600000,anonymous:true,signal:options.signal});
     if(res.status<200||res.status>=300)throw annotateProviderError(openRouterError(res.status,res.responseText,"Claude API"),res);
     let j;try{j=JSON.parse(res.responseText);}catch(_){throw Error("Claude 응답 형식 오류 · JSON을 읽을 수 없습니다.");}
@@ -2005,8 +2005,17 @@
   }
   function annotateProviderError(error,response){
     const status=Number(response?.status)||0;
-    let detail="";try{const v=JSON.parse(response.responseText)?.error;detail=[v?.message,v?.status,v?.type,v?.code,...(Array.isArray(v?.details)?v.details.map(d=>d?.reason):[])].join(" ");}catch(_){}
+    let v=null,detail="";try{v=JSON.parse(response.responseText)?.error;detail=[v?.message,v?.status,v?.type,v?.code,...(Array.isArray(v?.details)?v.details.map(d=>d?.reason):[])].join(" ");}catch(_){}
     error.zlmHttp=status;
+    // Which kind of refusal it was, as one of the fixed codes the report already knows, never the provider's words. Claude
+    // answers a spent balance or a reached spend limit with 400 invalid_request_error, so the type alone cannot tell them apart.
+    const spent=/credit balance|usage limits?\b|spend(?:ing)? limit|insufficient_quota/i.test(detail);
+    error.zlmProviderStatus=/^[A-Z_]{4,24}$/.test(v?.status)?v.status:spent?"RESOURCE_EXHAUSTED":/data retention/i.test(detail)?"FAILED_PRECONDITION":
+      {invalid_request_error:"INVALID_ARGUMENT",request_too_large:"INVALID_ARGUMENT",authentication_error:"UNAUTHENTICATED",billing_error:"RESOURCE_EXHAUSTED",permission_error:"PERMISSION_DENIED",not_found_error:"NOT_FOUND",rate_limit_error:"RESOURCE_EXHAUSTED",overloaded_error:"UNAVAILABLE",api_error:"INTERNAL",timeout_error:"DEADLINE_EXCEEDED"}[String(v?.type||"")]||"unknown";
+    if(status===400&&spent){
+      error.message+=" · API 잔액이 부족하거나 사용 한도에 도달했어요. 결제 화면에서 확인하세요";
+      error.zlmReason="http-402";
+    }
     // Gemini answers a wrong key with 400 INVALID_ARGUMENT, which otherwise reads as a request-format error.
     if(status===400&&/API_KEY_INVALID|API key not valid|API key expired/i.test(detail)){
       error.message=error.message.replace(/ · 요청 설정 확인$/,"")+" · API 키가 올바르지 않아요. 키를 다시 복사해 저장하세요";
@@ -2046,8 +2055,8 @@
     for(let attempt=0;;attempt++){
       try{const result=await askAIInternal(prompt,jsonMode,model,{...options,usageRoomId:id},connection);if(!isAddon)memoryDiag(id,"summary-api-success",{model:modelKey,chars:String(result||"").length,elapsedMs:now()-start,requestId,...partInfo});return result;}
       catch(e){
-        if(!isAddon)memoryDiag(id,"summary-api-error",{model:modelKey,status:e?.zlmHttp,reason:diagReason(e),detailCode:diagDetail(e),elapsedMs:now()-start,requestId,...partInfo});
-        else runtimeDiag("addon-error",{model:modelKey,status:e?.zlmHttp,reason:diagReason(e),detailCode:diagDetail(e),elapsedMs:now()-start});
+        if(!isAddon)memoryDiag(id,"summary-api-error",{model:modelKey,status:e?.zlmHttp,providerStatus:e?.zlmProviderStatus,reason:diagReason(e),detailCode:diagDetail(e),elapsedMs:now()-start,requestId,...partInfo});
+        else runtimeDiag("addon-error",{model:modelKey,status:e?.zlmHttp,providerStatus:e?.zlmProviderStatus,reason:diagReason(e),detailCode:diagDetail(e),elapsedMs:now()-start});
         throwIfBuildPaused(options.signal);
         const delay=options.retryTransient===true?apiRetryDelay(e,attempt):0;
         if(!delay||id!==roomIdFromUrl())throw e;
@@ -3523,6 +3532,20 @@
     room.archiveCoverage=[...room.narrative.refs];
   }
   // Model and imported JSON: drop a BOM and a code fence, then parse.
+  // Why a pasted result cannot be read, in words the person can act on. Wording only: what is accepted does not change.
+  function jsonProblem(raw){
+    const text=stripFence(String(raw||"").replace(/^\uFEFF/,"").trim()),from=text.search(/[\x7b[]/);
+    if(from<0)return "JSON이 없어요. 중괄호로 시작하는 결과 전체를 복사해 붙여 넣으세요.";
+    let depth=0,quoted=false,end=-1;
+    for(let i=from;i<text.length;i++){
+      const c=text[i];
+      if(quoted){if(c==="\\")i++;else if(c==='"')quoted=false;continue;}
+      if(c==='"')quoted=true;else if(c==="{"||c==="[")depth++;else if((c==="}"||c==="]")&&--depth===0){end=i;break;}
+    }
+    if(end<0)return "JSON이 끝까지 닫히지 않았어요. 답변이 잘렸다면 AI에게 JSON 전체를 다시 출력해 달라고 하세요.";
+    try{JSON.parse(text.slice(from,end+1));}catch(_){return "JSON 문법 오류가 있어요. AI에게 올바른 JSON으로 전체를 다시 출력해 달라고 하세요.";}
+    return "JSON 앞뒤에 다른 글이 섞여 있어요. 설명을 지우고 JSON만 남기세요.";
+  }
   function parseModelJson(raw){
     const input=String(raw||"").replace(/^\uFEFF/,"").trim();
     try{return JSON.parse(stripFence(input));}catch(e){
@@ -6741,7 +6764,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["로어북 자동 갱신 스위치","설정의 자동 요약 부분에서 요약은 그대로 두고 로어북 자동 갱신만 끌 수 있어요. 끄면 요약할 때 API를 한 번만 써요."],["제로랩 재시도 안내","빠진 내용을 다시 만들다가 한도나 키 문제로 실패하면 이유를 알려 줘요."]];
+    const changes=[["제로랩 도움말","제로랩 설정 위쪽의 ? 버튼을 누르면 API 사용량, 화면 제한, 본편 기억 반영 여부를 볼 수 있어요."],["API 잔액 부족 안내","잔액이나 사용 한도 때문에 거절되면 요청 형식 오류 대신 결제 화면을 확인하라고 알려 줘요."],["요약 결과 붙여넣기 안내","JSON이 잘렸는지, 다른 글이 섞였는지, 빠진 항목이 무엇인지 알려 줘요."],["검토 초안 적용","초안을 고친 뒤 적용을 누르면 비교를 자동으로 다시 만들어요. JSON이 잘못됐으면 어디가 문제인지 보여 줘요."],["Claude 4.5 연결 시험","Haiku 4.5와 Sonnet 4.5에서 지원하지 않는 설정을 보내지 않아요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -8143,7 +8166,7 @@
     root.replaceChildren();draftPreviewKey="";
     if(!draft||draft.stale||draft.format!=="narrative-api")return;
     root.dataset.draftId=String(draft.createdAt);
-    let v;try{v=JSON.parse(stripFence(raw.value));parseNarrativeResult(raw.value,draft.refs,draft.max,false,!!draft.memoryVersion);}catch(e){root.append(mgEl("p","zlm-meta","JSON 검증 실패: "+e.message));return;}
+    let v;try{v=JSON.parse(stripFence(raw.value));parseNarrativeResult(raw.value,draft.refs,draft.max,false,!!draft.memoryVersion);}catch(e){const problem=e instanceof SyntaxError?jsonProblem(raw.value):e.message;root.append(mgEl("p","zlm-meta","JSON 검증 실패: "+problem));return problem;}
     root.append(mgEl("p","zlm-setting-hint","서사 요약은 기준 턴 진행을 위해 함께 저장됩니다. 기억 변경만 항목별로 선택할 수 있으며 제외한 제안은 이번에 반영하지 않습니다."));
     root.append(compareRecord("서사 요약 · 필수 반영",room.narrative?.text,v.summary));addReviewControls(root);
     const map=new Map(room.cards.map(c=>[c.id,c]));
@@ -10172,6 +10195,7 @@ close:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="curre
 star:'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/></svg>',
 starFill:'<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/></svg>',
 plus:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+help:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.9M12 16.8v.01"/></svg>',
 more:'<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
 gear:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>'
 };
@@ -10221,7 +10245,8 @@ mgrBrand.append(mgrBrandBox,_el("strong","","제로랩 설정"));
 const closeMgr=()=>{ui.mgrOpen=false;mgrBg.hidden=true;void renderFloatingToolbar();};
 const mgrActs=_el("div","zae-mgr-acts"),themeBtn=_ico("zae-vico","화면 테마",ZL_THEME_SVG.light,()=>{const n=zlThemes[(zlThemes.indexOf(zlTheme)+1)%3];void setZlTheme(n);paintThemeBtn();zlToast("화면 테마: "+zlThemeName[n]);});
 const paintThemeBtn=()=>{themeBtn.innerHTML=ZL_THEME_SVG[zlTheme];const t="화면 테마: "+zlThemeName[zlTheme];_ar(themeBtn,t);themeBtn.title=t;};paintThemeBtn();
-mgrActs.append(themeBtn,_ico("zae-vico","닫기",ZAE_SVG.close,closeMgr));mgrHead.append(mgrBrand,mgrActs);
+const openZlHelp=()=>{const w=_el("div");w.style.cssText="display:grid;gap:14px;line-height:1.6";for(const [t,d] of [["API 사용량","제로북에 연결한 API를 함께 써요. 만들거나 다시 만들 때마다 요금이나 무료 한도가 들어요. 빠진 내용이 있으면 한 번 더 요청할 수 있어요."],["화면","모듈은 HTML과 CSS로만 그려요. 모듈에 든 스크립트는 실행하지 않아요."],["본편 기억","만든 내용은 제로랩에만 저장돼요. 아직 본편 기억에는 반영되지 않아요."]]){const p=_el("div");p.append(_el("strong","",t),_el("div","",d));w.append(p);}openSheet("제로랩 안내",w,[_bt("zae-btn","닫기",closeSheet)]);};
+mgrActs.append(themeBtn,_ico("zae-vico","제로랩 도움말",ZAE_SVG.help,openZlHelp),_ico("zae-vico","닫기",ZAE_SVG.close,closeMgr));mgrHead.append(mgrBrand,mgrActs);
 const mgrTabs=_at(_el("div","zae-mgr-tabs"),"role","tablist"),tabBtns={};
 for(const [k,label] of [["installed","내 모듈"],["catalog","스토어"],["data","데이터 관리"]]){
 const b=_at(_bt("",label,()=>{if(ui.tab!==k){ui.tab=k;void renderZeroLabModal(false);}}),"role","tab");b.dataset.tab=k;
@@ -15542,7 +15567,9 @@ if(root)await initAddonEngine(root);
   function parseManualJsonResult(raw,manifest,refs){
     let result;
     if(String(raw||"").length>8000000)throw Error("JSON 결과 크기 초과");
-    try{result=parseModelJson(raw);}catch(_){throw Error("올바른 JSON 결과 파일이 아닙니다. 외부 AI가 생성한 JSON을 가져오세요.");}
+    try{result=parseModelJson(raw);}catch(_){throw Object.assign(Error(jsonProblem(raw)),{zlmReason:"response-format"});}
+    const missing=result&&typeof result==="object"&&!Array.isArray(result)?[...Object.keys(manifest),"cards"].filter(k=>!Object.prototype.hasOwnProperty.call(result,k)):[];
+    if(missing.length)throw Object.assign(Error("JSON에 필요한 항목이 빠졌어요: "+missing.join(", ")+". 받은 TXT의 형식을 그대로 지켜 다시 출력해 달라고 하세요."),{zlmReason:"response-format"});
     if(!result||Array.isArray(result)||typeof result!=="object"||Object.keys(result).sort().join("|")!==[...Object.keys(manifest),"cards"].sort().join("|")||Object.entries(manifest).some(([k,v])=>result[k]!==v))throw Error("작업 ID·구간·원문 정보가 현재 작업자료와 일치하지 않습니다.");
     if(!Array.isArray(result.cards)||result.cards.some(c=>!c||typeof c!=="object"||typeof c.title!=="string"||c.title.length>200||typeof c.date!=="string"||c.date.length>80||typeof c.keywords!=="string"||c.keywords.length>500))throw Error("기억 카드 필드 또는 길이 오류");
     return parseArchiveCards(JSON.stringify(result),refs);
@@ -15558,8 +15585,11 @@ if(root)await initAddonEngine(root);
     return MEMORY_LANGUAGE+"Zerobook manual narrative task. Attach one UTF-8 JSON file. No explanation or code fences. Preserve all manifest values and types; fill only summary and cards"+(manifest.version>=3?", updates":"")+(manifest.version>=4?", segment":"")+". Filename: 제로북-result-"+manifest.part+"of"+manifest.total+".json\n"+JSON.stringify({...manifest,summary:"",cards:[],...(manifest.version>=3?{updates:[]}:{}) ,...(manifest.version>=4?{segment:""}:{})},null,2)+"\n\n"+narrativeInstructions(manifest.maxChars,includeLore)+noteDeltaInstructions(context)+guideText(guide)+(manifest.version>=4?"\nsegment summarizes only the new source turns, at most 2000 characters.":"")+narrativeData(base,turns);
   }
   function parseNarrativeManual(raw,manifest,refs,includeLore){
-    let v;try{v=parseModelJson(raw);}catch(_){throw Error("올바른 JSON 결과 파일이 아닙니다.");}
-    if(!v||Object.keys(v).sort().join("|")!==[...Object.keys(manifest),"summary","cards",...(manifest.version>=3?["updates"]:[]),...(manifest.version>=4?["segment"]:[])].sort().join("|")||Object.entries(manifest).some(([k,value])=>v[k]!==value))throw Error("작업 ID·구간·기존 요약·원문 정보 불일치");
+    const keys=[...Object.keys(manifest),"summary","cards",...(manifest.version>=3?["updates"]:[]),...(manifest.version>=4?["segment"]:[])];
+    let v;try{v=parseModelJson(raw);}catch(_){throw Object.assign(Error(jsonProblem(raw)),{zlmReason:"response-format"});}
+    const missing=v&&typeof v==="object"&&!Array.isArray(v)?keys.filter(k=>!Object.prototype.hasOwnProperty.call(v,k)):[];
+    if(missing.length)throw Object.assign(Error("JSON에 필요한 항목이 빠졌어요: "+missing.join(", ")+". 받은 TXT의 형식을 그대로 지켜 다시 출력해 달라고 하세요."),{zlmReason:"response-format"});
+    if(!v||Object.keys(v).sort().join("|")!==[...keys].sort().join("|")||Object.entries(manifest).some(([k,value])=>v[k]!==value))throw Error("작업 ID·구간·기존 요약·원문 정보 불일치");
     if(includeLore&&Array.isArray(v.cards)&&v.cards.length<=500){
       const aliases=LORE_TYPE_NAMES;
       for(const c of v.cards)if(typeof c?.type==="string"){
@@ -15951,7 +15981,7 @@ if(root)await initAddonEngine(root);
       else if(action==="text-paste"||action==="manual-import"){selectArchiveTab("overview");document.getElementById("zlm-text-build").open=true;document.getElementById("zlm-text-build").scrollIntoView({block:"nearest"});document.getElementById("zlm-text-summary").focus();return;}
       else if(action==="choose-result-file"){document.getElementById("zlm-result-file").click();return;}
       else if(action==="save-text-build"){const id=checkedRoom(),raw=document.getElementById("zlm-text-summary").value;await queueInRoom(()=>savePastedBuild(id,raw));}
-      else if(action==="apply-engine"){let raw=document.getElementById("zlm-engine-draft").value;const room=(await getState()).rooms[checkedRoom()];if(room?.archiveDraft?.format==="narrative-api"){if(draftPreviewKey!==hashText(raw)||document.getElementById("zlm-draft-compare").dataset.draftId!==String(room.archiveDraft.createdAt))throw Error("먼저 비교 갱신을 실행하세요.");if(Array.isArray(JSON.parse(stripFence(raw)).updates)){const chosen=[...document.querySelectorAll("#zlm-draft-compare [data-update-index]:checked")].map(x=>Number(x.dataset.updateIndex));raw=selectedDraftRaw(raw,chosen);}}await queueInRoom(()=>commitArchiveDraft(checkedRoom(),raw));}
+      else if(action==="apply-engine"){let raw=document.getElementById("zlm-engine-draft").value;const room=(await getState()).rooms[checkedRoom()];if(room?.archiveDraft?.format==="narrative-api"){if(document.getElementById("zlm-draft-compare").dataset.draftId!==String(room.archiveDraft.createdAt))throw Object.assign(Error("검토할 초안이 바뀌었어요. 비교 갱신을 눌러 다시 확인하세요."),{zlmReason:"review-edit"});if(draftPreviewKey!==hashText(raw)){const problem=paintDraftCompare(room);if(problem)throw Object.assign(Error("고친 JSON을 적용할 수 없어요 · "+problem),{zlmReason:"review-edit"});status("고친 내용으로 비교를 다시 만들었어요. 확인한 뒤 적용을 한 번 더 누르세요.");return;}if(Array.isArray(JSON.parse(stripFence(raw)).updates)){const chosen=[...document.querySelectorAll("#zlm-draft-compare [data-update-index]:checked")].map(x=>Number(x.dataset.updateIndex));raw=selectedDraftRaw(raw,chosen);}}await queueInRoom(()=>commitArchiveDraft(checkedRoom(),raw));}
       else if(action==="discard-engine"){if(confirm("미적용 초안을 폐기할까요?"))await queueInRoom(async()=>{const st=await getState(),rm=st.rooms[checkedRoom()];if(rm){rm.archiveDraft=null;rm.updatedAt=now();await saveState(st,"초안 폐기");}});}
       else if(action==="export-bookmarks")await exportBookmarks();
       else if(action==="export-chat")await downloadArchiveChat(false);
