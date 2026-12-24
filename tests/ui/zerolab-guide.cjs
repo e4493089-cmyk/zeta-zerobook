@@ -34,6 +34,7 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       return {
         rejects: [bad(x => x.extra = 1), bad(x => x.id = "note"), bad(x => x.prompt.user += "{{output.title}}"), bad(x => x.prompt.user += "{{#if input.topic}}"), bad(x => x.styles.css += ".a{background:url(x)}"), bad(x => x.template.main += "<svg></svg>"), bad(x => x.references[0].maxChars = 50), bad(x => x.references[1].types.push("ooc")), bad(x => x.resources.a = { type: "svg", src: "a.svg" })],
         res: [T("{{res 'moon'}}|{{res moon}}|{{res art}}", { art: "moon", resources: { moon: "M" } })],
+        ifres: ["'moon'", "moon", "art"].map(k => T("{{#ifres " + k + "}}Y{{/ifres}}", { art: "moon", resources: { moon: "M" } })),
         classes: [cls("<p class='m-{{output.mood}}'>a</p>", { output: { mood: "sad" } }), cls("<p class='n {{state.tone}}'>a</p>", { state: { tone: "dry" } }), cls("{{#eq output.mood 'sad'}}<p class='sad' id='i' style='color:red'>a</p>{{/eq}}", { output: { mood: "sad" } })],
         strips: sanitizeAddonHtml("<button>x</button><a>y</a><details><summary>s</summary>t</details>", new Set()),
         out: [parse({ a: "가나다라마바사", k: "x" }), parse({ a: "가", k: "y" })],
@@ -42,7 +43,7 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       };
     });
     assert.ok(rule.rejects.every(Boolean), "rejected: " + rule.rejects);
-    assert.deepEqual(rule.res, ["M||M"]);
+    assert.deepEqual(rule.res, ["M||M"]); assert.deepEqual(rule.ifres, ["Y", "", "Y"], "a fixed picture name needs quotes");
     assert.deepEqual(rule.classes, ["<p>a</p>", '<p class="n dry">a</p>', '<p class="sad">a</p>']);
     assert.equal(rule.strips, "y<details><summary>s</summary>t</details>");
     assert.deepEqual(rule.out, [{ a: "가나다라마", k: "x" }, "fail"]); assert.equal(rule.cut, false); assert.deepEqual(rule.once, ["t", ""]);
@@ -63,6 +64,13 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     await frame(".empty"); await press("카드 뽑기"); f = await frame(".back"); assert.equal(await f.$$eval(".back", l => l.length), 2);
     await press("한 장 공개"); f = await frame(".ico"); assert.equal(await f.$$eval(".ico", l => l.length), 1); await press("한 장 공개"); await shot("b1"); await press("풀이 보기"); await p.waitForTimeout(500);
     f = await frame(".read"); assert.equal(await f.$$eval(".read p", l => l.length), 3); assert.ok(await f.$$eval(".ico", l => l.length === 2 && l.every(i => i.naturalWidth > 0)), "pictures load"); assert.ok(await fits(f)); await shot("b2");
+    // A module's own name for the draw button is shown, and stopping a generation says so above the app (1.10.109).
+    const own = JSON.parse(JSON.stringify(examples[1])); own.id = "user.own-label"; own.actions.find(a => a.type === "draw").label = "두 장 꺼내기";
+    await open(own, { readings: ["가.", "나."], hint: "" }); await frame(".empty"); await press("두 장 꺼내기"); await press("한 장 공개"); await press("한 장 공개");
+    await p.evaluate(() => { askDelay = 5000; }); await press("풀이 보기");
+    await p.evaluate(() => [...document.querySelectorAll(".zae-loading button")].find(b => b.textContent === "취소").click()); await p.waitForTimeout(100);
+    const stopped = await p.evaluate(() => { const t = document.getElementById("zl-toast"), r = t?.getBoundingClientRect(); if (!t) return null; t.style.pointerEvents = "auto"; const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === t; t.style.pointerEvents = "none"; askDelay = 0; return { text: t.textContent, top }; });
+    assert.deepEqual(stopped, { text: "생성을 취소했어요.", top: true });
     // The copy button says it copied, above the settings window, and the words are the guide (1.10.107).
     await p.evaluate(async () => { Object.defineProperty(navigator, "clipboard", { value: { writeText: async t => { window.__copied = t; } }, configurable: true }); document.querySelector(".zae-viewer [aria-label*=뒤로]")?.click(); [...document.querySelectorAll("#zlm-zerolab-bar button")].find(b => b.getAttribute("aria-label") === "제로랩 설정").click(); });
     await p.waitForTimeout(500);
