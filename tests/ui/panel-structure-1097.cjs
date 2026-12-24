@@ -30,33 +30,44 @@ const root=path.resolve(__dirname,'../..');
   // People: everyone at a glance, then one person on one screen.
   await tab('people');
   assert.deepEqual(await all('#zlm-people-tabs [role=tab]'),['전체','가람','나루','다온','라온']);
-  assert.deepEqual(await all('[data-person-card]'),['가람 찻집 주인 존댓말을 쓴다 관계 2 · 인지 1','나루 편지를 배달한다 관계 2 · 인지 1','다온 프로필 기록 없음 관계 1 · 인지 1','라온 등대지기 관계 1 · 인지 0']);
-  const cols=await p.evaluate(()=>new Set([...document.querySelectorAll('[data-person-card]')].map(e=>Math.round(e.getBoundingClientRect().x))).size);assert.equal(cols,size.width<700?1:2,'columns');
+  assert.deepEqual(await all('[data-person-card]'),['가 가람 기억 노트 찻집 주인 존댓말을 쓴다 관계 2 인지 기록 1 비밀·의심 0','나 나루 로어북 편지를 배달한다 관계 2 인지 기록 1 비밀·의심 0','다 다온 기억 노트 프로필 기록 없음 관계 1 인지 기록 1 비밀·의심 0','라 라온 로어북 등대지기 관계 1 인지 기록 0 비밀·의심 0']);
+  const cols=await p.evaluate(()=>new Set([...document.querySelectorAll('[data-person-card]')].map(e=>Math.round(e.getBoundingClientRect().x))).size);assert.equal(cols,size.width<=820?1:2,'columns');
   assert.equal(await p.isVisible('#zlm-knowledge-list'),false);
   assert.equal(await p.evaluate(()=>document.getElementById('zlm-relation-box').open),false,'the drawing stays folded');
   await p.click('[data-person-card="가람"]');
   assert.equal(await p.inputValue('#zlm-person-manager-select').catch(()=>p.evaluate(()=>document.getElementById('zlm-person-manager-select').value)),'가람','the hidden select follows');
   assert.equal(await p.getAttribute('#zlm-people-tabs [data-lore-tab="가람"]','aria-selected'),'true');
-  assert.deepEqual(await all('#zlm-person-records .zlm-person-content'),['인물 카드 가람 찻집 주인','호칭·말투 가람의 말투 존댓말을 쓴다']);
-  assert.deepEqual(await all('#zlm-person-relations .zlm-person-content'),['↔ 나루 오래된 친구','로어북 ↔ 라온 사촌']);
-  assert.deepEqual(await p.$$eval('#zlm-knowledge-list select',l=>l.map(s=>s.value)),['unknown']);assert.deepEqual(await all('#zlm-knowledge-list .zlm-knowledge-meta>span'),['확인된 인지자: 나루','명시적으로 모르는 인물: 가람']);
+  assert.deepEqual(await all('#zlm-person-records .zlm-info-card'),['인물 카드 가람 찻집 주인','호칭·말투 가람의 말투 존댓말을 쓴다']);
+  assert.deepEqual(await all('#zlm-person-relations .zlm-info-card'),['↔ 나루 오래된 친구','로어북 ↔ 라온 사촌']);
+  assert.deepEqual(await p.$$eval('#zlm-knowledge-list .zlm-state-wrap',l=>l.map(s=>s.dataset.state)),['unknown']);assert.deepEqual(await all('#zlm-knowledge-list .zlm-know-meta>span'),['확인된 인지자 나루','명시적으로 모르는 인물 가람']);
+  assert.deepEqual(await all('#zlm-knowledge-filters button'),['전체 1','알고 있음 0','숨김·의심·오해 0','모름·미확인 1']);
+  const [left,right]=await p.$$eval('#zlm-person-sheet>.zlm-sheet-col',l=>l.map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right]}));if(size.width>820){assert.ok(right[0]>=left[2]+17&&Math.abs(right[1]-left[1])<1,'two columns');const w=await p.$eval('#zlm-person-sheet',e=>[e.scrollWidth,e.clientWidth]);assert.ok(w[0]<=w[1],'the columns and their gap fit');}else assert.ok(right[1]>left[1]&&right[0]===left[0],'one column');
   assert.equal(await p.isVisible('#zlm-relation-box'),false);
   const box=async s=>p.evaluate(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]},s);
-  const t=await box('#zlm-person-records .zlm-person-content'),e=await box('#zlm-person-records .zlm-icon-only');assert.ok(e[0]>=t[2]-1&&e[1]<t[3],'the edit icon stays beside the text');
+  const t=await box('#zlm-person-records .zlm-person-title'),e=await box('#zlm-person-records .zlm-icon-only');assert.ok(e[0]>=t[2]-1&&e[1]<t[3],'the edit icon stays beside the title');
   assert.equal(await p.evaluate(()=>{const s=document.querySelector('#zlm-overlay .zlm-shell');return s.scrollWidth<=s.clientWidth+1}),true,'no sideways scroll');
   if(process.env.ZLM_SHOT)await p.screenshot({path:process.env.ZLM_SHOT+'-person-'+size.width+'.png'});
   // A lorebook card is marked, and its edit button opens it in the lorebook.
-  await p.click('#zlm-people-tabs [data-lore-tab="라온"]');assert.deepEqual(await all('#zlm-person-records .zlm-person-content'),['인물 카드 · 로어북 라온 등대지기']);
+  await p.click('#zlm-people-tabs [data-lore-tab="라온"]');assert.deepEqual(await all('#zlm-person-records .zlm-info-card'),['인물 카드 · 로어북 라온 등대지기']);
   await p.click('#zlm-person-records .zlm-icon-only');await p.waitForSelector('#zlm-card-title',{state:'visible'});assert.equal(await p.inputValue('#zlm-card-title'),'라온');assert.equal(await p.getAttribute('[data-archive-tab=library]','aria-selected'),'true');
   await tab('people');await p.click('#zlm-people-tabs [data-lore-tab="가람"]');
   // The choice survives a refresh; a secret with no record for this person can still be reached.
   await p.evaluate(()=>window.testBook.refreshPanel());assert.equal(await p.getAttribute('#zlm-people-tabs [data-lore-tab="가람"]','aria-selected'),'true');
-  await p.click('#zlm-knowledge-list .zlm-card-expand');assert.deepEqual(await p.$$eval('#zlm-knowledge-list select',l=>l.map(s=>s.selectedOptions[0].textContent)),['모름','기록 없음']);
-  await p.evaluate(()=>window.testBook.refreshPanel());assert.equal(await p.$$eval('#zlm-knowledge-list select',l=>l.length),2,'the opened list stays open after a refresh');
+  await p.click('#zlm-knowledge-list .zlm-card-expand');assert.deepEqual(await all('#zlm-knowledge-list .zlm-state-trigger'),['모름','기록 없음']);
+  await p.evaluate(()=>window.testBook.refreshPanel());assert.equal(await p.$$eval('#zlm-knowledge-list .zlm-state-wrap',l=>l.length),2,'the opened list stays open after a refresh');
   // The name sits in the middle of its chip.
   assert.ok(await p.$$eval('#zlm-people-tabs [role=tab]',l=>l.every(b=>{const r=document.createRange();r.selectNodeContents(b.firstChild);const t=r.getBoundingClientRect(),o=b.getBoundingClientRect();return Math.abs((t.left+t.right)-(o.left+o.right))<=2;})),'chip text is centred');
   await p.focus('#zlm-people-tabs [aria-selected=true]');await p.keyboard.press('ArrowRight');assert.equal(await p.getAttribute('#zlm-people-tabs [data-lore-tab="나루"]','aria-selected'),'true');
   await p.click('#zlm-people-tabs [role=tab]:first-child');
+  // The drawing: a short label on each line, a click on a name opens that person, and only relations without two people are listed.
+  assert.equal(await p.isVisible('#zlm-person-sheet'),false);await p.evaluate(()=>{document.getElementById('zlm-relation-box').open=true});
+  assert.deepEqual((await p.$$eval('#zlm-relation-graph .zlm-graph-node text',l=>l.map(e=>e.textContent))).sort(),['가람','나루','다온','라온']);
+  const labels=await p.$$eval('#zlm-relation-graph .zlm-graph-label text',l=>l.map(e=>e.textContent));assert.ok(labels.length>=3&&labels.every(t=>[...t].length<=8)&&labels.includes('사촌'),'labels '+labels);
+  const overlap=await p.$$eval('#zlm-relation-graph .zlm-graph-label rect,#zlm-relation-graph .zlm-graph-node rect',l=>{const r=l.map(e=>e.getBoundingClientRect());return r.some((a,i)=>r.some((b,j)=>j>i&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1))});assert.equal(overlap,false,'nothing overlaps');
+  assert.deepEqual(await all('#zlm-relation-graph .zlm-person-row>span'),(await all('#zlm-relation-graph .zlm-person-row>span')).filter(t=>t.endsWith('당사자 확인 필요')));
+  if(process.env.ZLM_SHOT)await p.screenshot({path:process.env.ZLM_SHOT+'-people-'+size.width+'.png'});
+  await p.click('#zlm-relation-graph .zlm-graph-node[aria-label^="라온"]');assert.equal(await p.getAttribute('#zlm-people-tabs [data-lore-tab="라온"]','aria-selected'),'true');assert.equal(await p.isVisible('#zlm-relation-box'),false);
+  await p.click('#zlm-people-tabs [role=tab]:first-child');await p.evaluate(()=>{document.getElementById('zlm-relation-box').open=false});
   // Narrative: each event and each open thread is listed once.
   await tab('engine');assert.equal(await p.isVisible('#zlm-narrative-view'),true);assert.equal(await p.isVisible('#zlm-timeline'),false);
   await p.click('#zlm-story-tabs [data-lore-tab=timeline]');
@@ -84,13 +95,34 @@ const root=path.resolve(__dirname,'../..');
  // Saving what a person knows works from the new row.
  await tab('people');await p.click('#zlm-people-tabs [data-lore-tab="가람"]');
  p.on('dialog',()=>errors.push('dialog'));
- await p.evaluate(()=>{const s=document.querySelector('#zlm-knowledge-list select');s.value='known';s.dispatchEvent(new Event('change',{bubbles:true}))});
- await p.waitForFunction(()=>{const s=document.querySelector('#zlm-knowledge-list select');return s?.value==='known'&&!s.disabled&&s.dataset.state==='known'},null,{timeout:5000});
- const savedCard=await p.evaluate(async()=>{const T=window.testBook,id=document.querySelector('#zlm-knowledge-list select').dataset.knowledgeCard,c=(await T.getState()).rooms[T.hostRoomId()].cards.find(x=>x.id===id);return {knows:c.knows.includes('가람'),not:c.notKnows.includes('가람'),locked:c.locked};});assert.deepEqual(savedCard,{knows:true,not:false,locked:true});
+ const first='#zlm-knowledge-list .zlm-state-trigger',state=()=>p.$eval('#zlm-knowledge-list .zlm-state-wrap',e=>e.dataset.state),open=()=>p.$$eval('#zlm-knowledge-list .zlm-state-menu',l=>l.filter(e=>e.offsetParent).length);
+ const settled=v=>p.waitForFunction(v=>{const w=document.querySelector('#zlm-knowledge-list .zlm-state-wrap');return w?.dataset.state===v&&!w.querySelector('.zlm-state-trigger').disabled},v,{timeout:5000});
+ const cardNow=()=>p.evaluate(async()=>{const T=window.testBook,id=document.querySelector('#zlm-knowledge-list .zlm-state-trigger').dataset.knowledgeCard,c=(await T.getState()).rooms[T.hostRoomId()].cards.find(x=>x.id===id);return {knows:c.knows.includes('가람'),not:c.notKnows.includes('가람'),hiding:!!c.hiding?.includes('가람'),locked:!!c.locked};});
+ // The menu: the present state is ticked, Escape and a press elsewhere close it, the panel itself stays, and a refresh keeps it open.
+ await p.click(first);assert.deepEqual(await all('#zlm-knowledge-list .zlm-state-opt'),['알고 있음','알지만 숨김','의심 중','잘못 알고 있음','인지 미확인','모름 ✓','기록 없음']);
+ assert.equal(await p.$eval('#zlm-knowledge-list .zlm-state-menu:not([hidden])',m=>{const r=m.getBoundingClientRect(),a=m.closest('.zlm-tab-content').getBoundingClientRect();return r.top>=a.top&&r.bottom<=a.bottom+1&&[[r.left+8,r.top+8],[r.right-8,r.bottom-8]].every(([x,y])=>m.contains(document.elementFromPoint(x,y)))}),true,'the whole menu can be seen');
+ if(process.env.ZLM_SHOT)await p.screenshot({path:process.env.ZLM_SHOT+'-menu.png'});
+ await p.keyboard.press('Escape');assert.equal(await open(),0);assert.equal(await p.isVisible('#zlm-overlay .zlm-shell'),true,'Escape closes only the menu');assert.equal(await p.$eval(first,e=>e===document.activeElement),true);
+ await p.click(first);await p.click('#zlm-overlay .zlm-page-intro:visible');assert.equal(await open(),0);
+ await p.click(first);await p.evaluate(()=>window.testBook.refreshPanel());assert.equal(await open(),1,'a refresh does not close it');
+ await p.click('#zlm-knowledge-list .zlm-state-opt[data-value=known]:visible');await settled('known');
+ assert.deepEqual(await cardNow(),{knows:true,not:false,hiding:false,locked:true});assert.equal(await p.getAttribute('#zlm-knowledge-list .zlm-lock-icon','title'),'AI 수정 잠금됨');
+ // The filters show only their own states.
+ await p.click('[data-knowledge-filter=unsure]');assert.equal(await p.$$eval('#zlm-knowledge-list .zlm-know-card',l=>l.length),0);assert.equal(await p.isVisible('#zlm-knowledge-list .zlm-card-expand'),false);
+ await p.click('[data-knowledge-filter=known]');assert.equal(await p.$$eval('#zlm-knowledge-list .zlm-know-card',l=>l.length),1);await p.click('[data-knowledge-filter=all]');
  // The card changed elsewhere in the meantime: nothing is written and the choice goes back.
- await p.evaluate(async()=>{const T=window.testBook,st=await T.getState(),id=document.querySelector('#zlm-knowledge-list select').dataset.knowledgeCard;st.rooms[T.hostRoomId()].cards.find(x=>x.id===id).body+=' 덧붙임';await T.saveState(st,'test');const s=document.querySelector('#zlm-knowledge-list select');s.value='hiding';s.dispatchEvent(new Event('change',{bubbles:true}));});
- await p.waitForFunction(()=>{const s=document.querySelector('#zlm-knowledge-list select');return s?.value==='known'&&!s.disabled},null,{timeout:5000});
- assert.equal(await p.evaluate(async()=>{const T=window.testBook,id=document.querySelector('#zlm-knowledge-list select').dataset.knowledgeCard;return (await T.getState()).rooms[T.hostRoomId()].cards.find(x=>x.id===id).hiding?.length||0;}),0);
+ await p.evaluate(async()=>{const T=window.testBook,st=await T.getState(),id=document.querySelector('#zlm-knowledge-list .zlm-state-trigger').dataset.knowledgeCard;st.rooms[T.hostRoomId()].cards.find(x=>x.id===id).body+=' 덧붙임';await T.saveState(st,'test');});
+ await p.click(first);await p.click('#zlm-knowledge-list .zlm-state-opt[data-value=hiding]:visible');await settled('known');assert.equal((await cardNow()).hiding,false);assert.equal(await state(),'known');
+ // Ten cards: the last one's menu opens upwards and is whole, on a phone too. States of every kind are counted once.
+ await p.evaluate(async()=>{const T=window.testBook,st=await T.getState(),r=st.rooms[T.hostRoomId()],base=r.cards.find(c=>c.type==='knowledge');r.cards=[...r.cards,...['hiding','suspects','mistaken','uncertain','known','unknown','hiding','known'].map((k,i)=>({...base,id:'many'+i,title:'가상 비밀 '+i,body:'가상 내용 '.repeat(12),life:i===4?'resolved':'active',knows:['known','hiding'].includes(k)?['가람']:[],uncertain:['uncertain','suspects','mistaken'].includes(k)?['가람']:[],notKnows:k==='unknown'?['가람']:[],hiding:k==='hiding'?['가람']:[],suspects:k==='suspects'?['가람']:[],mistaken:k==='mistaken'?['가람']:[]}))];await T.saveState(st,'test');await T.refreshPanel();});
+ assert.deepEqual(await all('#zlm-knowledge-filters button'),['전체 9','알고 있음 3','숨김·의심·오해 4','모름·미확인 2']);assert.deepEqual(await all('#zlm-knowledge-list .zlm-meta-chip.resolved'),['해결됨']);
+ for(const size of [{width:1280,height:800},{width:375,height:800}]){
+  await p.setViewportSize(size);await p.evaluate(()=>{const c=document.querySelector('#zlm-overlay .zlm-tab-content');c.scrollTop=c.scrollHeight});if(process.env.ZLM_SHOT&&size.width<400)await p.screenshot({path:process.env.ZLM_SHOT+'-many-'+size.width+'.png'});
+  await p.evaluate(()=>[...document.querySelectorAll('#zlm-knowledge-list .zlm-state-trigger')].pop().click());
+  assert.deepEqual(await p.$eval('#zlm-knowledge-list .zlm-state-menu:not([hidden])',m=>{const r=m.getBoundingClientRect(),a=m.closest('.zlm-tab-content').getBoundingClientRect();return [r.top>=a.top-1,r.bottom<=a.bottom+1,r.left>=a.left,r.right<=a.right]}),[true,true,true,true],'last menu '+size.width);
+  if(process.env.ZLM_SHOT)await p.screenshot({path:process.env.ZLM_SHOT+'-last-'+size.width+'.png'});await p.keyboard.press('Escape');
+ }
+ await p.setViewportSize({width:1280,height:800});await p.evaluate(async()=>{const T=window.testBook,st=await T.getState();st.rooms[T.hostRoomId()].cards=st.rooms[T.hostRoomId()].cards.filter(c=>!c.id.startsWith('many'));await T.saveState(st,'test');await T.refreshPanel();});
  // Results waiting for review: the same fold as elsewhere, ten pixels apart.
  await p.evaluate(async()=>{const T=window.testBook,st=await T.getState(),r=st.rooms[T.hostRoomId()];r.summaryReviews=['a','b','c'].map(k=>({id:'review-'+k,scope:'updates',reason:'출처 확인 필요',raw:'{"title":"'+k+'"}',refs:['t1'],importId:'',createdAt:1e12,updatedAt:1e12,deleted:false}));await T.saveState(st,'test');await T.refreshPanel();const box=document.getElementById('zlm-summary-reviews');T.selectArchiveTab(box.closest('[data-archive-page]').dataset.archivePage);for(let e=box;e;e=e.parentElement?.closest('details'))e.open=true;});
  for(const width of [375,1280]){await p.setViewportSize({width,height:800});const gaps=await p.$$eval('#zlm-summary-review-list>details.zlm-compact-details',l=>l.slice(1).map((d,i)=>Math.round(d.getBoundingClientRect().top-l[i].getBoundingClientRect().bottom)));assert.deepEqual(gaps,[10,10]);if(process.env.ZLM_SHOT)await (await p.$('#zlm-summary-reviews')).screenshot({path:process.env.ZLM_SHOT+'-review-'+width+'.png'});}
