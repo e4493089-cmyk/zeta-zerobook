@@ -7,7 +7,9 @@ const fs = require("node:fs");
 const src = fs.readFileSync(__dirname + "/../../zerobook.user.js", "utf8").replace(/\r\n/g, "\n");
 
 function braced(i) {
-  let depth = 0, j = src.indexOf("{", src.indexOf(")", i));
+  // The body starts after the whole parameter list: a default such as (options = {}, done = () => {}) has braces of its own.
+  let k = src.indexOf("(", i), open = 0; for (; k < src.length; k++) { if (src[k] === "(") open++; else if (src[k] === ")" && --open === 0) break; }
+  let depth = 0, j = src.indexOf("{", k);
   for (; j < src.length; j++) {
     if (src[j] === "{") depth++;
     else if (src[j] === "}" && --depth === 0) break;
