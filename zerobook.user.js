@@ -2869,13 +2869,14 @@
     if(!entry?.narrative?.text)throw Error("복원할 요약 없음");
     if(room.initialBuild||room.importBuild||room.archiveDraft)throw Error("진행 중인 작업을 먼저 완료하거나 취소하세요.");
     narrativePrefix(room,entry.narrative.refs);
-    const valid=archiveFreshRefs(room),old=new Map(normalizeCards(entry.cards).map(c=>[c.id,c]));
+    const valid=archiveFreshRefs(room),turnIds=liveTurnIds(room),old=new Map(normalizeCards(entry.cards).map(c=>[c.id,c]));
     captureMemoryRevision(room,"복원 직전");
     const next=normalizeCards(room.cards).map(c=>{
       if(c.collection!=="memory"||c.source!=="memory-ai"||isLocked(c)||c.deleted)return c;
       const before=old.get(c.id);old.delete(c.id);
       if(!before||before.deleted)return {...c,stale:true,updatedAt:stamp};
-      return {...before,locked:c.locked,retention:c.retention,mode:c.mode,importance:c.importance,availability:memoryAvailability(c.availability),supersededBy:c.supersededBy,rules:c.rules,stale:before.stale||before.sourceRefs.some(r=>!valid.has(r)),updatedAt:stamp};
+      const lost=before.stale||before.sourceRefs.some(r=>!valid.has(r))&&!keepChunkEvidence(before,valid,turnIds);
+      return {...before,locked:c.locked,retention:c.retention,mode:c.mode,importance:c.importance,availability:memoryAvailability(c.availability),supersededBy:c.supersededBy,rules:c.rules,stale:lost,sourceRefs:before.sourceRefs,updatedAt:stamp};
     });
     // Deleted or absent cards are deliberately not resurrected.
     room.cards=normalizeCards(next);
@@ -3174,7 +3175,7 @@
     const byId=new Map();
     for(const c of Array.isArray(input)?input:[]){
       if(!c||typeof c!=="object"||typeof c.id!=="string"||!Object.hasOwn(CARD_TYPES,c.type))continue;
-      const next={id:c.id,type:c.type,locked:c.locked===true,retention:retentionTurns(c.retention),importance:memoryImportance(c.importance),life:memoryLife(c.life),availability:memoryAvailability(c.availability),supersededBy:typeof c.supersededBy==="string"?c.supersededBy.slice(0,200):"",rules:normalizeLoreRules(c.rules),people:memoryNames(c.people),knows:memoryNames(c.knows),uncertain:memoryNames(c.uncertain),notKnows:memoryNames(c.notKnows),knowledgeDetail:String(c.knowledgeDetail||"").slice(0,2000),collection:c.type==="ooc"?"ooc":c.collection==="memory"?"memory":"lore",title:String(c.title||"").slice(0,200),body:String(c.body||""),...(c.type==="ooc"&&c.oocChat&&typeof c.oocChat==="object"?{oocChat:{user:String(c.oocChat.user||""),reply:String(c.oocChat.reply||""),legacy:String(c.oocChat.legacy||"")}}:{}),date:String(c.date||"").slice(0,80),keywords:String(c.keywords||"").slice(0,500),mode:c.type==="ooc"?"off":Object.hasOwn(CARD_MODES,c.mode)?c.mode:"auto",source:String(c.source||"manual"),sourceRefs:Array.isArray(c.sourceRefs)?c.sourceRefs.filter(x=>typeof x==="string"):[],...(c.evidenceScope==="chunk"?{evidenceScope:"chunk"}:{}),importId:typeof c.importId==="string"?c.importId:"",importRefs:Array.isArray(c.importRefs)?c.importRefs.filter(x=>typeof x==="string"):[],stale:c.stale===true,createdAt:Number(c.createdAt)||0,updatedAt:Number(c.updatedAt)||0,deleted:c.deleted===true,...(c.deleted===true?deletionMeta(c):{})};
+      const next={id:c.id,type:c.type,locked:c.locked===true,retention:retentionTurns(c.retention),importance:memoryImportance(c.importance),life:memoryLife(c.life),availability:memoryAvailability(c.availability),supersededBy:typeof c.supersededBy==="string"?c.supersededBy.slice(0,200):"",rules:normalizeLoreRules(c.rules),people:memoryNames(c.people),knows:memoryNames(c.knows),uncertain:memoryNames(c.uncertain),notKnows:memoryNames(c.notKnows),knowledgeDetail:String(c.knowledgeDetail||"").slice(0,2000),collection:c.type==="ooc"?"ooc":c.collection==="memory"?"memory":"lore",title:String(c.title||"").slice(0,200),body:String(c.body||""),...(c.type==="ooc"&&c.oocChat&&typeof c.oocChat==="object"?{oocChat:{user:String(c.oocChat.user||""),reply:String(c.oocChat.reply||""),legacy:String(c.oocChat.legacy||"")}}:{}),date:String(c.date||"").slice(0,80),keywords:String(c.keywords||"").slice(0,500),mode:c.type==="ooc"?"off":Object.hasOwn(CARD_MODES,c.mode)?c.mode:"auto",source:String(c.source||"manual"),sourceRefs:Array.isArray(c.sourceRefs)?c.sourceRefs.filter(x=>typeof x==="string"):[],...(c.evidenceScope==="chunk"?{evidenceScope:"chunk",...(c.evidenceTotal>0?{evidenceTotal:Math.floor(c.evidenceTotal)}:{})}:{}),importId:typeof c.importId==="string"?c.importId:"",importRefs:Array.isArray(c.importRefs)?c.importRefs.filter(x=>typeof x==="string"):[],stale:c.stale===true,createdAt:Number(c.createdAt)||0,updatedAt:Number(c.updatedAt)||0,deleted:c.deleted===true,...(c.deleted===true?deletionMeta(c):{})};
       // Keep older knows/uncertain fields compatible with existing exports and AI responses.
       next.hiding=memoryNames(c.hiding).filter(n=>next.knows.includes(n));
       next.mistaken=memoryNames(c.mistaken).filter(n=>next.uncertain.includes(n));
@@ -4026,6 +4027,19 @@
     const turns=archiveTurns((room.archiveLedger?.rows||[]).slice(-160)).slice(-40);
     return turns.flatMap((t,i)=>{const text=correctionText([t]).replace(/\s+/g," ").trim();return !text||blocked.has(t.ref)||SECRET_CUE.test(text)?[]:[{text:text.length>160?text.slice(0,159)+"…":text,later:new Set(turns.slice(i).map(x=>x.ref))}];}).slice(-3);
   }
+  // Edits only (no turn deleted, no branch): the stretches whose turns are unchanged are still true, so they stay in.
+  function unchangedStory(room,n){
+    if(!n.stale||!room.segments?.length)return null;
+    const turns=archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user));
+    if(!n.refs.length||n.refs.some((r,i)=>turns[i]?.turnId!==r.slice(0,r.lastIndexOf(":"))))return null;
+    const live=new Set(turns.map(t=>t.ref)),segments=normalizeSegments(room.segments).filter(x=>x.refs.every(r=>live.has(r))),at=new Map(turns.map((t,i)=>[t.ref,i])),seen=new Set();
+    const text=segments.filter(x=>x.level===1).sort((a,b)=>at.get(a.refs[0])-at.get(b.refs[0])||b.updatedAt-a.updatedAt).filter(x=>!x.refs.some(r=>seen.has(r))&&x.refs.every(r=>seen.add(r))).map(x=>x.text).join("\n\n");
+    return text?{text,refs:turns.map(t=>t.ref),segments}:null;
+  }
+  // Sentences of the story that tell a secret are left out while someone who does not know it is speaking.
+  function hushStory(text,secrets,names){
+    return text.replace(/[^.!?。\n]+[.!?。]*[ \t]*/gu,line=>{const own=factWords(line,names).filter(w=>!TIME_WORD.test(w));return own.length>=3&&secrets.some(words=>own.filter(w=>words.some(o=>sameWord(w,o))).length>=3)?"":line;}).replace(/\n{3,}/g,"\n\n").trim();
+  }
   // Lorebook order for the new presets: called by this message, then still held, then linked.
   const loreTier=reason=>String(reason).startsWith("연결 · ")?2:reason==="연속 유지"?1:0;
   function memoryWithCards(room,query,allowed,contextOverride=null,retained={},semantic={},budget=null,brief=false,addonMemories=null,onlyLore=false){
@@ -4035,7 +4049,8 @@
     const itemOf=c=>noteKind(c)?(INJECT_ITEM_OF[c.type]||"world"):"lore";
     const n=normalizeNarrative(room.narrative),q=String(query||"").normalize("NFKC").toLowerCase(),picked=[],skipped=[],valid=room.archiveLedger?.verifiedAt?archiveFreshRefs(room):null;
     const context=contextOverride===null?(room.turns||[]).filter(t=>!isOoc(t.user)).slice(-3).map(t=>clean(t.user)+"\n"+clean(t.ai)).join("\n"):String(contextOverride);
-    const summary=!narrativeOff&&n.text&&!n.stale&&(!valid||n.refs.every(ref=>valid.has(ref)))?(v2?stripCites(n.text):n.text):"";
+    const partial=v2&&!narrativeOff&&n.text&&valid?unchangedStory(room,n):null;
+    let summary=!narrativeOff&&n.text&&!n.stale&&(!valid||n.refs.every(ref=>valid.has(ref)))?(v2?stripCites(n.text):n.text):partial?stripCites(partial.text):"",tidy=t=>v2?stripCites(t):t;
     const groups={fixed:[],state:[],narrative:[],pinned:[],lore:[],memory:[]},headers={fixed:"고정 설정",state:"현재 상태",narrative:"지난 사건",pinned:"상시 기억",lore:"로어북",memory:"관련 기록"};
     const visible=visibleCards(room),guard=sceneKnowledgeGuard(visible.filter(c=>!valid||!c.sourceRefs?.some(r=>!valid.has(r))),context),autoBodies=new Set(),sources=new Map();
     const normalizedBody=c=>c.body.normalize("NFKC").trim().replace(/\s+/g," ");
@@ -4087,6 +4102,8 @@
         const n=told[0],who=[n.knows?.length&&"아는 인물: "+n.knows.join(", "),n.hiding?.length&&"숨기는 인물: "+n.hiding.join(", "),n.notKnows?.length&&"모르는 인물: "+n.notKnows.join(", ")].filter(Boolean);
         if(who.length)asides.set(c.id,"\n("+who.join(" · ")+")");
       }
+      const secrets=summary?visible.filter(c=>noteKind(c)&&c.type!=="ooc"&&!c.deleted&&c.mode!=="off"&&memoryAvailability(c.availability)==="active"&&guardedNote(c)&&guard(c)).map(c=>factWords(c.title+" "+c.body,names)):[];
+      if(secrets.length){tidy=t=>hushStory(stripCites(t),secrets,names);summary=tidy(summary);if(!summary)skipped.push({title:"서사 요약",reason:"비밀 기억 보호"});}
       // A correction by the player rides along with older automatic cards about the same thing until they are updated.
       for(const {text,later} of recentCorrections(room,blockedRefs)){
         const words=factWords(text,names);
@@ -4129,12 +4146,12 @@
     // Imported state cards only go first for the legacy preset; otherwise user-locked cards keep their place.
     const importedState=pinned.filter(c=>c.type==="state"&&c.importId),importedFirst=v2?importedState.filter(isLocked):importedState;
     for(const c of importedFirst)add("pinned",c,"상시 · 이전 대화");
-    if(n.text&&!summary)skipped.push({title:"서사 요약",reason:narrativeOff?"주입 꺼짐 · 장기기억 요약":"원문 변경 · 재구축 필요"});
-    const layers=summary&&valid&&room.segments?.length?turnLayers(v2?room.segments.map(x=>({...x,text:stripCites(x.text)})):room.segments,n.refs,blockedRefs):{detail:[],middle:[]};
+    if(n.text&&!summary&&!skipped.some(x=>x.reason==="비밀 기억 보호"))skipped.push({title:"서사 요약",reason:narrativeOff?"주입 꺼짐 · 장기기억 요약":"원문 변경 · 재구축 필요"});
+    const layers=summary&&valid&&room.segments?.length?turnLayers(v2?(partial?.segments||room.segments).map(x=>({...x,text:tidy(x.text)})):room.segments,partial?.refs||n.refs,blockedRefs):{detail:[],middle:[]};
     const roomLeft=allowed-used-headers.narrative.length-1-(used?2:0);
     const storyCap=custom?Math.min(roomLeft,policy.caps.narrative-headers.narrative.length-1):brief?Math.min(roomLeft,850):roomLeft;
     const injectedStory=summary?fitTurnStory(summary,layers,storyCap,q):"";
-    if(injectedStory)add("narrative",{id:"narrative",title:"서사 요약",type:"narrative",body:injectedStory},summary===injectedStory?"상시":"공간에 맞춘 턴별 서사");
+    if(injectedStory)add("narrative",{id:"narrative",title:"서사 요약",type:"narrative",body:injectedStory},partial?"원문이 바뀌지 않은 구간만":summary===injectedStory?"상시":"공간에 맞춘 턴별 서사");
     else if(summary)skipped.push({title:"서사 요약",reason:"주입 공간 부족"});
     for(const c of pinned.filter(c=>!["fixed","state"].includes(c.type)))add("pinned",c,"상시");
     if(v2)for(const c of importedState.filter(c=>!isLocked(c)))add("pinned",c,"상시 · 이전 대화");
@@ -6635,7 +6652,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["비밀 보호가 엉뚱한 카드에 걸리지 않아요","비밀 이야기와 같은 날 나온 약속 시간 같은 평범한 카드에 '아는 인물' 표시가 붙거나 빠지던 문제를 고쳤어요."]];
+    const changes=[["옛 대화의 오타를 고쳐도 기억이 유지돼요","띄어쓰기나 오타처럼 작게 고친 대화는 기억을 '원문 변경'으로 막지 않아요. 숫자, 이름, '안·못' 같은 말이 바뀌면 전처럼 확인해요."],["크게 고쳐도 앞부분은 살려요","대화를 크게 고치거나 지우면, 그 앞까지의 요약을 되살리고 바뀐 곳부터 다시 요약해요."],["여러 턴을 묶은 기억이 쉽게 빠지지 않아요","여러 턴에서 나온 기억은 그중 일부만 고쳤다면 계속 써요."],["서사 요약 속 비밀도 가려요","비밀을 모르는 인물이 말하는 장면에서는, 서사 요약에서 그 비밀이 적힌 문장을 빼고 넣어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -14223,12 +14240,89 @@ if(root)await initAddonEngine(root);
     return {changed,added:after.filter(x=>!prior.has(x.id)).length};
   }
   function archiveFreshRefs(room){return new Set(archiveTurns(room.archiveLedger.rows).map(t=>t.ref));}
+  // ---- small edits of old turns (typos, spacing, light rewording) keep the memories that rest on them ----
+  // Words whose change turns the meaning around: numbers, days, negation and a few opposites. Their order must stay the same.
+  const EDIT_FACTS=/\d+(?:[.,:]\d+)*|(?<![가-힣])(?:한|두|세|네|열|열한|열두|스물|스무|서른|마흔|쉰|[일이삼사오육칠팔구십백천만]+)\s*(?:시|분|초|명|개|살|일|월|년|번|층|호|원|달|주|잔|장|권|마리|배)|다섯|여섯|일곱|여덟|아홉|[월화수목금토일]요일|오늘|내일|모레|어제|그제|오전|오후|새벽|아침|점심|저녁|낮|밤|(?<![가-힣])[안못](?=\s?[가-힣])|못[하해한할했]|않|없|있|아니|아닌|아냐|말(?=아|자|고|라)|모르|모른|몰[라랐]|싫|좋|맞|틀|왼|오른|살[아았]|죽|사랑|미워|거절|승낙|허락|취소|성공|실패|이[기겼]|졌|금지|절대|남자|여자/g;
+  const editPlain=v=>String(v||"").normalize("NFKC").toLowerCase().replace(/[\s\p{P}~^\x60]+/gu,"");
+  function editDistance(a,b,max){
+    if(Math.abs(a.length-b.length)>max)return max+1;
+    let row=Array.from({length:b.length+1},(_,i)=>i);
+    for(let i=1;i<=a.length;i++){const next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(row[j]+1,next[j-1]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));row=next;}
+    return row[b.length];
+  }
+  function isMinorText(before,after,names=null,spacingOnly=false){
+    const a=String(before||"").trim(),b=String(after||"").trim();
+    if(a===b)return true;
+    if(!a||!b)return false;
+    const same=re=>JSON.stringify(a.normalize("NFKC").toLowerCase().match(re)||[])===JSON.stringify(b.normalize("NFKC").toLowerCase().match(re)||[]);
+    if(!same(/\d+(?:[.,:]\d+)*/g)||!same(/^\[[^\]\n]+\]\s*$/gm))return false;
+    const x=editPlain(a),y=editPlain(b);
+    if(x===y)return true;
+    const facts=v=>(v.normalize("NFKC").toLowerCase().match(EDIT_FACTS)||[]).map(w=>w.replace(/\s+/g,"")).join("|");
+    if(spacingOnly||facts(a)!==facts(b)||names&&JSON.stringify(x.match(names)||[])!==JSON.stringify(y.match(names)||[]))return false;
+    const long=Math.max(x.length,y.length),short=Math.min(x.length,y.length);
+    // Short lines: at most two letters, and never more than a fifth of the line.
+    if(short<30){const max=Math.min(2,Math.floor(short*.2));return max>0&&editDistance(x,y,max)<=max;}
+    if((long-short)/long>.15)return false;
+    const pairs=new Map();for(let i=0;i<x.length-1;i++){const k=x.slice(i,i+2);pairs.set(k,(pairs.get(k)||0)+1);}
+    let shared=0;for(let i=0;i<y.length-1;i++){const k=y.slice(i,i+2),n=pairs.get(k)||0;if(n){shared++;pairs.set(k,n-1);}}
+    // A long reply could hide a rewritten sentence under the ratio alone, so the number of changed pairs is capped too.
+    return 2*shared/(x.length+y.length-2)>=.82&&long-1-shared<=30;
+  }
+  // old ref -> new ref, only for turns that kept their place, their messages and (apart from spacing) the chosen candidate.
+  function minorTurnEdits(room,priorRows,rows){
+    const before=archiveTurns(priorRows),after=archiveTurns(rows),map=new Map(),rowIds=new Set(),oldRow=new Map(priorRows.map(r=>[r.id,r])),newRow=new Map(rows.map(r=>[r.id,r]));
+    const changed=before.map((t,i)=>[t,after[i]]).filter(([t,n])=>n&&n.turnId===t.turnId&&n.ref!==t.ref);
+    if(!changed.length)return {map,rowIds};
+    const secret=new Set(room.cards.filter(c=>noteKind(c)&&!c.deleted&&guardedNote(c)).flatMap(c=>c.sourceRefs||[]));
+    const list=[...new Set([...(room.participantNames||[]),...room.cards.filter(c=>!c.deleted).flatMap(c=>[c.title,...(c.people||[]),...(c.knows||[])])].map(editPlain).filter(n=>n.length>=2&&n.length<=20))].sort((p,q)=>q.length-p.length);
+    // People are often called by their given name alone.
+    for(const n of (room.participantNames||[]).map(editPlain))if(/^[가-힣]{3}$/.test(n)&&!list.includes(n.slice(1)))list.push(n.slice(1));
+    const names=list.length?new RegExp(list.map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),"gu"):null,ids=t=>t.refs.map(r=>r.slice(0,r.lastIndexOf(":")));
+    for(const [t,n] of changed){
+      const messages=ids(t);
+      if(messages.join("|")!==ids(n).join("|")||isOoc(t.user)!==isOoc(n.user))continue;
+      const rerolled=messages.some(id=>(oldRow.get(id)?.candidate||"")!==(newRow.get(id)?.candidate||""));
+      const strict=rerolled||secret.has(t.ref)||SECRET_CUE.test(t.user)||SECRET_CUE.test(n.user);
+      if(!isMinorText(t.user,n.user,names,strict)||!isMinorText(t.ai,n.ai,names,strict))continue;
+      map.set(t.ref,n.ref);for(const id of messages)rowIds.add(id);
+    }
+    return {map,rowIds};
+  }
+  function rebindRefs(value,map){
+    if(typeof value==="string")return map.get(value)??value;
+    if(Array.isArray(value))return value.map(v=>rebindRefs(v,map));
+    if(!value||typeof value!=="object")return value;
+    return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,rebindRefs(v,map)]));
+  }
+  // Every place in a room that names a source turn, including saved revisions and unfinished work.
+  function rebindRoom(room,map){
+    const d=room.archiveDraft,current=!!d?.memoryVersion&&noteVersion(room.cards)===d.memoryVersion;
+    for(const k of ["narrative","archiveCoverage","segments","cards","memoryHistory","archiveDraft","summaryReviews","auxBuilds","initialBuild"])if(room[k])room[k]=rebindRefs(room[k],map);
+    if(current)room.archiveDraft.memoryVersion=noteVersion(room.cards);
+    // A stretch is keyed by its refs, so summarizing it again must replace it rather than add a copy.
+    const key=list=>(list||[]).map(x=>({...x,id:"segment-"+(x.level===2?2:1)+"-"+hashText(JSON.stringify(x.refs))}));
+    room.segments=key(room.segments);for(const h of room.memoryHistory||[])h.segments=key(h.segments);
+  }
+  // A note resting on a whole stretch survives when under half of the stretch was edited; a deleted turn or a secret does not pass.
+  function keepChunkEvidence(card,valid,turnIds){
+    if(card.evidenceScope!=="chunk"||card.sourceRefs.length<2||guardedNote(card))return false;
+    const kept=card.sourceRefs.filter(r=>valid.has(r)),total=Math.max(card.evidenceTotal||0,card.sourceRefs.length);
+    if(card.sourceRefs.some(r=>!turnIds.has(r.slice(0,r.lastIndexOf(":"))))||kept.length*2<=total)return false;
+    card.sourceRefs=kept;card.evidenceTotal=total;return true;
+  }
+  const liveTurnIds=room=>new Set(room.archiveLedger.rows.filter(r=>r.role==="user").map(r=>r.id));
   function invalidateArchive(room,ledger){
     const prior=room.archiveLedger||normalizeArchiveLedger(null),diff=archiveChanges(prior.rows,ledger.rows);
+    diff.major=diff.changed;
+    if(prior.verifiedAt&&diff.changed.length){
+      const minor=minorTurnEdits(room,prior.rows,ledger.rows);
+      if(minor.map.size){rebindRoom(room,minor.map);diff.rebound=minor.map;diff.major=diff.changed.filter(id=>!minor.rowIds.has(id));}
+    }
     room.archiveLedger=ledger;
-    const valid=archiveFreshRefs(room);
-    for(const card of room.cards)if(card.sourceRefs?.length&&card.sourceRefs.some(ref=>!valid.has(ref))&&!card.stale){card.stale=true;card.updatedAt=now();}
-    if(prior.verifiedAt&&diff.changed.length&&room.cards.some(c=>!c.deleted&&["legacy","manual-legacy"].includes(c.source)))room.archiveLegacyStale=true;
+    const valid=archiveFreshRefs(room);let turnIds=null;
+    for(const card of room.cards)if(card.sourceRefs?.length&&card.sourceRefs.some(ref=>!valid.has(ref))&&!card.stale){if(!keepChunkEvidence(card,valid,turnIds??=liveTurnIds(room)))card.stale=true;card.updatedAt=now();}
+    if(prior.verifiedAt&&diff.major.length&&room.cards.some(c=>!c.deleted&&["legacy","manual-legacy"].includes(c.source)))room.archiveLegacyStale=true;
     if(room.archiveDraft){
       const d=room.archiveDraft,refs=[...(d.baseRefs||[]),...(d.refs||[])];
       const changed=refs.some(ref=>!valid.has(ref));
@@ -14327,6 +14421,15 @@ if(root)await initAddonEngine(root);
     }
     return task;
   }
+  // The longest story from the first turn on that saved stretches still tell word for word.
+  function segmentPrefix(segments,turns){
+    const rows=normalizeSegments(segments).filter(s=>s.level===1);let text="",count=0;
+    for(;;){
+      const s=rows.filter(x=>x.refs.every((r,i)=>turns[count+i]?.ref===r)).sort((a,b)=>b.updatedAt-a.updatedAt)[0],next=s?(text?text+"\n\n":"")+s.text:"";
+      if(!s||next.length>20000)return {text,count};
+      text=next;count+=s.refs.length;
+    }
+  }
   function recoverArchivePrefix(room,ledger,diff){
     if(!room.narrative?.stale||room.initialBuild||room.importBuild||room.archiveDraft||room.auxJob)return;
     const turns=archiveTurns(ledger.rows).filter(t=>!isOoc(t.user));
@@ -14337,7 +14440,12 @@ if(root)await initAddonEngine(root);
     const last=room.narrative.last;
     const prior=last?.baseRefs;
     const validPrior=!!last?.baseText&&prior?.length&&prior.every((r,i)=>turns[i]?.ref===r);
-    if(match?.reason==="서사 갱신 전"&&(!validPrior||match.narrative.refs.length>=prior.length)){
+    const saved=segmentPrefix(room.segments,turns);
+    if(saved.count>Math.max(validPrior?prior.length:0,match?.reason==="서사 갱신 전"?match.narrative.refs.length:0)){
+      captureMemoryRevision(room,"직전 요약 복구 전");
+      room.narrative={text:saved.text,refs:turns.slice(0,saved.count).map(t=>t.ref),updatedAt:now(),stale:false,last:null};
+      room.archiveCoverage=[...room.narrative.refs];diff.recovered=saved.count;
+    }else if(match?.reason==="서사 갱신 전"&&(!validPrior||match.narrative.refs.length>=prior.length)){
       restoreMemoryRevision(room,match,now());
       diff.recovered=match.narrative.refs.length;
     }else if(validPrior){
@@ -14362,7 +14470,8 @@ if(root)await initAddonEngine(root);
     if(id!==hostRoomId()||readEpoch!==archiveSourceEpoch)throw Error("수집 도중 대화 변경 · 이전 원문 유지");
     const room=state.rooms[id]||=normalizeRoom({},id);
     const oldVerifiedAt=room.archiveLedger.verifiedAt,diff=invalidateArchive(room,ledger);
-    if(full)recoverArchivePrefix(room,ledger,diff);
+    if(full||diff.major.length)recoverArchivePrefix(room,ledger,diff);
+    if(diff.rebound){const undo=await get(loreUndoKey(id),null);if(undo?.snapshot?.length)await set(loreUndoKey(id),rebindRefs(undo,diff.rebound));}
     const identity=currentRoomIdentity(id);room.roomTitle=identity.title||room.roomTitle;if(identity.names.length)room.participantNames=identity.names;
     const completed=archiveTurns(ledger.rows),stamp=now(),previous=new Map(room.turns.map(t=>[t.turnId,t]));
     room.turns=completed.slice(-MAX_TURNS).map((t,i)=>({turnId:t.turnId,user:t.user,ai:t.ai,timestamp:previous.get(t.turnId)?.timestamp||stamp-MAX_TURNS+i,updatedAt:stamp}));
@@ -15137,7 +15246,7 @@ if(root)await initAddonEngine(root);
     const refs=new Map(archiveTurns(room?.archiveLedger?.rows||[]).filter(t=>!isOoc(t.user)).map((t,i)=>[t.ref,i+1]));
     renderTurnHistory(segRoot,room,refs);
     const timeline=document.getElementById("zlm-timeline");timeline.replaceChildren();const events=timelineCards(room);for(const c of events.slice(-200)){const d=document.createElement("details"),h=document.createElement("summary"),p=document.createElement("pre");h.textContent=(c.date||"날짜 미확인")+" · ["+CARD_TYPES[c.type]+"] "+c.title;p.textContent=knowledgeText(c);p.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere";d.append(h,p);timeline.append(d);}if(!events.length)timeline.textContent="분류형 사건 기억 없음";
-    info.textContent=room?.archiveLedger?.verifiedAt?"원문 "+total+"턴 · "+(room.narrative?.stale?"보관 중인 요약 ":"검증된 요약 ")+done+"턴"+(room.narrative?.stale?" · 서사 원문 변경 확인 필요":"")+(room.archiveLegacyStale&&room.cards.some(c=>!c.deleted&&["legacy","manual-legacy"].includes(c.source))?" · 이전 방식 기억 카드 검토 필요":""):"아직 대화 원문을 확인하지 않았어요. 대화 수집을 누르세요.";
+    info.textContent=room?.archiveLedger?.verifiedAt?"원문 "+total+"턴 · "+(room.narrative?.stale?"보관 중인 요약 ":"검증된 요약 ")+done+"턴"+(room.narrative?.stale?" · 서사 원문 변경 확인 필요(혼합형 등 새 주입 방식에서는 바뀌지 않은 구간만 넣어요). 홈에서 전체 기억 다시 만들기를 권해요":"")+(room.archiveLegacyStale&&room.cards.some(c=>!c.deleted&&["legacy","manual-legacy"].includes(c.source))?" · 이전 방식 기억 카드 검토 필요":""):"아직 대화 원문을 확인하지 않았어요. 대화 수집을 누르세요.";
     loadSaveForm("save-engine","global",()=>{document.getElementById("zlm-summary-interval").value=archiveInterval(settings.summaryInterval);document.getElementById("zlm-narrative-max").value=narrativeMax(settings.narrativeMax);document.getElementById("zlm-summary-guide").value=summaryGuide(settings.summaryGuide);setInitialChunkForm(settings.initialChunk);});
     document.getElementById("zlm-auto-cards").checked=settings.autoCards!==false;document.getElementById("zlm-scene-summary").checked=settings.sceneSummary===true;document.getElementById("zlm-auto-first").checked=settings.autoFirstBuild===true;
     document.getElementById("zlm-review-cards").checked=settings.reviewCards!==false;
