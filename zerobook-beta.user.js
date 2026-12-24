@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.85
+// @version      1.10.86
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.85"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.86"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -3738,6 +3738,8 @@
     const titles=new Set(visibleCards(room).filter(c=>!c.stale&&!noteKind(c)).map(titleKey));
     // A note with a secret keeps blocking while its source turn is being re-checked (stale); spacing in a title never matters.
     const noteTitles=new Set(visibleCards(room).filter(c=>noteKind(c)&&(guardedNote(c)||!c.stale&&!(shareNotes&&shareableNote(c)))).map(c=>loreNameKey(c.title)).filter(Boolean));
+    // A place that got a secret later keeps its public card as it was: an update could write the secret into it.
+    const secretTitles=new Set(visibleCards(room).filter(c=>noteKind(c)&&guardedNote(c)).map(c=>loreNameKey(c.title)).filter(Boolean));
     const refsOf=o=>o.sourceRefs.map(n=>turnRefs[n-1]).filter(Boolean);
     const next=[];
     for(const o of ops){
@@ -3757,6 +3759,7 @@
         if(old.mode==="off"){summary.unchanged++;continue;}
         snapshot.push({id:old.id,before:JSON.parse(JSON.stringify(old)),stamp});byId.set(old.id,{...old,mode:"off",updatedAt:stamp});summary.disabled++;continue;
       }
+      if(secretTitles.has(loreNameKey(old.title))){summary.protected++;continue;}
       const keywords=o.keywords?stripLoreNameKeywords(String(old.keywords||"")+","+dropGenericLoreWords(o.keywords),names):old.keywords;
       const candidate={...old,body:o.body,keywords:keywords||old.keywords};
       if(loreUpdateRisk(old,candidate,corrects(o))){summary.held++;continue;}
@@ -4009,6 +4012,12 @@
       const reason=c.stale||valid&&c.sourceRefs?.some(ref=>!valid.has(ref))||room.archiveLegacyStale&&["legacy","manual-legacy"].includes(c.source)?"원문 변경 · 검증 필요":memoryAvailability(c.availability)!=="active"?(c.availability==="superseded"?"대체된 기억":"보관함"):c.mode==="off"?"주입 꺼짐":v2&&items[itemOf(c)]==="off"?"주입 꺼짐 · "+INJECT_ITEMS[itemOf(c)].label:guard(c);
       if(reason){if(c.type==="knowledge"||c.notKnows?.length)for(const ref of c.sourceRefs||[])blockedRefs.add(ref);skipped.push({id:c.id,title:c.title,reason});return false;}return true;
     }).map(c=>v2&&c.mode==="always"&&!isLocked(c)&&items[itemOf(c)]==="related"?{...c,mode:"auto"}:c);
+    if(v2){
+      // While a note is held back because the speaker does not know it (or its source is being re-checked), the automatic
+      // lorebook card of the same name may tell the same secret, so it waits too. Hand-written and locked cards are the user's choice.
+      const secret=new Set(visible.filter(c=>noteKind(c)&&c.type!=="ooc"&&guardedNote(c)&&c.mode!=="off"&&memoryAvailability(c.availability)==="active"&&(c.stale||valid&&c.sourceRefs?.some(ref=>!valid.has(ref))||guard(c))).map(c=>loreNameKey(c.title)).filter(Boolean));
+      if(secret.size)for(let i=active.length-1;i>=0;i--){const c=active[i];if(!noteKind(c)&&c.source==="lore-ai"&&!isLocked(c)&&secret.has(loreNameKey(c.title))){skipped.push({id:c.id,title:c.title,reason:"같은 제목의 비밀 기억 보호"});active.splice(i,1);}}
+    }
     if(onlyLore){
       // Between full blocks only lorebook entries whose keywords appear now (or are still retained) are added.
       // New presets also cap what a between-blocks turn may add, so the same few cards are not repeated every turn.
@@ -4115,17 +4124,19 @@
     const standIns=[];
     if(v2){
       queues.lore=queues.lore.filter(({c})=>!heldByAlways(c));
-      const called=new Map([...queues.lore.map(x=>x.c),...active.filter(c=>!noteKind(c)&&selectedIds.has(c.id))].map(c=>[loreNameKey(c.title),c]));
-      // One summary saves the note a moment before the card, so only a clearly later and no shorter note counts as newer.
-      const newer=(note,lore)=>lore.source==="lore-ai"&&!isLocked(lore)&&!selectedIds.has(lore.id)&&(note.updatedAt||0)-(lore.updatedAt||0)>=60000&&note.body.length>=lore.body.length;
+      const called=new Map();
+      for(const c of [...queues.lore.map(x=>x.c),...active.filter(c=>!noteKind(c)&&selectedIds.has(c.id))]){const k=loreNameKey(c.title);called.set(k,[...(called.get(k)||[]),c]);}
+      // One summary saves the note a moment before the card, so only a clearly later note counts as newer. It may be a little
+      // shorter when it rests on a turn the card has not seen (a correction), but a fragment never replaces a full card.
+      const newer=(note,lore)=>lore.source==="lore-ai"&&!isLocked(lore)&&!selectedIds.has(lore.id)&&(note.updatedAt||0)-(lore.updatedAt||0)>=60000&&(note.body.length>=lore.body.length||note.body.length>=lore.body.length*0.7&&(note.sourceRefs||[]).some(x=>!(lore.sourceRefs||[]).includes(x)));
       for(const k of ["recent","related"])queues[k]=queues[k].filter(item=>{
-        const lore=shareableNote(item.c)&&called.get(loreNameKey(item.c.title));if(!lore)return true;
-        if(newer(item.c,lore)){
-          const at=queues.lore.findIndex(x=>x.c.id===lore.id);
-          if(at>=0)standIns.push({item:queues.lore.splice(at,1)[0],k:"lore",first:item.c.id,why:"더 최근에 갱신된 기억 노트 우선"});
+        const cards=shareableNote(item.c)&&called.get(loreNameKey(item.c.title));if(!cards)return true;
+        // Several cards may share the name (a place and an event): the note has to beat all of them, or it waits for any of them.
+        if(cards.every(lore=>newer(item.c,lore))){
+          for(const lore of cards){const at=queues.lore.findIndex(x=>x.c.id===lore.id);if(at>=0)standIns.push({item:queues.lore.splice(at,1)[0],k:"lore",first:[item.c.id],why:"더 최근에 갱신된 기억 노트 우선"});}
           return true;
         }
-        standIns.push({item,k:"related",first:lore.id,why:"같은 제목의 로어북 우선"});return false;
+        standIns.push({item,k,first:cards.map(c=>c.id),why:"같은 제목의 로어북 우선"});return false;
       });
     }
     // Soft allocations protect each active category; give all unused capacity back in pass two.
@@ -4156,7 +4167,7 @@
       overflow.forEach((x,i)=>{if(x.k==="lore")overflow[i]=lore.shift();});
     }
     for(const {item,k} of overflow)include(item,k);
-    const settle=late=>{for(const x of standIns.splice(0)){if(selectedIds.has(x.first))skipped.push({id:x.item.c.id,title:x.item.c.title,reason:x.why});else if(!late&&overlap.some(o=>o.c.id===x.first))standIns.push(x);else include(x.item,x.k);}};
+    const settle=late=>{for(const x of standIns.splice(0)){if(x.first.some(id=>selectedIds.has(id)))skipped.push({id:x.item.c.id,title:x.item.c.title,reason:x.why});else if(!late&&overlap.some(o=>x.first.includes(o.c.id)))standIns.push(x);else include(x.item,x.k);}};
     settle(false);
     for(const {c,reason} of overlap.splice(0))add("memory",c,reason+" · 근거 중복 후순위");
     settle(true);
@@ -6543,7 +6554,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["제로랩 화면 통일","제로랩 설정 창과 러브잇·커플 타로·커뮤니티 반응의 색, 글자 크기, 버튼, 여백을 하나로 맞췄어요. 앱마다 강조색만 달라요."],["라이트·다크·자동","제로랩 설정 창 오른쪽 위 버튼으로 바꾸면 세 앱에 함께 적용돼요. 기본은 라이트이고, 타로의 전환 버튼도 같은 설정을 바꿔요."],["전체 백업","제로랩 설정 → 데이터 관리에서 모든 방의 앱 기록을 파일 하나로 내보내고 불러올 수 있어요."],["커뮤니티 생성 취소","글을 만드는 동안 위쪽 버튼이 '취소'로 바뀌어요. 검색 버튼은 말머리 줄 오른쪽으로 옮겼어요."],["러브잇 사진 용량","새로 올리는 사진을 더 작은 형식(WebP)으로 저장해요."]];
+    const changes=[["비밀이 로어북으로 새지 않아요","어떤 장소나 물건에 나중에 '모르는 사람'이나 숨기는 내용이 생기면, 이름이 같은 자동 로어북 카드에는 새 내용을 덮어쓰지 않아요. 그 비밀을 모르는 인물이 말하는 장면에서는 카드도 함께 빠져요."],["같은 이름 기억이 겹치지 않아요","이름이 같은 로어북 카드가 두 장일 때 기억 노트까지 함께 들어가던 문제를 고쳤어요."],["정정한 내용이 먼저예요","새 대화로 고쳐진 기억 노트는 조금 짧아져도 예전 로어북 카드보다 먼저 들어가요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -12763,7 +12774,7 @@ viewer.append(phone);await mountLove();if(seq===ui.viewerSeq)viewer.hidden=false
 
 }
 function closeViewer(){
-cancelGeneration(false);viewer.hidden=true;viewer.className="zae-viewer";viewer.onclick=null;ui.onTheme=null;ui.activePreset=null;ui.menuOpen=false;++ui.viewerSeq;
+closeSub();cancelGeneration(false);viewer.hidden=true;viewer.className="zae-viewer";viewer.onclick=null;ui.onTheme=null;ui.activePreset=null;ui.menuOpen=false;++ui.viewerSeq;
 void renderFloatingToolbar();if(ui.mgrOpen)void renderZeroLabModal();
 }
 function exitImmersive(){ui.immersive=false;viewer.classList.remove("immersive");clearTimeout(ui.immTimer);}
