@@ -7,9 +7,9 @@ const plain = v => JSON.parse(JSON.stringify(v));
 let answers = [], prompts = [], kept = [];
 const ctx = load({
   now: () => 50, uid: p => p + "-1", hostRoomId: () => "r", status() {}, traceDiag() {}, memoryDiag() {}, legacyCards: () => [], ledgerParticipantNames: () => [],
-  askAI: async p => { prompts.push(p); return answers[Math.min(prompts.length, answers.length) - 1]; },
+  askAI: async p => { prompts.push(p); const a = answers[Math.min(prompts.length, answers.length) - 1]; if (a instanceof Error) throw a; return a; },
   retainFailedApiResponse: async (id, raw, refs, e) => { kept.push(e.message); }
-}, ["validatedNarrativeRequest", "turnPrompt", "applyStoryFixes", "assembleTurnResponse", "turnAppendBudget", "settleFailedReviews"]).ctx;
+}, ["validatedNarrativeRequest", "turnPrompt", "storyFixPrompt", "correctStory", "applyStoryFixes", "assembleTurnResponse", "turnAppendBudget", "settleFailedReviews"]).ctx;
 
 const scenes = Array.from({ length: 48 }, (_, i) => `가람은 ${i + 1}번째 날 언덕 찻집에서 나루에게 ${["편지", "우산", "지도", "사진", "열쇠", "수첩"][i % 6]}를 건네며 다음 약속을 이야기했다.`);
 const wrong = "나루는 달빛 사진관이 월요일에 쉰다고 말했고, 가람은 그날을 피하기로 했다.", right = "나루는 달빛 사진관이 화요일에 쉰다고 말했고, 가람은 그날을 피하기로 했다.";
@@ -23,23 +23,25 @@ const ask = async (turns, list) => {
   return ctx.validatedNarrativeRequest("r", prompt, refs, 6000, false, { priorNarrative: base, qualityBaseChars: base.length, qualityBaseRefs: 59, stage: "regular" }, () => {}, { cards: [], context: [], turns, allTurns: turns });
 };
 (async () => {
-  // The prompt: whole story to look things up in, only fixes and new events to write.
-  const p = ctx.turnPrompt(base, [fixTurn, turn], 6000, false, [], "");
-  assert.ok(p.includes(base) && p.includes('"fixes"') && p.includes("Summarize ONLY the new RP turns"));
-  const usual = ctx.turnPrompt(base, [turn], 6000, false, [], ""); assert.ok(!usual.includes("fixes") && !usual.includes(scenes[0]), "a turn without a correction is asked as before");
-  assert.ok(!ctx.turnPrompt("가".repeat(5500), [fixTurn], 6000, false, [], "").includes('"fixes"'), "a nearly full story is still rewritten");
+  // The summary request is the usual one: the story is not sent whole and no sentence list is asked for.
+  for (const turns of [[fixTurn, turn], [turn]]) { const p = ctx.turnPrompt(base, turns, 6000, false, [], ""); assert.ok(p.includes("Summarize ONLY the new RP turns") && !p.includes("fixes") && !p.includes(scenes[0])); }
+  assert.ok(!ctx.turnPrompt("가".repeat(5500), [fixTurn], 6000, false, [], "").includes("Summarize ONLY the new RP turns"), "a nearly full story is still rewritten");
 
-  // One sentence changes, everything else is identical.
-  let r = await ask([fixTurn, turn], [reply({ fixes: [{ old: wrong, new: right }] })]);
-  assert.equal(r.parsed.summary, base.replace(wrong, right) + "\n\n" + segment); assert.equal(prompts.length, 1); assert.ok(!("fixes" in JSON.parse(r.raw)));
-  // Nothing to fix, or no list at all.
-  for (const x of [{ fixes: [] }, {}, { fixes: "없음" }]) assert.equal((await ask([fixTurn], [reply(x)])).parsed.summary, base + "\n\n" + segment);
-  // A sentence that is not in the story is asked for once more; the second time the story stays as it was.
-  const lost = reply({ fixes: [{ old: "사진관은 월요일마다 문을 닫는 곳이라고 했다.", new: "사진관은 화요일마다 문을 닫는 곳이라고 했다." }] });
-  assert.equal((await ask([fixTurn], [lost, reply({ fixes: [{ old: wrong, new: right }] })])).parsed.summary, base.replace(wrong, right) + "\n\n" + segment); assert.equal(prompts.length, 2); assert.equal(kept.length, 1);
-  assert.equal((await ask([fixTurn], [lost, lost])).parsed.summary, base + "\n\n" + segment);
+  // The second, short request: numbered sentences that share words with the correction.
+  const { list, prompt } = ctx.storyFixPrompt(base, fixTurn.user), n = list.indexOf(wrong) + 1;
+  assert.ok(n > 0 && list.length <= 10 && prompt.includes(n + ". " + wrong) && prompt.length < 3000); assert.equal(ctx.storyFixPrompt("비가 내리는 저녁이었다.", fixTurn.user).prompt, "", "nothing in the story is about it: no request");
+  const say = (...f) => JSON.stringify({ fixes: f }), good = say({ n, new: right }), kept0 = base + "\n\n" + segment, done = base.replace(wrong, right) + "\n\n" + segment;
+  let r = await ask([fixTurn, turn], [reply(), good]);
+  assert.equal(r.parsed.summary, done); assert.equal(prompts.length, 2); assert.equal(kept.length, 0);
+  assert.equal((await ask([turn], [reply()])).parsed.summary, kept0); assert.equal(prompts.length, 1, "no correction, no second request");
+  // Nothing wrong in the old sentences; unknown numbers and unreadable answers change nothing; one more try is made, never a third.
+  for (const [a, count] of [[say(), 2], ["{}", 2], [say({ n: 99, new: right }), 2], ["읽을 수 없는 답", 3], [say({ n, new: "화요일." }), 3], [Error("연결 실패"), 3]]) { assert.equal((await ask([fixTurn], [reply(), a])).parsed.summary, kept0); assert.equal(prompts.length, count); }
+  assert.equal((await ask([fixTurn], [reply(), "읽을 수 없는 답", good])).parsed.summary, done, "the second try counts");
+  await assert.rejects(ask([fixTurn], [reply(), Object.assign(Error("멈춤"), { zlmPaused: true })]), /멈춤/);
+  // A bad summary answer is asked again first; the correction is asked for only once.
+  assert.equal((await ask([fixTurn], [JSON.stringify({ segment: "짧다" }), reply(), good])).parsed.summary, done); assert.equal(prompts.length, 3); assert.equal(kept.length, 1);
   // An old-style full answer cannot replace the story any more.
-  assert.equal((await ask([fixTurn], [reply({ summary: "짧게 줄인 전체 이야기.", fixes: [] })])).parsed.summary, base + "\n\n" + segment);
+  assert.equal((await ask([fixTurn], [reply({ summary: "짧게 줄인 전체 이야기." }), say()])).parsed.summary, kept0);
 
   const fix = (old, next, text = base, room = 500) => plain(ctx.applyStoryFixes(text, [{ old, new: next }], fixTurn.user, room));
   assert.deepEqual(fix(scenes[0], scenes[0].replace("편지", "엽서")), { text: base, missed: 0 }, "a change that has nothing to do with the correction is ignored");

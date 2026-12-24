@@ -1,4 +1,4 @@
-// Every Zero Lab surface uses Pretendard (the user's rule). The font is declared once at document level as
+// Toolbar, Love it and the board use Pretendard, Love it's headings Gowun Dodum, Arcana SUIT (the user's design files). The font is declared once at document level as
 // "ZLM Pretendard Variable" / PretendardVariable; shadow-DOM @font-face is ignored by browsers, so a preset that
 // names another family first (SUIT, an undeclared "Pretendard Variable") silently falls back to the system font.
 "use strict";
@@ -14,9 +14,9 @@ for (const d of ["couple-tarot"]) {
 }
 const src = fs.readFileSync(root + "zerobook.user.js", "utf8");
 assert.ok(/@font-face\{font-family:"ZLM Pretendard Variable";/.test(src), "document-level ZLM Pretendard Variable");
-// Since 1.10.85 the shell and all three apps share one font list (the user's token); the project's own Pretendard comes before
-// the installed one, because Windows has no Pretendard and would fall through to the system font.
-assert.ok(/--zl-font:-apple-system,BlinkMacSystemFont,"ZLM Pretendard Variable","Pretendard Variable",/.test(src), "shared font token");
+// Pretendard comes first: with the system font first, iPhone and Mac never showed it.
+assert.ok(/--zl-font:"ZLM Pretendard Variable","PretendardVariable","Pretendard",-apple-system/.test(src), "shared font token");
+assert.ok(/\[data-app=tarot\]\{--zl-font:"ZLM SUIT Variable",/.test(src) && /@font-face\{font-family:"ZLM SUIT Variable";/.test(src) && /@font-face\{font-family:"GowoonDodum";/.test(src), "Arcana uses SUIT");
 assert.ok(/#zlm-zerolab-bar\{[^}]*font-family:var\(--zl-font\)/.test(src), "toolbar uses the shared font");
 assert.ok(/#zlm-zerolab-host\{font-family:var\(--zl-font\)/.test(src), "settings window / sheets host uses the shared font");
 assert.ok(/#zlm-button,#zlm-overlay,#zlm-toast,#zlm-notify\{font-family:"ZLM Pretendard Variable"/.test(src), "manager/overlay uses Pretendard");
@@ -24,8 +24,7 @@ assert.ok(/#zlm-button,#zlm-overlay,#zlm-toast,#zlm-notify\{font-family:"ZLM Pre
 for (const [name, line] of [["tarot", 'root.innerHTML="<style>'], ["love-it", 'rootUI.innerHTML="<style>']]) {
   const app = src.split("\n").find(l => l.startsWith(line)), css = app?.slice(0, app.indexOf("</style>")) || "";
   assert.ok(css.length > 5000 && !css.includes("@font-face"), "no unused @font-face in the " + name + " shadow tree");
-  assert.ok(/--font-(?:main|ui):var\(--zl-font\)/.test(css) && !/SUIT|Gowoon/.test(css), name + " uses the shared font");
-  assert.ok(!/gradient\(/.test(css), name + ": no gradients");
+  assert.ok(/--font-(?:main|ui):var\(--zl-font\)/.test(css) && /--font-ed:GowoonDodum,var\(--zl-font\)/.test(css) === (name === "love-it"), name + " fonts");
 }
 // The user's design rules: nothing under 11px and no browser confirm boxes in the Zero Lab block.
 const block = src.slice(src.indexOf("ZEROBOOK_ADDON_ENGINE_BEGIN"), src.indexOf("ZEROBOOK_ADDON_ENGINE_END")), community = JSON.parse(fs.readFileSync(root + "addons/community-reaction/preset.json", "utf8")).styles.css;

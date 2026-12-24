@@ -1,5 +1,6 @@
 // Zero Lab design tokens: one light/dark choice for the settings window and the three apps, one type scale, fixed bar
 // heights, readable contrast, no sideways overflow.
+// Contrast floor 2.5: the user's Love it file uses #A1A1AA on white (2.56); the "·" between meta items is decoration.
 // Needs Playwright + Chromium. ZL_SHOTS=<folder> also saves pictures. Fictional data only.
 const path = require("node:path"), assert = require("node:assert/strict"), { execFileSync } = require("node:child_process");
 const pw = require("playwright");
@@ -30,7 +31,7 @@ const APPS = { "official.love-it": ".loveit-shell", "official.couple-tarot": ".a
           if (!e.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) || /^(STYLE|SCRIPT)$/.test(e.tagName)) continue;
           const cs = getComputedStyle(e), tag = (e.className?.baseVal ?? e.className) + ""; if (![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())) continue;
           const fs = parseFloat(cs.fontSize); out.sizes[fs] = (out.sizes[fs] || 0) + 1; if (fs < 11) out.small.push(tag + ":" + fs);
-          if (e.disabled || e.closest(".off,:disabled")) continue; const a = lum(back(e)), z = lum(rgb(cs.color)), k = (Math.max(a, z) + .05) / (Math.min(a, z) + .05); if (k < 2.6) out.low.push(tag + "|" + e.textContent.trim().slice(0, 14) + " " + k.toFixed(2));
+          if (e.disabled || e.closest(".off,:disabled")) continue; const a = lum(back(e)), z = lum(rgb(cs.color)), k = (Math.max(a, z) + .05) / (Math.min(a, z) + .05); if (k < 2.5 && e.textContent.trim() !== "·") out.low.push(tag + "|" + e.textContent.trim().slice(0, 14) + " " + k.toFixed(2));
         }
         for (const f of r.querySelectorAll(".scroll-view,.app-main,.zcb-app-body,.zae-mgr-body,.settings-body,.sheet-body")) if (f.checkVisibility() && f.scrollWidth > f.clientWidth + 1) out.wide.push(f.className + " " + f.scrollWidth + ">" + f.clientWidth);
         out.low = [...new Set(out.low)]; return out;
