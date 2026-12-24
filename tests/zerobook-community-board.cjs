@@ -47,17 +47,17 @@ const presetPath = path.join(root, "addons/community-reaction/preset.json");
 const rawPreset = fs.readFileSync(presetPath, "utf8");
 const preset = JSON.parse(rawPreset);
 
-// 1. Metadata & version (v3.4.1)
+// 1. Metadata & version (v3.4.2)
 assert.equal(preset.id, "official.community-reaction");
-assert.equal(preset.version, "3.4.1");
+assert.equal(preset.version, "3.4.2");
 assert.equal(preset.app?.kind, "community-board");
 assert.equal(preset.memory?.allowed, false, "community-reaction must never allow memory injection");
 assert.equal(preset.state?.postCount?.default, 6, "default postCount must be 6");
 
 // 2. Engine validation & CSS validation
 const v = ctx.validateAddonPreset(preset, true);
-assert.equal(v.ok, true, "v3.4.1 preset must pass validateAddonPreset: " + (v.errors || []).join("; "));
-assert.equal(ctx.validateAddonCss(preset.styles.css), null, "v3.4.1 styles.css must pass validateAddonCss");
+assert.equal(v.ok, true, "v3.4.2 preset must pass validateAddonPreset: " + (v.errors || []).join("; "));
+assert.equal(ctx.validateAddonCss(preset.styles.css), null, "v3.4.2 styles.css must pass validateAddonCss");
 
 // 3. Security: reject unknown app.kind and unsafe SVG in app.icons
 const badKind = JSON.parse(rawPreset);
@@ -121,12 +121,12 @@ const catalog = JSON.parse(fs.readFileSync(path.join(root, "addons/catalog.json"
 assert.ok(catalog.deploy >= 17, "catalog deploy must be >= 17");
 const catEntry = catalog.presets.find(p => p.id === "official.community-reaction");
 assert.ok(catEntry, "community-reaction entry missing in catalog.json");
-assert.equal(catEntry.version, "3.4.1");
+assert.equal(catEntry.version, "3.4.2");
 const actualHash = crypto.createHash("sha256").update(rawPreset, "utf8").digest("hex");
 assert.equal(catEntry.sha256, actualHash, "catalog.json sha256 must match preset.json");
 
 // 11. Beta build integrity
 assert.ok(betaSrc.includes('"community-board"'), "zerobook-beta.user.js must include community-board runtime");
-assert.ok(betaSrc.includes('version:"3.4.1"'), "ZEROLAB_OFFICIAL_SUMMARY must advertise community-reaction 3.4.1");
+assert.ok(betaSrc.includes('version:"3.4.2"'), "ZEROLAB_OFFICIAL_SUMMARY must advertise community-reaction 3.4.2");
 
 console.log("PASS zerobook-community-board");

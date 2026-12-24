@@ -1,7 +1,7 @@
 {
   "catalogVersion": 1,
-  "deploy": 30,
-  "commit": "ea2a010025c48052e2c416b642678df8415fae0e",
+  "deploy": 31,
+  "commit": "ffd67bcf7f24507c02084f16fef2f93ee69a42e6",
   "icons": {
     "coffee": {
       "file": "addons/resources/icons/coffee.svg",
@@ -67,7 +67,7 @@
   "presets": [
     {
       "id": "official.community-reaction",
-      "version": "3.4.1",
+      "version": "3.4.2",
       "minEngine": 1,
       "name": "커뮤니티 반응",
       "description": "웹소설 최신화에 과몰입한 비공개 익명 여성향 커뮤니티 게시판",
@@ -84,7 +84,7 @@
         "comedy"
       ],
       "file": "addons/community-reaction/preset.json",
-      "sha256": "4af9b549ac51b261347d113f7334dafa795bf417b6580e8fd23a74bd3d3d7f3c",
+      "sha256": "5ffdf78f8f289abb61c0ce0468880a193bd5ec59a974f4d7b6446a30854091c4",
       "resources": {
         "iconSvg": {
           "file": "addons/resources/icons/community.svg",

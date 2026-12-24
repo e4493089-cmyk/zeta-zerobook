@@ -228,6 +228,7 @@ const ctx = vm.createContext({
   clearLauncherAlert: () => {},
   refreshPanel: async () => { refreshPanelCalls++; },
   refreshInjectionWidget: async () => {},
+  roomPlotTitle: async () => "",
   getState: async () => ({
     rooms: {
       "room-A": { roomId: "room-A", roomName: "가상 테스트방", turns: [{ role: "user", text: "아메리카노 한 잔 주세요." }], cards: [{ type: "character", title: "민수", people: ["민수"], text: "친절한 바리스타" }], narrative: { text: "카페에서의 대화" } },

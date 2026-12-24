@@ -4710,6 +4710,11 @@
     const metadata=local.plotId&&remote.plotId&&local.plotId!==remote.plotId?local:(local.names?.length>=remote.names?.length?local:remote);
     return {title:api?.title||metadata.title||local.title||remote.title||room?.roomTitle||"대화방 "+String(id||"").slice(-8),names:roomParticipantList(api?.names?.length?api.names:metadata.names)};
   }
+  // The plot name shown at the top of ZeroBook; empty when it is not known.
+  async function roomPlotTitle(room,id){
+    const local=currentRoomIdentity(id),remote=await frameRoomIdentity(id),api=await requestPlotIdentity(id,local.plotId||remote.plotId);
+    return api?.title||(roomHeaderIdentity({roomTitle:room?.roomTitle||" "},id,local,remote).title).trim();
+  }
   async function renameCurrentRoom(){
     const id=hostRoomId();if(!id)return;
     const state=await getState(),room=state.rooms[id]||normalizeRoom({},id);
@@ -6735,7 +6740,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["제로랩 색과 글꼴을 원래 디자인으로","툴바·설정 창·러브잇·아르카나·웹소의 색을 디자인 파일 값 그대로 되돌렸어요. 글꼴은 Pretendard, 러브잇 제목은 고운돋움, 아르카나는 SUIT예요."],["정정하면 틀린 문장을 따로 확인해요","OOC로 사실을 바로잡으면 관련된 옛 문장만 AI에게 짧게 한 번 더 물어 고쳐요. 나머지 서사는 그대로예요."]];
+    const changes=[["웹소 제목을 플롯 이름으로","웹소 위쪽 제목에 제로북 상단과 같은 플롯 이름이 항상 나와요. 긴 이름은 끝을 줄여서 보여요."],["생성하기 버튼을 작게","웹소의 생성하기와 취소 버튼 높이를 줄였어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -9741,7 +9746,7 @@ zerolab:"제로랩",community:"말풍선",sumone:"하트 말풍선",loveit:"러�
 diary:"책",letter:"편지 봉투",custom:"반짝임",coffee:"커피",music:"음표",palette:"팔레트",feather:"깃털"
 });
 const ZEROLAB_OFFICIAL_SUMMARY=Object.freeze([
-{id:"official.community-reaction",name:"커뮤니티 반응",description:"웹소설 최신화에 대한 익명 여성 커뮤니티 독자 반응",iconKey:"community",genres:["common","romance","modern","fantasy"],version:"3.4.1"},
+{id:"official.community-reaction",name:"커뮤니티 반응",description:"웹소설 최신화에 대한 익명 여성 커뮤니티 독자 반응",iconKey:"community",genres:["common","romance","modern","fantasy"],version:"3.4.2"},
 {id:"official.couple-tarot",name:"커플 타로 · 운세",description:"오늘의 연애운과 상대의 속마음, 두 사람의 관계를 카드로 살펴보세요.",iconKey:"tarot",genres:["common","romance","modern","fantasy"],version:"3.2.0"},
 {id:"official.love-it",name:"러브잇",description:"커플 문답, 다이어리, 캘린더, 추억 보관함을 담은 감성 커플 앱",iconKey:"loveit",genres:["common","romance","modern","fantasy","romance-fantasy"],version:"1.2.0"}
 ]);
@@ -10516,7 +10521,7 @@ else{const base=defaultState(p);for(const k of Object.keys(base))if(!p.state[k].
 }
 function pickInputs(p,st){const out={};for(const [k,v] of Object.entries(p.state||{}))if(v.input)out[k]=st[k];return out;}
 // The community screen drawn here needs the design file of the same generation: an older installed copy has none of its styles.
-const COMMUNITY_DESIGN="3.4.1";
+const COMMUNITY_DESIGN="3.4.2";
 async function matchOfficialDesign(preset){
 if(preset.app?.kind!=="community-board"||preset._meta?.official!==true||zlVerCmp(preset.version,COMMUNITY_DESIGN)>=0)return preset;
 showToast(preset.name+" 앱을 새 버전으로 맞추는 중이에요");
@@ -11960,6 +11965,7 @@ add(r.posts);if(isA(r.episodes))for(const e of r.episodes)add(e?.posts);
 return {...b,...r,cfg:{...b.cfg,...r.cfg},posts:ps};
 };
 let bd=normB(await addonRawRead(pk("board")));if(seq!==ui.viewerSeq)return;
+bd.workTitle=room?.roomTitle||bd.workTitle;
 const G=()=>bd.cfg,sv=async()=>{const k=pk("board");await addonRawWrite(k,bd);await regAppKey(k);},sr=async()=>{await sv();render();},S=(o,k)=>x=>{o[k]=x;void sv();},lkT=o=>async()=>{o.liked=!o.liked;o.likes+=o.liked?1:-1;await sr();};
 const ai=(k,ins={},lbl="독자 반응 생성 중…",retry)=>withCancel(runAi(k,{workTitle:bd.workTitle,...G(),tone:G().tone?.trim()||U.vibes?.find(x=>x[0]===G().vibe)?.[1]||"자연스러운 반말",allowDebate:G().allowDebate?"허용":"자제",allowReplies:G().allowReplies?"생성":"생략",...ins},{...(officialBoard&&Object.hasOwn(boardPrompts,k)?{boardPrompt:boardPrompts[k],boardSystem}:{}),u:"{{user}}",c:people[0]||"{{char}}",tg:"",scope:G().refScope,cut:0,strip:1,lbl,retry}));
 // The top button turns into 취소 for as long as an AI call (or the whole batch) runs.
@@ -12183,6 +12189,7 @@ async replyAi(post,c){const r=await ai("replyUserComment",{title:post.title,body
 async workTitle(){const r=await ai("genWorkTitle",{},"작품명 생성 중…");if(r.workTitle)bd.workTitle=String(r.workTitle);await sr();}
 };
 shell.__boardActions=boardActions;
+if(room)void roomPlotTitle(room,rid).then(t=>{if(t&&seq===ui.viewerSeq&&t!==bd.workTitle){bd.workTitle=t;renderHeader();}}).catch(()=>{});
 shell.replaceChildren(hdr,body,cbw,nav,fab,wov,cov,tEl,busy);
 viewer.append(shell);render();viewer.hidden=false;return;
 }

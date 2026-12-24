@@ -23,10 +23,10 @@ execFileSync(process.execPath, [path.join(__dirname, "build-zerolab-harness.cjs"
     }, [id, change]);
     const id = "official.community-reaction";
     const old = await run(id, { version: "3.2.0" });
-    assert.equal(old.open, true); assert.equal(old.version, "3.4.1"); assert.equal(old.nav, "grid"); assert.equal(old.kept, true);
+    assert.equal(old.open, true); assert.equal(old.version, "3.4.2"); assert.equal(old.nav, "grid"); assert.equal(old.kept, true);
     const failed = await run(id, { version: "3.2.0", stale: true });
     assert.equal(failed.open, false, "no unstyled screen"); assert.equal(failed.version, "3.2.0"); assert.ok(failed.log.some(x => x.startsWith("ERR ") && x.includes("스토어에서 업데이트")), failed.log.join("|"));
-    const current = await run(id, { version: "3.4.1" }); assert.equal(current.open, true); assert.equal(current.requests, 0, "a current app opens without any request");
+    const current = await run(id, { version: "3.4.2" }); assert.equal(current.open, true); assert.equal(current.requests, 0, "a current app opens without any request");
     const own = await run(id, { version: "3.2.0", official: false }); assert.equal(own.version, "3.2.0", "a user's own copy is never replaced"); assert.equal(own.requests, 0);
     assert.deepEqual(errors, []);
     console.log("Old community design: matched on open, honest on failure, no request when current");
