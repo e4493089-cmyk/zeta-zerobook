@@ -56,6 +56,13 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     await frame(".empty"); await press("카드 뽑기"); f = await frame(".back"); assert.equal(await f.$$eval(".back", l => l.length), 2);
     await press("한 장 공개"); f = await frame(".ico"); assert.equal(await f.$$eval(".ico", l => l.length), 1); await press("한 장 공개"); await shot("b1"); await press("풀이 보기"); await p.waitForTimeout(500);
     f = await frame(".read"); assert.equal(await f.$$eval(".read p", l => l.length), 3); assert.ok(await f.$$eval(".ico", l => l.length === 2 && l.every(i => i.naturalWidth > 0)), "pictures load"); assert.ok(await fits(f)); await shot("b2");
+    // The copy button says it copied, above the settings window, and the words are the guide (1.10.107).
+    await p.evaluate(async () => { Object.defineProperty(navigator, "clipboard", { value: { writeText: async t => { window.__copied = t; } }, configurable: true }); document.querySelector(".zae-viewer [aria-label*=뒤로]")?.click(); [...document.querySelectorAll("#zlm-zerolab-bar button")].find(b => b.getAttribute("aria-label") === "제로랩 설정").click(); });
+    await p.waitForTimeout(500);
+    await p.evaluate(() => [...document.querySelectorAll("button")].find(b => b.textContent === "AI 제작 가이드 복사").click()); await p.waitForTimeout(200);
+    const said = await p.evaluate(() => { const t = document.getElementById("zl-toast"), r = t.getBoundingClientRect(); t.style.pointerEvents = "auto"; const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === t; t.style.pointerEvents = "none"; return { text: t.textContent, top, inside: r.height < 40 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, same: __copied === ADDON_AI_GUIDE, n: document.querySelectorAll("#zl-toast").length }; });
+    assert.deepEqual(said, { text: "제로랩 AI 제작 가이드를 복사했어요.", top: true, inside: true, same: true, n: 1 }); await shot("copied");
+    await p.waitForTimeout(2300); assert.equal(await p.evaluate(() => !!document.getElementById("zl-toast")), false, "and goes away");
     assert.deepEqual(errors, []); console.log("zero lab guide ok");
   } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

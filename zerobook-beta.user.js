@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.106
+// @version      1.10.107
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.106"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.107"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -6740,7 +6740,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["러브잇 기억 스위치","답변을 남기기 전에도 ‘본편에 기억시키기’를 켤 수 있어요. 켜 두면 답변을 남길 때 저장돼요. 다만 저장한 내용을 본편 답변에 넣는 기능은 아직 꺼져 있어요."],["러브잇 안내 문구","화면 뒤에 가려져 안 보이던 안내와 오류 문구가 이제 러브잇 안에 떠요."],["AI 제작 가이드","제로랩의 ‘AI 제작 가이드 복사’ 내용을 훨씬 자세하게 새로 썼어요. 만들기 규칙, 예제 두 개, 점검표, 오류 고치는 법이 들어 있어요."],["인물 탭","인지 상태 메뉴를 열어 둔 채 화면이 갱신돼도 스크롤이 튀지 않아요. 관계도에는 두 사람의 가장 최근 관계가 나와요."],["아르카나 이름","예전에 ‘상대’로 저장된 이름도 대화 속 인물 이름으로 바뀌어요."]];
+    const changes=[["제로랩 안내 문구","가이드 복사, 설치, 저장 같은 완료 안내가 제로랩 창 뒤에 가려지지 않고 화면 아래쪽에 잠깐 떠요."],["러브잇 기억 스위치","답변은 저장됐는데 기억 저장만 실패했을 때 스위치가 켜진 것처럼 보이지 않아요. 안내를 보고 다시 켜면 돼요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -7590,6 +7590,14 @@
     // An explicit action/summary failure may already contain more context than its old toast.
     if(prior?.error&&(!error||prior.message.includes(text)))return;
     status(text,error,cause,stage);
+  }
+  // Zero Lab windows cover the panel's status line, so what they report is also shown above them for a moment.
+  function zlToast(message,error=false){
+    showToast(message,error);if(error||!message||inChatFrame)return;
+    document.getElementById("zl-toast")?.remove();
+    const node=document.createElement("div");node.id="zl-toast";node.setAttribute("role","status");node.textContent=String(message);
+    node.style.cssText='position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483647;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:9px 16px;border-radius:999px;background:rgba(24,24,27,.92);color:#fff;font:500 12px/1.5 "ZLM Pretendard",Pretendard,sans-serif;text-align:center;pointer-events:none';
+    document.body.append(node);setTimeout(()=>node.remove(),2200);
   }
   // Shared error toast for every feature: a small white card at the top of the page.
   // It shows even when the panel is closed, never dims or blocks the page, and never
@@ -10225,7 +10233,7 @@ subBg.onclick=e=>{if(e.target===subBg)closeSub();};
 const zlMq=window.matchMedia?.("(prefers-color-scheme: dark)"),zlThemes=["light","dark","auto"],zlThemeName={light:"라이트",dark:"다크",auto:"자동(기기 설정)"};
 let zlTheme=ensureZeroLabState(await readAddonManifest()).theme;
 const applyZlTheme=t=>{zlTheme=zlThemes.includes(t)?t:"light";host.dataset.theme=zlTheme==="dark"||zlTheme==="auto"&&zlMq?.matches?"dark":"light";ui.onTheme?.();};
-const setZlTheme=async t=>{applyZlTheme(t);try{await _m(async tx=>{ensureZeroLabState(tx.manifest).theme=zlTheme;});}catch(_){showToast("화면 테마를 저장하지 못했어요.",true);}};
+const setZlTheme=async t=>{applyZlTheme(t);try{await _m(async tx=>{ensureZeroLabState(tx.manifest).theme=zlTheme;});}catch(_){zlToast("화면 테마를 저장하지 못했어요.",true);}};
 applyZlTheme(zlTheme);
 ui.onOsTheme=()=>{if(zlTheme==="auto")applyZlTheme("auto");};zlMq?.addEventListener?.("change",ui.onOsTheme);
 // Persistent modal shell so body scrollTop is preserved across updates
@@ -10233,7 +10241,7 @@ const mgrModal=_ar(_at(_el("div","zae-mgr"),"role","dialog"),"제로랩 설정")
 mgrBrandBox.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6.2L5.2 17.6A2.2 2.2 0 0 0 7.1 21h9.8a2.2 2.2 0 0 0 1.9-3.4L14 9.2V3"/></svg>';
 mgrBrand.append(mgrBrandBox,_el("strong","","제로랩 설정"));
 const closeMgr=()=>{ui.mgrOpen=false;mgrBg.hidden=true;void renderFloatingToolbar();};
-const mgrActs=_el("div","zae-mgr-acts"),themeBtn=_ico("zae-vico","화면 테마",ZL_THEME_SVG.light,()=>{const n=zlThemes[(zlThemes.indexOf(zlTheme)+1)%3];void setZlTheme(n);paintThemeBtn();showToast("화면 테마: "+zlThemeName[n]);});
+const mgrActs=_el("div","zae-mgr-acts"),themeBtn=_ico("zae-vico","화면 테마",ZL_THEME_SVG.light,()=>{const n=zlThemes[(zlThemes.indexOf(zlTheme)+1)%3];void setZlTheme(n);paintThemeBtn();zlToast("화면 테마: "+zlThemeName[n]);});
 const paintThemeBtn=()=>{themeBtn.innerHTML=ZL_THEME_SVG[zlTheme];const t="화면 테마: "+zlThemeName[zlTheme];_ar(themeBtn,t);themeBtn.title=t;};paintThemeBtn();
 mgrActs.append(themeBtn,_ico("zae-vico","닫기",ZAE_SVG.close,closeMgr));mgrHead.append(mgrBrand,mgrActs);
 const mgrTabs=_at(_el("div","zae-mgr-tabs"),"role","tablist"),tabBtns={};
@@ -10411,7 +10419,7 @@ const zlSeg=(cur,opts,fn)=>{const w=_el("div","zl-seg");for(const [k,l] of opts)
 async function removePreset(p){
 await _m(async tx=>{await tx.stageDelete("preset."+p.id);delete tx.manifest.presets[p.id];const curZl=ensureZeroLabState(tx.manifest);curZl.enabledIds=(curZl.enabledIds||[]).filter(x=>x!==p.id);});
 if(ui.activePreset?.id===p.id){viewer.hidden=true;ui.activePreset=null;}
-void renderFloatingToolbar();if(ui.mgrOpen)void renderZeroLabModal();showToast("콘텐츠를 삭제했어요.");
+void renderFloatingToolbar();if(ui.mgrOpen)void renderZeroLabModal();zlToast("콘텐츠를 삭제했어요.");
 }
 // 콘텐츠별 저장 기록(생성 기록 + 앱 저장 키)을 방별로 모아 센다. 본편 기억은 건드리지 않는다.
 async function collectAppData(m){
@@ -10472,7 +10480,7 @@ try{
 let raw;try{raw=JSON.parse(await file.text());}catch(_){throw Error("JSON 파일을 읽지 못했어요.");}
 const n=Object.keys(checkZeroLabBackup(raw)).length;
 if(!await zlConfirm({title:"전체 백업 불러오기",desc:["지금 있는 모든 방의 앱 기록을 백업("+n+"개 방)으로 교체할까요? 지금 기록은 되돌릴 수 없어요."],ok:"교체"}))return;
-await importZeroLabData(raw);showToast("전체 백업을 불러왔어요.");void renderZeroLabModal(true);
+await importZeroLabData(raw);zlToast("전체 백업을 불러왔어요.");void renderZeroLabModal(true);
 }catch(e){zlError(e?.message||"백업을 불러오지 못했어요.");}
 };f.click();};
 async function clearPresetData(pids,roomIds){
@@ -10508,7 +10516,7 @@ const applyFilter=()=>{const q=(ui.mq||"").trim().toLowerCase();let n=0;for(cons
 const empty=_el("div","zl-empty",presets.length?"검색 결과가 없습니다.":"설치된 모듈이 없어요. 스토어에서 받거나 JSON 프리셋을 가져와 보세요.");
 frag.push(zlSearchBox("내 모듈 검색...",ui.mq||"",x=>{ui.mq=x;applyFilter();}));
 const g2=_el("div","zl-grid2"),impBtn=_bt("zl-pbtn","+ 가져오기",openImportDialog);
-g2.append(impBtn,_bt("zl-pbtn soft","AI 제작 가이드 복사",async()=>{try{await navigator.clipboard.writeText(ADDON_AI_GUIDE);showToast("제로랩 AI 제작 가이드를 복사했어요.");}catch(_){zlError("복사에 실패했어요.");}}));
+g2.append(impBtn,_bt("zl-pbtn soft","AI 제작 가이드 복사",async()=>{try{await navigator.clipboard.writeText(ADDON_AI_GUIDE);zlToast("제로랩 AI 제작 가이드를 복사했어요.");}catch(_){zlError("복사에 실패했어요.");}}));
 frag.push(g2);
 const sr0=_el("div","zl-sortrow");sr0.append(cnt,zlSeg(by,[["installed","설치순"],["name","이름순"]],k=>{ui.mySort=k;void renderZeroLabModal(true);}));frag.push(sr0);
 for(const p of sorted){
@@ -10568,7 +10576,7 @@ b.disabled=true;zlBusy(b,"설치 중");
 try{
 const liveCat=ui.catalog||(ui.catalog=await fetchAddonCatalog(false)),liveEntry=(liveCat.presets||[]).find(x=>x.id===entry.id);
 if(!liveEntry)throw Error("카탈로그에서 해당 콘텐츠를 찾지 못했어요.");
-if(await installOfficialPreset(liveCat,liveEntry)){showToast(entry.name+" 설치 완료");void renderZeroLabModal(true);void renderFloatingToolbar();}
+if(await installOfficialPreset(liveCat,liveEntry)){zlToast(entry.name+" 설치 완료");void renderZeroLabModal(true);void renderFloatingToolbar();}
 }catch(err){zlError(err.message||"설치 실패");}finally{b.disabled=false;b.textContent=lbl;}
 };
 const lbl=!inst?"받기":up?"업데이트":"열기",cta=_bt("zl-cta "+(!inst?"get":up?"upd":"open"),lbl,async()=>{
@@ -10592,14 +10600,14 @@ const {per,rooms}=await collectAppData(m);
 if(seq!==ui.renderSeq)return;
 let totalN=0,totalB=0;for(const e of per.values()){totalN+=e.records;totalB+=e.bytes;}
 const sum=_el("div","zl-sum"),si=_el("div");si.append(_el("div","zl-sum-l",`전체 저장 용량 · ${totalN}건`),_el("div","zl-sum-v",`${zlKb(totalB)} KB`));
-sum.append(si,_bt("zl-sbtn danger-t","전체 앱 기록 삭제",()=>zlConfirm({title:"전체 앱 기록 삭제",desc:[_el("span","","모든 앱의 저장 기록("),zlBold(`${totalN}건 · ${zlKb(totalB)} KB`),_el("span","","을 삭제할까요?"),_el("br"),_el("span","","제로북 본편 기억은 유지됩니다.")],ok:"전체 삭제",onOk:async()=>{await clearPresetData([...per.keys()],rooms);showToast("모든 앱 기록이 삭제되었습니다.");void renderZeroLabModal(true);}})));
+sum.append(si,_bt("zl-sbtn danger-t","전체 앱 기록 삭제",()=>zlConfirm({title:"전체 앱 기록 삭제",desc:[_el("span","","모든 앱의 저장 기록("),zlBold(`${totalN}건 · ${zlKb(totalB)} KB`),_el("span","","을 삭제할까요?"),_el("br"),_el("span","","제로북 본편 기억은 유지됩니다.")],ok:"전체 삭제",onOk:async()=>{await clearPresetData([...per.keys()],rooms);zlToast("모든 앱 기록이 삭제되었습니다.");void renderZeroLabModal(true);}})));
 frag.push(sum);
-const bk=_el("div","zl-grid2");bk.append(_bt("zl-pbtn","전체 백업 내보내기",async()=>{try{zlSaveJson(await exportZeroLabData(),"zerolab-"+new Date().toISOString().slice(0,10)+".json");showToast("모든 앱 기록을 내보냈어요.");}catch(e){zlError(e?.message||"내보내지 못했어요.");}}),_bt("zl-pbtn","전체 백업 불러오기",pickZeroLabBackup));frag.push(bk);
+const bk=_el("div","zl-grid2");bk.append(_bt("zl-pbtn","전체 백업 내보내기",async()=>{try{zlSaveJson(await exportZeroLabData(),"zerolab-"+new Date().toISOString().slice(0,10)+".json");zlToast("모든 앱 기록을 내보냈어요.");}catch(e){zlError(e?.message||"내보내지 못했어요.");}}),_bt("zl-pbtn","전체 백업 불러오기",pickZeroLabBackup));frag.push(bk);
 const list=_el("div","zae-list");
 for(const p of presets){
 const e=per.get(p.id)||{records:0,bytes:0},row=_el("article","zae-item"),icoBox=_at(_el("div","zae-ico-box zl-sm"),"data-icon",resolveZeroLabIconKey(p)),icoImg=_im(p.name),meta=_el("div","zae-item-meta");
 hydrateZeroLabIcon(icoImg,p,m);icoBox.append(icoImg);const dt=_el("div","zae-item-title zl-dt");dt.append(_el("h4","",p.name));meta.append(dt,_el("p","zae-item-desc",`기록 ${e.records}건 · ${zlKb(e.bytes)} KB`));
-const del=_bt("zl-sbtn sm danger-t","기록 삭제",()=>zlConfirm({title:`${p.name} 기록 삭제`,desc:[zlBold(p.name),_el("span","",`의 기록 ${e.records}건(${zlKb(e.bytes)} KB)을 삭제할까요?`)],ok:"삭제",onOk:async()=>{await clearPresetData([p.id],rooms);showToast(`'${p.name}' 기록이 삭제되었습니다.`);void renderZeroLabModal(true);}}));
+const del=_bt("zl-sbtn sm danger-t","기록 삭제",()=>zlConfirm({title:`${p.name} 기록 삭제`,desc:[zlBold(p.name),_el("span","",`의 기록 ${e.records}건(${zlKb(e.bytes)} KB)을 삭제할까요?`)],ok:"삭제",onOk:async()=>{await clearPresetData([p.id],rooms);zlToast(`'${p.name}' 기록이 삭제되었습니다.`);void renderZeroLabModal(true);}}));
 if(!e.records){del.disabled=true;del.classList.add("off");}
 const head=_el("div","zae-item-head");head.append(icoBox,meta);row.append(head,del);list.append(row);
 }
@@ -10627,7 +10635,7 @@ const c=_el("article","zae-card"),actRow=_el("div","zae-row");actRow.style.justi
 c.innerHTML=`<div class="zae-row"><span class="zae-tag ${it.status==="approved"&&!it.paused?"ok":""}">${it.status==="approved"?(it.paused?"일시 중지":"승인됨"):"승인 대기"}</span><span style="font-size:12px;color:var(--zl-sub)">${addonEscHtml(it.presetName||"")} · ${String(it.text||"").length}자</span></div><div style="font-size:13.5px;line-height:1.6">${addonEscHtml(it.text)}</div>`;
 actRow.append(_bt("zae-btn sm","수정",()=>{
 const ta=_el("textarea","zae-textarea");ta.rows=4;ta.maxLength=120;ta.value=String(it.text||"");
-openSheet("제로랩 기억 수정 (최대 120자)",ta,[sheetCancelButton(),_bt("zae-btn primary","저장",async()=>{const next=ta.value.trim().slice(0,120);if(!next){zlError("내용을 입력해 주세요.");return;}try{await saveMem(cur=>{const f=cur.items.find(x=>x.id===it.id);if(f)f.text=next;});closeSheet();showToast("기억을 수정했어요.");}catch(e){zlError(e.message||"수정 실패");}})]);
+openSheet("제로랩 기억 수정 (최대 120자)",ta,[sheetCancelButton(),_bt("zae-btn primary","저장",async()=>{const next=ta.value.trim().slice(0,120);if(!next){zlError("내용을 입력해 주세요.");return;}try{await saveMem(cur=>{const f=cur.items.find(x=>x.id===it.id);if(f)f.text=next;});closeSheet();zlToast("기억을 수정했어요.");}catch(e){zlError(e.message||"수정 실패");}})]);
 }),it.status==="pending"?_bt("zae-btn sm primary","승인",()=>saveMem(cur=>{const f=cur.items.find(x=>x.id===it.id);if(f){f.status="approved";f.approvedAt=now();f.paused=false;}})):_bt("zae-btn sm",it.paused?"재개":"중지",()=>saveMem(cur=>{const f=cur.items.find(x=>x.id===it.id);if(f)f.paused=!f.paused;})),_bt("zae-btn sm","삭제",()=>saveMem(cur=>{cur.items=cur.items.filter(x=>x.id!==it.id);})));
 c.append(actRow);frag.push(c);
 }
@@ -10641,7 +10649,7 @@ const wrap=_el("div"),drop=_el("label","zae-file-drop"),fname=_el("span","zae-fi
 wrap.style.cssText="display:grid;gap:12px";fileIn.type="file";fileIn.accept=".json,application/json";area.rows=9;area.placeholder="제로랩 콘텐츠 프리셋 JSON을 붙여넣으세요.";
 fileIn.onchange=async()=>{const f=fileIn.files?.[0];if(f){fname.textContent=f.name;area.value=await f.text();}};
 drop.append(fname,_el("span","zae-btn sm","파일 선택"),fileIn);wrap.append(drop,area);
-openSheet("사용자 콘텐츠 가져오기",wrap,[sheetCancelButton(),_bt("zae-btn primary","검증 후 설치",async()=>{try{if(await installUserPreset(JSON.parse(area.value),"로컬 가져오기")){closeSheet();showToast("콘텐츠를 설치했어요.");void renderZeroLabModal(true);}}catch(e){zlError(e.message||"콘텐츠 가져오기 실패");}})]);
+openSheet("사용자 콘텐츠 가져오기",wrap,[sheetCancelButton(),_bt("zae-btn primary","검증 후 설치",async()=>{try{if(await installUserPreset(JSON.parse(area.value),"로컬 가져오기")){closeSheet();zlToast("콘텐츠를 설치했어요.");void renderZeroLabModal(true);}}catch(e){zlError(e.message||"콘텐츠 가져오기 실패");}})]);
 }
 async function openUserIconPickerSheet(p){
 const m=await readAddonManifest(),grid=_el("div","zae-icon-grid"),curKey=resolveZeroLabIconKey(p);
@@ -10649,7 +10657,7 @@ for(const [k,label] of Object.entries(ZEROLAB_ICON_LABELS)){
 const b=_bt("zae-icon-opt"+(curKey===k?" on":""),"",async()=>{
 try{
 await _m(async tx=>{const s=await addonRawRead("preset."+p.id);if(s){s._meta={...(s._meta||{}),iconKey:k};await tx.stageWrite("preset."+p.id,s);}});
-p._meta={...(p._meta||{}),iconKey:k};closeSheet();showToast("아이콘을 변경했어요.");void renderFloatingToolbar();if(ui.mgrOpen)void renderZeroLabModal(true);
+p._meta={...(p._meta||{}),iconKey:k};closeSheet();zlToast("아이콘을 변경했어요.");void renderFloatingToolbar();if(ui.mgrOpen)void renderZeroLabModal(true);
 }catch(e){zlError(e.message||"아이콘 변경 실패");}
 }),img=_im(label);
 hydrateZeroLabIcon(img,k,m);b.append(img,_el("span","",label));grid.append(b);
@@ -10666,7 +10674,7 @@ area.oninput=validateNow;wrap.append(area,errBox);
 openSheet(p.name+" · 프리셋 편집",wrap,[sheetCancelButton(),_bt("zae-btn primary","검증 후 저장",async()=>{
 const obj=validateNow();if(!obj){zlError("프리셋 검증 오류를 먼저 수정해 주세요.");return;}
 obj.id=p.id;
-try{const updated=await installUserPreset(obj,"직접 수정");if(updated){closeSheet();showToast("프리셋을 저장했어요.");await openAddonViewer(updated);}}catch(e){zlError(e.message||"저장 실패");}
+try{const updated=await installUserPreset(obj,"직접 수정");if(updated){closeSheet();zlToast("프리셋을 저장했어요.");await openAddonViewer(updated);}}catch(e){zlError(e.message||"저장 실패");}
 })]);
 }
 async function renderViewerFrame(preset,rec){
@@ -10743,12 +10751,12 @@ function pickInputs(p,st){const out={};for(const [k,v] of Object.entries(p.state
 const COMMUNITY_DESIGN="3.4.2";
 async function matchOfficialDesign(preset){
 if(preset.app?.kind!=="community-board"||preset._meta?.official!==true||zlVerCmp(preset.version,COMMUNITY_DESIGN)>=0)return preset;
-showToast(preset.name+" 앱을 새 버전으로 맞추는 중이에요");
+zlToast(preset.name+" 앱을 새 버전으로 맞추는 중이에요");
 try{
 const cat=await fetchAddonCatalog(false),entry=cat.presets.find(x=>x.id===preset.id);
 if(entry&&await installOfficialPreset(cat,entry)){const next=await addonRawRead("preset."+preset.id);if(next&&zlVerCmp(next.version,COMMUNITY_DESIGN)>=0)return next;}
 }catch(e){runtimeDiag("addon-error",{reason:diagReason(e)});}
-showToast("새 버전을 받지 못했어요. 제로랩 설정 → 스토어에서 업데이트해 주세요.",true);
+zlToast("새 버전을 받지 못했어요. 제로랩 설정 → 스토어에서 업데이트해 주세요.",true);
 return null;
 }
 async function openAddonViewer(preset){
@@ -10769,7 +10777,7 @@ paintViewer();
 viewer.hidden=false;
 }
 async function openPhoneAppViewer(preset,seq){
-const rid=hostRoomId()||"_global",app=preset.app||{},isA=Array.isArray,to=showToast,ar=(e,l)=>(e.setAttribute("aria-label",l),e),isCB=app.kind==="community-board",isTA=app.kind==="tarot-app",PFX=isCB?"zcb-":isTA?"zta-":"zla-";
+const rid=hostRoomId()||"_global",app=preset.app||{},isA=Array.isArray,to=zlToast,ar=(e,l)=>(e.setAttribute("aria-label",l),e),isCB=app.kind==="community-board",isTA=app.kind==="tarot-app",PFX=isCB?"zcb-":isTA?"zta-":"zla-";
 const {themes:TH=[],categories:CT=["랜덤"],diaryTypes:DT=[],anniversaryPresets:AP=["직접 입력"],weathers:WT=["맑음"],moods:MD=["평온"],relations:RL=["연인"],prompts:PR={},icons:I={},ui:U={}}=app;
 if(isTA||app.kind==="couple-journal"){document.getElementById("zla-app-css")?.remove()}else if(preset.styles?.css&&!validateAddonCss(preset.styles.css)){let se=document.getElementById("zla-app-css");if(!se){se=_el("style");se.id="zla-app-css";(document.head||document.documentElement||document.body)?.append(se);}se.textContent=preset.styles.css;}
 const room=rid!=="_global"?(await getState()).rooms?.[rid]:null,people=addonRoomPeople(room),myName=isCB?"":await addonMyName(rid);if(seq!==ui.viewerSeq)return;
@@ -12463,7 +12471,7 @@ await tx.stageWrite(key,cur);tx.manifest.rooms[rid]??={bytes:0};
 if(on)linked.add(it.id);else linked.delete(it.id);renderAll();
 };
 // Switched on before answering: kept with the question and saved as soon as there is an answer to remember.
-const rememberAnswered=async q=>{if(!q.memWait)return;if(!linked.has(q.id))await toggle(q,qaText(q));delete q.memWait;await sv();};
+const rememberAnswered=async q=>{if(!q.memWait)return;delete q.memWait;await sv();if(!linked.has(q.id))try{await toggle(q,qaText(q));}catch(_){to("답변은 저장했지만 기억하지 못했어요. 다시 켜 주세요.");}};
     const MOOD_ICONS = {
       heart: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`,
       sun: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>`,
@@ -13452,8 +13460,8 @@ void renderViewerFrame(p,shown);
 }
 viewer.addEventListener("click",e=>{if(!ui.menuOpen)return;const menu=viewer.querySelector(".zae-menu");if(menu&&!menu.contains(e.target)){ui.menuOpen=false;menu.hidden=true;}});
 async function copyRecord(rec){
-if(!rec){showToast("복사할 기록이 없어요.");return;}
-try{await navigator.clipboard.writeText(JSON.stringify(rec.output,null,2));showToast("결과를 복사했어요.");}
+if(!rec){zlToast("복사할 기록이 없어요.");return;}
+try{await navigator.clipboard.writeText(JSON.stringify(rec.output,null,2));zlToast("결과를 복사했어요.");}
 catch(_){zbNotify({feature:"제로랩",message:"결과를 복사하지 못했어요. 브라우저의 클립보드 권한을 확인해 주세요."});}
 }
 async function deleteRecord(target){
@@ -13468,7 +13476,7 @@ const rBytes=await tx.stageWrite("room."+rid,rCfg);tx.manifest.rooms[rid]={bytes
 if(ui.activePreset?.id!==p.id)return;
 ui.records=ui.records.filter(r=>r.id!==target.id);
 const next=visibleRecords()[0];if(next)showRecord(next);else{ui.recId=null;ui.draw={};}
-paintViewer();showToast("기록을 삭제했어요.");
+paintViewer();zlToast("기록을 삭제했어요.");
 }catch(e){zbNotify({feature:"제로랩",message:"기록을 삭제하지 못했어요. "+(e.message||""),cause:e});}
 }
 async function runAddonAction(preset,act){
@@ -13601,13 +13609,13 @@ const parsed=parseAndValidateAddonOutput(raw,preset);candidates=parsed.candidate
 rec={id:"rec_"+now()+"_"+Math.random().toString(36).slice(2,7),presetId:preset.id,presetVersion:preset.version,templateHash:preset._meta?.tplHash||"",createdAt:now(),state:stateSnap,inputs,targets,draw:drawSnap,output:parsed.data,usage:{promptChars:built.system.length+built.user.length,outputChars:String(raw).length}};
 await saveAddonRecord(rid,preset,rec,candidates,guard);
 addRecordToView(preset,rec,seq);
-if(alive())showToast("생성 완료");
+if(alive())zlToast("생성 완료");
 }catch(e){
 if(e?.name==="AbortError"||ctrl.signal.aborted)return;
 if(rec&&hostRoomId()===rid){
 // The AI answered but saving failed: keep the result and retry the save only.
 const kept=rec;
-zbNotify({feature:"제로랩",message:"결과를 저장하지 못했어요. "+addonErrorMessage(e),cause:e,critical:true,retry:()=>{void saveAddonRecord(rid,preset,kept,candidates,()=>{if(hostRoomId()!==rid)throw Error("대화방이 바뀌어 저장하지 않았어요.");}).then(()=>{addRecordToView(preset,kept,ui.viewerSeq);if(ui.activePreset?.id===preset.id)paintViewer();showToast("결과를 저장했어요.");}).catch(err=>zbNotify({feature:"제로랩",message:"결과를 저장하지 못했어요. "+addonErrorMessage(err),cause:err}));}});
+zbNotify({feature:"제로랩",message:"결과를 저장하지 못했어요. "+addonErrorMessage(e),cause:e,critical:true,retry:()=>{void saveAddonRecord(rid,preset,kept,candidates,()=>{if(hostRoomId()!==rid)throw Error("대화방이 바뀌어 저장하지 않았어요.");}).then(()=>{addRecordToView(preset,kept,ui.viewerSeq);if(ui.activePreset?.id===preset.id)paintViewer();zlToast("결과를 저장했어요.");}).catch(err=>zbNotify({feature:"제로랩",message:"결과를 저장하지 못했어요. "+addonErrorMessage(err),cause:err}));}});
 }else zbNotify({feature:"제로랩",message:addonErrorMessage(e),detail:String(e?.message||"").slice(0,160),cause:e,retry:()=>{if(ui.activePreset?.id===preset.id&&hostRoomId()===rid)void startGeneration(preset,opts);}});
 runtimeDiag("addon-error",{reason:diagReason(e)});
 }finally{
@@ -13628,11 +13636,11 @@ const copy=clone(p);delete copy._meta;
 copy.id="user."+p.id.replace(/^(official|user)\./,"")+"-copy-"+String(now()).slice(-4);
 copy.name=(p.name+" 사본").slice(0,40);copy.forkedFrom=p.id+"@"+p.version;
 const created=await installUserPreset(copy,"사본");
-if(created){closeSub();showToast(`'${created.name}'이(가) 생성되었습니다.`);void renderFloatingToolbar();if(ui.mgrOpen)void renderZeroLabModal(true);}
+if(created){closeSub();zlToast(`'${created.name}'이(가) 생성되었습니다.`);void renderFloatingToolbar();if(ui.mgrOpen)void renderZeroLabModal(true);}
 }),row("프리셋 JSON 내보내기","개인정보 제외 설정만 저장",async()=>{
-try{await navigator.clipboard.writeText(await exportPresetJson(p.id));closeSub();showToast(`'${p.name}' 프리셋 JSON을 복사했어요.`);}catch(_){zlError("복사에 실패했어요.");}
+try{await navigator.clipboard.writeText(await exportPresetJson(p.id));closeSub();zlToast(`'${p.name}' 프리셋 JSON을 복사했어요.`);}catch(_){zlError("복사에 실패했어요.");}
 }));
-grp(row("이 방의 기록만 모두 삭제",`현재 대화방 데이터 ${n}건`,()=>{closeSub();zlConfirm({title:"이 방의 기록 삭제",desc:[zlBold(p.name),_el("span","",`의 현재 방 기록(${n}건)을 모두 삭제할까요?`)],ok:"삭제",onOk:async()=>{if(!rid)return;await clearPresetData([p.id],[rid]);if(!viewer.hidden&&ui.activePreset?.id===p.id&&!ui.activePreset.app?.kind)paintViewer();showToast("현재 방 기록이 삭제되었습니다.");if(ui.mgrOpen)void renderZeroLabModal(true);}});}),
+grp(row("이 방의 기록만 모두 삭제",`현재 대화방 데이터 ${n}건`,()=>{closeSub();zlConfirm({title:"이 방의 기록 삭제",desc:[zlBold(p.name),_el("span","",`의 현재 방 기록(${n}건)을 모두 삭제할까요?`)],ok:"삭제",onOk:async()=>{if(!rid)return;await clearPresetData([p.id],[rid]);if(!viewer.hidden&&ui.activePreset?.id===p.id&&!ui.activePreset.app?.kind)paintViewer();zlToast("현재 방 기록이 삭제되었습니다.");if(ui.mgrOpen)void renderZeroLabModal(true);}});}),
 row("모듈 삭제 (기존 기록 보관)","툴바와 내 모듈에서 제거",()=>{closeSub();zlConfirm({title:"모듈 삭제",desc:[zlBold(p.name),_el("span","",p._meta?.official?" 모듈을 삭제할까요? 기존 기록은 보관돼요. 스토어에서 다시 받을 수 있어요.":" 모듈을 삭제할까요? 기존 기록은 보관돼요.")],ok:"모듈 삭제",onOk:()=>removePreset(p)});},true));
 f.append(_bt("zl-sbtn","닫기",closeSub));card.append(h,b,f);openSub(card);
 }

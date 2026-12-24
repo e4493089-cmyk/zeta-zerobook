@@ -236,6 +236,7 @@ const ctx = vm.createContext({
     }
   }),
   showToast: (msg, isErr) => toasts.push({ msg, isErr: !!isErr }),
+  zlToast: (msg, isErr) => toasts.push({ msg, isErr: !!isErr }),
   zbNotify: n => notices.push(n),
   askAI: (...args) => { askAICalls++; return askAIImpl(...args); },
   parseModelJson: s => JSON.parse(s),

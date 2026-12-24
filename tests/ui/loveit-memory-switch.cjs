@@ -34,6 +34,16 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     await click("#qna-next"); await click("#qna-mem-toggle"); assert.equal((await st()).wait[2], true);
     await p.evaluate(() => { ANSWERS["official.love-it"] = { reply: "가상 메모" }; H.nextPreset = "official.love-it"; const i = document.querySelector(".loveit-shell>div").shadowRoot.querySelector("#qna-input"); i.value = "셋째 답"; i.dispatchEvent(new Event("input", { bubbles: true })); });
     await click("#btn-submit-qna"); await p.waitForTimeout(500); s = await st(); assert.equal(s.mem.length, 3); assert.ok(s.mem.some(m => /^q3:/.test(m) && m.includes("셋째 답"))); assert.equal(s.wait[2], false);
+    // Saving the memory fails after the answer was kept: the answer shows, the switch is off and says so, and it can be tried again (1.10.107).
+    await p.evaluate(async () => {
+      const k = "app.room-A.official.love-it." + encodeURIComponent("가상 A"), d = await addonRawRead(k); d.qa.push({ ...d.qa[2], id: "q4", num: 4, question: "가상 질문 4", userAnswer: "", marginReply: "", revealed: false, memWait: true }); await addonRawWrite(k, d);
+      await H.open("official.love-it");
+    }); await p.waitForTimeout(400);
+    for (let i = 0; i < 3; i++) await click("#qna-next");
+    await p.evaluate(() => { const real = store.set.bind(store); store.set = (k, v) => { if (String(k).includes("memory.room-A")) throw Error("가상 저장 실패"); return real(k, v); }; window.__fix = () => { delete store.set; }; const i = document.querySelector(".loveit-shell>div").shadowRoot.querySelector("#qna-input"); i.value = "넷째 답"; i.dispatchEvent(new Event("input", { bubbles: true })); });
+    await click("#btn-submit-qna"); await p.waitForTimeout(500); s = await st();
+    assert.deepEqual([s.q, s.wait[3], s.mem.length], ["false", false, 3]); assert.match(s.toast, /다시 켜 주세요/); assert.equal(await p.evaluate(() => !!document.querySelector(".loveit-shell>div").shadowRoot.querySelector("#btn-submit-qna")), false, "the answer itself is kept");
+    await p.evaluate(() => __fix()); await click("#qna-mem-toggle"); s = await st(); assert.deepEqual([s.q, s.mem.length], ["true", 4]); await click("#qna-mem-toggle"); assert.equal((await st()).q, "false", "and nothing keeps it on");
     assert.equal(await p.evaluate(async () => (await getApprovedAddonMemories("room-A")).length), 0, "nothing reaches the main story while that is off");
     assert.deepEqual(errors, []); console.log("love it memory switch ok");
   } finally { await b.close(); }

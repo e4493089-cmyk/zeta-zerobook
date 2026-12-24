@@ -51,8 +51,10 @@ const root = path.resolve(__dirname, "../..");
     assert.deepEqual(await btn("#zlm-api-test"), { text: "시험 취소", off: false });
     assert.equal(await run(() => window.__calls.find(c => !c.meta).timeout), 20000);
     const errors = await run(() => window.testBook.diagMetrics().apiErrors || 0);
+    // Zeta itself is unreachable here, so the chat reader may report its own failure on the same line right after: keep every line shown.
+    await run(() => { const n = document.getElementById("zlm-status"); window.__said = []; new MutationObserver(() => window.__said.push(n.textContent)).observe(n, { childList: true, subtree: true, characterData: true }); });
     await click("#zlm-api-test"); await wait(() => document.getElementById("zlm-api-test").textContent === "연결 시험", "cancel releases the button");
-    assert.match(await status(), /연결 시험을 취소했습니다/); assert.equal(await run(() => window.__aborted), true);
+    assert.match((await run(() => window.__said)).join("\n"), /연결 시험을 취소했습니다/); assert.equal(await run(() => window.__aborted), true);
     assert.equal(await run(() => window.testBook.diagMetrics().apiErrors || 0), errors, "a cancel is not an API error");
     await click("#zlm-api-test"); await wait(() => window.__calls.filter(c => !c.meta).length === 2, "not locked: a second test starts");
     await tick(19000); assert.equal((await btn("#zlm-api-test")).text, "시험 취소"); await tick(2500);
