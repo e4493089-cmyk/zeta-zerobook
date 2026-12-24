@@ -6652,7 +6652,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["옛 대화의 오타를 고쳐도 기억이 유지돼요","띄어쓰기나 오타처럼 작게 고친 대화는 기억을 '원문 변경'으로 막지 않아요. 숫자, 이름, '안·못' 같은 말이 바뀌면 전처럼 확인해요."],["크게 고쳐도 앞부분은 살려요","대화를 크게 고치거나 지우면, 그 앞까지의 요약을 되살리고 바뀐 곳부터 다시 요약해요."],["여러 턴을 묶은 기억이 쉽게 빠지지 않아요","여러 턴에서 나온 기억은 그중 일부만 고쳤다면 계속 써요."],["서사 요약 속 비밀도 가려요","비밀을 모르는 인물이 말하는 장면에서는, 서사 요약에서 그 비밀이 적힌 문장을 빼고 넣어요."]];
+    const changes=[["비밀이 있는 방에서도 오타 수정이 이어져요","비밀 기억이 있으면 그 비밀과 상관없는 대화의 오타 수정까지 '원문 변경'으로 막던 점을 고쳤어요. 비밀이 나오는 대화는 전처럼 조심해서 다뤄요."],["방향이 바뀐 수정은 확인해요","'동쪽'을 '서쪽'으로 고치는 것처럼 방향이나 위치가 바뀌면 작은 수정으로 넘기지 않아요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -14242,7 +14242,7 @@ if(root)await initAddonEngine(root);
   function archiveFreshRefs(room){return new Set(archiveTurns(room.archiveLedger.rows).map(t=>t.ref));}
   // ---- small edits of old turns (typos, spacing, light rewording) keep the memories that rest on them ----
   // Words whose change turns the meaning around: numbers, days, negation and a few opposites. Their order must stay the same.
-  const EDIT_FACTS=/\d+(?:[.,:]\d+)*|(?<![가-힣])(?:한|두|세|네|열|열한|열두|스물|스무|서른|마흔|쉰|[일이삼사오육칠팔구십백천만]+)\s*(?:시|분|초|명|개|살|일|월|년|번|층|호|원|달|주|잔|장|권|마리|배)|다섯|여섯|일곱|여덟|아홉|[월화수목금토일]요일|오늘|내일|모레|어제|그제|오전|오후|새벽|아침|점심|저녁|낮|밤|(?<![가-힣])[안못](?=\s?[가-힣])|못[하해한할했]|않|없|있|아니|아닌|아냐|말(?=아|자|고|라)|모르|모른|몰[라랐]|싫|좋|맞|틀|왼|오른|살[아았]|죽|사랑|미워|거절|승낙|허락|취소|성공|실패|이[기겼]|졌|금지|절대|남자|여자/g;
+  const EDIT_FACTS=/\d+(?:[.,:]\d+)*|(?<![가-힣])(?:한|두|세|네|열|열한|열두|스물|스무|서른|마흔|쉰|[일이삼사오육칠팔구십백천만]+)\s*(?:시|분|초|명|개|살|일|월|년|번|층|호|원|달|주|잔|장|권|마리|배)|다섯|여섯|일곱|여덟|아홉|[월화수목금토일]요일|오늘|내일|모레|어제|그제|오전|오후|새벽|아침|점심|저녁|낮|밤|(?<![가-힣])[안못](?=\s?[가-힣])|못[하해한할했]|않|없|있|아니|아닌|아냐|말(?=아|자|고|라)|모르|모른|몰[라랐]|싫|좋|맞|틀|왼|오른|[동서남북]쪽|아래|위[쪽로에]|앞|뒤|살[아았]|죽|사랑|미워|거절|승낙|허락|취소|성공|실패|이[기겼]|졌|금지|절대|남자|여자/g;
   const editPlain=v=>String(v||"").normalize("NFKC").toLowerCase().replace(/[\s\p{P}~^\x60]+/gu,"");
   function editDistance(a,b,max){
     if(Math.abs(a.length-b.length)>max)return max+1;
@@ -14274,7 +14274,9 @@ if(root)await initAddonEngine(root);
     const before=archiveTurns(priorRows),after=archiveTurns(rows),map=new Map(),rowIds=new Set(),oldRow=new Map(priorRows.map(r=>[r.id,r])),newRow=new Map(rows.map(r=>[r.id,r]));
     const changed=before.map((t,i)=>[t,after[i]]).filter(([t,n])=>n&&n.turnId===t.turnId&&n.ref!==t.ref);
     if(!changed.length)return {map,rowIds};
-    const secret=new Set(room.cards.filter(c=>noteKind(c)&&!c.deleted&&guardedNote(c)).flatMap(c=>c.sourceRefs||[]));
+    // A guarded note often cites its whole stretch; only the turns that speak of the secret need the strict rule.
+    const people=room.participantNames||[],guarded=room.cards.filter(c=>noteKind(c)&&!c.deleted&&guardedNote(c)).map(c=>({refs:new Set(c.sourceRefs||[]),title:factWords(c.title,people),words:factWords(c.title+" "+c.body,people)}));
+    const secret=(t,n)=>guarded.some(g=>{if(!g.refs.has(t.ref))return false;const own=factWords([t.user,t.ai,n.user,n.ai].join(" "),people),hit=list=>list.filter(w=>own.some(o=>sameWord(w,o))).length;return !g.words.length||hit(g.title)>0||hit(g.words)>=2;});
     const list=[...new Set([...(room.participantNames||[]),...room.cards.filter(c=>!c.deleted).flatMap(c=>[c.title,...(c.people||[]),...(c.knows||[])])].map(editPlain).filter(n=>n.length>=2&&n.length<=20))].sort((p,q)=>q.length-p.length);
     // People are often called by their given name alone.
     for(const n of (room.participantNames||[]).map(editPlain))if(/^[가-힣]{3}$/.test(n)&&!list.includes(n.slice(1)))list.push(n.slice(1));
@@ -14283,7 +14285,7 @@ if(root)await initAddonEngine(root);
       const messages=ids(t);
       if(messages.join("|")!==ids(n).join("|")||isOoc(t.user)!==isOoc(n.user))continue;
       const rerolled=messages.some(id=>(oldRow.get(id)?.candidate||"")!==(newRow.get(id)?.candidate||""));
-      const strict=rerolled||secret.has(t.ref)||SECRET_CUE.test(t.user)||SECRET_CUE.test(n.user);
+      const strict=rerolled||secret(t,n)||SECRET_CUE.test(t.user)||SECRET_CUE.test(n.user);
       if(!isMinorText(t.user,n.user,names,strict)||!isMinorText(t.ai,n.ai,names,strict))continue;
       map.set(t.ref,n.ref);for(const id of messages)rowIds.add(id);
     }

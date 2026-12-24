@@ -40,7 +40,7 @@ test("an unfinished build goes on after a small edit and stops after a real one"
   r = room(t, [], 0, { initialBuild: job() }); next = edit(t, 2, 1, () => "[가람]\n전혀 다른 이야기를 시작했다."); change(r, next); assert.throws(() => ctx.checkInitialSource(r.initialBuild, ctx.archiveTurns(rowsOf(next))), /원문이 변경/);
 });
 test("meaning, numbers, names and large changes stay strict", () => {
-  const base = talk(), pairs = [["약속할게", "약속 못 해"], ["맞아", "아니"], ["O", "X"], ["할게", "못 해"], ["3시에 봐", "5시에 봐"], ["세 시에 만나자고 했어", "네 시에 만나자고 했어"], ["나는 정말 괜찮아 걱정하지 마", "나는 정말 안 괜찮아 걱정하지 마"], ["내일 가람이랑 언덕에서 만날게", "내일 나루랑 언덕에서 만날게"], ["좋아요", "싫어요"]];
+  const base = talk(), pairs = [["약속할게", "약속 못 해"], ["맞아", "아니"], ["O", "X"], ["할게", "못 해"], ["3시에 봐", "5시에 봐"], ["세 시에 만나자고 했어", "네 시에 만나자고 했어"], ["나는 정말 괜찮아 걱정하지 마", "나는 정말 안 괜찮아 걱정하지 마"], ["내일 가람이랑 언덕에서 만날게", "내일 나루랑 언덕에서 만날게"], ["좋아요", "싫어요"], ["우리는 천천히 걸어서 언덕 동쪽 길을 지나 오래된 우물 옆 나무 의자에 앉아 노을을 바라보았어요", "우리는 천천히 걸어서 언덕 서쪽 길을 지나 오래된 우물 옆 나무 의자에 앉아 노을을 바라보았어요"]];
   for (const [a, b] of pairs) {
     const t = edit(base, 4, 0, () => a), refs = refsOf(t), r = room(t, [card({ sourceRefs: [refs[4]] })]); change(r, edit(t, 4, 0, () => b));
     assert.equal(r.narrative.stale, true, a + "→" + b); assert.equal(r.cards[0].stale, true, a + "→" + b);
@@ -53,6 +53,9 @@ test("secrets and rerolls allow spacing only", () => {
   const t = talk(), refs = refsOf(t), n = card({ type: "knowledge", notKnows: ["나루"], sourceRefs: [refs[4]] }), typo = edit(t, 4, 1, v => v.replace("날아갈", "날라갈")), space = edit(t, 4, 1, v => v.replace("날아갈 뻔", "날아갈뻔"));
   let r = room(t, [n]); change(r, typo); assert.equal(r.cards[0].stale, true);
   r = room(t, [n]); change(r, space); assert.equal(r.cards[0].stale, false);
+  const wide = card({ type: "knowledge", title: "구리 열쇠 사연", body: "서랍 안쪽 구리 열쇠는 이모가 남긴 유품이다.", notKnows: ["나루"], evidenceScope: "chunk", sourceRefs: refs });
+  r = room(t, [wide]); change(r, typo); assert.equal(r.cards[0].stale, false, "a turn that never speaks of the secret"); assert.equal(r.narrative.stale, false);
+  for (const say of ["열쇠 이야기는 나중에 천천히 할게요 알았죠", "서랍 안쪽을 다시 살펴볼까요 천천히요"]) { const u = edit(t, 4, 0, () => say), at = refsOf(u); r = room(u, [{ ...wide, sourceRefs: at }]); change(r, edit(u, 4, 1, v => v.replace("날아갈", "날라갈"))); assert.equal(r.cards[0].stale, true, say); }
   r = room(t); change(r, typo.map((x, i) => i === 4 ? [x[0], x[1], "other", x[3]] : x)); assert.equal(r.narrative.stale, true, "another candidate");
 });
 test("a deleted turn is still a change and the saved base is restored", () => {
