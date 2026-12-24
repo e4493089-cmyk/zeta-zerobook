@@ -25,7 +25,8 @@ for(const branch of [fs.existsSync(path.join(root,'zerobook-beta.user.js'))?'bet
     page.querySelectorAll('details').forEach(d=>d.open=true);await new Promise(r=>requestAnimationFrame(r));
     if(page.scrollWidth>page.clientWidth+2)issues.push(tab+' sideways +'+(page.scrollWidth-page.clientWidth));
     for(const e of page.querySelectorAll('button,input:not([type=hidden]),select,textarea,summary,label,a,h2,h3,p,span,div')){
-     if(!vis(e))continue;const r=e.getBoundingClientRect(),name=tab+' '+e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+'['+String(e.textContent||e.value||'').trim().slice(0,12)+']';
+     // The lorebook category row scrolls sideways by design: each tab must fit on the screen once scrolled to.
+     if(!vis(e))continue;const row=e.closest('#zlm-lore-tabs');if(row&&e!==row)e.scrollIntoView({block:'nearest',inline:'nearest'});const r=e.getBoundingClientRect(),name=tab+' '+e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+'['+String(e.textContent||e.value||'').trim().slice(0,12)+']';
      if(r.right>innerWidth+1||r.left<-1)issues.push(name+' outside screen '+Math.round(r.left)+'..'+Math.round(r.right));
      if(['BUTTON','SELECT'].includes(e.tagName)||e.matches('input:not([type=checkbox]):not([type=radio])')){
       if(width<=430&&r.height<32)issues.push(name+' touch height '+Math.round(r.height));

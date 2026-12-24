@@ -104,6 +104,7 @@ test("a note comes back when its source reads as before, unless it was replaced"
   r = mk({ stale: true, updatedAt: 9 }); change(r, t); assert.equal(r.cards[0].stale, false, "blocked before reasons were kept");
   r = mk({ stale: true, updatedAt: 9 }, { fullImport: { completedAt: 9 } }); change(r, t); assert.equal(r.cards[0].stale, true, "replaced by a rebuild");
   r = mk({ stale: true, updatedAt: 9 }, { memoryHistory: [{ id: "h", at: 8, reason: "복원 직전", narrative: { text: "x", refs: [] }, cards: [], segments: [] }] }); change(r, t); assert.equal(r.cards[0].stale, true, "left out by a restore");
+  r = mk({ stale: true, updatedAt: 9 }, { memoryHistory: [{ id: "h", at: 8, reason: "복원 직전", narrative: { text: "x", refs: [], stale: true }, cards: [], segments: [] }] }); change(r, t); assert.equal(r.cards[0].stale, false, "set aside by the automatic recovery");
   r = mk({ stale: true, updatedAt: 9 }); r.narrative.refs = refs.slice(0, 3); change(r, t); assert.equal(r.cards[0].stale, true, "not covered yet");
   r = mk({ stale: true, staleReason: "source-edit" }); r.cards.push(plain(ctx.normalizeCards([card({ id: "c2", sourceRefs: [refs[4]] })]))[0]); change(r, t); assert.equal(r.cards[0].stale, true, "a live note already took its place");
 });
