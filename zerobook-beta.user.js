@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.87
+// @version      1.10.88
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.87"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.88"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -608,23 +608,34 @@
         const cache=await get(MODEL_META_KEY2,{}).catch(()=>({}))||{},hit=Number.isFinite(cache[key]?.at)?cache[key]:null,old=hit?validModelMeta(hit.c,hit.o):null,age=hit?Date.now()-hit.at:-1;
         if(old&&age>=0&&age<MODEL_META_AGE){keep(old,hit.at);return modelMeta.get(key)||null;}
         if(old&&!modelMeta.has(key))keep(old,hit.at);   // last good value stays in use while we try again
-        const secrets=await getSecrets(),apiKey=provider==="gemini"?secrets.geminiKey:secrets.anthropicKey,fp=apiKey?apiKey.length+":"+String(apiKey).slice(-4):"";
+        const secrets=await getSecrets(),apiKey=provider==="gemini"?secrets.geminiKey:secrets.anthropicKey,fp=apiKey?hashText("model-meta:"+apiKey):"";
+        // A key the provider refused is not asked about again until it changes (or a connection test passes), reloads included.
+        if(fp&&cache[key]?.refused===fp)return modelMeta.get(key)||null;
         const failed=modelMetaFail.get(key);
-        if(failed&&failed.at>Date.now()-MODEL_META_RETRY&&failed.fp===fp)return modelMeta.get(key)||null;
-        let ok=null;
+        if(failed&&failed.fp===fp&&(failed.refused||failed.at>Date.now()-MODEL_META_RETRY))return modelMeta.get(key)||null;
+        let ok=null,refused=false;
         try{
           if(apiKey){
             const res=provider==="gemini"
-              ?await request({url:"https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(id),headers:{"x-goog-api-key":apiKey,Accept:"application/json"},anonymous:true,timeout:20000})
-              :await request({url:"https://api.anthropic.com/v1/models/"+encodeURIComponent(id),headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true",Accept:"application/json"},anonymous:true,timeout:20000});
+              ?await request({url:"https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(id),headers:{"x-goog-api-key":apiKey,Accept:"application/json"},anonymous:true,timeout:10000,probe:true})
+              :await request({url:"https://api.anthropic.com/v1/models/"+encodeURIComponent(id),headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true",Accept:"application/json"},anonymous:true,timeout:10000,probe:true});
+            refused=[400,401,403].includes(res.status);
             if(res.status>=200&&res.status<300){const j=JSON.parse(res.responseText)||{};ok=provider==="gemini"?validModelMeta(j.inputTokenLimit,j.outputTokenLimit):validModelMeta(j.max_input_tokens,j.max_tokens);}
           }
         }catch(e){console.warn("[제로북] 모델 정보 조회 실패 · 기본 한도 사용",e.message);}
         if(ok){const now=Date.now(),next={...cache,[key]:{at:now,c:ok.contextTokens,o:ok.outputTokens}},keys=Object.keys(next);for(const k of keys.slice(0,Math.max(0,keys.length-40)))delete next[k];keep(ok,now);modelMetaFail.delete(key);try{await set(MODEL_META_KEY2,next);}catch(_){}}
-        else modelMetaFail.set(key,{at:Date.now(),fp});
+        else{modelMetaFail.set(key,{at:Date.now(),fp,refused});if(refused)try{await set(MODEL_META_KEY2,{...cache,[key]:{...cache[key],refused:fp}});}catch(_){}}
       }
     }catch(e){modelMetaFail.set(key,{at:Date.now(),fp:""});console.warn("[제로북] 모델 정보 조회 실패 · 기본 한도 사용",e.message);}
     return modelMeta.get(key)||null;
+  }
+  async function clearModelMetaBlock(modelKey){
+    const key=String(modelKey||"").toLowerCase();
+    try{
+      if(modelMetaFail.get(key)?.refused)modelMetaFail.delete(key);
+      const cache=await get(MODEL_META_KEY2,{})||{};if(!cache[key]?.refused)return;
+      const {refused,...rest}=cache[key],next={...cache,[key]:rest};if(!Object.keys(rest).length)delete next[key];await set(MODEL_META_KEY2,next);
+    }catch(_){/* Only model limits are affected; the connection itself works. */}
   }
   function initialOutputTokens(modelKey){return modelCapacity(modelKey).outputTokens;}
   // A character is counted as a whole token (Korean is usually cheaper, Claude is not). Automatic sizing plans half of
@@ -1637,9 +1648,9 @@
     return new Promise((resolve,reject)=>{
       const api=host==="openrouter.ai"?"openrouter":host==="generativelanguage.googleapis.com"?"gemini":host==="aiplatform.googleapis.com"?"vertex":host==="api.anthropic.com"?"anthropic":/^(?:api|auth)\.openai\.com$/.test(host)?(options.api||"openai"):host==="raw.githubusercontent.com"?"addon-catalog":"cloud";let done=false,handle,timer;const signal=options.signal;
       const abort=()=>{if(done)return;finish(false,null,"pause");try{handle?.abort?.();}catch(_){}};
-      const finish=(ok,response,kind="network")=>{if(done)return;done=true;clearTimeout(timer);signal?.removeEventListener("abort",abort);const status=Number(response?.status)||0,success=ok&&status>=200&&status<300;runtimeDiag("api-request",{api,ok:success,status,elapsedMs:diagnosticPerf("api",started,success),requestChars:typeof options.data==="string"?options.data.length:0,responseChars:typeof response?.responseText==="string"?response.responseText.length:0,...(!success?{reason:status>=400&&status<=599?"http-"+status:kind==="timeout"?"timeout":"network"}:{})});runtimeDiag("api-transport-end",{api,ok:success,status,elapsedMs:Date.now()-started,outcome:success?"success":"error",...(success?{}:{reason:status>=400&&status<=599?"http-"+status:kind==="timeout"?"timeout":"network"})});ok?resolve(response):reject(kind==="pause"?buildPauseError():apiTransportError(kind,response,host,Date.now()-started));};
+      const finish=(ok,response,kind="network")=>{if(done)return;done=true;clearTimeout(timer);signal?.removeEventListener("abort",abort);const status=Number(response?.status)||0,success=ok&&status>=200&&status<300;runtimeDiag("api-request",{api,ok:success,status,elapsedMs:options.probe?Date.now()-started:diagnosticPerf("api",started,success||kind==="pause"),...(options.probe?{taskStage:"probe"}:{}),requestChars:typeof options.data==="string"?options.data.length:0,responseChars:typeof response?.responseText==="string"?response.responseText.length:0,...(!success?{reason:status>=400&&status<=599?"http-"+status:kind==="timeout"?"timeout":"network"}:{})});runtimeDiag("api-transport-end",{api,ok:success,status,elapsedMs:Date.now()-started,outcome:success?"success":"error",...(success?{}:{reason:status>=400&&status<=599?"http-"+status:kind==="timeout"?"timeout":"network"})});ok?resolve(response):reject(kind==="pause"?buildPauseError():apiTransportError(kind,response,host,Date.now()-started));};
       const fail=(kind,response)=>finish(false,response,kind);
-      runtimeDiag("api-transport-start",{api,timeoutMs:options.timeout||45000,requestChars:typeof options.data==="string"?options.data.length:0,taskStage:"request"});
+      runtimeDiag("api-transport-start",{api,timeoutMs:options.timeout||45000,requestChars:typeof options.data==="string"?options.data.length:0,taskStage:options.probe?"probe":"request"});
       if(signal?.aborted){abort();return;}signal?.addEventListener("abort",abort,{once:true});
       const limit=options.timeout||45000,ceiling=options.progressLimit||limit;
       let deadline=started+limit,received=0;
@@ -1875,7 +1886,7 @@
     return [];
   }
   async function memoryRequest(options,provider,details){
-    if(!options.memoryTask)return request(details);
+    if(!options.memoryTask)return request(Number(options.timeoutMs)>0?{...details,timeout:Number(options.timeoutMs)}:details);
     const minutes=provider==="ChatGPT"?30:15;
     for(const variant of [...summaryVariants(provider,details),null]){
       if(options.signal?.aborted)throw buildPauseError();
@@ -5118,6 +5129,8 @@
   function diagReason(error){
     const m=String(error?.message||error||"");
     if(typeof error?.zlmReason==="string"&&(DIAG_ENUMS.reason.includes(error.zlmReason)||/^http-[1-5]\d\d$/.test(error.zlmReason)))return error.zlmReason;
+    // Text only (no error object): a wrong key is a key problem even when the provider answered HTTP 400.
+    if(/API 키가 올바르지|API_KEY_INVALID|API key (?:not valid|expired)/i.test(m))return "api-auth-or-key";
     if(/permission denied to access property ["']then["']/i.test(m))return "browser-promise-denied";
     if(/다른 (?:작업|탭)에서 기억을 갱신/.test(m))return "storage-conflict";
     if(/저장 버전 확인 실패/.test(m))return "storage-unverified";
@@ -6566,7 +6579,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["요약이 덜 끊겨요","AI가 답을 조금 틀린 모양으로 보내도(줄바꿈, 쉼표, 숫자 표기, 현재 상태가 둘로 나뉨 등) 제로북이 고쳐서 저장해요. 고칠 수 없는 기억만 따로 빼서 요약 검토에 보관하고, 나머지는 그대로 반영해요."],["한 번 실패로 오류를 띄우지 않아요","자동 요약이 잠깐 끊긴 정도면 조용히 다음 턴에 다시 해요. 두 번 이어서 실패하면 알려 드리고, 2턴 뒤에 다시 시도해요. 직접 누른 요약과 API 키 문제는 바로 알려요."],["취소했는데 오류가 뜨던 문제","제로랩 앱에서 만들기를 직접 취소하면 이제 오류 알림이 뜨지 않아요."]];
+    const changes=[["연결 시험을 취소할 수 있어요","설정의 연결 시험은 이제 20초까지만 기다려요. 시험하는 동안 버튼이 '시험 취소'로 바뀌고, 누르면 바로 멈춰요."],["가져온 요약이 저장되지 않던 문제","아이폰에서 '검증 및 저장'을 두 번 눌러도 아무 반응이 없던 문제를 고쳤어요. 비교 화면이 나오면 버튼이 '선택 항목 저장 확정'으로 바뀌고, 누르면 확인 창 없이 바로 저장돼요."],["API 키 오류를 바르게 알려요","키가 틀렸는데 모델을 확인하라고 나오던 안내를 고쳤어요. 틀린 키로 모델 정보를 계속 다시 묻지도 않아요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -7722,7 +7735,9 @@
     const bar=mgEl("div","zlm-actions");for(const [label,on] of [["전체 선택",true],["전체 해제",false]]){const b=mgEl("button","zlm-btn",label);b.type="button";b.onclick=()=>{for(const c of root.querySelectorAll("[data-review-kind]"))c.checked=on;};bar.append(b);}root.append(bar);
   }
   let manualPreviewKey="";
-  function clearManualCompare(){manualPreviewKey="";document.getElementById("zlm-manual-compare")?.replaceChildren();}
+  // The compared result is saved by the second press itself. A browser confirm() after the long check may be refused silently on iOS.
+  function manualSaveLabel(ready){const b=document.querySelector('[data-action="save-text-build"]');if(b)b.textContent=ready?"선택 항목 저장 확정":"검증 및 저장";}
+  function clearManualCompare(){manualSaveLabel(false);manualPreviewKey="";document.getElementById("zlm-manual-compare")?.replaceChildren();}
   function reviewManualResult(id,raw,contextKey,result,beforeSummary,beforeCards){
     const root=document.getElementById("zlm-manual-compare");if(!root)throw Error("검토 화면 없음");
     const key=hashText(JSON.stringify([id,contextKey,raw]));
@@ -7731,12 +7746,12 @@
       const notes=selected("note"),lore=selected("lore");return {...result,updates:result.updates.filter((_,i)=>notes.has(i)),cards:result.cards.filter((_,i)=>lore.has(i))};
     }
     root.replaceChildren();manualPreviewKey=key;traceDiag(id,"manual-result-stage",{taskStage:"manual-review",updateCount:result.updates.length,resultCardCount:result.cards.length,outcome:"review"});
-    root.append(mgEl("p","zlm-setting-hint","서사는 기준 턴 진행을 위해 함께 반영돼요. 아래에서 기억·로어북을 선택하고 다시 검증 및 저장을 누르세요."));
+    root.append(mgEl("p","zlm-setting-hint","서사는 기준 턴 진행을 위해 함께 반영돼요. 아래에서 기억·로어북을 선택하고 ‘선택 항목 저장 확정’을 누르세요. 누르면 바로 저장돼요."));
     root.append(compareRecord("서사 요약 · 필수 반영",beforeSummary,result.summary));addReviewControls(root);
     const map=new Map((beforeCards||[]).map(c=>[c.id,c]));
     for(const [i,c] of result.updates.entries())selectableComparison(root,(c.id?"수정 · ":"신규 · ")+c.title,compareMemoryText(map.get(c.id)),compareMemoryText(c),"note",i);
     for(const [i,c] of result.cards.entries())selectableComparison(root,"로어북 · "+c.title,"(신규)",compareMemoryText(c),"lore",i);
-    status("비교 완료 · 반영할 항목을 선택하고 검증 및 저장을 다시 누르세요.");return null;
+    manualSaveLabel(true);status("비교 완료 · 반영할 항목을 선택하고 ‘선택 항목 저장 확정’을 누르세요.");return null;
   }
 
   function paintDraftCompare(room){
@@ -13636,6 +13651,25 @@ if(root)await initAddonEngine(root);
     const models={},keys={};for(let i=0;i<providers.length;i++){if(prior[i+1]?.[0]!==next[i+1][0])models[providers[i]]=next[i+1][0];if(fields[i]&&prior[i+1]?.[1]!==next[i+1][1])keys[fields[i]]=next[i+1][1];}
     return {provider:prior[0]===next[0]?null:next[0],models,keys};
   }
+  // Connection test: 20 seconds at most, and the same button cancels it, so a slow answer never locks the panel.
+  const API_TEST_MS=20000;
+  let apiTestControl=null;
+  async function runApiTest(button){
+    const control=apiTestControl=new AbortController(),label=button.textContent;let timer=null;
+    const late=()=>Object.assign(Error(API_TEST_MS/1000+"초 안에 답이 오지 않았어요. 잠시 뒤 다시 시험하거나 다른 모델을 골라 주세요. 느린 모델은 시험에 실패해도 요약은 될 수 있어요."),{zlmReason:"timeout"});
+    button.textContent="시험 취소";button.disabled=false;
+    try{
+      await saveMainForm();status("선택한 API 연결 시험 중… · 최대 "+API_TEST_MS/1000+"초");
+      const stop=new Promise((_,reject)=>{control.signal.addEventListener("abort",()=>reject(buildPauseError()),{once:true});timer=setTimeout(()=>reject(late()),API_TEST_MS+500);});
+      const reply=await Promise.race([askAI("Connection test. Return only OK.",false,"",{maxTokens:128,timeoutMs:API_TEST_MS,signal:control.signal}),stop]);
+      if(!String(reply||"").trim())throw new Error("요약 모델 응답이 비어 있습니다.");
+      const cfg=await getSettings();await clearModelMetaBlock(cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]);
+      status("선택한 요약 모델 연결에 성공했습니다.");showToast("요약 모델 연결 성공");return true;
+    }catch(e){
+      if(control.signal.aborted){status("연결 시험을 취소했습니다.");return false;}
+      throw e?.zlmReason==="timeout"?late():e;
+    }finally{clearTimeout(timer);if(apiTestControl===control)apiTestControl=null;button.textContent=label;}
+  }
   async function saveMainForm() {
     const baseline=saveBaselines.get("save-main")?.snapshot;
     if(!baseline)throw Error("설정을 먼저 불러와 주세요.");
@@ -14302,7 +14336,7 @@ if(root)await initAddonEngine(root);
       catch(e){if(checkFull&&id===hostRoomId())archiveNeedsFull=true;throw e;}
       if(ticket!==refreshTicket||id!==hostRoomId())return;
       await maybeGenerateArchiveDraft(id,room,false,null,checkFull);
-    }).catch(e=>{if(ticket!==refreshTicket||id!==hostRoomId())return;memoryDiag(id,"ledger-or-summary-error",{reason:diagReason(e),detailCode:diagDetail(e)});console.warn("[제로북] 원문 확인 보류",e.message);if(id===hostRoomId()&&!e.zlmQuiet)showToast("대화 수집 또는 자동 요약 실패 · "+(e.message||"원인 확인 필요"),true);}),1600);
+    }).catch(e=>{if(ticket!==refreshTicket||id!==hostRoomId())return;memoryDiag(id,"ledger-or-summary-error",{reason:diagReason(e),detailCode:diagDetail(e)});console.warn("[제로북] 원문 확인 보류",e.message);if(id===hostRoomId()&&!e.zlmQuiet)showToast("대화 수집 또는 자동 요약 실패 · "+(e.message||"원인 확인 필요"),true,e);}),1600);
   }
   const archiveInterval=n=>Math.max(1,Math.min(100,Math.floor(Number(n)||20)));
   function eligibleArchiveTurns(room,force=false,interval=20){
@@ -14941,14 +14975,13 @@ if(root)await initAddonEngine(root);
       let result=parseNarrativeManual(raw,manifest,refs,true);
       if(manifest.version>=3&&manifest.memoryHash!==hashText(JSON.stringify(notePromptContext(job.memoryCards||[],initialPartTurns(job,archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user)))))))throw Error("분류형 기억 작업자료 변경");
       result=reviewManualResult(id,raw,JSON.stringify(manifest),result,initialNarrativeBase(job),job.memoryCards||[]);if(!result)return;
-      if(!confirm(manifest.part+"/"+manifest.total+"구간 · 서사 요약·분류형 기억 "+result.updates.length+"개·로어북 "+result.cards.length+"개를 저장할까요?"))return;
       traceDiag(id,"manual-result-stage",{taskStage:"manual-save",part:job.next+1,parts:job.parts.length});const applied=await commitInitialPart(id,job,result);document.getElementById("zlm-text-summary").value="";clearManualCompare();
       status(applied.complete?applied.message:applied.next+"/"+applied.chunks+"구간 저장 · ① TXT 자료 받기로 다음 구간을 받으세요.");return;
     }
     const draft=room.archiveDraft;
     if(draft?.format!=="narrative-manual"||draft.stale)throw Object.assign(Error("홈에서 ① TXT 자료 받기를 먼저 누르거나 최근 구간 다시 요약 (TXT)을 실행하세요."),{zlmReason:draft?.stale?"stale-summary":"manual-draft-missing"});
     let value=parseNarrativeManual(raw,draft.manifest,draft.refs,false);value=reviewManualResult(id,raw,JSON.stringify([draft.manifest,draft.createdAt,draft.baseVersion,draft.memoryVersion]),value,draft.baseText,room.cards);if(!value)return;
-    if(!confirm(draft.memoryVersion?"서사 요약과 신규·변경 분류형 기억을 반영할까요? 로어북은 유지됩니다.":"누적 서사 요약만 교체할까요? 분류형 기억과 로어북은 유지됩니다."))return;
+    traceDiag(id,"manual-result-stage",{taskStage:"manual-save",updateCount:value.updates.length});
     const state=await getState(),target=state.rooms[id];
     if(id!==hostRoomId()||!target||target.archiveDraft?.createdAt!==draft.createdAt||target.archiveDraft.stale||target.narrative.updatedAt!==draft.baseVersion||draft.memoryVersion&&noteVersion(target.cards)!==draft.memoryVersion)throw Error("원문·기억 또는 초안 변경");
     const stamp=now();captureMemoryRevision(target,"서사 갱신 전");target.segments=addSegment(target.segments,value.segment,draft.refs,stamp);if(draft.memoryVersion)target.cards=applyNoteUpdates(target.cards,value.updates,draft.memoryIds,stamp,archiveTurns(target.archiveLedger.rows).filter(t=>!isOoc(t.user)).slice(draft.baseRefs.length,draft.baseRefs.length+draft.refs.length));applyNarrative(target,value.summary,draft.baseText,draft.baseRefs,draft.refs,stamp);target.narrative.manual=true;target.archiveDraft=null;target.summaryStatus={state:"success",message:"수동 서사 요약 완료 · "+draft.refs.length+"턴",updatedAt:stamp};target.updatedAt=stamp;await saveRoomCheckpoint(state,id,"수동 서사 요약 저장");document.getElementById("zlm-text-summary").value="";clearManualCompare();status("서사 요약 저장 완료");
@@ -15219,6 +15252,7 @@ if(root)await initAddonEngine(root);
       button.disabled=true;saveInFlight=button;
       try{if(action==="save-main"){await saveMainForm();status("API 모델 및 연결 설정 저장 완료 · 다음 이어하기부터 적용");}else{const submitted=saveFormSnapshot("save-engine"),[interval,max,guide,chunkChoice,chunkCustom]=JSON.parse(submitted);await patchSettings(()=>({summaryInterval:archiveInterval(interval),narrativeMax:narrativeMax(max),summaryGuide:summaryGuide(guide),initialChunk:initialChunkChoice(chunkChoice,chunkCustom)}));markSaveComplete("save-engine",submitted);status("자동 요약 설정 저장 완료 · 다음 작업부터 적용");}}catch(e){status(e.message||"설정 저장 실패",true,e,"설정 변경");}finally{if(saveInFlight===button)saveInFlight=null;updateSaveButtons();}return;
     }
+    if(action==="test-ai"&&apiTestControl){apiTestControl.abort();return;}
     if(action!=="close"&&parentActionBusy){if(["text-packet","manual-engine","manual-packet","export-full-prompt"].includes(action))showToast("기억 작업 중에는 TXT 구축 자료를 변경할 수 없습니다. 상세 오류 진단은 이용 가능합니다.",true);traceDiag(hostRoomId(),"ui-action-blocked",{action,outcome:"busy",blocker:"busy"});return;}
     let audit=null,auditError=null;
     try {
@@ -15297,7 +15331,7 @@ if(root)await initAddonEngine(root);
       else if (action === "gpt-login") { const url=await prepareLogin();try{window.open(url,"_blank","noopener");}catch(_){} status("ChatGPT 로그인 화면을 열었어요. 창이 안 열리면 '로그인 화면 열기'를 누르세요."); }
       else if (action === "gpt-finish") { const input=document.getElementById("zlm-gpt-paste"),who=await gptLoginFinish(input.value).catch(e=>{if(e.zlmCode==="invalid_grant"){input.value="";input.dispatchEvent(new Event("input"));}throw e;});input.value="";input.dispatchEvent(new Event("input"));document.getElementById("zlm-gpt-paste-row").hidden=true;apiFormCache.keys.chatgpt=who||"login";updateProviderFields(document); status("ChatGPT 연결 완료 · 모델을 고르고 설정 저장을 누르세요."); }
       else if (action === "gpt-logout") { await gptLogout();apiFormCache.keys.chatgpt="";updateProviderFields(document); status("ChatGPT 로그아웃 완료"); }
-      else if (action === "test-ai") { await saveMainForm(); status("선택한 API 연결 시험 중…"); const reply = await askAI("Connection test. Return only OK.",false,"",{maxTokens:128}); if (!String(reply || "").trim()) throw new Error("요약 모델 응답이 비어 있습니다."); status("선택한 요약 모델 연결에 성공했습니다."); showToast("요약 모델 연결 성공"); }
+      else if (action === "test-ai") { if(!await runApiTest(button))return; }
       else if (action === "new-card") {resetCardEditor();if(archiveTab==="ooc"){document.getElementById("zlm-card-type").value="ooc";document.getElementById("zlm-card-mode").value="off";document.getElementById("zlm-card-editor-label").textContent="OOC 추가";updateOocEditorMode();}document.getElementById("zlm-card-editor").open=true;document.getElementById("zlm-card-editor").scrollIntoView({block:"nearest"});return;}
       else if(action==="edit-card"){const room=(await getState()).rooms[checkedRoom()];const c=room&&visibleCards(room).find(x=>x.id===button.dataset.cardId);if(!c)throw Error("자료 없음");fillCardEditor(c);return;}
       else if(action==="card-source"){await showCardSource(button.dataset.cardId);return;}
