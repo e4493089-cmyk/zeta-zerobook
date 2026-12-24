@@ -1,6 +1,6 @@
 const assert=require("node:assert/strict"),vm=require("node:vm"),src=require("node:fs").readFileSync(__dirname+"/../zerobook.user.js","utf8");
 const c={normalizeCards:x=>x,noteKind:()=>true,memoryAvailability:()=>"active",isLocked:x=>!!x.locked,loreTerms:x=>x?x.split(","):[],memoryNames:x=>x||[],memoryImportance:()=>3,now:()=>1,
- parseModelJson:JSON.parse,parseNarrativeResult:JSON.parse,repairApiCard:x=>x,parseNoteUpdates:x=>x,parseLoreCards:x=>x,noteKey:x=>x.title,noteDefaultMode:()=>"auto",
+ parseModelJson:JSON.parse,parseLoreJson:JSON.parse,singleState:x=>x,parseNarrativeResult:JSON.parse,repairApiCard:x=>x,parseNoteUpdates:x=>x,parseLoreCards:x=>x,noteKey:x=>x.title,noteDefaultMode:()=>"auto",
  narrativePrompt:()=>"rewrite",turnAppendBudget:()=>999};
 vm.createContext(c);
 for(const name of ["noteTerms","noteScore","noteRank","correctionText","historyContext","relationTrace","nextRelationTrace","carryKnowledge","updateRisk","notePromptContext","applyNoteUpdates","prepareApiNarrative","turnPrompt"]){

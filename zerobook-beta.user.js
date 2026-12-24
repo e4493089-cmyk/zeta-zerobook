@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.10.86
+// @version      1.10.87
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.10.86"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.10.87"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -3495,7 +3495,7 @@
   }
   function assembleTurnResponse(raw,base,limit,count){
     let value;
-    try{value=JSON.parse(stripFence(String(raw).replace(/^\uFEFF/,"").trim()));}
+    try{value=parseLoreJson(raw);}
     catch(_){validationFailure("response",0,"json","새 구간 JSON 형식 오류");}
     const delta=typeof value?.segment==="string"?value.segment.trim():"";
     if(delta.length<Math.min(80,count*3)||delta.length>limit||base.includes(delta)||(base.length>=80&&delta.includes(base)))
@@ -3693,11 +3693,23 @@
     const cand=cue&&fixInfo?.cards?.length?"\n\n[Correction candidates]\n"+JSON.stringify(fixInfo.cards.map(c=>({id:c.id,title:String(c.title||"").slice(0,80),body:String(c.body||"").slice(0,700)}))):"";
     return compactPrompt(rules)+fix+"\n\n[Existing lorebook]\n"+JSON.stringify(index)+cand+known+"\n\n[New turns]\n"+turns.map((t,i)=>"["+(i+1)+"턴] 사용자: "+t.user+"\nAI: "+t.ai).join("\n\n");
   }
-  // Same strict parser as everywhere; only a trailing comma before } or ] is cleaned, and only when the first parse fails.
+  // Same strict parser as everywhere. Only when the first parse fails: raw line breaks and tabs inside a quoted value are
+  // escaped, and a comma before a closing } or ] outside quotes is dropped. Nothing is added, closed or guessed.
   function parseLoreJson(raw){
     try{return parseModelJson(raw);}catch(e){
-      const fixed=stripFence(String(raw||"").replace(/^\uFEFF/,"").trim()).replace(/,(\s*[\u007d\]])/g,"$1");
-      try{return JSON.parse(fixed);}catch(_){throw e;}
+      const input=stripFence(String(raw||"").replace(/^\uFEFF/,"").trim());let out="",quoted=false;
+      for(let i=0;i<input.length;i++){
+        const ch=input[i];
+        if(quoted){
+          if(ch==="\\"){out+=ch+(input[++i]??"");continue;}
+          if(ch==='"')quoted=false;
+          out+=ch==="\n"?"\\n":ch==="\r"?"\\r":ch==="\t"?"\\t":ch;continue;
+        }
+        if(ch==='"')quoted=true;
+        else if(ch===","&&/^\s*[\u007d\]]/.test(input.slice(i+1,i+200)))continue;
+        out+=ch;
+      }
+      try{return JSON.parse(out);}catch(_){throw e;}
     }
   }
   function parseLoreUpdates(raw,turnCount,index){
@@ -6554,7 +6566,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["비밀이 로어북으로 새지 않아요","어떤 장소나 물건에 나중에 '모르는 사람'이나 숨기는 내용이 생기면, 이름이 같은 자동 로어북 카드에는 새 내용을 덮어쓰지 않아요. 그 비밀을 모르는 인물이 말하는 장면에서는 카드도 함께 빠져요."],["같은 이름 기억이 겹치지 않아요","이름이 같은 로어북 카드가 두 장일 때 기억 노트까지 함께 들어가던 문제를 고쳤어요."],["정정한 내용이 먼저예요","새 대화로 고쳐진 기억 노트는 조금 짧아져도 예전 로어북 카드보다 먼저 들어가요."]];
+    const changes=[["요약이 덜 끊겨요","AI가 답을 조금 틀린 모양으로 보내도(줄바꿈, 쉼표, 숫자 표기, 현재 상태가 둘로 나뉨 등) 제로북이 고쳐서 저장해요. 고칠 수 없는 기억만 따로 빼서 요약 검토에 보관하고, 나머지는 그대로 반영해요."],["한 번 실패로 오류를 띄우지 않아요","자동 요약이 잠깐 끊긴 정도면 조용히 다음 턴에 다시 해요. 두 번 이어서 실패하면 알려 드리고, 2턴 뒤에 다시 시도해요. 직접 누른 요약과 API 키 문제는 바로 알려요."],["취소했는데 오류가 뜨던 문제","제로랩 앱에서 만들기를 직접 취소하면 이제 오류 알림이 뜨지 않아요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -10243,7 +10255,7 @@ const base=isTA&&o.arcana?(o.scope==="none"?"":Object.keys(col.refs).map(key=>"{
 k==="reading"||k==="recommendSpread"?"":(k==="followup"?"[대상] {{targets}}\n":"")+"[인물·관계]\n{{ref.people}}";
 const out=parseModelJson(await askAI((base?fill(base)+"\n\n[요청]\n":"")+fill(tpl),true,"",{systemPrompt:ADDON_FIXED_SAFETY+"\n"+fill(o.boardSystem||preset.prompt.system),temperature:preset.prompt?.temperature||.85,purpose:"addon",signal:ctrl.signal}));
 if(!out||typeof out!=="object")throw fmtE("AI 응답 형식 오류");return out;
-}catch(e){if(e?.name!=="AbortError")zbNotify({feature:preset.name||"제로랩",message:addonErrorMessage(e),cause:e,retry:o.retry});throw e;}
+}catch(x){const e=ctrl.signal.aborted||x?.zlmPaused?Object.assign(Error("cancelled"),{name:"AbortError"}):x;if(e?.name!=="AbortError")zbNotify({feature:preset.name||"제로랩",message:addonErrorMessage(e),cause:e,retry:o.retry});throw e;}
 finally{if(ui.abortCtrl===ctrl){ui.abortCtrl=null;busy.hidden=true;}}
 };
 if(isTA){
@@ -14290,7 +14302,7 @@ if(root)await initAddonEngine(root);
       catch(e){if(checkFull&&id===hostRoomId())archiveNeedsFull=true;throw e;}
       if(ticket!==refreshTicket||id!==hostRoomId())return;
       await maybeGenerateArchiveDraft(id,room,false,null,checkFull);
-    }).catch(e=>{if(ticket!==refreshTicket||id!==hostRoomId())return;memoryDiag(id,"ledger-or-summary-error",{reason:diagReason(e),detailCode:diagDetail(e)});console.warn("[제로북] 원문 확인 보류",e.message);if(id===hostRoomId())showToast("대화 수집 또는 자동 요약 실패 · "+(e.message||"원인 확인 필요"),true);}),1600);
+    }).catch(e=>{if(ticket!==refreshTicket||id!==hostRoomId())return;memoryDiag(id,"ledger-or-summary-error",{reason:diagReason(e),detailCode:diagDetail(e)});console.warn("[제로북] 원문 확인 보류",e.message);if(id===hostRoomId()&&!e.zlmQuiet)showToast("대화 수집 또는 자동 요약 실패 · "+(e.message||"원인 확인 필요"),true);}),1600);
   }
   const archiveInterval=n=>Math.max(1,Math.min(100,Math.floor(Number(n)||20)));
   function eligibleArchiveTurns(room,force=false,interval=20){
@@ -14368,7 +14380,16 @@ if(root)await initAddonEngine(root);
     repairApiEvidence(c,refs);
     if(scope==="updates"){
       const existing=memory?.normalizedCards??normalizeCards(memory?.cards),context=Array.isArray(memory?.context)?memory.context:[];
-      const supplied=context.filter(x=>!x.readOnly),id=typeof c.id==="string"?c.id.trim():"",known=existing.find(x=>x.id===id);
+      if(typeof c.type==="string"){
+        // Names that already are note types stay as they are ("event" and "episode" are different kinds here).
+        const t=c.type.trim().toLowerCase(),alias=loreTypeName(t);
+        c.type=AUTO_NOTE_TYPES.includes(t)?t:AUTO_NOTE_TYPES.includes(alias)?alias:c.type;
+      }
+      if(c.op===null||c.op==="")delete c.op;
+      else if(typeof c.op==="string"){const op=c.op.trim().toLowerCase();c.op={update:"change",create:"add"}[op]||op;}
+      const supplied=context.filter(x=>!x.readOnly);let id=typeof c.id==="string"?c.id.trim():"",known=existing.find(x=>x.id===id);
+      // "add" next to a stored id: the same record means a change, another title means a new record.
+      if(c.op==="add"&&known){if(known.type===c.type&&(c.type==="state"||noteKey(known)===noteKey(c)))c.op="change";else{id="";known=undefined;}}
       c.id=id;
       if(!known){
         const matches=existing.filter(x=>noteKind(x)&&!x.deleted&&!x.stale&&memoryAvailability(x.availability)==="active"&&noteKey(x)===noteKey(c));
@@ -14384,6 +14405,8 @@ if(root)await initAddonEngine(root);
           c.id="";
         }else c.id="";
       }
+      // The title matched exactly one stored record above, so this is that record's change.
+      if(c.op==="add"&&c.id)c.op="change";
       for(const k of ["people","knows","uncertain","notKnows","suspects","mistaken","hiding"]){
         if(c[k]!==undefined){
           const names=Array.isArray(c[k])?c[k]:typeof c[k]==="string"?c[k].split(/[,，]/):null;
@@ -14391,14 +14414,26 @@ if(root)await initAddonEngine(root);
         }
       }
       if(c.knowledgeDetail!==undefined){if(typeof c.knowledgeDetail!=="string")delete c.knowledgeDetail;else c.knowledgeDetail=c.knowledgeDetail.trim().slice(0,2000);}
+      if(typeof c.life==="string")c.life=c.life.trim().toLowerCase();
+      // An unknown value is left out, so a stored record keeps its status instead of being reopened.
       if(c.life!==undefined&&!["active","planned","pending","resolved","cancelled","historical"].includes(c.life))delete c.life;
-      if(typeof c.importance==="string"&&/^[1-5]$/.test(c.importance))c.importance=Number(c.importance);
-      if(c.importance!==undefined&&(!Number.isInteger(c.importance)||c.importance<1||c.importance>5))delete c.importance;
+      if(c.importance!==undefined){
+        const n=typeof c.importance==="string"&&c.importance.trim()?Number(c.importance):c.importance;
+        if(typeof n==="number"&&Number.isFinite(n))c.importance=Math.max(1,Math.min(5,Math.round(n)));else delete c.importance;
+      }
     }
     return c;
   }
+  // One scene has one current state. When a model splits it, the last usable one is kept (with a stored id if only another had it).
+  function singleState(list){
+    const state=c=>c&&typeof c==="object"&&typeof c.type==="string"&&c.type.trim().toLowerCase()==="state",states=list.filter(state);
+    if(states.length<2)return list;
+    const text=x=>typeof x==="string"&&!!x.trim(),last=states.filter(c=>text(c.title)&&text(c.body)).at(-1)||states.at(-1);
+    const id=text(last.id)?last.id:states.findLast(c=>text(c.id))?.id??last.id;
+    return list.filter(c=>!state(c)||c===last).map(c=>c===last?{...c,id}:c);
+  }
   function prepareApiNarrative(raw,refs,max,includeLore,memory){
-    let v;try{v=parseModelJson(raw);}catch(_){validationFailure("response",0,"json","서사 요약 JSON 형식 오류");}
+    let v;try{v=parseLoreJson(raw);}catch(_){validationFailure("response",0,"json","서사 요약 JSON 형식 오류");}
     const segmentValid=v?.segment===undefined||typeof v.segment==="string"&&v.segment.length<=2000;
     const base=parseNarrativeResult(JSON.stringify({summary:v?.summary,segment:segmentValid?v?.segment:"",cards:[],updates:[]}),refs,max,includeLore,true);
     const result={summary:base.summary,segment:base.segment,cards:[],updates:[]},reviews=[];
@@ -14406,6 +14441,10 @@ if(root)await initAddonEngine(root);
     const reject=(scope,input,error,index)=>reviews.push({scope,reason:(index>0?index+"번째 항목 · ":"")+String(error?.message||error),raw:JSON.stringify(input===undefined?null:input,null,2)});
     const preparedMemory=memory?{...memory,normalizedCards:normalizeCards(memory.cards)}:null;
     const allowed=memory?memory.context.filter(x=>!x.readOnly).map(x=>x.id):[];
+    let sanitized=0;
+    // Counts items the strict parser would have refused as they came.
+    const countRepaired=(scope,input)=>{try{(scope==="cards"?parseLoreCards:parseNoteUpdates)([input],refs);}catch(e){if(!e.zlmValidation)throw e;sanitized++;}};
+    if(Array.isArray(v?.updates)){const list=singleState(v.updates);sanitized+=v.updates.length-list.length;v.updates=list;}
     for(const scope of ["cards","updates"]){
       if(!Array.isArray(v?.[scope])){reject("response",{[scope]:v?.[scope]??null},scope+" 목록이 없거나 배열이 아닙니다.",0);continue;}
       // Fast path: validate the complete batch exactly once. Invalid batches retain the original per-item isolation.
@@ -14414,7 +14453,7 @@ if(root)await initAddonEngine(root);
           const batch=v[scope].map(input=>repairApiCard(input,refs,scope,preparedMemory));
           if(scope==="cards")parseLoreCards(batch,refs);
           else{const updates=parseNoteUpdates(batch,refs);if(memory)applyNoteUpdates(memory.cards,updates,allowed,now());}
-          result[scope]=batch;continue;
+          result[scope]=batch;v[scope].forEach(input=>countRepaired(scope,input));continue;
         }catch(e){if(!e.zlmValidation)throw e;}
       }
       for(const [index,input] of v[scope].entries()){
@@ -14427,7 +14466,7 @@ if(root)await initAddonEngine(root);
             const updates=parseNoteUpdates(candidate,refs);
             if(memory)applyNoteUpdates(memory.cards,updates,allowed,now());
           }
-          result[scope].push(c);
+          result[scope].push(c);countRepaired(scope,input);
         }catch(e){if(!e.zlmValidation)throw e;reject(scope,input,e,index+1);}
       }
     }
@@ -14441,7 +14480,7 @@ if(root)await initAddonEngine(root);
       });
     }
     const cleaned=JSON.stringify(result),parsed=parseNarrativeResult(cleaned,refs,max,includeLore,true);
-    parsed.reviews=reviews;return {raw:cleaned,parsed};
+    parsed.reviews=reviews;parsed.sanitized=sanitized;return {raw:cleaned,parsed};
   }
   async function retainFailedApiResponse(id,raw,refs,error,options){
     if(!raw||!id)return;
@@ -14493,7 +14532,7 @@ if(root)await initAddonEngine(root);
         if(deltaLimit)raw=assembleTurnResponse(raw,options.priorNarrative,deltaLimit,refs.length);
         const validationStarted=Date.now(),prepared=prepareApiNarrative(raw,refs,max,includeLore,memory);
         if(deltaLimit){
-          traceDiag(id,"summary-merged",{summaryChars:prepared.parsed.summary.length,segmentChars:prepared.parsed.segment.length,attempts:attempt,ok:true});
+          traceDiag(id,"summary-merged",{summaryChars:prepared.parsed.summary.length,segmentChars:prepared.parsed.segment.length,attempts:attempt,changed:prepared.parsed.sanitized,reviewCount:prepared.parsed.reviews.length,ok:true});
           return {...prepared,originalRaw:raw};
         }
         if(!prepared.parsed.segment.trim())validationFailure("response",0,"segment","새 구간의 사건 요약(segment)이 필요해요.");
@@ -14501,7 +14540,7 @@ if(root)await initAddonEngine(root);
         traceDiag(id,"summary-quality",{model:options.expectedModel,...quality,segmentChars:prepared.parsed.segment.length,reviewCount:prepared.parsed.reviews.length,attempts:attempt,ok:!quality.qualitySuspect});
         if(quality.qualitySuspect&&!correctionText(memory?.turns||[])&&refs.length>0&&typeof options.priorNarrative==="string"&&
            (options.priorNarrative.trim()||(!baseChars&&!baseRefs&&options.stage==="initial"))){
-          const value=JSON.parse(stripFence(String(raw).replace(/^\uFEFF/,"").trim()));
+          const value=parseLoreJson(raw);
           const merged=preserveNarrative(options.priorNarrative,value.segment,max);
           if(merged&&merged.length>=quality.summaryFloor){
             const saved=JSON.stringify({...value,summary:merged});
@@ -14513,7 +14552,7 @@ if(root)await initAddonEngine(root);
           }
         }
         if(quality.qualitySuspect){const e=new Error("저장 보류 · 새 요약이 너무 짧아요 · "+quality.summaryChars+"자 / 최소 "+quality.summaryFloor+"자 · 기존 사건과 인물별 관계·인지·약속을 보존해 전체 서사를 다시 작성하세요.");e.zlmReason="summary-too-short";e.zlmValidation={validationScope:"response",validationField:"summary",cardIndex:0};throw e;}
-        traceDiag(id,"summary-validation-end",{jsonChars:raw.length,elapsedMs:Date.now()-validationStarted,resultCardCount:prepared.parsed.cards.length,updateCount:prepared.parsed.updates.length,ok:true});
+        traceDiag(id,"summary-validation-end",{jsonChars:raw.length,elapsedMs:Date.now()-validationStarted,resultCardCount:prepared.parsed.cards.length,updateCount:prepared.parsed.updates.length,changed:prepared.parsed.sanitized,reviewCount:prepared.parsed.reviews.length,ok:true});
         if(prepared.parsed.reviews.length)traceDiag(id,"summary-validation-error",{validationScope:"response",validationField:"fields",attempts:attempt,sourceRefCount:refs.length,resultCardCount:prepared.parsed.reviews.length,reason:"response-format",outcome:"saved"});
         return {...prepared,originalRaw:raw};
       }
@@ -14584,6 +14623,22 @@ if(root)await initAddonEngine(root);
     const message="자동 요약이 실행되지 않았어요 · "+check.message;
     showToast(message);setLauncherAlert(message);
   }
+  // Automatic summaries only: the first passing failure waits one turn without an alert; from the second in a row the user
+  // is told and the next try waits two turns. Kept in memory per room, so a reload or another model starts over.
+  const autoSummaryHold=new Map();
+  const storyTurnCount=room=>archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user)).length;
+  function passingSummaryError(e){return !!e&&!e.zlmPaused&&!e.zlmPartSaved&&(!!e.zlmValidation||e.zlmRetry===true&&!requestMayHaveBeenGenerated(e));}
+  function autoSummaryHeld(id,room,cfg){
+    const hold=autoSummaryHold.get(id);if(!hold)return false;
+    if(hold.model!==summaryModelKey(cfg)){autoSummaryHold.delete(id);return false;}
+    const count=storyTurnCount(room);return count>=hold.at&&count<hold.until;
+  }
+  function holdAutoSummary(id,room,cfg,e){
+    if(!cfg||!passingSummaryError(e))return 0;
+    const at=storyTurnCount(room),streak=(autoSummaryHold.get(id)?.streak||0)+1;
+    autoSummaryHold.set(id,{streak,at,until:at+(streak===1?1:2),model:summaryModelKey(cfg)});
+    return streak;
+  }
   function regularChunk(turns,provider,chars,retry){
     if(turns.length<2||(!retry&&(provider!=="gemini"||chars<24000)))return turns;
     return turns.slice(0,Math.ceil(turns.length/2));
@@ -14633,10 +14688,12 @@ if(root)await initAddonEngine(root);
     });
   }
   async function generateVerifiedSummary(id,room,force,task,sourceReady,remaining=null){
-    let ownTask=false;
+    let ownTask=false,cfg=null;
     try{
       summaryStep(task,2,"요약 조건과 기존 초안 확인 중","conditions");
-      const [cfg,keys]=await Promise.all([getSettings(),getSecrets()]);let check=summaryEligibility(room,cfg,keys,force);
+      let keys;[cfg,keys]=await Promise.all([getSettings(),getSecrets()]);
+      if(!force&&!task&&autoSummaryHeld(id,room,cfg))return {kind:"paused",message:"자동 요약을 잠시 미뤘어요 · 대화가 이어지면 다시 시도해요."};
+      let check=summaryEligibility(room,cfg,keys,force);
       traceDiag(id,"summary-eligibility",{outcome:check.kind,blocker:check.blocker||"none",force,provider:cfg.apiProvider,hasApiKey:!!selectedApiKey(cfg,keys),initialComplete:!!room.fullImport.completedAt,initialBuild:!!room.initialBuild,hasDraft:!!room.archiveDraft,draftStale:!!room.archiveDraft?.stale,draftFormat:room.archiveDraft?.format||"none",autoSummary:cfg.autoCards!==false,autoReview:!!cfg.reviewCards,summaryInterval:archiveInterval(cfg.summaryInterval),targetTurns:check.turns?.length||0,pendingRpTurns:Math.max(0,archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user)).length-(room.narrative?.refs?.length||0))});
       if(!force&&!task&&check.blocker==="initial-required")check=await autoStartFirstBuild(id,room,cfg,keys)||check;
       if(check.kind!=="ready"){if(task)endSummaryTask(task,"idle",check.message,null,check.kind);else noticeAutoSummaryBlocked(id,cfg,check);return check;}
@@ -14679,7 +14736,7 @@ if(root)await initAddonEngine(root);
         prepare(regularChunk(batch,cfg.apiProvider,prompt.length,true));
         response=await requestChunk();
       }
-      const {raw,parsed:checked}=response;
+      const {raw,parsed:checked}=response;autoSummaryHold.delete(id);
       memoryDiag(id,"summary-draft-validated",{turns:refs.length,jsonChars:raw.length,updateCount:checked.updates.length,resultCardCount:checked.cards?.length||0,ok:true});
       // Store a validated response before the network recheck. Applying it still requires a fresh prefix check.
       summaryStep(task,5,"요약 결과 임시 저장 중");
@@ -14708,7 +14765,15 @@ if(root)await initAddonEngine(root);
         }
         const result={kind:"saved",message:((remaining?.done||0)+refs.length)+"턴 요약 완료 · 서사 요약과 기억 노트에 반영했어요."+(checked.reviews.length?" · 검토 대기 "+checked.reviews.length+"건":"")+loreNote};endSummaryTask(task,"success",result.message,null,"saved");return result;}
       summaryStep(task,7,"검토 대기 초안 준비 완료","review-ready");const result={kind:"review",message:refs.length+"턴 요약 완료 · 검토 대기 초안에서 확인하세요."+(turns!==batch?" 앞 구간을 저장한 뒤 지금 요약하기를 눌러 남은 "+(batch.length-turns.length)+"턴을 이어가세요.":"")+(checked.reviews.length?" · 문제 항목 "+checked.reviews.length+"건 별도 보관":"")};endSummaryTask(task,"success",result.message,null,"review");showToast(result.message);return result;
-    }catch(e){if(remaining&&e instanceof Error)e.message="앞 "+remaining.done+"턴 저장 완료 · 남은 구간은 지금 요약하기로 이어가세요. "+e.message;if(ownTask){endSummaryTask(task,"error","자동 요약 실패 · "+task.detail+" · "+(e.message||"알 수 없는 오류"),e);}throw e;}
+    }catch(e){
+      if(remaining&&e instanceof Error){e.message="앞 "+remaining.done+"턴 저장 완료 · 남은 구간은 지금 요약하기로 이어가세요. "+e.message;e.zlmPartSaved=true;}
+      if(ownTask){
+        const streak=holdAutoSummary(id,room,cfg,e);
+        if(streak===1){e.zlmQuiet=true;endSummaryTask(task,"idle","자동 요약을 잠시 미뤘어요 · 다음 턴에 다시 시도해요.",e,"error");}
+        else{if(streak>1)e.message+=" · 대화가 2턴 더 쌓이면 다시 시도해요.";endSummaryTask(task,"error","자동 요약 실패 · "+task.detail+" · "+(e.message||"알 수 없는 오류"),e);}
+      }
+      throw e;
+    }
     finally{if(ownTask&&panelOpen()&&!parentActionBusy&&id===hostRoomId()){try{await refreshPanel();}catch(e){console.warn("[제로북] 요약 화면 갱신 실패",e.message);}}}
   }
   async function commitArchiveDraft(id,raw,confirmApply=true,task=null,verifiedAt=0){
