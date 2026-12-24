@@ -650,8 +650,8 @@ const flush = () => new Promise(r => setTimeout(r, 20));
   assert.ok(htmlHint.includes("다른 글자 필드"), "HTML-mode hint keeps the other requested fields");
   // beta.8: a new room in the URL is handled without waiting for the page to stop rendering.
   assert.ok(/roomChangeTimer=setTimeout\(\(\)=>\{roomChangeTimer=0;void onRoomChange\(\);\},120\)/.test(betaSrc), "room change runs within 120 ms");
-  // beta.8: dark viewers style their chips.
-  assert.ok(betaSrc.includes(".zae-viewer.dark .zae-chip{"), "dark viewer chips are styled");
+  // 1.10.85: chips take their colours from the shared tokens, and a preset that asks for a dark viewer gets the dark set.
+  assert.ok(/#zlm-zerolab-host \.zae-viewer\.dark:not\(\.zla-host\)\{--zl-canvas:#141518;/.test(betaSrc) && /\.zae-chip\{[^}]*var\(--zl-/.test(betaSrc), "dark viewer chips are styled");
   // beta.10: the 기억 관리 tab threw on a missing ADDON_LIMITS.memoryMaxChars and never opened.
   {
     const errsBefore = [];

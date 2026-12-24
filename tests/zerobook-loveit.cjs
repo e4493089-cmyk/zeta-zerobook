@@ -123,7 +123,7 @@ assert.ok(src.includes('viewer.className="zae-viewer";viewer.onclick=null'), "cl
 // 1.10.61: browsers ignore @font-face written inside a shadow root, so the editorial font (GowoonDodum) and
 // PretendardVariable are declared once at document level and the shadow template must not declare them again.
 {
-  const tpl = betaSrc.split("\n").find(l => l.startsWith("rootUI.innerHTML=\"  <style>")) || "";
+  const tpl = betaSrc.split("\n").find(l => l.startsWith("rootUI.innerHTML=\"<style>")) || "";
   assert.ok(tpl.length > 1000, "love-it template line not found");
   assert.ok(!tpl.includes("@font-face"), "love-it shadow template must not declare @font-face (ignored inside shadow roots)");
   assert.ok(/@font-face\{font-family:"GowoonDodum";/.test(betaSrc), "GowoonDodum must be declared at document level");

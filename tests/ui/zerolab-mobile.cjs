@@ -63,7 +63,7 @@ const shots = process.env.ZL_SHOTS || "";
     }
     await p.evaluate(async () => { await addonRawWrite("app.room-A.official.community-reaction.board", { posts: [{ id: "p1", title: "가상 글", body: "가상 본문", category: "떡밥", likes: 1, views: 3, comments: [{ id: "c1", anonNum: 1, text: "가상 댓글", likes: 0 }] }] }); });
     await open("official.community-reaction");
-    const edge = await p.evaluate(() => __rect(document.querySelector(".zcb-app"))); ok(edge.b === 844 && edge.t === 24, "community board sits on the bottom edge " + JSON.stringify(edge));
+    const edge = await p.evaluate(() => __rect(document.querySelector(".zcb-app"))); ok(edge.b === 844 && edge.t === 0, "community board fills the screen " + JSON.stringify(edge));
     const bar = await p.evaluate(async () => {
       const r = document.querySelector(".zcb-app"); H.nextPreset = "official.community-reaction";
       const input = () => r.querySelector(".zcb-comment-bar-wrap:not(.zcb-hidden) .zcb-comment-input");
