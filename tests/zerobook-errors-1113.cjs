@@ -15,6 +15,11 @@ const bad = (message, type = "invalid_request_error") => refuse(400, { type, mes
 for (const m of ["Your credit balance is too low to access the API.", "You have reached your specified API usage limits.", "You reached the spend limit you set."]) {
   const e = bad(m); assert.equal(e.zlmProviderStatus, "RESOURCE_EXHAUSTED"); assert.equal(ctx.diagReason(e), "http-402"); assert.match(e.message, /잔액이 부족하거나 사용 한도/); assert.ok(!e.zlmRetry);
 }
+for (const e of [bad("Something about payment.", "billing_error"), bad("Insufficient credits.")]) assert.equal(ctx.diagReason(e), "http-402");
+assert.doesNotMatch(bad("Your credit balance is too low.").message, /설정 확인/, "no advice about the request format next to it");
+for (const x of [{ type: "rate_limit_error", message: "You have reached your API usage limits: x", details: { error_code: "enforced_spend_limit_reached" } }, { type: "insufficient_quota", code: "insufficient_quota", message: "You exceeded your quota" }]) {
+  const e = refuse(429, x); assert.equal(ctx.diagReason(e), "http-402"); assert.ok(!e.zlmRetry, "a used-up budget is not sent again"); assert.doesNotMatch(e.message, /요청 한도 초과/);
+}
 const plainBad = bad("fallbacks: Extra inputs are not permitted"); assert.equal(plainBad.zlmProviderStatus, "INVALID_ARGUMENT"); assert.equal(ctx.diagReason(plainBad), "http-400"); assert.doesNotMatch(plainBad.message, /잔액/);
 assert.equal(bad("your workspace must have data retention enabled.").zlmProviderStatus, "FAILED_PRECONDITION");
 for (const [st, type, want] of [[401, "authentication_error", "UNAUTHENTICATED"], [403, "permission_error", "PERMISSION_DENIED"], [404, "not_found_error", "NOT_FOUND"], [429, "rate_limit_error", "RESOURCE_EXHAUSTED"], [529, "overloaded_error", "UNAVAILABLE"], [500, "api_error", "INTERNAL"], [400, "나루의 비밀 이야기", "unknown"]]) assert.equal(refuse(st, { type, message: "x" }).zlmProviderStatus, want, type);
@@ -37,10 +42,10 @@ for (const raw of ["null", "[]"]) fail(() => read(raw));
 
 // Applying an edited draft.
 const start = text.indexOf("  async function handleClick(event)"), code = text.slice(start, text.indexOf("\n  }", start) + 4);
-async function apply({ preview, problem, draftId = "7" }) {
+async function apply({ preview, problem, draftId = "7", stale = false }) {
   const noop = () => {}, out = { writes: 0, errors: [], notes: [], painted: 0 };
   const c = { roomGeneration: 0, parentActionBusy: false, saveInFlight: null, hostRoomId: () => "A", roomIdFromUrl: () => "A", hashText: x => "#" + x, stripFence: x => x, draftPreviewKey: preview,
-    document: { getElementById: id => id === "zlm-draft-compare" ? { dataset: { draftId } } : { value: "{}" }, querySelectorAll: () => [] }, getState: async () => ({ rooms: { A: { archiveDraft: { format: "narrative-api", createdAt: 7 } } } }),
+    document: { getElementById: id => id === "zlm-draft-compare" ? { dataset: { draftId } } : { value: "{}" }, querySelectorAll: () => [] }, getState: async () => ({ rooms: { A: { archiveDraft: { format: "narrative-api", createdAt: 7, stale } } } }),
     archiveSerial: f => f(), confirm: () => true, commitArchiveDraft: async () => { out.writes++; }, paintDraftCompare: () => { out.painted++; return problem; }, beginDiagAction: noop,
     finishDiagAction: (_, __, e) => { if (e) out.errors.push(e); }, memoryDiag: noop, diagReason: noop, diagDetail: noop, status: (m, bad) => { if (!bad) out.notes.push(m); }, refreshPanel: noop, updateSaveButtons: noop };
   vm.runInNewContext(code, c); await c.handleClick({ target: { closest: () => ({ dataset: { action: "apply-engine" }, hasAttribute: () => false }) } }); return out;
@@ -50,6 +55,7 @@ async function apply({ preview, problem, draftId = "7" }) {
   r = await apply({ preview: "" }); assert.deepEqual([r.writes, r.errors.length, r.painted], [0, 0, 1], "an edited draft is compared again, never saved unseen"); assert.ok(r.notes.some(n => /한 번 더 누르세요/.test(n)));
   r = await apply({ preview: "", problem: "서사 요약 형식 오류" }); assert.equal(r.writes, 0); assert.match(r.errors[0].message, /서사 요약 형식 오류/); assert.equal(r.errors[0].zlmReason, "review-edit");
   r = await apply({ preview: "#{}", draftId: "6" }); assert.deepEqual([r.writes, r.painted], [0, 0], "a different draft is never applied"); assert.equal(r.errors[0].zlmReason, "review-edit");
+  for (const preview of ["", "#{}"]) { r = await apply({ preview, stale: true }); assert.deepEqual([r.writes, r.painted, r.notes.filter(n => /한 번 더/.test(n)).length], [0, 0, 0], "an outdated draft says so instead of asking for another click"); assert.equal(r.errors[0].zlmReason, "stale-summary"); assert.match(r.errors[0].message, /폐기/); }
   // Claude: effort is left out where the model refuses it.
   const effort = async model => { let body; ctx.memoryRequest = async (_, __, q) => { body = JSON.parse(q.data); return { status: 400, responseText: "{}" }; }; await ctx.askClaude("x", false, model, { maxTokens: 128 }, { anthropicKey: "k" }).catch(() => {}); return body.output_config?.effort; };
   assert.deepEqual([await effort("claude-haiku-4-5"), await effort("claude-sonnet-4-5-20250929"), await effort("claude-haiku-5-5"), await effort("claude-opus-5-5")], [undefined, undefined, "low", "low"]);

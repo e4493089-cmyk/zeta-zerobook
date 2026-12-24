@@ -111,7 +111,7 @@ const sseDone = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"ok\"
 
   // ---- the automatic summary stops asking while the unusable model stays selected ----
   const src2 = src.slice(src.indexOf("async function maybeGenerateArchiveDraft("));
-  assert.match(src2.slice(0, 4000), /reason==="model-not-found"\)summaryModelBlocks\.set\(modelKey,/, "model-not-found pauses automatic summaries");
+  assert.match(src2.slice(0, 4000), /const message=summaryPauseMessage\(reason,e\);if\(message\)summaryModelBlocks\.set\(modelKey,/, "model-not-found pauses automatic summaries");
   assert.match(src.slice(src.indexOf("async function refusedSummaryKey("), src.indexOf("async function refusedSummaryKey(") + 400), /cfg\.apiModels\?\.\[cfg\.apiProvider\]/, "the pause key includes the model, so choosing another model resumes");
 
   // ---- worst-case number of requests a failing summary part can cost ----
