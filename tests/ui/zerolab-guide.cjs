@@ -72,9 +72,20 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     const stopped = await p.evaluate(() => { const t = document.getElementById("zl-toast"), r = t?.getBoundingClientRect(); if (!t) return null; t.style.pointerEvents = "auto"; const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === t; t.style.pointerEvents = "none"; askDelay = 0; return { text: t.textContent, top }; });
     assert.deepEqual(stopped, { text: "생성을 취소했어요.", top: true });
     // An answer with a required field left out is kept, but the person is told; an optional one is not mentioned (1.10.110).
-    const told = async a => { await p.evaluate(a => { ANSWERS["user.own-label"] = a; document.getElementById("zl-toast")?.remove(); }, a); await p.evaluate(() => [...document.querySelectorAll(".zae-viewer .zae-vdock .zae-btn.primary")].pop().click()); await p.waitForTimeout(500); return p.evaluate(() => document.getElementById("zl-toast")?.textContent); };
+    const told = async a => { await p.evaluate(a => { ANSWERS["user.own-label"] = a; H.asked = 0; document.getElementById("zl-toast")?.remove(); }, a); await p.evaluate(() => [...document.querySelectorAll(".zae-viewer .zae-vdock .zae-btn.primary")].pop().click()); await p.waitForTimeout(500); return p.evaluate(() => document.getElementById("zl-toast")?.textContent); };
     assert.equal(await told({ hint: "열린 문." }), "AI가 빠뜨린 내용이 있어요. 다시 만들어 보세요."); f = await frame(".read"); assert.ok((await f.textContent(".read")).includes("열린 문."));
     assert.equal(await told({ readings: ["가.", "나."], hint: "열린 문." }), "생성 완료");
+    // It asks once more by itself, never twice, and keeps the fuller answer (1.10.111).
+    const good = { readings: ["가.", "나."], hint: "둘째." }, asked = () => p.evaluate(() => H.asked), text = async () => (await frame(".read")).textContent(".read");
+    assert.equal(await asked(), 1, "a complete answer is not asked for again");
+    assert.equal(await told([{ hint: "첫째." }, good, good]), "생성 완료"); assert.equal(await asked(), 2); assert.ok((await text()).includes("둘째."));
+    assert.equal(await told([{ hint: "첫째." }, { hint: "둘째." }, good]), "AI가 빠뜨린 내용이 있어요. 다시 만들어 보세요."); assert.equal(await asked(), 2); assert.ok((await text()).includes("첫째."));
+    const count = () => p.evaluate(() => document.querySelector(".zae-recbar select").options.length), had = await count();
+    assert.equal(await told([{ hint: "첫째." }, "fail"]), "AI가 빠뜨린 내용이 있어요. 다시 만들어 보세요.", "a failed second try keeps the first answer"); assert.equal(await count(), had + 1, "one record for both tries");
+    await p.evaluate(() => { askDelay = 400; }); await told([{ hint: "첫째." }, good]);
+    assert.equal(await p.evaluate(() => document.getElementById("zl-toast").textContent), "빠진 내용이 있어 한 번 더 만들고 있어요.");
+    await p.evaluate(() => [...document.querySelectorAll(".zae-loading button")].find(b => b.textContent === "취소").click()); await p.waitForTimeout(500);
+    assert.equal(await count(), had + 1, "stopping the second try saves nothing"); await p.evaluate(() => { askDelay = 0; });
     const miss = await p.evaluate(() => { const o = { output: { mode: "json", schema: { l: { type: "list", item: { type: "object", fields: { a: { type: "text" }, b: { type: "text", optional: true } } } } } } }; return [[{ a: "x" }, { a: "y", b: null }], [{ a: "x" }, {}], [{ a: null }], [{ a: "" }, { a: "z", b: "" }]].map(l => parseAndValidateAddonOutput(JSON.stringify({ l }), o).missing); });
     assert.deepEqual(miss, [0, 1, 1, 1]);
     // The copy button says it copied, above the settings window, and the words are the guide (1.10.107).

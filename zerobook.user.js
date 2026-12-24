@@ -6740,7 +6740,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["빠진 내용 알림","AI가 제로랩 결과의 일부를 빼먹으면 생성 완료 대신 알려 줘요."]];
+    const changes=[["빠진 내용 자동 재시도","제로랩에서 AI가 내용을 빼먹으면 한 번 더 자동으로 만들어요. 이때 API를 한 번 더 써요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -9302,7 +9302,7 @@ actions 항목은 id, type, label이 기본이다.
 | {"type":"list","max":5,"item":{규칙}} | 목록. max를 안 쓰면 20개 |
 | {"type":"object","fields":{필드:규칙}} | 묶음 |
 - 필드 이름은 영문·숫자·_만 쓴다(type, memoryCandidates는 불가). 목록 안의 목록은 한 번까지만 쓴다.
-- 없어도 되는 필드에는 "optional":true를 붙이고 템플릿에서 {{#if}}로 감싼다. "desc":"설명"은 AI에게 전달된다.
+- 없어도 되는 필드에는 "optional":true를 붙이고 템플릿에서 {{#if}}로 감싼다. 안 붙인 글이 비면 앱이 한 번 더 생성한다. "desc":"설명"은 AI에게 전달된다.
 - 전체 분량은 한글 3000자 안팎이 안정적이다.
 - 문단 모양까지 AI가 정해야 할 때만 {"mode":"html","field":"page","classes":["AI가 쓸 class"],"maxChars":8000}을 쓰고, 템플릿에 {{{html output.page}}}로 넣는다.
 
@@ -13577,9 +13577,19 @@ try{
 const st=await getState();guard();
 const built=buildAddonPrompt(preset,st.rooms?.[rid],targets,inputs,opts.disabledRefs,stateSnap,drawSnap);
 const temp=typeof preset.prompt?.temperature==="number"?Math.max(0.2,Math.min(1,preset.prompt.temperature)):0.7;
-const raw=await askAI(built.user,true,"",{systemPrompt:built.system,temperature:temp,purpose:"addon",signal:ctrl.signal});
+const ask=more=>askAI(built.user+more,true,"",{systemPrompt:built.system,temperature:temp,purpose:"addon",signal:ctrl.signal});
+let raw=await ask("");guard();
+let parsed=parseAndValidateAddonOutput(raw,preset);
+// Required text left out: ask once more, and keep whichever answer lacks less.
+if(parsed.missing){
+zlToast("빠진 내용이 있어 한 번 더 만들고 있어요.");
+try{
+const raw2=await ask("\n\n앞선 응답은 필수 항목이 비어 있었다. 목록의 모든 묶음까지 전부 채워서 처음부터 다시 출력하라."),again=parseAndValidateAddonOutput(raw2,preset);
+if(again.missing<parsed.missing){parsed=again;raw=raw2;}
+}catch(_){}
 guard();
-const parsed=parseAndValidateAddonOutput(raw,preset);candidates=parsed.candidates;
+}
+candidates=parsed.candidates;
 rec={id:"rec_"+now()+"_"+Math.random().toString(36).slice(2,7),presetId:preset.id,presetVersion:preset.version,templateHash:preset._meta?.tplHash||"",createdAt:now(),state:stateSnap,inputs,targets,draw:drawSnap,output:parsed.data,usage:{promptChars:built.system.length+built.user.length,outputChars:String(raw).length}};
 await saveAddonRecord(rid,preset,rec,candidates,guard);
 addRecordToView(preset,rec,seq);

@@ -127,7 +127,7 @@ ${extract("function parseModelJson(")}
 const askAI=async(user,json,model,opts)=>{
   const p=Object.keys(ANSWERS).find(id=>(opts.systemPrompt||"").includes(id))||H.nextPreset;
   await new Promise((res,rej)=>{const t=setTimeout(res,askDelay);opts.signal?.addEventListener("abort",()=>{clearTimeout(t);rej(Object.assign(Error("cancelled"),{name:"AbortError"}));});});
-  return JSON.stringify(ANSWERS[H.nextPreset||p]||{});
+  H.asked=(H.asked||0)+1;const a=ANSWERS[H.nextPreset||p]||{},next=Array.isArray(a)?a.shift():a;if(next==="fail")throw Error("no answer");return JSON.stringify(next);
 };
 ${notifyJs}
 ${sharedGuide}
