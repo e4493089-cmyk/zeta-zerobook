@@ -17,7 +17,8 @@
 - 검토 지적 가운데 `selectZetaMemory`, `SHOW_INJECTED_CONTEXT`, 전체 만들기 중 원문 수정, 복원 때 `pendingEdits` 정리는 1.11.36에서 이미 처리했다.
 - 기준을 바꾼 시험: `zerobook-addon-panel`(방을 옮기면 저장하지 않음 → 시작한 방에만 저장). 동작을 일부러 바꾼 것이다.
 - 새 시험: `tests/ui/zerolab-room-move.cjs`, `tests/ui/card-edit-conflict.cjs`. 기존 시험 보강: `zerobook-grown-turn`, `zerobook-ios-foreground-update`.
-- 검증: 단위 113개, 화면 38개 모두 통과(전체 실행 뒤 시험 틀의 해석 함수만 고쳐 관련 12개를 다시 실행). 크기는 본체 +27.62%, 엔진·뷰어 119,780 B. 실제 방에서는 아직 보지 않았다.
+- 검증: 단위 113개, 화면 38개 모두 통과(전체 실행 뒤 시험 틀의 해석 함수만 고쳐 관련 12개를 다시 실행). 크기는 본체 +27.62%, 엔진·뷰어 119,780 B. 실제 방(PC Chrome): 이어쓰기 뒤 요약이 끝까지 되고 같은 문장이 두 번 적히지 않았다. 가져온 모듈로 만드는 중 대화 목록으로 나가도 원래 방에 저장됐다. 편집 충돌·타로·사본·iPhone은 실제로 보지 않았다.
+- 남은 일: 제로북 창을 연 채 자동 수집이 끝나면 요약 대기 턴 숫자가 바로 바뀌지 않는다(`scheduleArchiveRefresh`가 `refreshPanel`을 부르지 않음, 표시만의 문제).
 
 ## 베타 1.11.36 — 이어쓰기 뒤 요약이 멈추던 문제, 로그인 주소 (2026-12-26, Claude)
 
