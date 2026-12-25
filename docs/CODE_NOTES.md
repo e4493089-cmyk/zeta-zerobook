@@ -763,3 +763,7 @@
 - `buildAddonPrompt`: Build the request text. Only the optional advanced preview ever shows it.
 - `kept`: The AI answered but saving failed: keep the result and retry the save only.
 - `addonCatalogInFlight`: Catalog fetch & SHA-256 verification (§9) — deduplicated & non-blocking
+
+### 1.11.24
+
+- `boardLike`: until 1.11.23 only an identical title was dropped, so a title with one word added came back. Two titles count as nearly the same when at least 70% of their letter pairs match; a different number ("3화", "4화") always makes them different. If every new post is a near copy they are kept, because the request has already been paid for. Dropped posts still count toward the asked number, so no extra request is made.

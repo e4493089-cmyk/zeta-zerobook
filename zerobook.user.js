@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.11.23
+// @version      1.11.24
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.23"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.24"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -6776,7 +6776,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["사라진 러브잇·타로 기록을 다시 찾아요","저장 위치를 바꾼 뒤 안 보이던 기록이 다시 나와요."],["제로랩 앱이 비밀을 덜 흘려요","상대 인물이 모르는 비밀은 빼고 보내요."],["내보낸 대화를 다시 불러올 때 섞이지 않아요","#으로 시작하는 줄이 있어도 말한 사람이 바뀌지 않아요."]];
+    const changes=[["게시판에 비슷한 제목이 또 나오지 않아요","단어 한두 개만 바꾼 제목은 빼고 보여줘요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -12297,7 +12297,7 @@ const guide="작품 {{input.workTitle}} / 말투 {{input.tone}} / 관심 사건 
 const cs='{"anonNum":1,"isAuthor":false,"parentIndex":-1,"text":"내용","likes":0,"timeLabel":"방금"}';
 const thread=guide+"[제목] {{input.title}}\n[본문] {{input.body}}\n[기존 댓글] {{input.existingComments}}\n기존 표현을 되풀이하지 말고 다른 독자의 새 댓글만 반환한다. 글쓴이를 대신하지 않는다. 출력 "+'{"comments":['+cs+']}\n';
 const volume="일상 글은 원댓글 1~4개, 반전·고백·논쟁처럼 반응이 폭발할 글만 5~12개. 답글은 별도.";
-const postSpec=volume+" 조용한 글은 무플도 가능. 인기글 최대 1/3. 원글 작성자 댓글만 isAuthor=true. 중복 금지 제목 {{input.existingTitles}}\n";
+const postSpec=volume+" 조용한 글은 무플도 가능. 인기글 최대 1/3. 원글 작성자 댓글만 isAuthor=true. 중복 금지 제목 {{input.existingTitles}} (단어 몇 개만 바꾸거나 첫머리와 문장 틀을 그대로 쓴 제목도 중복이다)\n";
 const shape='{"title":"제목","body":"본문","category":"스포|떡밥|주접 중 하나, 해당 없으면 빈 문자열","isHot":false,"views":32,"likes":0,"comments":['+cs+']}';
 const boardPrompts={
 genBatch:guide+"최신화 중심으로 {{input.amount}}. 글마다 다른 행동이나 대사를 짚고 제목과 본문의 길이를 다양하게 한다. 성향 후보는 장면에 맞을 때만 참고한다. {{input.slotPlan}}\n"+postSpec+'{"posts":['+shape+']}',
@@ -12324,6 +12324,8 @@ const stopGen=()=>{v.stop=true;ui.abortCtrl?.abort();};
 const mkC=(o,pid=null,n=1)=>({id:uid("c"),anonNum:Math.max(1,Number(o?.anonNum)||n),isAuthor:!!o?.isAuthor,isMine:!!o?.isMine,parentId:pid,text:String(o?.text||"").trim(),likes:Math.max(0,Number(o?.likes)||0),liked:false,timeLabel:String(o?.timeLabel||"방금"),createdAt:now()});
 const boardText=x=>String(x??"").trim().replace(/^\[(?:감상|분석|주접|잡담|반응)\]\s*/,"").replace(/[ \t]+/g," ");
 const boardKey=x=>boardText(x).toLowerCase().replace(/[\s!?.,~…]+/g,"");
+// Nearly the same title: most letter pairs shared and no other number. (+)
+const boardLike=(a,b)=>{const d=x=>(x.match(/\d+/g)||[]).join(),g=x=>Array.from({length:x.length-1},(_,i)=>x.slice(i,i+2)),A=g(a),B=g(b),n=A.length+B.length;if(!A.length||!B.length||d(a)!==d(b))return false;let k=0;for(const x of A){const i=B.indexOf(x);if(i>=0){k++;B.splice(i,1);}}return 2*k/n>=.7;};
 const normCmts=(arr,base=[],target=null,mine=false)=>{
 const out=[...base],slots=[...base],seen=new Set(base.map(c=>boardKey(c.text))),blocked=new Set(base.filter(c=>c.isMine).map(c=>c.anonNum));
 let next=Math.max(0,...base.map(c=>Number(c.anonNum)||0))+1;
@@ -12343,25 +12345,26 @@ const mkPost=p=>({id:uid("p"),persona:String(p?.persona||""),category:["스포",
 const capHot=arr=>{const lim=Math.max(1,Math.floor(arr.length/3)),hots=arr.filter(p=>p.isHot);if(hots.length>lim){hots.sort((a,b)=>b.likes-a.likes);for(const p of hots.slice(lim))p.isHot=false;}return arr;};
 const shArr=a=>{const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[r[i],r[j]]=[r[j],r[i]];}return r;};
 const genReactions=async()=>{
-const auto=officialBoard&&G().postCount==="auto",tot=auto?6:Math.max(1,Math.min(20,Math.floor(Number(G().postCount)||6)));let done=0;
+const auto=officialBoard&&G().postCount==="auto",tot=auto?6:Math.max(1,Math.min(20,Math.floor(Number(G().postCount)||6)));let done=0,made=0;
 while(done<tot){
 const chunk=Math.min(6,tot-done),ps0=shArr(PER),pt0=shArr(PAT),slotPlan=officialBoard?ps0.slice(0,chunk).join(" / "):Array.from({length:chunk},(_,i)=>`${i+1}번 글: 성격=${ps0[i%ps0.length]||"자유"} / 댓글패턴=${pt0[i%pt0.length]||"자유"}`).join("\n");
 const r=await ai("genBatch",{count:chunk,amount:auto?"잔잔한 장면은 1~2개, 평소 3~4개, 큰 사건은 5~6개의 글을 생성":"정확히 "+chunk+"개의 글을 생성",slotPlan,existingTitles:bd.posts.slice(0,25).map(x=>x.title).join(" / ")},`독자 반응 생성 중… (${auto?"자동":done+"/"+tot})`,()=>void startGen());
 if(v.stop)throw Object.assign(Error(),{name:"AbortError"});
 const ps=isA(r.posts)?r.posts:[];if(!ps.length)throw fmtE("생성된 게시글 없음");
-const titles=new Set(bd.posts.slice(0,25).map(p=>boardKey(p.title))),batch=[];
+const titles=new Set(bd.posts.slice(0,25).map(p=>boardKey(p.title))),batch=[],near=[];
 for(const p of ps){
 const title=boardText(p?.title).slice(0,120),key=boardKey(title);
 if(!key||titles.has(key)||!String(p?.body||"").trim())continue;
-titles.add(key);batch.push(mkPost({...p,title,isMine:false}));
-if(batch.length>=chunk)break;
+const like=[...titles].some(t=>boardLike(t,key));titles.add(key);(like?near:batch).push(mkPost({...p,title,isMine:false}));
+if(batch.length+near.length>=chunk)break;
 }
+const got=batch.length+near.length;if(!batch.length)batch.push(...near);
 if(!batch.length){if(done)break;throw fmtE("새 게시글이 없어요. 다시 생성해 주세요.");}
 capHot(batch);
 for(const p of batch.reverse())bd.posts.unshift(p);
-done+=batch.length;await sv();if(auto||batch.length<chunk)break;
+done+=got;made+=batch.length;await sv();if(auto||got<chunk)break;
 }
-render();to(`${done}개 게시글 생성 완료`);
+render();to(`${made}개 게시글 생성 완료`);
 };
 // 웹소 게시판(커뮤니티 반응) 화면: 디자인 시안 구조 그대로, 기능은 기존 데이터·AI 호출에 연결한다.
 const to=m=>{tEl.textContent=m;tEl.classList.add(Z("show"));clearTimeout(toastT);toastT=setTimeout(()=>tEl.classList.remove(Z("show")),2000);};
