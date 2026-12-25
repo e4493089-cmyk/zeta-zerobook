@@ -43,6 +43,15 @@ const SECRET = "나루빛에게 가을에 물결시로 이사 간다는 비밀�
   const tell = "이건 비밀인데, 나 가을에 물결시로 이사 가기로 했어. Kai한테는 절대 말하지 마.", c = card({ knows: ["가람솔", "나루빛", "Kai"] });
   const p = run([c], [upd(SECRET, { knows: ["가람솔", "나루빛", "Kai"] })], [turn(tell), turn("걷는다.", "[나루빛]\nThai 식당에서 털어놓을 말이 있다며 웃었다.", "t2")]).find(x => x.id === "p"); assert.deepEqual(p.notKnows, ["Kai"]);
 }
+{ // 1.11.18: a short name inside another word or another full name is not that person; the one being told is not the one who must not know.
+  const who = (say, knows) => run([card({ knows })], [upd(SECRET, { knows })], [turn(say)]).find(c => c.id === "p").notKnows;
+  const plan = "이건 비밀인데, 나 가을에 물결시로 이사 가기로 했어. ";
+  assert.deepEqual(who(plan + "어머니한테는 말하지 마.", ["가람솔", "할머니", "어머니"]), ["어머니"]);
+  assert.deepEqual(who(plan + "김다온한테는 말하지 마.", ["가람솔", "박다온", "김다온"]), ["김다온"]);
+  assert.deepEqual(who(plan + "다온이한테는 말하지 마.", ["가람솔", "김다온"]), ["김다온"], "called by the given name");
+  for (const say of ["나루빛에게 비밀을 털어놓는다. " + plan, "*나루빛에게 속삭인다* " + plan, "나루빛에게 비밀로 해 달라고 부탁한다. " + plan]) assert.deepEqual(who(say, ["가람솔", "나루빛", "다온결"]), [], say);
+  for (const say of ["나루빛한테는 비밀이야. ", "나루빛에게는 비밀로 해 줘. ", "나루빛한테 비밀로 해. ", "나루빛에게는 비밀로 해 달라고 부탁한다. "]) assert.deepEqual(who(say + plan, ["가람솔", "나루빛"]), ["나루빛"], say);
+}
 { // No secret, no turns, a locked or hand-written card, an untouched card: exactly as before.
   for (const [cards, u, t] of [[[card()], [upd(SECRET + " " + OPEN)], [turn("나 가을에 물결시로 이사 가기로 했어.")]], [[card()], [upd(SECRET + " " + OPEN)], []]]) { const out = run(cards, u, t); assert.equal(out.length, 1); assert.equal(out[0].body, SECRET + " " + OPEN); }
   for (const x of [{ locked: true }, { source: "manual" }]) { const out = run([card({ ...x, body: SECRET + " " + OPEN })], [upd("다른 글")], [turn(told)]); assert.equal(out.length, 1); assert.equal(out[0].body, SECRET + " " + OPEN); }

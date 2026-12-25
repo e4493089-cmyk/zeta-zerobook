@@ -97,6 +97,11 @@ test("secrets and rerolls allow spacing only", () => {
   const u = edit(t, 4, 0, () => "서랍 안쪽을 다시 살펴볼까요 천천히요"), at = refsOf(u), add = line => { const r = room(u, [{ ...wide, knows: ["가람"], sourceRefs: at }]); change(r, edit(u, 4, 1, v => v + " " + line)); return r.cards[0].stale; };
   assert.equal(add("가람은 노란 우산을 새로 샀다."), false, "an unrelated event of someone who knows");
   for (const line of ["서랍 안쪽 열쇠를 꺼내 보였다.", "나루도 곁에 서 있었다.", "그 이야기를 모두에게 해 버렸다.", "말하지 말라고 했다.", "누군가 문밖에서 엿들었다."]) assert.equal(add(line), true, line);
+  assert.equal(add("아이들은 신이 났고 가람은 곧 잠들었다."), false, "not every 들은 is hearing");
+  { // 1.11.18: whatever would set the secret aside has to be summarized again, or nothing ever brings it back.
+    const r = room(t, [{ ...wide, knows: ["가람"], sourceRefs: refs }]); change(r, edit(t, 4, 1, v => v + " 가람은 이모를 만났다.")); assert.ok(!r.cards[0].stale || r.narrative.stale, "set aside, and nothing pending that could judge it"); }
+  { // A secret first told in the new sentence itself is no small edit.
+    const r = room(t); change(r, edit(t, 4, 1, v => v + " 가람은 유학 간다는 말을 비밀로 해 달라고 했다.")); assert.equal(r.narrative.stale, true); }
   { const v = edit(u, 4, 1, x => x + " 가람은 문가에 서 있었다."), w = refsOf(v), q = room(v, [{ ...wide, knows: ["가람"], sourceRefs: w }]); change(q, u); assert.equal(q.cards[0].stale, true, "one who knows is no longer there"); }
   r = room(t); change(r, typo.map((x, i) => i === 4 ? [x[0], x[1], "other", x[3]] : x)); assert.equal(r.narrative.stale, true, "another candidate");
 });

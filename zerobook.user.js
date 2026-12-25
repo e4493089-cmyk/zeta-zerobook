@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.11.17
+// @version      1.11.18
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.17"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.18"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -3408,23 +3408,24 @@
       return {...v,id:c.id,...meta};
     });
   }
-  const calledName=n=>/^[가-힣]{3}$/.test(n)?n.slice(1):n;
+  const calledName=n=>/^[가-힣]{3}$/.test(n)?"(?:"+n+"|(?<![가-힣])"+n.slice(1)+")":n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  const isNamed=(t,n)=>new RegExp(calledName(n)).test(t);
   // Found out, not "did not" or "must not". (+)
   const foundOut=x=>/알게 되|알아차|들켰|털어놓|고백/.test(x.replace(/(?:알게 되|알아차리|들키|털어놓|고백하)(?:지|면)[는도]?\s*(?:못|않|안|말|마)|(?:안|못)\s*(?:알아차|들켰)|알아차릴/g,""));
   // Who knows a person is not who knows that person's secret. (+)
   function splitSecrets(cards,changed,turns,stamp){
-    const names=[...new Set(cards.flatMap(c=>[...(c.people||[]),...(c.knows||[]),...(c.notKnows||[])]))],called=calledName,made=[];
+    const names=[...new Set(cards.flatMap(c=>[...(c.people||[]),...(c.knows||[]),...(c.notKnows||[])]))],made=[];
     turns.forEach((t,i)=>{
       const [secret]=secretSentences([t]);if(!secret)return;
       const tells=body=>sharedFacts({title:"",body},secret,names)>=2,scene=t.user+"\n"+t.ai,later=turns.slice(i+1).flatMap(x=>(x.user+"\n"+x.ai).split(/(?<=[.!?。])\s+|\n+/u));
-      const barred=names.filter(n=>new RegExp(called(n).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\s*(?:이|가|씨|님)?\\s*(?:한테|에게)(?!만)[^.!?\\n]{0,15}(?:말하지|얘기하지|이야기하지|비밀)").test(secret)&&!later.some(x=>x.includes(called(n))&&foundOut(x)));
+      const barred=names.filter(n=>new RegExp(calledName(n)+"\\s*(?:이|가|씨|님)?\\s*(?:한테|에게)(?!만)(?:[^.!?*\\n]{0,15}(?:말하지|얘기하지|이야기하지|비밀(?:로(?!\\s*해\\s*달)|이|인|입|예|야))|[는도][^.!?*\\n]{0,15}비밀)").test(secret)&&!later.some(x=>isNamed(x,n)&&foundOut(x)));
       for(const c of cards){
         if(!changed.has(c.id)||c.type==="knowledge"&&!barred.some(n=>c.knows?.includes(n)))continue;
         const lines=c.body.split(/(?<=[.!?。])\s+/u),told=lines.filter(tells);if(!told.length)continue;
         // Any other record stays whole: the person who must not know is only taken off the list of those who know.
         if(c.type!=="character"){if(barred.length){c.knows=(c.knows||[]).filter(n=>!barred.includes(n));c.hiding=c.hiding?.filter(n=>!barred.includes(n));c.uncertain=c.uncertain?.filter(n=>!barred.includes(n));c.notKnows=[...new Set([...(c.notKnows||[]),...barred])];}continue;}
         const rest=lines.filter(l=>!tells(l)).join(" ");
-        const knows=[...new Set([...(c.people||[]),...(c.knows||[])])].filter(n=>!barred.includes(n)&&(n===c.title||scene.includes(called(n))));
+        const knows=[...new Set([...(c.people||[]),...(c.knows||[])])].filter(n=>!barred.includes(n)&&(n===c.title||isNamed(scene,n)));
         if(!rest){c.knows=knows;c.uncertain=c.uncertain?.filter(n=>!barred.includes(n));c.notKnows=[...new Set([...(c.notKnows||[]),...barred])];continue;}
         c.body=rest;
         if([...cards,...made].some(x=>x.type==="knowledge"&&noteKind(x)&&!x.deleted&&tells(x.body)))continue;
@@ -6788,7 +6789,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["답변에 새로 넣은 사건을 더 확실히 기억해요","답변을 고쳐 문장을 넣으면, 문장마다 서사에 넣을지 빠짐없이 확인해요."],["비밀과 상관없는 수정은 가볍게 처리해요","비밀이 나온 구간이라도 상관없는 문장만 고쳤으면 20턴을 다시 요약하지 않아요."],["비밀을 모르는 사람이 더 정확해졌어요","‘눈치채지 못했다’는 문장을 알게 된 것으로 읽던 문제를 고쳤어요."]];
+    const changes=[["비밀을 아는 사람이 더 정확해졌어요","비밀을 들은 사람이 모르는 사람으로 적히거나, 이름이 비슷한 사람과 섞이던 문제를 고쳤어요."],["답변에 넣은 비밀도 지켜요","답변을 고쳐 비밀을 새로 넣으면 그 구간을 다시 요약해서 따로 기록해요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -14951,15 +14952,15 @@ if(root)await initAddonEngine(root);
     const people=room.participantNames||[],guarded=room.cards.filter(c=>noteKind(c)&&!c.deleted&&guardedNote(c)).map(c=>({c,turns:new Set((c.sourceRefs||[]).map(refTurn)),title:factWords(c.title,people),words:factWords(c.title+" "+c.body,people)}));
     const speaks=(g,text)=>{const own=factWords(text,people),hit=list=>list.filter(w=>own.some(o=>sameWord(w,o))).length;return !g.words.length||hit(g.title)>0||hit(g.words)>=2;};
     // For a note on a whole stretch only the changed sentences count. (+)
-    const risky=(g,old,now)=>{const a=old.join(" "),b=now.join(" "),x=a+" "+b,on=(t,n)=>t.includes(calledName(n)),knows=g.c.knows||[];return speaks(g,x)||SECRET_CUE.test(x)||/이야기|얘기|들었|들려|들은|엿듣|엿들|알게|알려|알아차|털어놓|고백|소문|귀띔|귓속말/.test(x)||[...people,...(g.c.notKnows||[]),...(g.c.uncertain||[])].some(n=>!knows.includes(n)&&on(x,n))||knows.some(n=>on(a,n)&&!on(b,n));};
-    const secret=(t,n,old,now)=>guarded.some(g=>g.turns.has(t.turnId)&&speaks(g,[t.user,t.ai,n.user,n.ai].join(" "))&&(g.c.evidenceScope!=="chunk"||risky(g,old,now))),ids=t=>t.refs.map(refTurn);
+    const risky=(g,old,now)=>{const a=old.join(" "),b=now.join(" "),x=a+" "+b,on=isNamed,knows=g.c.knows||[];return speaks(g,x)||/이야기|얘기|(?:^|\s|엿)들(?:었|려|은)|엿듣|알게|알려|알아차|털어놓|고백|소문|귀띔|귓속말/.test(x)||[...people,...(g.c.notKnows||[]),...(g.c.uncertain||[])].some(n=>!knows.includes(n)&&on(x,n))||knows.some(n=>on(a,n)&&!on(b,n));};
+    const secret=(t,n,old,now)=>guarded.some(g=>{const c=g.c,chunk=c.evidenceScope==="chunk";return g.turns.has(t.turnId)&&(speaks(g,[t.user,t.ai,n.user,n.ai].join(" "))&&(!chunk||risky(g,old,now))||chunk&&editTouch({old,now},people)(c.body,[c.title,...(c.people||[])].join(" ")));}),ids=t=>t.refs.map(refTurn);
     for(const [t,n] of changed){
       const messages=ids(t);
       if(messages.join("|")!==ids(n).join("|")||isOoc(t.user)!==isOoc(n.user))continue;
       const user=editedLines(t.user,n.user),ai=user&&editedLines(t.ai,n.ai);if(!ai)continue;
       const old=[...user.old,...ai.old],now=[...user.now,...ai.now];
       // Another candidate, a secret or a request to keep quiet: spacing and punctuation only.
-      if(old.length+now.length&&(messages.some(id=>(oldRow.get(id)?.candidate||"")!==(newRow.get(id)?.candidate||""))||secret(t,n,old,now)||SECRET_CUE.test(t.user)||SECRET_CUE.test(n.user)))continue;
+      if(old.length+now.length&&(messages.some(id=>(oldRow.get(id)?.candidate||"")!==(newRow.get(id)?.candidate||""))||secret(t,n,old,now)||SECRET_CUE.test([t.user,n.user,...old,...now].join("\n"))))continue;
       out.map.set(t.ref,n.ref);out.edits.push({t,n,old,now});for(const id of messages)out.rowIds.add(id);
     }
     return out;
@@ -14968,7 +14969,7 @@ if(root)await initAddonEngine(root);
   function editTouch(p,people){
     const words=l=>factWords(l,people),near=(w,list)=>list.some(o=>sameWord(w,o)),a=p.old.map(words),b=p.now.map(words),other=(x,y)=>x.map(l=>({all:l,cut:l.filter(w=>!near(w,y.flat()))}));
     let rows=[...other(a,b),...other(b,a)].filter(l=>l.cut.length);if(!rows.length)rows=[...a,...b].filter(l=>l.length).map(l=>({all:l,cut:l}));
-    const named=(v,n)=>v.includes(calledName(n)),x=p.old.join(" "),y=p.now.join(" "),gone=people.filter(n=>named(x,n)&&!named(y,n)),come=people.filter(n=>named(y,n)&&!named(x,n)),swap=gone.length&&come.length?[...gone,...come]:[];
+    const named=isNamed,x=p.old.join(" "),y=p.now.join(" "),gone=people.filter(n=>named(x,n)&&!named(y,n)),come=people.filter(n=>named(y,n)&&!named(x,n)),swap=gone.length&&come.length?[...gone,...come]:[];
     return (body,title="")=>{
       const t=words(title),c=words(body),hits=l=>l.filter(w=>near(w,c)).length;
       return title===null?rows.some(l=>hits(l.cut)):title?swap.some(n=>named(title+" "+body,n))||rows.some(l=>l.cut.some(w=>near(w,t))||hits(l.cut)>=(l.cut.length>3?2:1)):rows.some(l=>hits(l.cut)&&hits(l.all)>=Math.min(2,l.all.length));
