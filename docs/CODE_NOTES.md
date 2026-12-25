@@ -859,3 +859,7 @@
   The story keeps its text and only gives up the last turn, which the next summary reads again in full. Treating the new reply as an edit would need an AI connection and cuts long replies. A paragraph that told only this turn is taken out (seen live: the same sentence twice); a paragraph on several turns stays, because the other turns would be lost. An unfinished full build keeps its own reference (checkInitialSource accepts it) so that the reply is read after the build.
 - `function commitInitialPart(` (a small edit gave the turns new refs)
   The stored build is the one that was given the new references; the answer's references are translated by position. The edited words wait in pendingEdits (holdEdits also counts the parts of the build), so accepting the answer does not lose the edit.
+- `const guard=()=>{if(ctrl.signal.aborted)` (Zero Lab `startGeneration`)
+  Leaving the room only detaches the request (`ctrl.keep` in `handleRoomChange`): the answer is already being paid for, so it finishes and is saved under the room id taken at the start, never the current one. No second request is made after leaving. Cancel and closing the viewer still abort it. The three built-in apps have their own request (`runAi`) without `keep` and stop as before.
+- `if(frame&&cached&&compareVersions(` (iOS loader `main`)
+  Both the page and the chat frame used to download, compile and store the same 1.6 MB at an update. The frame now runs what is stored unless there is nothing it can run; for one page view it may be one version behind the page.
