@@ -6766,7 +6766,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["삭제가 안 되던 문제를 고쳤어요","휴지통을 눌러도 확인창이 안 뜨고 안 지워질 때가 있었어요. 이제 제로북 창으로 물어보고 바로 지워요."]];
+    const changes=[["삭제가 안 되던 문제를 고쳤어요","휴지통을 눌러도 확인창이 안 뜨고 안 지워질 때가 있었어요. 이제 제로북 창으로 물어보고 바로 지워요."],["제로랩 아이콘이 바뀌었어요","툴바와 앱 목록의 그림을 새로 바꿨어요."],["러브잇 메모가 더 자연스러워졌어요","내 답을 그대로 따라 하거나 내 말투로 쓰는 일을 줄였어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
