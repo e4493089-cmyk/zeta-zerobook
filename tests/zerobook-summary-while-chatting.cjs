@@ -5,7 +5,7 @@ const assert = require("node:assert/strict"), { load } = require("./lib/policy-h
 const plain = v => JSON.parse(JSON.stringify(v));
 let clock = 100, state, next, saved, lore, here = "r", review = false, clash = 0, asked = 0, answer = null, applied, during = () => {}, kept = [];
 const n = 12, noop = () => {};
-const names = ["generateVerifiedSummary", "invalidateArchive", "archiveTurns", "hashText", "normalizeCards", "narrativePrefix", "noteVersion", "sameTurnRefs", "noteKey", "noteKind", "editKey"];
+const names = ["generateVerifiedSummary", "invalidateArchive", "archiveTurns", "hashText", "normalizeCards", "narrativePrefix", "noteVersion", "sameTurnRefs", "noteKey", "noteKind", "editKey", "draftWords"];
 const ctx = load({
   uid: p => p + "-1", now: () => ++clock, legacyCards: () => [], summaryTask: null, hostRoomId: () => here, showToast: noop, setTimeout, panelOpen: () => false, parentActionBusy: false, apiLabels: {}, getSecrets: async () => ({}),
   diagReason: e => e.reason || "other", autoSummaryHeld: () => false, retainFailedApiResponse: async () => { kept.push("failed"); },
@@ -35,6 +35,7 @@ const run = () => ctx.generateVerifiedSummary("r", state.rooms.r, true, {}, true
   await assert.rejects(run(), /변경/); assert.deepEqual(saved, []); assert.ok(state.rooms.r.archiveDraft, "the paid answer is kept as a draft"); assert.equal(state.rooms.r.narrative.refs.length, n - 2);
   // 1.11.34: that draft no longer stops the next automatic summary; it is kept for the user and the new words are summarized
   assert.equal((await run()).kind, "saved"); assert.equal(asked, 2); assert.deepEqual(state.rooms.r.narrative.refs, now()); assert.match(kept.join(), /적용하지 않은 요약/);
+  assert.notEqual(ctx.draftWords([{ user: "언덕", ai: "에서 본 등대" }]), ctx.draftWords([{ user: "언덕에서", ai: " 본 등대" }]), "1.11.35: who said it counts");
   // The user leaves the room while the AI writes: nothing is asked again, the answer is applied on return.
   start(n - 2); next = () => talk(); during = () => { here = "other"; }; await assert.rejects(run(), /대화방 변경/); assert.ok(state.rooms.r.archiveDraft); assert.deepEqual(saved, []);
   here = "r"; assert.equal((await run()).kind, "idle"); assert.equal(asked, 1); assert.deepEqual(saved, [2]); assert.deepEqual(state.rooms.r.narrative.refs, now()); assert.deepEqual(plain(lore), now().slice(-2)); assert.deepEqual(kept, []);

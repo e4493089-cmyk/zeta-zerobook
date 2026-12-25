@@ -22,10 +22,10 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       assert.deepEqual([s.qa, s.diary, s.asked], [["새 질문 하나", "옛 질문"], ["등대에 간 날"], 1], "questions only: the diary is left alone"); assert.match(s.system, /옛 질문 \(이미 나온 질문이다/);
       await open(); await press('[data-only="diary"]', [{ qa: [q("새 질문 하나")], charDiary: diary }]); s = await st();
       assert.deepEqual([s.qa, s.diary, s.asked], [["옛 질문"], ["언덕에 간 날", "등대에 간 날"], 1], "diary only: no question is added");
-      assert.ok(s.system.includes("등대에 간 날"), "earlier diaries are sent so that they are not repeated"); assert.match(s.system, /아직 쓰지 않은 다른 순간/);
+      assert.ok(s.system.includes("등대에 간 날"), "earlier diaries are sent so that they are not repeated"); assert.match(s.system, /아직 쓰지 않은 순간/);
       // what has just happened is sent, also for a book that never touched the setting; a chosen range is kept
       const sends = async gen => { await p.evaluate(async ([key, qa, diary, gen]) => { H.room = { ...(await getState()).rooms["room-A"] }; H.room.turns = Array.from({ length: 30 }, (_, i) => ({ user: "가상 말 " + i + "번", ai: "@가상 A: " + "나".repeat(300) })); await addonRawWrite(key, { v: 1, profile: { userName: "가상 나", charName: "가상 A" }, gen, qa, diary }); await H.open("official.love-it"); }, [key, old, oldDiary, gen]); await p.waitForTimeout(350); await press('[data-only="diary"]', [{ qa: [], charDiary: diary }]); return (await st()).system; };
-      s = await sends({ refScope: "narrative" }); assert.ok(s.includes("가상 말 29번") && !s.includes("가상 말 5번"), "the newest turns reach the AI"); assert.match(s, /일기는 지금 장면을 중심으로/);
+      s = await sends({ refScope: "narrative" }); assert.ok(s.includes("가상 말 29번") && !s.includes("가상 말 5번"), "the newest turns reach the AI"); assert.match(s, /지금 장면이 목록에 없으면 지금 장면을 쓰고/);
       s = await sends({ refScope: "narrative", scopeSet: true }); assert.ok(!s.includes("가상 말 29번"), "story and notes only, when chosen"); assert.ok(!s.includes("지금 장면이다"));
       // 1.11.32: what the partner does not know stays out, whatever range is chosen; what they know or hide is told as such
       const hidden = { id: "k1", type: "knowledge", title: "숨긴 반지", body: "서랍 밑에 있다", sourceRefs: ["t20"], updatedAt: 1 }, own = { id: "k2", type: "knowledge", title: "깨진 컵", body: "몰래 치웠다", sourceRefs: [], updatedAt: 1 };
@@ -47,6 +47,15 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       assert.deepEqual([s.qa, s.diary[0], s.asked], [["옛 질문"], "글만 온 일기", 2], "a diary sent as plain text counts, and a failed second request loses nothing"); assert.match(s.toast, /새 문답은 나오지 않아/);
       await open(); await press('[data-only="qna"]', [{ qa: [q("옛 질문")] }, { qa: [q("옛 질문")] }]); s = await st();
       assert.deepEqual([s.qa.length, s.asked], [1, 2], "asked twice at most"); assert.ok(!s.system.includes("옛 질문") && s.system.includes("전에 없던 소재"), "1.11.33: nothing to copy the second time"); assert.match(s.toast, /이미 있던 질문만/);
+      // 1.11.35: a diary about a scene that already has one is asked for once more, without the last turns; two different days stay
+      const pier = { id: "d2", type: "char", title: "등대와 편지", body: "등대 계단 끝에서 낡은 편지를 주웠다. 봉투에는 젖은 우표가 붙어 있었고, 갈매기가 난간 위로 내려앉았다. 편지를 접어 외투 안쪽에 넣었다.", date: "2026-12-24", comments: [], createdAt: 1 };
+      const pierAgain = { title: "편지 한 장", body: "낡은 편지를 주운 건 등대 계단이었다. 우표는 젖어 있었고 난간에는 갈매기가 앉아 있었다. 봉투를 외투 안쪽에 넣고 천천히 내려왔다." }, market = { title: "시장 구경", body: "좁은 골목 시장에서 귤을 한 봉지 샀다. 상인이 덤으로 군밤을 얹어 주었다. 종이봉투가 따뜻해서 손을 녹이며 걸었다." };
+      const room30 = () => p.evaluate(async () => { H.room = { ...(await getState()).rooms["room-A"] }; H.room.turns = Array.from({ length: 30 }, (_, i) => ({ user: "가상 말 " + i + "번", ai: "@가상 A: 응." })); });
+      await room30(); await open([pier]); await press('[data-only="diary"]', [{ qa: [], charDiary: market }]); s = await st(); assert.deepEqual([s.diary[0], s.asked], [market.body, 1]); assert.ok(s.system.includes("가상 말 29번") && !s.system.includes("지금 장면을 중심으로"), "nothing pulls it back to the written scene");
+      await room30(); await open([pier]); await press('[data-only="diary"]', [{ qa: [], charDiary: pierAgain }, { qa: [], charDiary: market }]); s = await st(); assert.deepEqual([s.diary, s.asked], [[market.body, pier.body], 2]); assert.ok(s.system.includes("가상 말 23번") && !s.system.includes("가상 말 24번"), "the written scene is not sent again"); assert.match(s.system, /이미 쓴 장면이라 버렸다/);
+      await room30(); await open([pier]); await press("#btn-generate-all", [{ qa: [q("새 질문 하나")], charDiary: pierAgain }, { qa: [], charDiary: pierAgain }]); s = await st(); assert.deepEqual([s.qa.length, s.diary.length, s.asked], [2, 2, 2], "no other scene: the answer is kept"); assert.match(s.toast, /비슷한 일기/);
+      await room30(); await open([pier]); await press('[data-only="diary"]', [{ qa: [], charDiary: pierAgain }, "fail"]); s = await st(); assert.equal(s.diary.length, 2, "a failed second request loses nothing");
+      await p.evaluate(() => { H.room = null; });
       // 1.11.34: the same question with other endings is a copy too; a question that only sounds alike is not
       await open(); await press('[data-only="qna"]', [{ qa: [q("옛 질문!"), q("우리가 같이 살면 가장 먼저 하고 싶은 일은?"), q("우리가 같이 살면 가장 먼저 하고 싶은 일은 뭐야?"), q("우리가 같이 여행 가면 가장 먼저 하고 싶은 일은?")] }]); s = await st();
       assert.deepEqual(s.qa, ["우리가 같이 살면 가장 먼저 하고 싶은 일은?", "우리가 같이 여행 가면 가장 먼저 하고 싶은 일은?", "옛 질문"]);

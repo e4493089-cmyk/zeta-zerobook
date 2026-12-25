@@ -851,3 +851,5 @@
   Only drafts with `words` (made automatically, without "check before saving"). turnEdits gives a rewritten answer its new reference, also inside the draft, so references alone would accept a summary of words that are gone; the fingerprint of the summarized words decides.
 - `const sameQ=(a,b)=>`
   Share of three-letter pieces, both ways, at least 80%. One way or a lower bar also drops different questions built alike ("the most thankful moment" / "the most hurtful moment").
+- `const sameScene=(a,b)=>`
+  Share of the new diary's content words (no names, no words of time) that the old one has too. Measured on six real diaries: 0.31-0.47 for the same scene, 0-0.10 for different ones; 0.22 lies between. Under eight words nothing is decided.

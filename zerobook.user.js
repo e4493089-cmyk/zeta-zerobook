@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.11.34
+// @version      1.11.35
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.34"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.35"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -6784,7 +6784,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["요약하다가 멈추는 일이 줄어요","요약하는 동안 다른 방에 다녀오거나 답변을 다시 받아도, 다음 자동 요약이 멈추지 않고 알아서 이어져요."],["기억 노트를 고쳐도 요약을 버리지 않아요","요약 중에 노트를 고치면 고친 노트는 그대로 두고 나머지만 반영해요."],["제로랩이 더 안정적이에요","AI 답변의 작은 형식 실수는 고쳐서 읽고, 러브잇은 말만 바꾼 같은 질문을 걸러요. 상대가 모르는 비밀도 더 꼼꼼히 가려요."]];
+    const changes=[["러브잇 비밀 일기가 겹치지 않게 했어요","같은 장면을 또 쓰면 알아채고, 아직 안 쓴 다른 장면으로 한 번 더 부탁해요."],["다른 장면이 없으면 알려 줘요","그래도 비슷한 일기가 나오면 지우지 않고 저장한 뒤 알려 드려요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -10912,7 +10912,7 @@ const tpl=o.boardPrompt||(isTA&&o.arcana?o.arcana:k==="loveDaily"&&preset.id==="
 if(ui.abortCtrl)throw Object.assign(Error("busy"),{name:"AbortError"});
 const ctrl=new AbortController();ui.abortCtrl=ctrl;busy.hidden=false;busy.replaceChildren(SP(o.lbl||"AI 작성 중…"),B("sm","중단",()=>ctrl.abort()));
 try{
-const rm0=(await getState()).rooms?.[rid],rmUse=o.cut>0&&isA(rm0?.turns)?{...rm0,turns:rm0.turns.slice(0,o.cut)}:rm0;
+const rm0=(await getState()).rooms?.[rid],rmUse=o.cut&&isA(rm0?.turns)?{...rm0,turns:rm0.turns.slice(0,o.cut)}:rm0;
 if(ctrl.signal.aborted)throw ctrl.signal.reason||Object.assign(Error(),{name:"AbortError"});
 const dis=new Set(o.scope==="recent"?["narrative","cards","people","known"]:o.scope==="narrative"?["recent"]:[]);
 const col=isTA&&o.arcana&&o.scope==="none"?{refs:{}}:collectAddonReferences(preset,rmUse,o.tgs||[],{disabledRefs:dis,pastRecords:[]});
@@ -12598,6 +12598,8 @@ const memoKey=x=>String(x||"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
 const share=(t,src)=>{let n=0;for(let i=0;i<t.length-2;i++)if(src.some(x=>x.includes(t.slice(i,i+3))))n++;return n/(t.length-2);};
 // Same question in other words. Both ways, so "~ living together" and "~ travelling together" stay two questions.
 const sameQ=(a,b)=>a===b||Math.min(share(a,[b]),share(b,[a]))>=.8;
+// A diary about a scene that already has one. (+)
+const sameScene=(a,b)=>{const [x,y]=[a,b].map(t=>[...new Set(factWords(t.title+" "+t.body,[P.userName,P.charName]).filter(w=>!TIME_WORD.test(w)))]);return Math.min(x.length,y.length)>=8&&x.filter(w=>y.some(o=>sameWord(w,o))).length/x.length>=.22;};
 const badMemo=(r,said)=>{
 const t=memoKey(r.reply),w=memoKey(r.writer),me=memoKey(P.userName);if(!t||w&&w===me&&me!==memoKey(P.charName))return true;
 const src=said.map(memoKey);if(t.length<3)return src.includes(t);
@@ -12710,12 +12712,12 @@ return [...book.qa.map(x=>({...x,type:"qna",title:"Q"+x.num+" · "+x.question,bo
 
 const generate=async(part="all")=>{
 const cfg=state.settings,mode=cfg.answerMode,wantQ=part!=="diary",single=part==="one"||part==="qna",count=part==="one"?1:cfg.questionCount;
-const qs=[],seen=cfg.preventDuplicate?d.qa.map(x=>memoKey(x.question)):[];let diary=null,known=0;
+const qs=[],seen=cfg.preventDuplicate?d.qa.map(x=>memoKey(x.question)):[];let diary=null,spare=null,known=0;
 // What the first answer left out is asked for once more, without the old questions (some models copy them); what came is kept. (+)
 for(let turn=0;turn<2&&(wantQ&&!qs.length||!single&&!diary);turn++){
-const needQ=wantQ&&!qs.length,needD=!single&&!diary,old=d.diary.filter(x=>x.type==="char").slice(0,5).map(x=>x.title+" - "+String(x.body).slice(0,120)).join(" / "),again=!turn?needQ?"":"이번에는 qa를 빈 배열로 두고 charDiary만 쓴다":needQ?"앞선 답의 문답은 이미 있는 질문이거나 답변이 비어 쓰지 못했다. 전에 없던 소재로 질문을 새로 짓고 charAnswer를 모두 채운다"+(mode==="ai"?". userAnswer도 채운다":""):"앞선 답에 비밀 일기가 빠졌다. qa는 빈 배열로 두고 charDiary의 title과 body만 쓴다";
-let r;try{r=await ai("loveDaily",{count:needQ?count:0,categories:cfg.categories.join(", "),answerMode:mode==="ai"?"AI 대리 작성":"상대만 답변",existingQuestions:!cfg.preventDuplicate||turn||!d.qa.length?"":exQ()+" (이미 나온 질문이다. 그대로 옮기거나 말만 바꾸지 않는다)",diary:needD?"필수":"제외",extraGuide:[G.extraGuide,again,G.refScope==="narrative"?"":"[최근 대화]의 끝이 지금 장면이다."+(needQ?" 질문은 모두 새로 짓고, 절반 이상은 최근 대화에 나온 일을 소재로 삼는다.":"")+(needD?" 일기는 지금 장면을 중심으로 쓴다.":""),needD&&old?"이미 쓴 일기: "+old+". 여기 나온 사건은 다시 쓰지 않는다. 지금 장면도 이미 썼다면 최근 대화나 서사에서 아직 쓰지 않은 다른 순간을 골라 쓴다.":""].filter(Boolean).join("\n")},turn?"빠진 항목 다시 생성 중…":!wantQ?"비밀 일기 생성 중…":single?"새 질문 생성 중…":"문답과 비밀 일기 생성 중…");}
-catch(e){if(e.name==="AbortError"||!qs.length&&!diary)throw e;break;}
+const needQ=wantQ&&!qs.length,needD=!single&&!diary,old=d.diary.filter(x=>x.type==="char").slice(0,5).map(x=>x.title+" - "+String(x.body).slice(0,120)).join(" / "),again=!turn?needQ?"":"이번에는 qa를 빈 배열로 두고 charDiary만 쓴다":needQ?"앞선 답의 문답은 이미 있는 질문이거나 답변이 비어 쓰지 못했다. 전에 없던 소재로 질문을 새로 짓고 charAnswer를 모두 채운다"+(mode==="ai"?". userAnswer도 채운다":""):(spare?"앞선 답의 일기는 이미 쓴 장면이라 버렸다. 그 장면은 빼고 다른 순간을 쓴다.":"앞선 답에 비밀 일기가 빠졌다.")+" qa는 빈 배열로 두고 charDiary의 title과 body만 쓴다";
+let r;try{r=await ai("loveDaily",{count:needQ?count:0,categories:cfg.categories.join(", "),answerMode:mode==="ai"?"AI 대리 작성":"상대만 답변",existingQuestions:!cfg.preventDuplicate||turn||!d.qa.length?"":exQ()+" (이미 나온 질문이다. 그대로 옮기거나 말만 바꾸지 않는다)",diary:needD?"필수":"제외",extraGuide:[G.extraGuide,again,G.refScope==="narrative"?"":"[최근 대화]의 끝이 지금 장면이다."+(needQ?" 질문은 모두 새로 짓고, 절반 이상은 최근 대화에 나온 일을 소재로 삼는다.":"")+(needD&&!old?" 일기는 지금 장면을 중심으로 쓴다.":""),needD&&old?"이미 쓴 일기: "+old+"\n일기는 이 목록에 없는 장면으로 쓴다. 지금 장면이 목록에 없으면 지금 장면을 쓰고, 이미 있으면 그 앞의 대화나 서사에서 아직 쓰지 않은 순간을 골라 그 순간만 쓴다.":""].filter(Boolean).join("\n")},turn?"빠진 항목 다시 생성 중…":!wantQ?"비밀 일기 생성 중…":single?"새 질문 생성 중…":"문답과 비밀 일기 생성 중…",spare&&!needQ?{cut:-6}:{});}
+catch(e){if(e.name==="AbortError"||!qs.length&&!diary&&!spare)throw e;break;}
 if(seq!==ui.viewerSeq||book!==d)return;
 if(needQ)for(const x of isA(r.qa)?r.qa:[]){
 const q=typeof x?.question==="string"?x.question.trim():"",k=memoKey(q);
@@ -12723,13 +12725,14 @@ if(q&&seen.some(o=>sameQ(k,o))){known++;continue;}
 if(!q||!String(x.charAnswer||"").trim()||(mode==="ai"&&!String(x.userAnswer||"").trim())||qs.length>=count)continue;
 if(cfg.preventDuplicate)seen.push(k);qs.push(x);
 }
-const c=r.charDiary,body=typeof c==="string"?c:c?.body;if(needD&&typeof body==="string"&&body.trim())diary={title:String(c.title||"비밀 일기"),body};
+const c=r.charDiary,body=typeof c==="string"?c:c?.body;if(needD&&typeof body==="string"&&body.trim()){const x={title:String(c.title||"비밀 일기"),body};if(d.diary.some(o=>o.type==="char"&&sameScene(x,o)))spare=x;else diary=x;}
 }
+const again=!diary&&!!spare;diary||=spare;
 if(!qs.length&&!diary)throw Error(!wantQ?"AI가 일기를 쓰지 않았어요. 다시 생성하거나 다른 모델로 바꿔 보세요.":known?"이미 있던 질문만 나왔어요. 설정에서 카테고리를 바꾸거나 질문 중복 방지를 꺼 보세요.":"AI가 문답을 쓰지 않았어요. 다시 생성하거나 다른 모델로 바꿔 보세요.");
 const base=d.qa.length;
 d.qa.unshift(...qs.map((x,i)=>mkQa({date:day(),num:base+qs.length-i,mode,category:String(x.category||cfg.categories[0]),question:x.question.trim(),charAnswer:String(x.charAnswer),userAnswer:mode==="ai"?String(x.userAnswer):"",revealed:mode==="ai"})));
 if(diary)d.diary.unshift(mkDy({date:day(),type:"char",...diary}));
-state.qnaIndex=0;state.qnaListOpen=false;if(diary){state.diaryIndex=0;state.diaryListOpen=false;}await sv();renderAll();if(!wantQ)showToast("새 비밀 일기를 저장했어요.");else if(!qs.length)showToast("새 문답은 나오지 않아 비밀 일기만 저장했어요.");else if(!single&&!diary)showToast("비밀 일기는 나오지 않아 문답만 저장했어요.");else if(qs.length<count)showToast(qs.length+"개의 새 문답을 저장했어요.");
+state.qnaIndex=0;state.qnaListOpen=false;if(diary){state.diaryIndex=0;state.diaryListOpen=false;}await sv();renderAll();if(again)showToast("쓸 만한 다른 장면이 없어 비슷한 일기가 나왔어요.");else if(!wantQ)showToast("새 비밀 일기를 저장했어요.");else if(!qs.length)showToast("새 문답은 나오지 않아 비밀 일기만 저장했어요.");else if(!single&&!diary)showToast("비밀 일기는 나오지 않아 문답만 저장했어요.");else if(qs.length<count)showToast(qs.length+"개의 새 문답을 저장했어요.");
 };
 const generateAllContent=act(()=>generate()),onlyBtns=root=>root.querySelectorAll("[data-only]").forEach(b=>{b.onclick=act(()=>generate(b.dataset.only));});
 // (+)
@@ -15833,7 +15836,7 @@ Return JSON only, with all three lists: {"memories":[{"n":1,"verdict":"keep"},{"
     return {raw:JSON.stringify(v),ids:ids.filter(k=>!hit.includes(k))};
   }
   // An automatic summary that was finished but not applied (room left, answer changed) no longer waits for a click. (+)
-  const draftWords=turns=>hashText(turns.map(t=>editKey(t.user+t.ai)).join());
+  const draftWords=turns=>hashText(turns.map(t=>editKey(t.user)+"|"+editKey(t.ai)).join());
   async function finishLeftDraft(id,draft,cfg,keys,task){
     const r=(await reconcileArchive(id,true)).room,d=r.archiveDraft;if(d?.createdAt!==draft.createdAt)return r;
     const turns=archiveTurns(r.archiveLedger.rows).filter(t=>d.refs.includes(t.ref));
