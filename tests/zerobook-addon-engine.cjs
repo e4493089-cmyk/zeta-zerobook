@@ -14,7 +14,7 @@ assert.ok(block, "ZEROBOOK_ADDON_ENGINE_BEGIN/END block not found");
 // Build isolated VM harness for engine functions
 const gmStore = new Map();
 const idbStore = new Map();
-let backendMode = "gm";
+let backendMode = "gm", bookRooms = {};
 const diagLog = [];
 
 const ctx = vm.createContext({
@@ -57,6 +57,7 @@ const ctx = vm.createContext({
       : "unrecorded"
   })),
   storageBackend: async () => backendMode,
+  getState: async () => ({ rooms: bookRooms }),
   get: async (k, fb) => (gmStore.has(k) ? JSON.parse(JSON.stringify(gmStore.get(k))) : fb),
   set: async (k, v) => { gmStore.set(k, JSON.parse(JSON.stringify(v))); },
   deleteValue: async k => { gmStore.delete(k); },
@@ -202,6 +203,19 @@ assert.equal(ctx.validateAddonPreset(validUserPreset, false).ok, true, "valid us
   assert.ok(!col.refs.secrets.includes("실제 진실은 취소됨"), "mistaken must not leak ground truth body");
 }
 
+// 4b. 1.11.23: the real room keeps turns without a reference, and a secret may rest on a whole stretch
+{
+  const raw = [["안녕.", "@서도윤: 오늘 날씨가 좋네요."], ["(혼자 있다)", "@강민재: 은색 반지를 서랍 밑에 숨겼다."], ["산책하자.", "@서도윤: 강가로 가요."]];
+  const make = (card, people = ["서도윤", "강민재"]) => ({ roomId: "r2", participantNames: people, narrative: { text: "둘은 강가를 걸었다. 민재는 은색 반지를 서랍 밑에 숨겼다. 저녁에는 비가 왔다.", stale: false },
+    turns: raw.map(([user, ai], i) => ({ turnId: "t" + i, user, ai })), archiveLedger: { rows: raw.map(([user, ai], i) => ({ turnId: "t" + i, ref: "t" + i + ":h", user, ai })) },
+    cards: [{ id: "k", type: "knowledge", title: "숨긴 반지", body: "은색 반지를 서랍 밑에 숨겼다.", sourceRefs: ["t1:h"], ...card }] });
+  const go = card => ctx.collectAddonReferences({ ...validUserPreset, references: [...validUserPreset.references.filter(x => x.id !== "story"), { id: "story", source: "narrative", maxChars: 2000 }] }, make(card), ["서도윤"]).refs;
+  let refs = go({ notKnows: ["서도윤"] }); assert.ok(!refs.recent.includes("혼자 있다"), "the turn itself is left out"); assert.match(refs.recent, /날씨가 좋네요[\s\S]*강가로/);
+  assert.ok(!refs.story.includes("서랍")); assert.match(refs.story, /강가를 걸었다\. 저녁에는 비가/);
+  for (const x of [{ notKnows: ["서도윤"], evidenceScope: "chunk", sourceRefs: ["t0:h", "t1:h", "t2:h"] }, { mistaken: ["서도윤"] }, { suspects: ["서도윤"] }]) { refs = go(x); assert.ok(!(refs.recent + refs.story).includes("서랍"), "no truth: " + JSON.stringify(x)); assert.match(refs.recent, /날씨가 좋네요[\s\S]*혼자 있다[\s\S]*강가로/, "the rest of the stretch stays"); }
+  refs = go({ knows: ["서도윤"] }); assert.match(refs.recent, /서랍/); assert.match(refs.story, /서랍/);
+}
+
 // 5. Crypto draw uniqueness & orientation
 {
   const pool = Array.from({ length: 78 }, (_, i) => ({ id: i + 1, name: "Card " + (i + 1) }));
@@ -246,6 +260,22 @@ assert.equal(ctx.validateAddonPreset(validUserPreset, false).ok, true, "valid us
   assert.ok(idbStore.has("zetaMemory.v2.addon.engine"), "IDB vault must hold migrated manifest");
   assert.ok(idbStore.has("zetaMemory.v2.addon.record.roomA.user.sample-test.rec1"), "IDB vault must hold migrated record");
   assert.equal(gmStore.has("zetaMemory.v2.addon.record.roomA.user.sample-test.rec1"), false, "GM plaintext addon key must be deleted after verified IDB migration");
+
+  // 1.11.23: app records move too, also for a room that only used an app and was never listed
+  const A = "zetaMemory.v2.addon.", put = (m, k, v) => m.set(A + k, v), loveKey = "app.roomB.official.love-it.default", taKey = "app.roomA.official.couple-tarot.default";
+  const had = new Map(idbStore); gmStore.clear(); idbStore.clear(); bookRooms = { roomA: {}, roomB: {}, roomC: {} };
+  put(gmStore, "engine", { ...JSON.parse(JSON.stringify(m2)), rooms: { roomA: { bytes: 1 } } }); put(gmStore, "room.roomA", { records: [], appKeys: [taKey] }); put(gmStore, taKey, { archive: [1] }); put(gmStore, "room.roomB", { records: [], appKeys: [loveKey] }); put(gmStore, loveKey, { qa: [1] });
+  const before = new Map(gmStore);
+  assert.deepEqual([...await ctx.addonRooms(await ctx.readAddonManifest())].sort(), ["roomA", "roomB"]);
+  await ctx.migrateAddonStorage("gm", "idb"); for (const k of [taKey, loveKey, "room.roomB"]) { assert.ok(idbStore.has(A + k), k); assert.ok(!gmStore.has(A + k), "no plaintext copy: " + k); }
+  // Someone who switched on an older version: the records are still in GM and are found there.
+  gmStore.clear(); for (const [k, v] of before) gmStore.set(k, v); for (const k of [taKey, loveKey, "room.roomB"]) idbStore.delete(A + k); backendMode = "idb";
+  assert.deepEqual(JSON.parse(JSON.stringify(await ctx.addonRawRead(loveKey))), { qa: [1] }); assert.equal((await ctx.addonRawRead("room.roomB")).appKeys[0], loveKey);
+  await ctx.addonRawWrite(loveKey, { qa: [1, 2] }); assert.ok(!gmStore.has(A + loveKey), "saved again: only in the vault"); assert.equal((await ctx.addonRawRead(loveKey)).qa.length, 2);
+  put(gmStore, loveKey, { qa: ["old"] }); await ctx.addonRawWrite(loveKey, { qa: ["new"] }); assert.ok(gmStore.has(A + loveKey), "an older record that was never taken over is not thrown away"); assert.equal((await ctx.addonRawRead(loveKey)).qa[0], "new");
+  await ctx.addonRawDelete(loveKey); assert.equal(await ctx.addonRawRead(loveKey), null); await ctx.deleteRoomAddonData("roomB"); assert.equal(await ctx.addonRawRead("room.roomB"), null, "an unlisted room is deleted too, and stays deleted");
+  await ctx.addonRawDelete(taKey); assert.equal(await ctx.addonRawRead(taKey), null);
+  bookRooms = {}; gmStore.clear(); idbStore.clear(); for (const [k, v] of had) idbStore.set(k, v);
 
   // Room deletion on IDB backend
   backendMode = "idb";

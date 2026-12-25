@@ -727,3 +727,39 @@
 ### 1.11.22
 
 - `gptToken` · `gptStore`: ChatGPT refresh tokens work once. Two tabs refreshing together left the loser with `invalid_grant`, and it removed the winner's new sign-in. The refresh now runs under a lock shared by all tabs, and a sign-in is only replaced or removed while it is still the one the refresh started from. A sign-out in another tab is not undone either.
+
+### 1.11.23
+
+- `addonRawRead` · `addonLeft`: until 1.11.22 a switch from GM to IndexedDB copied presets and generic records but not the records of Love It, tarot and the board (`app.*`), nor any room that was missing from the manifest. They stayed in GM, out of sight. The vault now falls back to GM for these keys, and a write that takes over the GM record, or a delete, also removes the GM copy, so nothing comes back after it was deleted. If the vault already had its own newer record for the key, the GM one is left where it is instead of being thrown away. The other direction (IndexedDB to GM) has no such fallback: old IndexedDB copies are kept there on purpose and could bring back deleted records.
+- `addonRooms`: rooms in the manifest plus rooms of the book whose settings list app records.
+- `collectAddonReferences`: `room.turns` has no `ref`, so the secret filter never matched in a real room. References are now looked up by turn. A secret of a single turn removes that turn; one that rests on a whole stretch, or that the person only suspects or misunderstands, removes the sentences that tell it (`hushStory`), otherwise the recent conversation would be empty.
+- `vaultLive`: once the vault was opened again in this session it stays in use, even if the script manager does not keep the setting.
+
+### 1.11.23에 옮긴 설명 (제로랩 엔진)
+
+- `addonPartners`: People to choose from. Passers-by are left out: someone must be a character of the plot, speak in three answers (fewer in a short room) or appear in three memories, and not be a plain word such as "점원" or "행인 1".
+- `zlKb`: 제로랩 설정 창: 시안 구조(내 모듈 / 스토어 / 데이터 관리)에 기존 설치·삭제·가져오기 기능을 연결한다.
+- `zlMq`: One light/dark choice (zerolab.theme) for this window and all apps. App screens inherit the colours from the host element.
+- `covers`: A new reference is covered by the old one with its id, else by any old one of the same source that allows as much.
+- `requestGeneration`: A sheet appears only when a person or an input must be chosen; the request text stays in its advanced section.
+- `addonNumber`: Numbers written as text ("1.2k") and the reverse are accepted; objects, arrays and missing enums still fail.
+- `extractTemplateClasses`: Allowed classes: the literal ones in the template, and `prefix-{{state.x}}` with the values declared for x.
+- `subAnswer`: However the window goes away (cancel, backdrop, Esc, another window), a waiting zlConfirm is answered "no".
+- `stageActions`: Dock buttons of the current step. Draw-based: draw → reveal → interpret → new draw / reinterpret.
+- `window.addEventListener("keydown",e=>{if`: Registered on the window so it runs before the apps' own Esc handlers, which would close the whole app.
+- `CHAR_CSS`: The character with the most lines, a registered one first; the memory list is only in 가나다 order.
+- `renderZeroLabModal`: 2. Non-blocking Persistent Zero Lab Management Modal (preserves scroll position & partial DOM updates)
+- `addonFormatError`: Output errors are AI format problems: tagged so that they are not explained as injection mismatches.
+- `switchCategory`: Switching category only restores its unsaved work, else its newest record, else the first screen.
+- `if(failed&&diagReason(failed)==="respons`: askAI has already logged a failed request; only an unreadable answer is logged here.
+- `loading`: Inline status, not an overlay: the result and header stay usable while generating.
+- `partitionVars`: Selections used in the prompt keep their records apart; display-only ones do not.
+- `addonConfirm`: Without the Zero Lab screen there is no confirm window, so rights are never widened.
+- `xPct`: dropped close to the right edge: snap back to it, otherwise keep the exact place
+- `if(parsed.missing){`: Required text left out: ask once more, and keep whichever answer lacks less.
+- `addonSvgDataUri`: Copying from an AI chat turns the SVG namespace into a Markdown link: always write our own.
+- `addonMyName`: The name above the player's own bubbles; empty when it cannot be read soon.
+- `CHAR_CSS`: Reference collector: keeps secrets from the chosen character's view (§6.1)
+- `buildAddonPrompt`: Build the request text. Only the optional advanced preview ever shows it.
+- `kept`: The AI answered but saving failed: keep the result and retry the save only.
+- `addonCatalogInFlight`: Catalog fetch & SHA-256 verification (§9) — deduplicated & non-blocking
