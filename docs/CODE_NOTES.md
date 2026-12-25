@@ -867,3 +867,5 @@
   A request that outlives its room is listed until its result is saved. Deleting the room or that module's records there aborts it, so a late answer or a "try again" cannot bring deleted records back. Only this tab is covered. A module that was removed is refused inside `saveAddonRecord`.
 - `await serializedMutation("addon",async()=>{await migrateAddonStorage(` (`switchArchiveStorage`)
   The copy and the switch happen under the add-on lock: a result saved in between used to go to the old place after it had been copied.
+- `const again=e.zlmCode==="invalid_grant"&&!p.clientId;` (`gptLoginFinish`)
+  OpenAI's guide: after `invalid_grant` start a fresh authorization with the issued client ID of that attempt. Registering a new app each time was the old behaviour. The server gives the same answer for an expired code, a used one, a wrong verifier and an unknown client, so the message names no cause. The kept record has no address and no state: it only lends its client ID to the next sign-in, once.
