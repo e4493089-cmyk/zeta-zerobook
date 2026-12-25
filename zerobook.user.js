@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.11.15
+// @version      1.11.16
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.15"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.16"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -1136,7 +1136,7 @@
       const record=await vaultRecord("state");return record&&(mark||Number(record.revision)>revision)?"idb":"";
     }catch(_){return "";}
   }
-  const STORAGE_LOSS={idb:"저장소 설정이 풀려서 예전 기억이 보이고 있어요. 더 저장하기 전에 설정의 저장소 · 복구에서 [암호화 IndexedDB 전환]을 눌러 남아 있는 기억을 확인해 주세요. 지금 기억을 계속 쓰려면 [GM 저장소 전환]을 누르세요.",gm:"스크립트 관리자의 저장 내용이 마지막 저장보다 예전으로 돌아갔어요. 백업 파일이 있으면 복원해 주세요."};
+  const STORAGE_LOSS={idb:"저장소 설정이 풀려서 예전 기억이 보이고 있어요. 더 저장하기 전에 설정의 저장소 · 복구에서 [암호화 IndexedDB 전환]을 눌러 남아 있는 기억을 확인해 주세요. 지금 기억을 계속 쓰려면 [GM 저장소 전환]을 누르세요.",gm:"스크립트 관리자의 저장 내용이 마지막 저장보다 예전으로 돌아갔어요. 백업 파일이 있으면 복원한 뒤, 설정의 저장소 · 복구에서 [암호화 IndexedDB 전환]을 눌러 두면 다시 되돌아가는 것을 막을 수 있어요."};
   async function vaultRecord(name){
     const db=await openVault();
     return new Promise((resolve,reject)=>{
@@ -1154,7 +1154,21 @@
       const req=store.get(name);req.onsuccess=()=>{if(!req.result||req.result.revision!==expectedRevision){conflict=true;tx.abort();return;}store.put(record,name);};
     });
   }
-  async function storageBackend(){return (await get(VAULT_MODE,"gm"))==="idb"?"idb":"gm";}
+  // The script manager may go back to older data on every browser restart. When this browser last saved in IndexedDB and that copy is not older, go on with it.
+  let vaultResume=null,vaultResumed=false;
+  async function resumeVault(){
+    try{
+      if(storageMark()?.b!=="idb")return;
+      const record=await vaultRecord("state");if(!record||Number(record.revision)<(Number((await get(STORE.state,null))?.revision)||0))return;
+      if(!await unsealVault(record,"state"))return;
+      await set(VAULT_MODE,"idb");vaultResumed=true;
+    }catch(_){}
+  }
+  async function storageBackend(){
+    if((await get(VAULT_MODE,"gm"))==="idb")return "idb";
+    if(inChatFrame||storageMark()?.b!=="idb")return "gm";
+    await (vaultResume??=resumeVault());return (await get(VAULT_MODE,"gm"))==="idb"?"idb":"gm";
+  }
   async function readArchiveState(){
     if(await storageBackend()==="idb"){
       const value=await vaultRead("state");
@@ -1216,7 +1230,7 @@
       await set(STORE.state,state);await set(STORE.snapshots,snapshots);
       if(!equalData(state,await get(STORE.state,null))||!equalData(snapshots,await get(STORE.snapshots,[])))throw Error("GM 저장본 비교 실패 · IndexedDB 유지");
       await migrateAddonStorage("idb","gm");
-      await set(VAULT_MODE,"gm");storageMark("gm",state.revision);
+      storageMark("gm",state.revision);await set(VAULT_MODE,"gm");
     }
   }
   async function resetToLegacyStorage(){
@@ -1224,7 +1238,7 @@
     const raw=await get(STORE.state,null);
     if(!raw||!raw.rooms)throw Error("이전 GM 저장본이 없습니다.");
     if(!await zlmConfirm("전환 직전의 오래된 GM 저장본으로 돌아갑니다. 이후 IndexedDB에 기록한 기억은 현재 사용본에 반영되지 않습니다. IndexedDB 자체는 삭제하지 않습니다. 진행할까요?"))return;
-    await set(VAULT_MODE,"gm");storageMark("gm",raw.revision);return true;
+    storageMark("gm",raw.revision);await set(VAULT_MODE,"gm");return true;
   }
   function backupSettings(settings){
     return Object.fromEntries(Object.keys(DEFAULT_SETTINGS).filter(k=>Object.hasOwn(settings,k)).map(k=>[k,clone(settings[k])]));
@@ -3402,8 +3416,10 @@
       const tells=body=>sharedFacts({title:"",body},secret,names)>=2,scene=t.user+"\n"+t.ai,later=turns.slice(i+1).flatMap(x=>(x.user+"\n"+x.ai).split(/(?<=[.!?。])\s+|\n+/u));
       const barred=names.filter(n=>new RegExp(called(n).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\s*(?:이|가|씨|님)?\\s*(?:한테|에게)(?!만)[^.!?\\n]{0,15}(?:말하지|얘기하지|이야기하지|비밀)").test(secret)&&!later.some(x=>x.includes(called(n))&&/알게 되|알아차|들켰|털어놓|고백/.test(x)));
       for(const c of cards){
-        if(!changed.has(c.id)||c.type!=="character")continue;
+        if(!changed.has(c.id)||c.type==="knowledge"&&!barred.some(n=>c.knows?.includes(n)))continue;
         const lines=c.body.split(/(?<=[.!?。])\s+/u),told=lines.filter(tells);if(!told.length)continue;
+        // Any other record stays whole: the person who must not know is only taken off the list of those who know.
+        if(c.type!=="character"){if(barred.length){c.knows=(c.knows||[]).filter(n=>!barred.includes(n));c.hiding=c.hiding?.filter(n=>!barred.includes(n));c.uncertain=c.uncertain?.filter(n=>!barred.includes(n));c.notKnows=[...new Set([...(c.notKnows||[]),...barred])];}continue;}
         const rest=lines.filter(l=>!tells(l)).join(" ");
         const knows=[...new Set([...(c.people||[]),...(c.knows||[])])].filter(n=>!barred.includes(n)&&(n===c.title||scene.includes(called(n))));
         if(!rest){c.knows=knows;c.notKnows=[...new Set([...(c.notKnows||[]),...barred])];continue;}
@@ -6769,7 +6785,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["비밀을 아는 사람이 정확해졌어요","인물 카드에 적힌 비밀을 몰라야 할 사람도 아는 것처럼 보일 수 있던 문제를 고쳤어요. 비밀은 아는 사람만 적은 따로 된 기억으로 옮겨요."]];
+    const changes=[["저장 내용이 되돌아가도 저절로 이어져요","IndexedDB를 쓰면 저장소 설정이 풀려도 남아 있는 최신 기억으로 알아서 이어요. 안드로이드에서 기억이 크면 이 저장소를 권해요."],["비밀을 아는 사람이 더 정확해졌어요","사건 기록에 비밀이 섞여도, 말하지 말라고 한 사람은 아는 사람에서 빼요."],["답변에 새로 넣은 사건도 기억해요","답변을 고쳐 약속이나 사건을 추가하면 서사 요약에도 들어가요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -6856,7 +6872,7 @@
     void showInstalledRelease().finally(()=>{void zbUpdateCheck();});
     if(typeof syncZeroLabToolbarOnBoot==="function")void syncZeroLabToolbarOnBoot();
     setTimeout(() => { if (roomId === roomIdFromUrl() && !parentActionBusy) importDomTurns(roomId).catch(e=>runtimeDiag("room-load-error",{reason:diagReason(e),detailCode:diagDetail(e),kind:"visible"})); }, 1200);
-    try{const entry=await getState();const loss=await storageLoss(entry);if(loss)showToast(STORAGE_LOSS[loss],true);scheduleArchiveRefresh(roomId,archiveEntryNeedsFull(entry.rooms[roomId]));}catch(e){runtimeDiag("room-load-error",{reason:diagReason(e),detailCode:diagDetail(e)});reportFallbackButton(true);}
+    try{const entry=await getState();const loss=await storageLoss(entry);if(loss)showToast(STORAGE_LOSS[loss],true);else if(vaultResumed){vaultResumed=false;showToast("저장소 설정이 풀려 있어서, 이 브라우저에 남아 있는 최신 기억으로 다시 이었어요.");}scheduleArchiveRefresh(roomId,archiveEntryNeedsFull(entry.rooms[roomId]));}catch(e){runtimeDiag("room-load-error",{reason:diagReason(e),detailCode:diagDetail(e)});reportFallbackButton(true);}
   }
 
   function notifyOocSkipped(roomId,message){
@@ -14130,6 +14146,7 @@ if(root)await initAddonEngine(root);
       const size=value=>(encoder.encode(JSON.stringify(value)).length/1048576).toFixed(2);
       const addonNote=addonBytes>0?" · 부가기능 "+(addonBytes/1048576).toFixed(2)+"MB":"";
       document.getElementById("zlm-storage-info").textContent="현재 저장소: "+(backend==="idb"?"암호화 IndexedDB":"유저스크립트 GM")+" · 전체 "+size(state)+"MB · 현재 방 "+(room?size(room):"0.00")+"MB"+addonNote;
+      if(backend==="gm"&&/Android/.test(navigator.userAgent)&&size(state)>=5&&warnings&&!warnings.textContent){warnings.textContent="기억이 커서 저장이 끝나기 전에 브라우저가 꺼지면 예전 기억으로 돌아갈 수 있어요. 설정의 저장소 · 복구에서 [암호화 IndexedDB 전환]을 권해요.";warnings.hidden=false;}
     },["storage-info"]);
     display("방 이어가기",()=>{
       const carry=document.getElementById("zlm-carry-source"),oldCarry=carry.value;carry.replaceChildren(new Option("원본 대화방 선택",""),...Object.values(state.rooms).filter(r=>r.roomId!==roomId).map(r=>new Option(roomDisplayName(r,r.roomId)+" · "+r.roomId.slice(-6),r.roomId)));if([...carry.options].some(x=>x.value===oldCarry))carry.value=oldCarry;
@@ -14781,7 +14798,7 @@ if(root)await initAddonEngine(root);
     const format=file.name.toLowerCase().split(".").at(-1);
     const raw=await file.text();
     let userName="";
-    if(format==="txt"){userName=await zlmPrompt("TXT에는 역할 ID가 없어 사용자 화자 이름이 필요합니다. @나: 라면 나, @채연우: 라면 채연우를 입력하세요. 동일 이름의 NPC나 사용자 지문은 구분이 부정확할 수 있으므로 JSON 내보내기를 권장합니다.","나");if(userName===null)return;}
+    if(format==="txt"){userName=await zlmPrompt("TXT에는 역할 ID가 없어 사용자 화자 이름이 필요합니다. @나: 라면 나, @서아: 라면 서아를 입력하세요. 동일 이름의 NPC나 사용자 지문은 구분이 부정확할 수 있으므로 JSON 내보내기를 권장합니다.","나");if(userName===null)return;}
     const turns=importedTurns(raw,format,userName),digest=await importedDigest(turns),model=cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider],loaded=await loadModelMeta(cfg.apiProvider+"/"+cfg.apiModels[cfg.apiProvider]),job=importedJob(turns,digest,file.name,model,{chunkTurns:initialChunkTurns(cfg.initialChunk),narrativeMax:narrativeMax(cfg.narrativeMax)});
     if(!await zlmConfirm("완료된 RP "+turns.length+"턴을 "+job.parts.length+"회 요약 API 요청으로 자동 분류할까요? 파일 원문이 설정한 AI 제공자에게 전달됩니다. 현재 방 원문·턴 수·서사 요약은 바꾸지 않고 별도 기억으로 추가합니다."))return;
     const state=await getState(),room=state.rooms[id]||=normalizeRoom({},id);
@@ -15059,7 +15076,7 @@ if(root)await initAddonEngine(root);
 memories: one entry for EVERY number. "keep" if still true; "fix" if part of it is now wrong; "drop" only if nothing of it is true any more.
 story: the same for story sentences: one entry for EACH of these numbers: ${rows.map((x,i)=>hit(x)?i+1:0).filter(Boolean).join(", ")||"none"}; and for any other sentence that is now wrong. "drop" if it no longer happened.
 "fix" needs "change": pairs [words copied exactly from that text, words to put there instead]. Copy only the few wrong words, but enough of them that they occur once in the text, with the Korean particle if it changes (의사가 → 화가가). What the edit does not speak of, such as another day, time or event in the same text, stays. A text that already agrees with the sentence after the edit is "keep".
-add: only if an edit adds a new event that matters and no story sentence tells it: one short sentence and the number of the story sentence it follows. Otherwise null.
+add: when an edit adds something no story sentence tells yet and that may matter later (an event, a promise or plan, a decision, a place, something given, lost or found, a change between people): {"text":"one short sentence","after":number of the story sentence it follows}. null only for gestures, mood and rewording.
 Return JSON only: {"memories":[{"n":1,"verdict":"keep"},{"n":2,"verdict":"fix","change":[["",""]]}],"story":[{"n":1,"verdict":"keep"},{"n":2,"verdict":"fix","change":[["",""]]}],"add":null}
 
 [수정된 대화]
@@ -15105,8 +15122,8 @@ Return JSON only: {"memories":[{"n":1,"verdict":"keep"},{"n":2,"verdict":"fix","
       if(canReleaseCard(room,c,valid)){c.stale=false;delete c.staleReason;}else if(kind==="keep")continue;
       c.updatedAt=stamp;
     }
-    let tail="";const swap=t=>story.reduce((s,[old,next])=>s.split(old).join(next),t).replace(/ {2,}/g," ").replace(/\n{3,}/g,"\n\n").trim(),extra=str(value.add?.text).slice(0,300),after=job.rows[Number(value.add?.after??value.add?.n)-1],home=job.edits.find(p=>p.now.length);
-    if(extra&&home&&!bad.length&&!room.narrative.stale&&!room.narrative.text.includes(extra)){const at=story.find(x=>x[0]===after);if(at)at[1]=(at[1]+" "+extra).trim();else if(after)story.push([after,after+" "+extra]);else tail="\n\n"+extra;}
+    let tail="";const swap=t=>story.reduce((s,[old,next])=>s.split(old).join(next),t).replace(/ {2,}/g," ").replace(/\n{3,}/g,"\n\n").trim(),added=Array.isArray(value.add)?value.add[0]:value.add,extra=str(added?.text??added?.sentence??added).slice(0,300),after=job.rows[Number(added?.after??added?.n)-1],home=job.edits.find(p=>p.now.length);
+    if(extra.length>4&&home&&!bad.length&&!room.narrative.stale&&!room.narrative.text.includes(extra)){const at=story.find(x=>x[0]===after);if(at)at[1]=(at[1]+" "+extra).trim();else if(after)story.push([after,after+" "+extra]);else tail="\n\n"+extra;}
     if((story.length||tail)&&!room.narrative.stale){room.narrative={...room.narrative,text:swap(room.narrative.text)+tail,updatedAt:stamp};room.segments=normalizeSegments((room.segments||[]).map(s=>({...s,text:(swap(s.text)||s.text)+(s.level===1&&s.refs.includes(home?.ref)?tail:"")})));}
     done.story=story.length+(tail?1:0);room.updatedAt=stamp;
     return done;

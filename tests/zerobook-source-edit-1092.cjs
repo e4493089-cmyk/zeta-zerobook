@@ -296,3 +296,9 @@ for (const f of failures) console.log("FAIL " + f);
 assert.equal(failures.length, 0);
 console.log("Small edits rebound, real changes strict, chunk notes, prefix recovery, secrets in the story");
 })().catch(e => { console.error(e); process.exit(1); });
+{ // 1.11.16, seen live: a new event was never added because the request did not say in which form to write it.
+  const job = ctx.editRequest(dream().r); assert.match(job.prompt, /\{"text":"one short sentence","after":number/);
+  const LINE = "나루는 이젤을 새로 샀다.", put = add => { const { r } = dream(), text = r.narrative.text, j = ctx.editRequest(r); ctx.applyEditVerdicts(r, j, answer(j, {}, { add }), 900); return [r.narrative.text === text, r.narrative.text.split(LINE).length - 1]; };
+  for (const add of [LINE, [{ text: LINE, after: 1 }], { sentence: LINE, n: 1 }]) assert.deepEqual(put(add), [false, 1], JSON.stringify(add));
+  for (const add of [null, "", "null", "없음", {}, [], 3, { text: null }]) assert.deepEqual(put(add), [true, 0], JSON.stringify(add));
+}

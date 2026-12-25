@@ -3,7 +3,7 @@
 const fs = require("fs"), path = require("path"), assert = require("node:assert/strict"), { chromium } = require("playwright");
 const src = fs.readFileSync(process.env.SRC || path.resolve(__dirname, "../../zerobook.user.js"), "utf8");
 const HOOK = '  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startBookUI';
-const code = src.replace(HOOK, () => "  window.tb={getState,saveState,switchArchiveStorage,storageBackend,openPanel,vaultRead,openVault,resetToLegacyStorage,storageLoss,storageMark,getSettings,mergeRoomBackup};" + HOOK.trimStart());
+const code = src.replace(HOOK, () => "  window.tb={getState,saveState,switchArchiveStorage,storageBackend,openPanel,vaultRead,openVault,resetToLegacyStorage,storageLoss,storageMark,STORAGE_MARK,getSettings,mergeRoomBackup};" + HOOK.trimStart());
 (async () => {
   const b = await chromium.launch(); try {
     const scenario = async fn => {
@@ -31,16 +31,25 @@ const code = src.replace(HOOK, () => "  window.tb={getState,saveState,switchArch
       scenario(async t => {
         await t.write("예전"); let old = t.copy(); await t.toIdb(); old = { ...old, [KEY]: t.copy()[KEY] };
         await t.write("새 기억"); assert.deepEqual((await t.look()).out, { text: "새 기억", backend: "idb", warn: "" });
-        t.rollback(old); let x = (await t.look()).out; assert.equal(x.text, "예전"); assert.match(x.warn, /저장소 설정이 풀려서/);
-        for (let i = 0; i < 4; i++) await t.write("예전 위에 저장"); assert.match((await t.look()).out.warn, /저장소 설정이 풀려서/, "still said after more saves");
+        // 1.11.16: goes on by itself, as often as it happens, and says so once.
+        for (let i = 0; i < 3; i++) { t.rollback(old); const x = await t.look(); assert.deepEqual(x.out, { text: i ? "이어서" + (i - 1) : "새 기억", backend: "idb", warn: "" }); assert.deepEqual(x.asked, []); await t.write("이어서" + i); }
+        t.rollback(old); assert.match((await t.run(async () => { await tb.openPanel(); await new Promise(r => setTimeout(r, 1200)); return document.getElementById("zlm-overlay").innerText; })).out, /최신 기억으로 다시 이었어요/);
+        assert.equal(JSON.parse(t.copy()["zetaMemory.v2.state"]).rooms["room-a"].narrative.text, "예전", "the script manager's copy is left as it was");
+      }),
+      // Marked by an older version only, or with newer data in the script manager: still asked, never decided alone.
+      scenario(async t => {
+        await t.write("예전"); let old = t.copy(); await t.toIdb(); old = { ...old, [KEY]: t.copy()[KEY] }; await t.write("새 기억"); await t.run(() => { localStorage.removeItem(tb.STORAGE_MARK); }); t.rollback(old); let x = (await t.look()).out; assert.equal(x.text, "예전"); assert.match(x.warn, /저장소 설정이 풀려서/);
         const r = await t.toIdb(); assert.equal(r.out, "ok"); assert.match(r.asked.join(), /남아 있어요/); assert.deepEqual((await t.look()).out, { text: "새 기억", backend: "idb", warn: "" });
+      }),
+      scenario(async t => {
+        await t.write("예전"); await t.toIdb(); await t.write("새 기억"); const gm = t.copy(), s = JSON.parse(gm["zetaMemory.v2.state"]); s.revision = 99; delete gm["zetaMemory.v2.storageBackend"];
+        t.rollback({ ...gm, "zetaMemory.v2.state": JSON.stringify(s) }); const x = (await t.look()).out; assert.equal(x.backend, "gm"); assert.match(x.warn, /저장소 설정이 풀려서/);
       }),
       // The script manager lost the key as well: the browser's own copy opens the memories, also for data written before that copy existed.
       scenario(async t => {
         await t.write("예전"); const old = t.copy(); await t.toIdb(); await t.run(dropKey); await t.write("새 기억");
         assert.deepEqual((await t.run(browserKey)).out, { type: "secret", extractable: false, exported: false });
-        t.rollback(old); assert.equal(t.copy()[KEY], undefined); assert.match((await t.look()).out.warn, /저장소 설정이 풀려서/);
-        const r = await t.toIdb(); assert.equal(r.out, "ok"); assert.ok(!/열쇠가 없어져서/.test(r.asked.join())); assert.deepEqual((await t.look()).out, { text: "새 기억", backend: "idb", warn: "" });
+        t.rollback(old); assert.equal(t.copy()[KEY], undefined); assert.deepEqual((await t.look()).out, { text: "새 기억", backend: "idb", warn: "" });
         await t.write("이어서"); assert.equal((await t.look()).out.text, "이어서", "goes on without the manager's key");
       }),
       // A different key in the manager does not get in the way, and a player who never used IndexedDB has no key here.
@@ -50,7 +59,7 @@ const code = src.replace(HOOK, () => "  window.tb={getState,saveState,switchArch
       }),
       // Both copies are gone: cannot be opened, but is kept, and the player can go on.
       scenario(async t => {
-        await t.write("예전"); const old = t.copy(); await t.toIdb(); await t.write("새 기억"); t.rollback(old); await t.run(dropKey);
+        await t.write("예전"); const old = t.copy(); await t.toIdb(); await t.write("새 기억"); await t.run(dropKey); t.rollback(old);
         assert.match((await t.look()).out.warn, /저장소 설정이 풀려서/);
         const no = await t.toIdb([true, false]); assert.match(no.asked.join(), /열쇠가 없어져서/); assert.equal((await t.look()).out.backend, "gm"); assert.equal((await t.run(keptAside)).out, null);
         await t.toIdb(); assert.deepEqual((await t.look()).out, { text: "예전", backend: "idb", warn: "" }); assert.ok((await t.run(keptAside)).out > 0, "the unreadable copy is kept");
@@ -70,8 +79,10 @@ const code = src.replace(HOOK, () => "  window.tb={getState,saveState,switchArch
       }),
       // Choosing to stay with GM ends the message for good.
       scenario(async t => {
-        await t.write("예전"); const old = t.copy(); await t.toIdb(); await t.write("새 기억"); t.rollback(old); assert.match((await t.look()).out.warn, /GM 저장소 전환/);
+        await t.write("예전"); const old = t.copy(); await t.toIdb(); await t.write("새 기억"); await t.run(() => { localStorage.removeItem(tb.STORAGE_MARK); }); t.rollback(old); assert.match((await t.look()).out.warn, /GM 저장소 전환/);
         await t.run(() => tb.switchArchiveStorage("gm")); assert.equal((await t.look()).out.warn, ""); await t.write("계속"); assert.deepEqual((await t.look()).out, { text: "계속", backend: "gm", warn: "" });
+        // Leaving IndexedDB on purpose is kept as well.
+        await t.toIdb([true, false, true]); await t.write("넷"); await t.run(() => tb.switchArchiveStorage("gm")); assert.deepEqual((await t.look()).out, { text: "넷", backend: "gm", warn: "" });
       }),
       // Another tab saved between the two reads: not a loss. Putting back an older room backup: not a loss either.
       scenario(async t => {

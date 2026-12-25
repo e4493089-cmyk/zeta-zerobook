@@ -25,6 +25,12 @@ const SECRET = "나루빛에게 가을에 물결시로 이사 간다는 비밀�
 { // Only the secret in the text: the text stays, the people are put right.
   const p = run([card()], [upd(SECRET)], [turn(told)]).find(c => c.id === "p"); assert.equal(p.body, SECRET); assert.deepEqual(p.knows, ["가람솔", "나루빛"]); assert.deepEqual(p.notKnows, ["다온결"]);
 }
+{ // An event that mentions the secret stays whole, without the wrong person among those who know it (seen live).
+  const ev = (body, knows = ["가람솔", "나루빛", "다온결"]) => ({ id: "", type: "event", title: "귀갓길", body, sourceRefs: ["t1"], people: knows, knows });
+  let e = run([card()], [ev("이사 비밀을 주고받은 뒤 다온결과 함께 국수를 먹었다.")], [turn(told)]).find(c => c.type === "event");
+  assert.equal(e.body, "이사 비밀을 주고받은 뒤 다온결과 함께 국수를 먹었다."); assert.deepEqual(e.knows, ["가람솔", "나루빛"]); assert.deepEqual(e.notKnows, ["다온결"]); assert.deepEqual(e.people, ["가람솔", "나루빛", "다온결"]);
+  e = run([card()], [ev("셋이 함께 국수를 먹었다.")], [turn(told)]).find(c => c.type === "event"); assert.deepEqual(e.knows, ["가람솔", "나루빛", "다온결"], "an event without the secret is untouched"); assert.deepEqual(e.notKnows, []);
+}
 { // Learned later in the same turns: no longer named as someone who does not know.
   const n = run([card()], [upd(SECRET + " " + OPEN)], [turn(told), turn("다온결에게 이사 이야기를 털어놓는다.", "[다온결]\n그랬구나.", "t2")]).find(c => c.type === "knowledge"); assert.deepEqual(n.notKnows, []); assert.ok(n.knows.includes("다온결"));
 }
