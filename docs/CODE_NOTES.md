@@ -817,3 +817,9 @@
 - `migrateAddonStorage`: "moved" is removed only after everything was copied and cleaned up. Before, a switch that failed half way lost the list, and the next try brought deleted records back.
 - `applyEditVerdicts` · `NOT`: also words for a joke, a lie, a dream or a misunderstanding.
 - `applyEditVerdicts` · `grew`: seen in a real room: a cancellation was added to an answer, and the whole reply was refused twice because the AI left out related story sentences. When the edit only added sentences, a sentence the AI leaves out in the second round too stays as it is, so the new one gets into the story. An unusable correction, or an edit that took something out, is still refused.
+
+### 1.11.27
+
+- `editLines`: Zeta writes narration as `*…다.* *…다.*`. The split looked for a space right after the full stop, so a starred paragraph counted as one sentence, and one sentence added at its end was sent to the AI as a rewrite of the whole paragraph (seen in a real room). Closing stars and quotes may now stand between the full stop and the space.
+- `applyEditVerdicts` · `grew`, `held`: if sentences were only added, what the story told before still happened, so a "drop" is not carried out. If the AI dropped a sentence and did not write the new one either, the answer is refused, so the new event is not lost without a word.
+- `settleEdits`: a refused answer leaves its kind in the diagnostics: `err-syntax` unreadable, `missing` entries, `type` wrong shape.

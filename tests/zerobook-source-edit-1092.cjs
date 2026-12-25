@@ -348,6 +348,16 @@ later.push(["1.11.26: a sentence was only added and the answer leaves out the ol
   ({ r, j } = make(PLAN, PLAN + " " + NO)); assert.equal(ctx.applyEditVerdicts(r, j, { ...says, story: [{ n: nth(j, /정자/), verdict: "fix", change: [["없는 말", "다른 말"]] }] }, 900, true), null, "an unusable correction is not a silent yes");
   ({ r, j } = make(PLAN, NO)); assert.equal(ctx.applyEditVerdicts(r, j, { memories: [], story: [], new: [{ n: 1, verdict: "add", text: NO, after: 1 }] }, 900, true), null, "something was taken out: every related sentence needs an answer");
 }]);
+later.push(["1.11.27: a sentence added to starred narration, the way Zeta writes it", async () => {
+  const A = "*나루는 벤치 밑에서 은색 단추를 주워 가게에 맡겼다.* *둘은 다음 주 토요일에 강가로 소풍을 가기로 약속하고 표를 예매했다.*", NO = "나루는 일이 생겨 강가 소풍을 못 가게 되었다고 말했다.", PLAN = "둘은 다음 주 토요일에 강가로 소풍을 가기로 약속하고 표를 예매했다.";
+  const make = to => { const t = edit(talk(), 4, 1, () => "[나루]\n" + A), r = room(t, [], t.length); r.narrative.text = "둘은 빵집에 들렀다. 나루는 은색 단추를 주워 가게에 맡겼다. " + PLAN + " 밤에는 별을 보았다."; r.segments = plain(ctx.addSegment([], r.narrative.text, refsOf(t), 5)); change(r, edit(t, 4, 1, () => "[나루]\n" + to)); return { r, j: ctx.editRequest(r) }; };
+  let { r, j } = make(A + "  *하지만 " + NO + "*"); assert.deepEqual(plain(r.pendingEdits.map(p => [p.old, p.now])), [[[], ["*하지만 " + NO + "*"]]], "only the added sentence changed"); assert.match(j.prompt, /nothing was removed/);
+  for (const q of ['"내일 봐." 나루가 웃었다.', "“내일 봐.” 나루가 웃었다."]) assert.deepEqual(plain(make(A + " " + q).r.pendingEdits.map(p => p.old)), [[]], q);
+  const drops = () => j.rows.map((_, i) => ({ n: i + 1, verdict: "drop" })), text = r.narrative.text;
+  assert.ok(ctx.applyEditVerdicts(r, j, [{ memories: [], story: drops(), new: [{ n: 1, verdict: "add", text: NO, after: nth(j, /토요일/) }] }], 900), "a drop is no reason to refuse, nor is a list around the answer"); assert.equal(r.narrative.text, text.replace(PLAN, PLAN + " " + NO));
+  ({ r, j } = make(A + "  *하지만 " + NO + "*")); for (const n of [[], [{ n: 1, verdict: "told", after: nth(j, /토요일/) }]]) { assert.equal(ctx.applyEditVerdicts(r, j, { memories: [], story: drops(), new: n }, 900, true), null, "the new event may not get lost without a word"); assert.equal(r.narrative.text, text); assert.ok(j.bad.length); }
+  ({ r, j } = make(A.replace(/ \*둘은.*/, ""))); assert.ok(r.pendingEdits[0].old.length); assert.doesNotMatch(j.prompt, /nothing was removed/); assert.equal(ctx.applyEditVerdicts(r, j, { memories: [], story: drops(), new: [] }, 900, true), null, "after a removal most of the story still cannot go"); assert.match(j.bad.join(), /too many/);
+}]);
 later.push(["1.11.25: a cancellation that was taken out does not stay as a memory", async () => {
   const PLAN = "내일 강가 정자에서 만나 소풍을 가자.", go = (cut, body) => { const t = edit(talk(), 4, 1, () => "[나루]\n" + PLAN + " " + cut), refs = refsOf(t), r = room(t, [card({ id: "x", title: "소풍", body, sourceRefs: [refs[4]] })], t.length);
     r.narrative.text = "둘은 빵집에 들렀다. " + body + " 밤에는 별을 보았다."; r.segments = plain(ctx.addSegment([], r.narrative.text, refs, 5)); change(r, edit(t, 4, 1, () => "[나루]\n" + PLAN));
