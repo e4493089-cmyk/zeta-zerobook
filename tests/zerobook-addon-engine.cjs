@@ -217,6 +217,10 @@ assert.equal(ctx.validateAddonPreset(validUserPreset, false).ok, true, "valid us
   const secret = { id: "k", type: "knowledge", title: "숨긴 반지", body: "반지를 숨겼다.", notKnows: ["서도윤"], sourceRefs: ["zz"] };
   x = go({ source: "narrative", maxChars: 600 }, { ...room, cards: [secret] }); assert.ok(x.length <= 600); assert.match(x, /장면 199번에서[^]*\[주의: 대상 인물이 모르는[^\]]*\]$/, "the warning is never cut off");
   assert.equal(go({ source: "narrative", maxChars: 90000 }).includes("(중략)"), false, "a story that fits is sent as it is");
+  // 1.11.30: with too many notes, people come first and then the latest events
+  const notes = [...Array.from({ length: 60 }, (_, i) => ({ id: "e" + i, type: "event", title: "사건 " + i + "번", body: "가상 내용 " + i, updatedAt: i + 1 })), { id: "p", type: "character", title: "서도윤", body: "가상 인물", updatedAt: 1 }];
+  x = go({ source: "cards", types: ["character", "event"], maxChars: 300 }, { ...room, cards: notes });
+  assert.match(x, /^\[[^\]]+\] 서도윤/); assert.match(x, /사건 59번/); assert.ok(!x.includes("사건 0번"));
 }
 
 // 4b. 1.11.23: the real room keeps turns without a reference, and a secret may rest on a whole stretch

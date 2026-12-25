@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.11.29
+// @version      1.11.30
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.29"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.30"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -6784,7 +6784,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["커뮤니티가 최근 장면을 봐요","이야기가 길어지면 AI에게 옛날 장면만 전달돼서 늘 같은 장면이 나왔어요. 이제 가장 최근 장면이 꼭 들어가요. 러브잇과 타로도 같이 고쳤어요."],["러브잇 문답만, 일기만 만들기","홈의 생성 버튼 아래에서 골라 만들 수 있어요. 새 일기는 예전 일기와 겹치지 않게 써 달라고 AI에게 알려 줘요."],["러브잇 메모에 댓글 달기","상대가 남긴 메모 아래에 댓글을 쓰면 상대가 답글을 달아요. ‘여백 메모’는 ‘메모’로 이름을 바꿨어요."],["러브잇 ‘누락됐어요’ 반복 줄임","문답이나 일기 중 하나만 와도 버리지 않고 저장해요. 빠진 쪽은 한 번 더 요청해요."],["요약 중에 대화를 이어가도 괜찮아요","요약하는 동안 다음 메시지를 보내면 다 된 요약이 반영되지 않을 때가 있던 문제를 고쳤어요."],["안내 문구를 알기 쉽게","ChatGPT 로그인 주소를 잘못 붙여 넣었을 때와 답변을 받다가 연결이 끊겼을 때, 이유를 알려 줘요."]];
+    const changes=[["러브잇도 최근 장면을 봐요","처음 설정 그대로 쓰면 최근 대화가 AI에게 가지 않아 예전 일로 일기를 썼어요. 이제 최근 대화도 같이 보내요. 싫으면 러브잇 설정의 ‘서사 참고 범위’에서 바꿀 수 있어요."],["기억이 많아도 새 기억부터 보내요","제로랩에 보낼 기억이 너무 많으면 오래된 것만 남았어요. 이제 인물 정보와 최근 기억이 먼저 들어가요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -9900,25 +9900,22 @@ const turnRows=ts=>ts.map((t,i)=>`[${i+1}] 사용자: ${clean(t.user)}\nAI: ${cl
 for(const ref of preset.references||[]){
 if(disabled.has(ref.id)){result[ref.id]="";continue;}
 const cap=Math.min(Number(ref.maxChars)||4000,Math.max(0,maxTotal-totalChars));
-let raw="";
-const newest=ts=>newTurns(turnRows(ts),cap);
-if(ref.source==="turns.recent"){
-raw=newest(safeTurns.slice(-Math.min(Number(ref.count)||20,100)));
-}else if(ref.source==="turns.range"){
-const last={last100:100,last500:500}[ref.range];
-raw=last&&!opts.rangeStart&&!opts.rangeEnd?newest(safeTurns.slice(-last)):turnRows(safeTurns.slice(Math.max(0,(Number(opts.rangeStart)||1)-1),Number(opts.rangeEnd)||safeTurns.length)).join("\n\n");
+let raw="";const recent=ref.source==="turns.recent";
+if(recent||ref.source==="turns.range"){
+const last=recent?Math.min(Number(ref.count)||20,100):!opts.rangeStart&&!opts.rangeEnd&&{last100:100,last500:500}[ref.range];
+raw=last?newTurns(turnRows(safeTurns.slice(-last)),cap):turnRows(safeTurns.slice(Math.max(0,(Number(opts.rangeStart)||1)-1),Number(opts.rangeEnd)||safeTurns.length)).join("\n\n");
 }else if(ref.source==="narrative"){
 const n=normalizeNarrative(room?.narrative);
 if(n.text&&!n.stale){const note=unknownTitles.length?"\n\n[주의: 대상 인물이 모르는 사건/비밀("+unknownTitles.length+"건)은 언급하지 말 것]":"";raw=storyEnds(hush(n.text),Math.max(0,cap-note.length))+note;}
 }else if(ref.source==="cards"){
 const allowTypes=new Set((ref.types||[]).filter(t=>ADDON_REF_CARD_TYPES.has(t)));
-const active=visibleCards(room||emptyRoom("")).filter(c=>!c.deleted&&!c.stale&&c.type!=="ooc"&&memoryAvailability(c.availability)==="active"&&allowTypes.has(c.type));
-const lines=[];
+const active=visibleCards(room||emptyRoom("")).filter(c=>!c.deleted&&!c.stale&&c.type!=="ooc"&&memoryAvailability(c.availability)==="active"&&allowTypes.has(c.type)),lines=[],who=c=>/^(?:char|rel)/.test(c.type);
+active.sort((a,b)=>who(b)-who(a)||b.updatedAt-a.updatedAt);
 if(ref.perspective==="target"&&primaryTarget){
 for(const {card,state} of knowledgeRows(room,primaryTarget)){
 if(!allowTypes.has(card.type)||others.has(card.id)||state==="unknown"||state==="conflict"||state==="unrecorded")continue;
-const tag=state==="known"?"[알고 있음]":state==="hiding"?"[알고 있으나 숨기는 중]":state==="suspects"?"[추측·의심 중 · 실제 진실과 다를 수 있음]":state==="mistaken"?"[잘못 알고 있음 · 오해만 반영]":"[불확실]";
-lines.push(`${tag} ${card.title}: ${(state==="suspects"||state==="mistaken")?(card.knowledgeDetail||card.title+"에 대해 의심하거나 오해하고 있음"):card.body}`);
+const tag={known:"[알고 있음]",hiding:"[알고 있으나 숨기는 중]",suspects:"[추측·의심 중 · 실제 진실과 다를 수 있음]",mistaken:"[잘못 알고 있음 · 오해만 반영]"}[state]||"[불확실]";
+lines.push(`${tag} ${card.title}: ${["suspects","mistaken"].includes(state)?card.knowledgeDetail||card.title+"에 대해 의심하거나 오해하고 있음":card.body}`);
 }
 }else{
 for(const c of active){
@@ -12567,8 +12564,8 @@ let partner=people[0]||room?.roomName||"상대방";
 const dr0=()=>({type:"mine",date:td(),title:"",weather:"맑음",mood:"평온",body:"",photo:""});
 const mkQa=o=>({id:uid("qa"),num:d.qa.length+1,date:td(),userAnswer:"",guessAnswer:"",charAnswer:"",revealed:false,fav:false,comments:[],createdAt:now(),...o});
 const mkDy=o=>({id:uid("dy"),...dr0(),fav:false,comments:[],createdAt:now(),updatedAt:now(),...o});
-const defD=n=>({v:1,profile:{userName:myName||"나",charName:n||"상대방",userAvatar:"",charAvatar:"",bgImage:"",relation:"연인",startDate:td(),dateMode:"real"},theme:TH[0]?.id||"rose",gen:{count:3,categories:["일상","연애·감정","추억·과거"],length:"medium",answerMode:"direct",keepTone:true,dedupe:true,refScope:"narrative",extraGuide:""},memSync:{qa:false,diary:false},qa:[],diary:[],draft:dr0(),anniversaries:[],letters:[],memories:[]});
-const normD=(r,n)=>{const b=defD(n);if(!r||typeof r!=="object")return b;const o={...b,...r,profile:{...b.profile,...r.profile},gen:{...b.gen,...r.gen},memSync:{...b.memSync,...r.memSync},draft:{...b.draft,...r.draft}};for(const k of ["qa","diary","anniversaries","letters","memories"])o[k]=isA(r[k])?r[k]:[];return o;};
+const defD=n=>({v:1,profile:{userName:myName||"나",charName:n||"상대방",userAvatar:"",charAvatar:"",bgImage:"",relation:"연인",startDate:td(),dateMode:"real"},theme:TH[0]?.id||"rose",gen:{count:3,categories:["일상","연애·감정","추억·과거"],length:"medium",answerMode:"direct",keepTone:true,dedupe:true,refScope:"all",extraGuide:""},memSync:{qa:false,diary:false},qa:[],diary:[],draft:dr0(),anniversaries:[],letters:[],memories:[]});
+const normD=(r,n)=>{const b=defD(n);if(!r||typeof r!=="object")return b;const o={...b,...r,profile:{...b.profile,...r.profile},gen:{...b.gen,...r.gen},memSync:{...b.memSync,...r.memSync},draft:{...b.draft,...r.draft}};if(o.gen.refScope==="narrative"&&!o.gen.scopeSet)o.gen.refScope="all";for(const k of ["qa","diary","anniversaries","letters","memories"])o[k]=isA(r[k])?r[k]:[];return o;};
 // (+)
 let dkey=pk(partner),saved=null,keyName=partner;
 const lovePre=pk("x").slice(0,-1),nameOf=k=>{try{return decodeURIComponent(k.slice(lovePre.length));}catch(_){return "";}},size=r=>["qa","diary","anniversaries","letters","memories"].reduce((n,k)=>n+(r?.[k]?.length||0),0);
@@ -13593,7 +13590,7 @@ if(cfg.relationship==="직접 입력"&&!cfg.customRelationship)return showToast(
 if(cfg.dateMode==="story"&&!cfg.storyDate)return showToast("작중 날짜를 선택해 주세요.");
 const cn=by("input-char-name").value.trim(),un=by("input-user-name").value.trim();
 const p={...P,charName:cn||partner,userName:un||myName||"나",namedChar:!!cn&&(!!P.namedChar||cn!==P.charName),namedUser:!!un&&(!!P.namedUser||un!==P.userName),charAvatar:tempSettings.charImg,userAvatar:tempSettings.userImg,startDate:by("input-start-date").value||td(),memo:by("input-memo").value.trim(),relation:cfg.relationship==="직접 입력"?cfg.customRelationship:cfg.relationship,dateMode:cfg.dateMode,storyDate:cfg.storyDate||td()};
-const g={...G,count:cfg.questionCount,categories:[...cfg.categories],answerMode:cfg.answerMode,dedupe:cfg.preventDuplicate,length:cfg.aiLength==="normal"?"medium":cfg.aiLength,refScope:cfg.aiScope==="lore_mem"?"narrative":cfg.aiScope,keepTone:cfg.keepTone,extraGuide:cfg.extraPrompt};
+const g={...G,count:cfg.questionCount,categories:[...cfg.categories],answerMode:cfg.answerMode,dedupe:cfg.preventDuplicate,length:cfg.aiLength==="normal"?"medium":cfg.aiLength,refScope:cfg.aiScope==="lore_mem"?"narrative":cfg.aiScope,scopeSet:true,keepTone:cfg.keepTone,extraGuide:cfg.extraPrompt};
 await addonRawWrite(dkey,{...d,profile:p,gen:g});await regAppKey(dkey);
 d.profile=P=p;d.gen=G=g;state.settings=settingsFromBook();
 state.profile={...p,charImg:p.charAvatar,userImg:p.userAvatar};
