@@ -838,3 +838,5 @@
   Sending the next message gives the last answer a candidate id and so a new reference while a summary is waiting. Same turn id and same words (editKey) are the same source; anything else stops as before and the paid answer stays as a draft.
 - `let q;try{if(!raw.startsWith(GPT_REDIRECT))throw 0;`
   Another page's address (the sign-in page itself, an old clipboard) does not end the sign-in: the person can copy the right one and paste again.
+- `function keepTurnOrder(turns){`
+  room.turns is sorted by timestamp whenever a room is loaded. A turn seen for the first time gets the current time, also when it is an old one (a longer read, or one deleted turn that lets an older one back into the 50). Times are lowered from the newest turn backwards so that the order of the conversation always wins; it also repairs rooms saved in the wrong order.

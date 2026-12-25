@@ -25,8 +25,8 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       assert.ok(s.system.includes("등대에 간 날"), "earlier diaries are sent so that they are not repeated");
       // what has just happened is sent, also for a book that never touched the setting; a chosen range is kept
       const sends = async gen => { await p.evaluate(async ([key, qa, diary, gen]) => { H.room = { ...(await getState()).rooms["room-A"] }; H.room.turns = Array.from({ length: 30 }, (_, i) => ({ user: "가상 말 " + i + "번", ai: "@가상 A: " + "나".repeat(300) })); await addonRawWrite(key, { v: 1, profile: { userName: "가상 나", charName: "가상 A" }, gen, qa, diary }); await H.open("official.love-it"); }, [key, old, oldDiary, gen]); await p.waitForTimeout(350); await press('[data-only="diary"]', [{ qa: [], charDiary: diary }]); return (await st()).system; };
-      s = await sends({ refScope: "narrative" }); assert.ok(s.includes("가상 말 29번") && !s.includes("가상 말 5번"), "the newest turns reach the AI");
-      s = await sends({ refScope: "narrative", scopeSet: true }); assert.ok(!s.includes("가상 말 29번"), "story and notes only, when chosen");
+      s = await sends({ refScope: "narrative" }); assert.ok(s.includes("가상 말 29번") && !s.includes("가상 말 5번"), "the newest turns reach the AI"); assert.match(s, /일기는 지금 장면을 중심으로/);
+      s = await sends({ refScope: "narrative", scopeSet: true }); assert.ok(!s.includes("가상 말 29번"), "story and notes only, when chosen"); assert.ok(!s.includes("지금 장면이다"));
       // a missing half
       await open(); await press("#btn-generate-all", [{ qa: [q("가"), q("나")] }, { qa: [], charDiary: diary }]); s = await st();
       assert.deepEqual([s.qa.length, s.diary.length, s.asked], [3, 2, 2], "the diary is asked for once more, the questions stay");

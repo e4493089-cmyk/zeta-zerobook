@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.11.30
+// @version      1.11.31
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.30"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.31"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -6784,7 +6784,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["러브잇도 최근 장면을 봐요","처음 설정 그대로 쓰면 최근 대화가 AI에게 가지 않아 예전 일로 일기를 썼어요. 이제 최근 대화도 같이 보내요. 싫으면 러브잇 설정의 ‘서사 참고 범위’에서 바꿀 수 있어요."],["기억이 많아도 새 기억부터 보내요","제로랩에 보낼 기억이 너무 많으면 오래된 것만 남았어요. 이제 인물 정보와 최근 기억이 먼저 들어가요."]];
+    const changes=[["최근 대화 순서가 뒤섞이던 문제","예전 대화를 뒤늦게 다시 읽어 오면 그 대화가 최신 대화로 바뀌어서, 커뮤니티와 러브잇이 옛 장면에 머물렀어요. 이제 순서가 지켜져요. 이미 섞인 방도 대화를 다시 읽으면 바로잡혀요."],["러브잇이 지금 장면을 중심으로 써요","새 일기는 지금 장면을 중심으로 쓰고, 예전 일기에 나온 일은 다시 쓰지 말라고 AI에게 더 분명히 알려 줘요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -12709,7 +12709,7 @@ const qs=[],seen=new Set(cfg.preventDuplicate?d.qa.map(x=>String(x.question).tri
 // What the first answer left out is asked for once more; what came is kept. (+)
 for(let turn=0;turn<2&&(wantQ&&!qs.length||!single&&!diary);turn++){
 const needQ=wantQ&&!qs.length,needD=!single&&!diary,old=d.diary.filter(x=>x.type==="char").slice(0,5).map(x=>x.title+" - "+String(x.body).slice(0,120)).join(" / "),again=!turn?needQ?"":"이번에는 qa를 빈 배열로 두고 charDiary만 쓴다":needQ?"앞선 답의 문답은 이미 있는 질문이거나 답변이 비어 쓰지 못했다. 새 질문과 charAnswer를 모두 채운다"+(mode==="ai"?". userAnswer도 채운다":""):"앞선 답에 비밀 일기가 빠졌다. qa는 빈 배열로 두고 charDiary의 title과 body만 쓴다";
-let r;try{r=await ai("loveDaily",{count:needQ?count:0,categories:cfg.categories.join(", "),answerMode:mode==="ai"?"AI 대리 작성":"상대만 답변",existingQuestions:cfg.preventDuplicate?exQ():"",diary:needD?"필수":"제외",extraGuide:[G.extraGuide,again,needD&&old?"이미 쓴 일기와 같은 장면이나 내용을 되풀이하지 않는다: "+old:""].filter(Boolean).join("\n")},!wantQ?"비밀 일기 생성 중…":single?"새 질문 생성 중…":"문답과 비밀 일기 생성 중…");}
+let r;try{r=await ai("loveDaily",{count:needQ?count:0,categories:cfg.categories.join(", "),answerMode:mode==="ai"?"AI 대리 작성":"상대만 답변",existingQuestions:cfg.preventDuplicate?exQ():"",diary:needD?"필수":"제외",extraGuide:[G.extraGuide,again,G.refScope==="narrative"?"":"[최근 대화]의 끝이 지금 장면이다."+(needQ?" 질문의 절반 이상은 최근 대화에서 고른다.":"")+(needD?" 일기는 지금 장면을 중심으로 쓴다.":""),needD&&old?"다음 일기에 나온 사건은 다시 쓰지 않는다: "+old:""].filter(Boolean).join("\n")},!wantQ?"비밀 일기 생성 중…":single?"새 질문 생성 중…":"문답과 비밀 일기 생성 중…");}
 catch(e){if(e.name==="AbortError"||!qs.length&&!diary)throw e;break;}
 if(seq!==ui.viewerSeq||book!==d)return;
 if(needQ)for(const x of isA(r.qa)?r.qa:[]){
@@ -15355,6 +15355,8 @@ Return JSON only, with all three lists: {"memories":[{"n":1,"verdict":"keep"},{"
       room.archiveCoverage=[...prior];diff.recovered=prior.length;
     }
   }
+  // Turns are sorted by time later on: an older turn read late must not end up as the newest. (+)
+  function keepTurnOrder(turns){for(let i=turns.length-2;i>=0;i--)turns[i].timestamp=Math.min(turns[i].timestamp,turns[i+1].timestamp-1);return turns;}
   async function reconcileArchiveNow(id,full=false,onProgress){
     return retryRoomMutation(id,archiveSourceEpoch,()=>collectVerifiedArchive(id,full,onProgress));
   }
@@ -15369,7 +15371,7 @@ Return JSON only, with all three lists: {"memories":[{"n":1,"verdict":"keep"},{"
     if(diff.rebound){const undo=await get(loreUndoKey(id),null);if(undo?.snapshot?.length)await set(loreUndoKey(id),rebindRefs(undo,diff.rebound));}
     const identity=currentRoomIdentity(id);room.roomTitle=identity.title||room.roomTitle;if(identity.names.length)room.participantNames=identity.names;
     const completed=archiveTurns(ledger.rows),stamp=now(),previous=new Map(room.turns.map(t=>[t.turnId,t]));
-    room.turns=completed.slice(-MAX_TURNS).map((t,i)=>({turnId:t.turnId,user:t.user,ai:t.ai,timestamp:previous.get(t.turnId)?.timestamp||stamp-MAX_TURNS+i,updatedAt:stamp}));
+    room.turns=keepTurnOrder(completed.slice(-MAX_TURNS).map(t=>({turnId:t.turnId,user:t.user,ai:t.ai,timestamp:previous.get(t.turnId)?.timestamp||stamp,updatedAt:stamp})));
     room.seenTurnIds=[...new Set([...room.seenTurnIds,...room.turns.map(t=>t.turnId)])].slice(-5000);
     memoryDiag(id,"ledger-verified",{full,rows:ledger.rows.length,turns:completed.length,changed:diff.changed.length,added:diff.added,summaryStale:room.narrative.stale});
     room.updatedAt=now();
