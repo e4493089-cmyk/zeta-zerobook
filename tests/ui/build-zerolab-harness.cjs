@@ -117,17 +117,18 @@ const showToast=(m,e)=>{H.log.push((e?"ERR ":"")+m);};
 const storageBackend=async()=>"gm";
 const get=async(k,fb)=>{H.reads++;return store.has(k)?clone(store.get(k)):fb;};
 const set=async(k,v)=>{H.writes++;store.set(k,clone(v));};
-const getSettings=async()=>({apiProvider:"none"});
+const getSettings=async()=>H.connected?{apiProvider:"test",apiModels:{test:"test-model"}}:{apiProvider:"none"};const getSecrets=async()=>({}),selectedApiKey=()=>"test";
 const deleteValue=async k=>{store.delete(k);};
 const vaultRead=async()=>null,vaultWrite=async()=>{},vaultDelete=async()=>{};
 const serializedMutation=async(_d,fn)=>fn();
 const runtimeDiag=(ev,d)=>H.log.push("diag "+ev+" "+JSON.stringify(d||{}));
 const request=async o=>{H.requests++;const rel=Object.keys(FILES).find(f=>o.url.endsWith("/"+f));await new Promise(r=>setTimeout(r,30));return rel?{status:200,responseText:FILES[rel]}:{status:404,responseText:""};};
 ${extract("function parseModelJson(")}
+${extract("function spokenNames(")}
 const askAI=async(user,json,model,opts)=>{
   const p=Object.keys(ANSWERS).find(id=>(opts.systemPrompt||"").includes(id))||H.nextPreset;
   await new Promise((res,rej)=>{const t=setTimeout(res,askDelay);opts.signal?.addEventListener("abort",()=>{clearTimeout(t);rej(Object.assign(Error("cancelled"),{name:"AbortError"}));});});
-  H.asked=(H.asked||0)+1;const a=ANSWERS[H.nextPreset||p]||{},next=Array.isArray(a)?a.shift():a;if(next==="fail")throw Error("API 키가 올바르지 않아요.");if(next==="broken")return "not json";return JSON.stringify(next);
+  H.asked=(H.asked||0)+1;H.system=opts.systemPrompt;const a=ANSWERS[H.nextPreset||p]||{},next=Array.isArray(a)?a.shift():a;if(next==="fail")throw Error("API 키가 올바르지 않아요.");if(next==="broken")return "not json";return JSON.stringify(next);
 };
 ${notifyJs}
 ${sharedGuide}

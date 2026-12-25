@@ -1,6 +1,6 @@
 const assert=require("node:assert/strict"),fs=require("fs"),vm=require("vm");
 const src=fs.readFileSync(__dirname+"/../zerobook.user.js","utf8");
-const code=src.slice(src.indexOf("  // Keep release notes separate"),src.indexOf("  async function zbUpdateCheck()"));
+const code=src.slice(src.indexOf("  let releaseNoticeBusy=false"),src.indexOf("  async function zbUpdateCheck()"));
 const data=new Map();
 let mounted=0,shown=0,lock=Promise.resolve();
 const doc={body:{appendChild(){mounted++}},createElement(){return {style:{},setAttribute(){},appendChild(){},addEventListener(){},showModal(){shown++}}}};

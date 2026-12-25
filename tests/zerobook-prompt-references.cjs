@@ -19,7 +19,7 @@ const ctx=vm.createContext({
   CARD_TYPES:{character:"Character",relation:"Relationship"},ADDON_LIMITS:{promptChars:40000},
   clean:x=>x, isOoc:()=>false, visibleCards:r=>r.cards, memoryAvailability:()=>"active",
   normalizeNarrative:n=>n, rid:"test", getState:async()=>({rooms:{test:room}}),
-  AbortController,ui:{records:[]},busy:{replaceChildren(){}},SP(){},B(){},parseModelJson:JSON.parse,
+  AbortController,partners:[],ui:{records:[]},busy:{replaceChildren(){}},SP(){},B(){},parseModelJson:JSON.parse,
   askAI:async(user,json,model,opt)=>{assert.equal(opt.purpose,"addon");requests.push(opt.systemPrompt+"\n"+user);return "{}";}
 });
 vm.runInContext(require("./addon-dependencies.cjs")(src)+part("const ADDON_REF_CARD_TYPES=","const ADDON_AI_GUIDE=")+
@@ -67,6 +67,8 @@ async function run(k,scope="all"){
     count(b,"STORY_MARKER",1);count(b,"FIRST_TURN",0);count(b,"PERSON_MARKER",1);
     assert.equal(await run(k),await run(k));
   }
+  // Only a room with several characters names the one who answers.
+  count(await run("daily"),"이번 상대는",0);ctx.partners=["Alice","Other"];count(await run("daily"),"이번 상대는 Alice 한 명",1);ctx.partners=[];
   const custom={...ctx.preset,id:"user.test",prompt:{system:"S {{ref.narrative}}",user:"U {{ref.narrative}} {{ref.recent}} {{ref.recent}}"}};
   ctx.preset=custom;
   const app=await run("reading");
