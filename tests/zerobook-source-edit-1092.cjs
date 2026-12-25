@@ -300,6 +300,11 @@ later.push(["the request is sent once, retried once and never applied over a cha
   o = await go([good], { key: "" }); assert.equal(o.asked, 0); assert.match(o.said, /직접 확인/);
   o = await go([good], { room: { archiveDraft: { stale: false } } }); assert.equal(o.asked, 0);
 }]);
+later.push(["a list left out because it would be empty does not spoil the answer", async () => {
+  const mk = () => { const { r } = dream(); r.cards = []; const j = ctx.editRequest(r); assert.equal(j.cards.length, 0); const a = answer(j, {}); delete a.memories; return { r, j, a }; };
+  let o = mk(); assert.ok(ctx.applyEditVerdicts(o.r, o.j, { ...o.a, new: [{ n: 1, verdict: "add", text: "나루는 이젤을 새로 샀다.", after: 1 }] }, 900)); assert.match(o.r.narrative.text, /이젤을 새로 샀다/); assert.equal(o.r.pendingEdits.length, 0);
+  o = mk(); for (const v of [null, {}, [], { memories: "x" }]) assert.equal(ctx.applyEditVerdicts(o.r, o.j, v, 900, true), null);
+}]);
 later.push(["every new sentence needs an answer, several can be added, a skipped one is said", async () => {
   const mk = () => { const { r } = dream(), j = ctx.editRequest(r); return { r, j, go: (list, last) => ctx.applyEditVerdicts(r, j, { ...answer(j, {}), new: list }, 900, last) }; };
   let o = mk(); assert.equal(o.j.fresh.length, 1);

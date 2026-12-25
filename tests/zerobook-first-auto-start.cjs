@@ -41,6 +41,10 @@ const { load, src } = require("./lib/policy-harness.cjs");
   stored = room(20); jobParts = 2; assert.equal(await j.getInitialJob("r1", "api", "p/m", null, true), null); assert.equal(asked, 0);
   stored = room(20, { fullImport: { completedAt: 1 } }); jobParts = 1; assert.equal(await j.getInitialJob("r1", "api", "p/m", null, true), null, "never rebuilds"); assert.equal(asked, 0); assert.equal(saved, 1);
   stored = room(20); assert.ok(await j.getInitialJob("r1", "api", "p/m")); assert.equal(asked, 1, "a manual start still asks");
+  // A summary draft left behind no longer blocks a rebuild: it asks, and drops the draft only together with the new job.
+  const draft = { format: "narrative-manual", createdAt: 7, refs: [], raw: "" };
+  stored = room(20, { archiveDraft: draft }); asked = 0; assert.ok(await j.getInitialJob("r1", "api", "p/m")); assert.equal(asked, 2); assert.equal(stored.archiveDraft, null); assert.ok(stored.initialBuild);
+  stored = room(20, { archiveDraft: draft }); assert.equal(await j.getInitialJob("r1", "api", "p/m", null, true), null); assert.equal(stored.archiveDraft, draft, "an automatic start leaves it alone");
   assert.match(src, /autoFirstBuild:false,/, "off by default");
   console.log("First auto start: opt-in, one request, once per room, no retry, manual start still asks");
 })().catch(e => { console.error(e); process.exit(1); });

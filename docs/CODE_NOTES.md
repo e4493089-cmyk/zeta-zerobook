@@ -345,3 +345,9 @@
 - `calledName` · `isNamed`: a three-syllable Korean name also counts when only the given name is said, but not inside a longer word (할머니 / 어머니) or another full name (김다온 / 박다온).
 - `splitSecrets` · who must not know: "X에게 비밀을 털어놓는다", "*X에게 속삭인다* 이건 비밀인데" and "X에게 비밀로 해 달라고" name the listener, not someone kept in the dark. "X한테는 … 비밀" does.
 - `turnEdits` · `secret`: a note on a whole stretch that `holdEdits` would set aside is always summarized again, because nothing else brings a secret back. A secret cue in the changed sentences themselves is strict too.
+
+### 1.11.19
+
+- `summaryVariants` · Claude: only Sonnet 5.5 takes `thinking.type` "between_tools"; the other current models take "disabled" or reject it, and then the low-effort variant is sent. `memoryRequest` also has to recognise the wording "send … instead of …".
+- `getInitialJob` · `draft`: a leftover draft is dropped in the same save that starts the new job, so backing out keeps it.
+- `applyEditVerdicts`: a missing `memories`, `story` or `new` list counts as empty when another one is there. Entries that must be answered are still asked for again.

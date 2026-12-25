@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.11.18
+// @version      1.11.19
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.18"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.19"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -1902,7 +1902,7 @@
       if(/^gpt-[1-4]/.test(model))return [];
       return levels.map(effort=>provider==="OpenAI"?{...body,reasoning_effort:effort}:{...body,reasoning:{effort}});
     }
-    if(provider==="Claude")return [{...body,thinking:{type:"disabled"}},{...body,output_config:{...body.output_config,effort:"low"}}];
+    if(provider==="Claude")return [{...body,thinking:{type:model.includes("sonnet-5-5")?"between_tools":"disabled"}},{...body,output_config:{...body.output_config,effort:"low"}}];
     if(provider==="Gemini"||provider==="Vertex AI"){
       const id=details.url.split("/models/").pop().toLowerCase();
       if(!/^gemini-[2-9]/.test(id)||/^gemini-2(?!\.5)/.test(id))return [];
@@ -1925,7 +1925,7 @@
         if(!variant||![400,422].includes(res.status))return res;
         let detail="";
         try{const data=JSON.parse(res.responseText),err=data?.error||data;detail=[err.param,err.code,err.message,err.metadata?.raw,typeof err==="string"?err:""].join(" ");}catch(_){return res;}
-        if(!/reasoning|thinking|output_config|\beffort\b/i.test(detail)||!/unsupported|not (?:allowed|supported|available|permitted)|does not support|invalid|unknown|unrecognized|must be|only supports|extra inputs|cannot be disabled|can.?t be disabled|mandatory|required/i.test(detail))return res;
+        if(!/reasoning|thinking|output_config|\beffort\b/i.test(detail)||!/unsupported|not (?:allowed|supported|available|permitted)|does not support|invalid|unknown|unrecognized|must be|only supports|extra inputs|cannot be disabled|can.?t be disabled|mandatory|required|instead of/i.test(detail))return res;
       }finally{stop?.();}
     }
   }
@@ -2517,14 +2517,14 @@
       checkInitialSource(job,turns);
       return {job,turns};
     }
-    if(room.archiveDraft)throw Error("기존 미반영 요약 초안을 먼저 처리하세요.");
-    if(room.fullImport.completedAt&&!await zlmConfirm("전체 기억을 다시 구축할까요? 기존 기억은 완료 전까지 유지됩니다."))return null;
+    const draft=room.archiveDraft;
+    if((draft||room.fullImport.completedAt)&&!await zlmConfirm((draft?"적용하지 않은 요약 초안은 버려져요. ":"")+"전체 기억을 다시 구축할까요? 기존 기억은 완료 전까지 유지됩니다."))return null;
     job=makeInitialJob(turns,mode,model,mode==="api"?await initialSizing():null);
     if(auto?job.parts.length>1:mode==="api"&&!await zlmConfirm(initialStartNotice(turns,job,model)))return null;
     const state=await getState(),target=state.rooms[id];
-    if(id!==hostRoomId()||!target||target.initialBuild||target.archiveDraft)throw Error("방 또는 구축 상태 변경");
+    if(id!==hostRoomId()||!target||target.initialBuild||target.archiveDraft?.createdAt!==draft?.createdAt)throw Error("방 또는 구축 상태 변경");
     checkInitialSource(job,archiveTurns(target.archiveLedger.rows).filter(t=>!isOoc(t.user)));
-    target.initialBuild=job;target.updatedAt=now();await saveState(state,"전체 구축 시작");
+    target.archiveDraft=null;target.initialBuild=job;target.updatedAt=now();await saveState(state,"전체 구축 시작");
     return {job,turns};
   }
   function initialPartTurns(job,turns){
@@ -6789,7 +6789,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["비밀을 아는 사람이 더 정확해졌어요","비밀을 들은 사람이 모르는 사람으로 적히거나, 이름이 비슷한 사람과 섞이던 문제를 고쳤어요."],["답변에 넣은 비밀도 지켜요","답변을 고쳐 비밀을 새로 넣으면 그 구간을 다시 요약해서 따로 기록해요."]];
+    const changes=[["Claude Sonnet 5.5로도 요약돼요","요청이 거절되어 요약이 멈추던 문제를 고쳤어요."],["초안이 남아 있어도 다시 만들어요","초안을 버릴지 묻고 전체 기억을 새로 만들어요."],["고친 답변 확인이 덜 멈춰요","AI가 빈 목록을 빼고 답해도 읽을 수 있어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -15085,7 +15085,7 @@ memories: one entry for EVERY number. "keep" if still true; "fix" if part of it 
 story: the same for story sentences: one entry for EACH of these numbers: ${rows.map((x,i)=>hit(x)?i+1:0).filter(Boolean).join(", ")||"none"}; and for any other sentence that is now wrong. "drop" if it no longer happened.
 "fix" needs "change": pairs [words copied exactly from that text, words to put there instead]. Copy only the few wrong words, but enough of them that they occur once in the text, with the Korean particle if it changes (의사가 → 화가가). What the edit does not speak of, such as another day, time or event in the same text, stays. A text that already agrees with the sentence after the edit is "keep".
 new: one entry for EVERY numbered new sentence. "add" if it tells an event, a promise or plan, a decision, a place, something given, lost or found, or a change between people that no story sentence tells yet: with "text", one short sentence for the story, and "after", the number of the story sentence it follows. "told" if a story sentence, after your fixes, already says it: with "after", that number. "skip" only for a gesture, a mood or rewording.
-Return JSON only: {"memories":[{"n":1,"verdict":"keep"},{"n":2,"verdict":"fix","change":[["",""]]}],"story":[{"n":1,"verdict":"keep"},{"n":2,"verdict":"fix","change":[["",""]]}],"new":[{"n":1,"verdict":"add","text":"","after":2},{"n":2,"verdict":"told","after":1},{"n":3,"verdict":"skip"}]}
+Return JSON only, with all three lists: {"memories":[{"n":1,"verdict":"keep"},{"n":2,"verdict":"fix","change":[["",""]]}],"story":[{"n":1,"verdict":"keep"},{"n":2,"verdict":"fix","change":[["",""]]}],"new":[{"n":1,"verdict":"add","text":"","after":2},{"n":2,"verdict":"told","after":1},{"n":3,"verdict":"skip"}]}
 
 [수정된 대화]
 `+list(edits,p=>"전: "+clip(p.old)+"\n   후: "+clip(p.now))+"\n\n[기억]\n"+list(cards,c=>c.title+" — "+c.body.slice(0,600))+"\n\n[서사 문장]\n"+list(rows,x=>x)+"\n\n[새 문장]\n"+list(fresh,x=>x.text)};
@@ -15093,8 +15093,9 @@ Return JSON only: {"memories":[{"n":1,"verdict":"keep"},{"n":2,"verdict":"fix","
   // Applies a complete answer or nothing. (+)
   function applyEditVerdicts(room,job,value,stamp,last=false){
     const bad=job.bad=[],ok=k=>["keep","fix","drop"].includes(k),where=job.where=[],miss=(at,text,ch)=>{bad.push(at+(ch.length?" (not exactly once in it: "+ch.map(p=>p[0]).join(" / ")+")":" (no usable entry)"));where.push(text.slice(0,24)+"…");};
-    if(!Array.isArray(value?.memories))return null;
-    const said=new Map(value.memories.map(v=>[Number(v?.n),v])),done={fixed:0,moved:0,asked:0},str=v=>typeof v==="string"?v.trim():"";
+    // A model may leave out a list it has nothing for. (+)
+    if(![value?.memories,value?.story,value?.new].some(Array.isArray))return null;
+    const said=new Map((Array.isArray(value.memories)?value.memories:[]).map(v=>[Number(v?.n),v])),done={fixed:0,moved:0,asked:0},str=v=>typeof v==="string"?v.trim():"";
     // A fix may get much shorter only by losing what the edit took out. (+)
     const taken=noteTerms(job.edits.flatMap(p=>p.old).join(" ")),shrunk=(a,b)=>b.length<a.length*.6&&noteTerms(a).filter(w=>![...noteTerms(b),...taken].some(o=>sameWord(w,o))).length>1;
     const pairs=v=>(Array.isArray(v?.change)?v.change:[]).map(p=>[str(p?.[0]),str(p?.[1])]),put=(t,ch)=>{const m=new Map(ch.filter(p=>p[0]));return m.size?t.replace(new RegExp([...m.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),"gu"),k=>m.get(k)):t;};
