@@ -840,3 +840,5 @@
   Another page's address (the sign-in page itself, an old clipboard) does not end the sign-in: the person can copy the right one and paste again.
 - `function keepTurnOrder(turns){`
   room.turns is sorted by timestamp whenever a room is loaded. A turn seen for the first time gets the current time, also when it is an old one (a longer read, or one deleted turn that lets an older one back into the 50). Times are lowered from the newest turn backwards so that the order of the conversation always wins; it also repairs rooms saved in the wrong order.
+- `preset={...preset,references:[{id:"known",`
+  The partner writes here: what they do not know stays out of every reference, whatever range is chosen. A reference with perspective "target" switches the protection on (collectAddonReferences). It is added in code and not in addons/love-it/preset.json, so that a copy installed earlier is protected as well.

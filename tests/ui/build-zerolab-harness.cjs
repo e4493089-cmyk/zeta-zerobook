@@ -107,7 +107,7 @@ const inChatFrame=false,encoder=new TextEncoder();
 const now=()=>Date.now(),clone=v=>JSON.parse(JSON.stringify(v)),equalData=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const stripFence=t=>String(t).replace(/^\`\`\`(?:markdown|json)?\\s*|\\s*\`\`\`$/g,"").trim(),clean=s=>String(s||"").trim(),isOoc=s=>String(s||"").startsWith("[OOC]");
 const archiveTurns=r=>r||[],emptyRoom=id=>({roomId:id,turns:[],cards:[],narrative:{text:"",stale:false}}),normalizeNarrative=n=>n||{text:"",stale:false};
-const visibleCards=r=>r?.cards||[],memoryAvailability=v=>v||"active",knowledgeRows=()=>[];
+const visibleCards=r=>r?.cards||[],memoryAvailability=v=>v||"active",knowledgeRows=()=>H.known||[];
 const knowledgePeople=r=>[...new Set((r?.cards||[]).flatMap(c=>c.people||[]))];
 const hostRoomId=()=>currentRoom,roomPlotTitle=async()=>H.plotTitle||"";let archiveTab="addons";
 const ensurePanel=()=>{},clearLauncherAlert=()=>{},refreshPanel=async()=>{},refreshInjectionWidget=async()=>{};

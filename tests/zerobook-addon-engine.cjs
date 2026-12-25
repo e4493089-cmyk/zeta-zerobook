@@ -217,6 +217,10 @@ assert.equal(ctx.validateAddonPreset(validUserPreset, false).ok, true, "valid us
   const secret = { id: "k", type: "knowledge", title: "숨긴 반지", body: "반지를 숨겼다.", notKnows: ["서도윤"], sourceRefs: ["zz"] };
   x = go({ source: "narrative", maxChars: 600 }, { ...room, cards: [secret] }); assert.ok(x.length <= 600); assert.match(x, /장면 199번에서[^]*\[주의: 대상 인물이 모르는[^\]]*\]$/, "the warning is never cut off");
   assert.equal(go({ source: "narrative", maxChars: 90000 }).includes("(중략)"), false, "a story that fits is sent as it is");
+  // 1.11.32: a story without sentence ends is not lost, a tiny limit is kept, and switching the notes off does not switch the protection off
+  for (const text of ["가".repeat(4990) + "끝.", "가".repeat(5000)]) { x = go({ source: "narrative", maxChars: 1000 }, { ...room, narrative: { text, stale: false } }); assert.ok(x.length > 900 && x.length <= 1000, "length " + x.length); assert.ok(x.endsWith(text.slice(-20))); }
+  for (const maxChars of [30, 45, 50, 60, 100]) { x = go({ source: "narrative", maxChars }, { ...room, cards: [secret] }); assert.ok(x.length <= maxChars); if (maxChars >= 50) assert.match(x, /언급하지 말 것\]$/, "limit " + maxChars); }
+  x = go({ source: "turns.recent", count: 5, maxChars: 2000 }, { ...room, turns: [...room.turns, { turnId: "z", ref: "zz", user: "반지를 숨겼다", ai: "그래" }], cards: [secret] }, { disabledRefs: ["notes"] }); assert.ok(!x.includes("반지") && x.includes("답 149 "));
   // 1.11.30: with too many notes, people come first and then the latest events
   const notes = [...Array.from({ length: 60 }, (_, i) => ({ id: "e" + i, type: "event", title: "사건 " + i + "번", body: "가상 내용 " + i, updatedAt: i + 1 })), { id: "p", type: "character", title: "서도윤", body: "가상 인물", updatedAt: 1 }];
   x = go({ source: "cards", types: ["character", "event"], maxChars: 300 }, { ...room, cards: notes });

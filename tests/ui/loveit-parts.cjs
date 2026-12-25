@@ -27,6 +27,17 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       const sends = async gen => { await p.evaluate(async ([key, qa, diary, gen]) => { H.room = { ...(await getState()).rooms["room-A"] }; H.room.turns = Array.from({ length: 30 }, (_, i) => ({ user: "가상 말 " + i + "번", ai: "@가상 A: " + "나".repeat(300) })); await addonRawWrite(key, { v: 1, profile: { userName: "가상 나", charName: "가상 A" }, gen, qa, diary }); await H.open("official.love-it"); }, [key, old, oldDiary, gen]); await p.waitForTimeout(350); await press('[data-only="diary"]', [{ qa: [], charDiary: diary }]); return (await st()).system; };
       s = await sends({ refScope: "narrative" }); assert.ok(s.includes("가상 말 29번") && !s.includes("가상 말 5번"), "the newest turns reach the AI"); assert.match(s, /일기는 지금 장면을 중심으로/);
       s = await sends({ refScope: "narrative", scopeSet: true }); assert.ok(!s.includes("가상 말 29번"), "story and notes only, when chosen"); assert.ok(!s.includes("지금 장면이다"));
+      // 1.11.32: what the partner does not know stays out, whatever range is chosen; what they know or hide is told as such
+      const hidden = { id: "k1", type: "knowledge", title: "숨긴 반지", body: "서랍 밑에 있다", sourceRefs: ["t20"], updatedAt: 1 }, own = { id: "k2", type: "knowledge", title: "깨진 컵", body: "몰래 치웠다", sourceRefs: [], updatedAt: 1 };
+      for (const refScope of ["all", "narrative", "recent"]) {
+        await p.evaluate(async ([key, qa, diary, refScope, hidden, own]) => { H.known = [{ card: hidden, state: "unknown" }, { card: own, state: "hiding" }]; H.room = { ...(await getState()).rooms["room-A"], cards: [hidden, own, { id: "c", type: "event", title: "소풍", body: "언덕에 갔다", updatedAt: 1 }], narrative: { text: "둘은 걸었다. 반지는 서랍 밑에 있었다. 비가 왔다.", stale: false } };
+          H.room.turns = Array.from({ length: 30 }, (_, i) => ({ turnId: "t" + i, ref: "t" + i, user: "가상 말 " + i + "번", ai: "@가상 A: 응." })); H.room.turns[28].ai = "@가상 B: 반지를 서랍 밑에 숨겼다. 바람이 분다.";
+          await addonRawWrite(key, { v: 1, profile: { userName: "가상 나", charName: "가상 A" }, gen: { refScope, scopeSet: true }, qa, diary }); await H.open("official.love-it"); }, [key, old, oldDiary, refScope, hidden, own]); await p.waitForTimeout(350);
+        await press('[data-only="diary"]', [{ qa: [], charDiary: diary }]); const sent = (await st()).system;
+        assert.ok(!/반지|서랍|가상 말 20번/.test(sent), refScope + ": the secret is not sent"); assert.match(sent, /알고 있으나 숨기는 중\] 깨진 컵/);
+        assert.equal(sent.includes("바람이 분다"), refScope !== "narrative"); assert.equal(sent.includes("비가 왔다"), refScope !== "recent"); assert.equal(sent.includes("소풍"), refScope !== "recent");
+      }
+      await p.evaluate(() => { H.known = null; });
       // a missing half
       await open(); await press("#btn-generate-all", [{ qa: [q("가"), q("나")] }, { qa: [], charDiary: diary }]); s = await st();
       assert.deepEqual([s.qa.length, s.diary.length, s.asked], [3, 2, 2], "the diary is asked for once more, the questions stay");
