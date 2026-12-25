@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.11.12
+// @version      1.11.13
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.12"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.13"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -1116,13 +1116,18 @@
   async function storageLoss(state){
     if(inChatFrame||await storageBackend()==="idb")return "";
     const mark=storageMark(),revision=Number(state?.revision)||0;
-    if(mark?.b==="gm")return mark.r>revision?"gm":"";
+    if(mark?.b==="gm"){
+      if(mark.r<=revision)return "";
+      // Another tab may have saved a moment ago: look again before saying anything.
+      await new Promise(r=>setTimeout(r,1500));
+      const again=await get(STORE.state,null);return await storageBackend()==="gm"&&storageMark()?.r>(Number(again?.revision)||0)?"gm":"";
+    }
     try{
       if(!mark&&!(await indexedDB.databases()).some(d=>d.name===EDITION.vaultName))return "";
       const record=await vaultRecord("state");return record&&(mark||Number(record.revision)>revision)?"idb":"";
     }catch(_){return "";}
   }
-  const STORAGE_LOSS={idb:"저장소 설정이 풀려서 예전 기억이 보이고 있어요. 더 저장하기 전에 설정의 저장소 · 복구에서 [암호화 IndexedDB 전환]을 눌러 남아 있는 기억을 확인해 주세요.",gm:"스크립트 관리자의 저장 내용이 마지막 저장보다 예전으로 돌아갔어요. 백업 파일이 있으면 복원해 주세요."};
+  const STORAGE_LOSS={idb:"저장소 설정이 풀려서 예전 기억이 보이고 있어요. 더 저장하기 전에 설정의 저장소 · 복구에서 [암호화 IndexedDB 전환]을 눌러 남아 있는 기억을 확인해 주세요. 지금 기억을 계속 쓰려면 [GM 저장소 전환]을 누르세요.",gm:"스크립트 관리자의 저장 내용이 마지막 저장보다 예전으로 돌아갔어요. 백업 파일이 있으면 복원해 주세요."};
   async function vaultRecord(name){
     const db=await openVault();
     return new Promise((resolve,reject)=>{
@@ -1186,10 +1191,9 @@
       await vaultCryptoKey(true);
       const differs=existing&&!equalData(existing,state);
       if(differs&&(storageMark()?.b==="idb"||Number(existing.revision||0)>=Number(state.revision||0))){
-        if(!await zlmConfirm("IndexedDB에 지금 보이는 것과 다른 기억이 남아 있어요. 덮어쓰지 않고 그 기억을 다시 사용할까요?"))return;
-        await set(VAULT_MODE,"idb");storageMark("idb",existing.revision);return;
+        if(await zlmConfirm("IndexedDB에 지금 보이는 것과 다른 기억이 남아 있어요. 덮어쓰지 않고 그 기억을 다시 사용할까요? 취소하면 다음 방법을 물어봐요.")){await set(VAULT_MODE,"idb");storageMark("idb",existing.revision);return;}
       }
-      if(differs&&!await zlmConfirm("IndexedDB에 지금과 다른 예전 기억이 있어요. 따로 남겨 두고, 지금 보이는 기억으로 바꿀까요?"))return;
+      if(differs&&!await zlmConfirm("IndexedDB에 있던 기억은 따로 남겨 두고, 지금 보이는 기억으로 바꿀까요?"))return;
       if(locked||differs)await vaultWrite("state-before",null,null,kept);
       await vaultWrite("state",state);await vaultWrite("snapshots",snapshots);
       if(!equalData(state,await vaultRead("state"))||!equalData(snapshots,await vaultRead("snapshots"))||!equalData(state,await get(STORE.state,null)||state))throw Error("저장본 비교 실패 · GM 원본 유지");
@@ -6735,7 +6739,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["저장이 예전으로 돌아가면 알려 줘요","브라우저가 저장 내용을 되돌리면 바로 알려 주고, IndexedDB에 남은 새 기억은 말없이 덮어쓰지 않아요."],["유저 프로필이 안 읽히던 문제를 고쳤어요","홈에서 이 방의 프로필을 다시 볼 수 있어요."],["이전 기억 되돌리기가 막힌 이유를 알려 줘요","검토를 기다리는 요약이 있으면 먼저 처리하라고 바로 안내해요."]];
+    const changes=[["어떤 기억을 쓸지 고를 수 있어요","저장소를 바꿀 때 남아 있던 기억을 다시 쓰거나, 지금 기억으로 계속할 수 있어요."],["저장소 경고를 끌 수 있어요","지금 기억을 계속 쓰기로 하면 경고가 더 나오지 않아요. 탭을 여러 개 열어도 잘못 뜨지 않게 했어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");

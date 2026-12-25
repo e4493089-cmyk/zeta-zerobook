@@ -3,7 +3,7 @@
 const fs = require("fs"), path = require("path"), assert = require("node:assert/strict"), { chromium } = require("playwright");
 const src = fs.readFileSync(process.env.SRC || path.resolve(__dirname, "../../zerobook.user.js"), "utf8");
 const HOOK = '  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startBookUI';
-const code = src.replace(HOOK, () => "  window.tb={getState,saveState,switchArchiveStorage,storageBackend,openPanel,vaultRead,openVault,resetToLegacyStorage};" + HOOK.trimStart());
+const code = src.replace(HOOK, () => "  window.tb={getState,saveState,switchArchiveStorage,storageBackend,openPanel,vaultRead,openVault,resetToLegacyStorage,storageLoss,storageMark,getSettings,mergeRoomBackup};" + HOOK.trimStart());
 (async () => {
   const b = await chromium.launch(); try {
     const scenario = async fn => {
@@ -18,7 +18,7 @@ const code = src.replace(HOOK, () => "  window.tb={getState,saveState,switchArch
         const out = await p.evaluate(f, arg), asked = await p.evaluate(() => window.asked); gm = await p.evaluate(() => Object.fromEntries(window.__gm)); await p.close(); return { out, asked };
       };
       const write = text => run(async text => { const s = await tb.getState(); s.rooms["room-a"] = { ...(s.rooms["room-a"] || {}), roomId: "room-a", narrative: { text, refs: ["t0"], updatedAt: 1 } }; await tb.saveState(s, "가상"); }, text);
-      const look = () => run(async () => { await tb.openPanel(); await new Promise(r => setTimeout(r, 900)); const w = document.getElementById("zlm-panel-warnings"); return { text: (await tb.getState()).rooms["room-a"]?.narrative?.text, backend: await tb.storageBackend(), warn: w.hidden ? "" : w.textContent }; });
+      const look = () => run(async () => { await tb.openPanel(); await new Promise(r => setTimeout(r, 2400)); const w = document.getElementById("zlm-panel-warnings"); return { text: (await tb.getState()).rooms["room-a"]?.narrative?.text, backend: await tb.storageBackend(), warn: w.hidden ? "" : w.textContent }; });
       const toIdb = answers => run(async () => { try { await tb.switchArchiveStorage("idb"); return "ok"; } catch (e) { return e.message; } }, null, answers);
       await fn({ run, write, look, toIdb, copy: () => ({ ...gm }), rollback: old => { gm = { ...old }; } });
       assert.deepEqual(errors, []); await ctx.close();
@@ -46,6 +46,24 @@ const code = src.replace(HOOK, () => "  window.tb={getState,saveState,switchArch
       scenario(async t => {
         await t.write("하나"); await t.toIdb(); await t.write("둘"); await t.run(() => tb.resetToLegacyStorage()); assert.deepEqual((await t.look()).out, { text: "하나", backend: "gm", warn: "" });
         for (let i = 0; i < 5; i++) await t.write("셋"); const r = await t.toIdb(); assert.match(r.asked.join(), /따로 남겨 두고/); assert.deepEqual((await t.look()).out, { text: "셋", backend: "idb", warn: "" }); assert.ok((await t.run(keptAside)).out > 0);
+      }),
+      // Declining the other copy must not end there: the next question offers to go on with what is shown.
+      scenario(async t => {
+        await t.write("하나"); await t.toIdb(); for (let i = 0; i < 4; i++) await t.write("둘"); await t.run(() => tb.resetToLegacyStorage());
+        const stop = await t.toIdb([true, false, false]); assert.equal(stop.asked.length, 3); assert.equal((await t.look()).out.backend, "gm"); assert.equal((await t.run(keptAside)).out, null, "nothing is touched when both are declined");
+        const r = await t.toIdb([true, false, true]); assert.match(r.asked[2], /지금 보이는 기억으로 바꿀까요/); assert.deepEqual((await t.look()).out, { text: "하나", backend: "idb", warn: "" }); assert.ok((await t.run(keptAside)).out > 0);
+      }),
+      // Choosing to stay with GM ends the message for good.
+      scenario(async t => {
+        await t.write("예전"); const old = t.copy(); await t.toIdb(); await t.write("새 기억"); t.rollback(old); assert.match((await t.look()).out.warn, /GM 저장소 전환/);
+        await t.run(() => tb.switchArchiveStorage("gm")); assert.equal((await t.look()).out.warn, ""); await t.write("계속"); assert.deepEqual((await t.look()).out, { text: "계속", backend: "gm", warn: "" });
+      }),
+      // Another tab saved between the two reads: not a loss. Putting back an older room backup: not a loss either.
+      scenario(async t => {
+        await t.write("하나"); await t.write("둘");
+        assert.equal((await t.run(async () => { const old = await tb.getState(), s = await tb.getState(); await tb.saveState(s, "가상"); return tb.storageLoss(old); })).out, "");
+        await t.run(async () => { const old = JSON.parse(JSON.stringify(await tb.getState())); old.revision = 1; for (let i = 0; i < 5; i++) await tb.saveState(await tb.getState(), "가상"); const now = await tb.getState(); await tb.saveState(tb.mergeRoomBackup(now, old, "room-a"), "백업 복원"); });
+        assert.equal((await t.look()).out.warn, "");
       }),
     ]);
     console.log("storage rollback ok");
