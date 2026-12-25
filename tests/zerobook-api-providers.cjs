@@ -170,6 +170,20 @@ const fail = async (p, re) => { let e; try { await p; } catch (x) { e = x; } ass
   assert.deepEqual(JSON.parse(JSON.stringify(await Promise.all([ctx.gptToken(), ctx.gptToken()]))), ["at-2", "at-2"]);
   assert.equal(refreshes, 1, "one refresh for concurrent callers");
   assert.equal(store.get("secrets").chatgptAuth.refresh, "rt-1", "refresh token kept when not rotated");
+  {
+  // 1.11.22: another tab renewed first. Its new sign-in is used, not removed.
+  const T = "https://auth.openai.com/api/accounts/oauth/token", auth = x => store.set("secrets", { ...store.get("secrets"), chatgptAuth: x && { ...store.get("secrets").chatgptAuth, ...x } }), was = store.get("secrets");
+  clock += 2 * 3600 * 1000;
+  routes[T] = () => { auth({ access: "at-other", refresh: "rt-other", exp: clock + 3600000 }); return ok({ error: "invalid_grant" }, 400); };
+  assert.equal(await ctx.gptToken(), "at-other"); assert.equal(store.get("secrets").chatgptAuth.refresh, "rt-other");
+  // Signed out in another tab during the refresh: it stays signed out.
+  clock += 2 * 3600 * 1000;
+  routes[T] = () => { auth(null); return ok({ access_token: "at-late", refresh_token: "rt-late", expires_in: 3600 }); };
+  await ctx.gptToken(); assert.ok(!store.get("secrets").chatgptAuth, "a sign-out is not undone"); store.set("secrets", was);
+  assert.match(extract("async function gptToken("), /serializedMutation\("gpt-refresh"/, "shared across tabs");
+  // Every AI request leaves the browser's cookies out.
+  const sent = src.split(/memoryRequest\(options,(?="|vertex)/).slice(1).map(x => x.slice(0, 1600).split("signal:options.signal")[0]); assert.equal(sent.length, 5); for (const x of sent) assert.match(x, /anonymous:\s*true/);
+  }
   // A dead refresh token signs out with a clear message.
   clock += 2 * 3600 * 1000;
   routes["https://auth.openai.com/api/accounts/oauth/token"] = ok({ error: "invalid_grant" }, 400);

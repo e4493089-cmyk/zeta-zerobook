@@ -723,3 +723,7 @@
 ### 1.11.21
 
 - `applyEditVerdicts` · `stands`: when an edit only took sentences out, a note or story sentence is left alone if at least two and at least half of its content words are still in the turn and none of them is a word that went away with the edit. The model once archived two notes the turn still told, because the request said only "after: none".
+
+### 1.11.22
+
+- `gptToken` · `gptStore`: ChatGPT refresh tokens work once. Two tabs refreshing together left the loser with `invalid_grant`, and it removed the winner's new sign-in. The refresh now runs under a lock shared by all tabs, and a sign-in is only replaced or removed while it is still the one the refresh started from. A sign-out in another tab is not undone either.

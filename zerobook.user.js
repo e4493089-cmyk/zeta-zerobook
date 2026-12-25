@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.11.21
+// @version      1.11.22
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.21"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.22"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -144,7 +144,7 @@
   DIAG_ENUMS.reason.push("model-not-found","summary-too-short","backup-missing","initial-build-active","no-source-turns","script-range-error");
   DIAG_EVENTS.add("carrier-shape");DIAG_EVENTS.add("summary-quality");
   DIAG_EVENTS.add("summary-merged");DIAG_EVENTS.add("gm-slow");
-  DIAG_ENUMS.reason.push("request-aborted","cloud-format","cloud-decrypt","storage-conflict","storage-unverified","collection-busy");
+  DIAG_ENUMS.reason.push("request-aborted","cloud-format","cloud-decrypt","storage-unverified","collection-busy");
   DIAG_ENUMS.probe=["state","settings","journal","room-log","injection","storage","keys","cloud","cloud-status","frames"];
   DIAG_EVENTS.add("summary-validation-error");
   DIAG_EVENTS.add("summary-validation-end");
@@ -1634,7 +1634,7 @@
   async function migrateLegacy() {
     if (await get(STORE.migrated, false)) return;
     const [oldSettings, oldMemories, oldConversations] = await Promise.all([
-      get(STORE.oldSettings, {}), get(STORE.oldMemories, []), get(STORE.oldConversations, {})
+      get(STORE.oldSettings, null), get(STORE.oldMemories, []), get(STORE.oldConversations, {})
     ]);
     let state = await getState();
     const hasLegacy = (Array.isArray(oldMemories) && oldMemories.length) || Object.keys(oldConversations || {}).length;
@@ -1733,7 +1733,7 @@
     if(Number(options.maxTokens)>0)config.maxOutputTokens=Math.floor(Number(options.maxTokens));
     const reqPayload={contents:[{role:"user",parts:[{text:userText}]}],generationConfig:config};
     if(sys&&!gemma)reqPayload.systemInstruction={parts:[{text:sys}]};
-    const res=await memoryRequest(options,vertex?"Vertex AI":"Gemini",{method:"POST",url:(vertex?"https://aiplatform.googleapis.com/v1/publishers/google/models/":"https://generativelanguage.googleapis.com/v1beta/models/")+encodeURIComponent(model)+":generateContent",headers:{"x-goog-api-key":key,"Content-Type":"application/json"},data:JSON.stringify(reqPayload),timeout:180000,signal:options.signal});
+    const res=await memoryRequest(options,vertex?"Vertex AI":"Gemini",{method:"POST",url:(vertex?"https://aiplatform.googleapis.com/v1/publishers/google/models/":"https://generativelanguage.googleapis.com/v1beta/models/")+encodeURIComponent(model)+":generateContent",headers:{"x-goog-api-key":key,"Content-Type":"application/json"},data:JSON.stringify(reqPayload),timeout:180000,anonymous:true,signal:options.signal});
     if(res.status<200||res.status>=300){
       let providerStatus="unknown";try{const v=JSON.parse(res.responseText)?.error?.status;if(DIAG_ENUMS.providerStatus.includes(v))providerStatus=v;}catch(_){}
       traceDiag(options.usageRoomId,"api-response-meta",{provider:vertex?"vertex":"gemini",model:(vertex?"vertex/":"gemini/")+model,status:res.status,providerStatus,ok:false});
@@ -1802,7 +1802,7 @@
     throw error;
   }
   async function gptStore(t,base){
-    await serializedMutation("settings",async()=>{const s=await get(STORE.secrets,{});const next={...s};
+    await serializedMutation("settings",async()=>{const s=await get(STORE.secrets,{});if(base?.refresh&&s.chatgptAuth?.refresh!==base.refresh)return;const next={...s};
       if(t)next.chatgptAuth={clientId:base.clientId,email:base.email||"",access:t.access_token,refresh:t.refresh_token||base.refresh,scope:t.scope||base.scope||"",exp:now()+(Number(t.expires_in)||3600)*1000};else delete next.chatgptAuth;
       await set(STORE.secrets,next);});
   }
@@ -1861,12 +1861,13 @@
   async function gptToken(stale=""){
     const ok=a=>a?.access&&a.access!==stale&&now()<a.exp-120000,need=()=>Object.assign(Error("설정 › API 연결에서 ChatGPT 로그인을 먼저 해 주세요."),{zlmReason:"api-auth-or-key"});
     const a=(await getSecrets()).chatgptAuth;if(!a)throw need();if(ok(a))return a.access;
-    return gptRefreshing||=(async()=>{
-      try{const b=(await getSecrets()).chatgptAuth;if(!b)throw need();if(ok(b))return b.access;
+    // One refresh at a time across tabs; a tab that lost the race never removes the winner's sign-in. (+)
+    return gptRefreshing||=serializedMutation("gpt-refresh",async()=>{
+      let b;try{b=(await getSecrets()).chatgptAuth;if(!b)throw need();if(ok(b))return b.access;
         const t=await gptForm(GPT_AUTH+"/api/accounts/oauth/token",{grant_type:"refresh_token",client_id:b.clientId,refresh_token:b.refresh,resource:GPT_API});await gptStore(t,b);return t.access_token;}
-      catch(e){if(/^(?:invalid_grant|invalid_refresh_token|token_expired|refresh_token_\w+)$/.test(e.zlmCode||"")){await gptStore(null);throw Object.assign(Error("ChatGPT 로그인이 끝났어요. 설정에서 다시 로그인해 주세요."),{zlmReason:"api-auth-or-key"});}throw e;}
+      catch(e){if(/^(?:invalid_grant|invalid_refresh_token|token_expired|refresh_token_\w+)$/.test(e.zlmCode||"")){const n=(await getSecrets()).chatgptAuth;if(n?.refresh!==b.refresh&&ok(n))return n.access;await gptStore(null,b);throw Object.assign(Error("ChatGPT 로그인이 끝났어요. 설정에서 다시 로그인해 주세요."),{zlmReason:"api-auth-or-key"});}throw e;}
       finally{gptRefreshing=null;}
-    })();
+    });
   }
   const gptModelList=l=>(Array.isArray(l)?l:[]).filter(x=>Array.isArray(x)&&/^[a-zA-Z0-9._:-]{1,80}$/.test(x[0])).map(([id,label])=>[id,String(label||id).slice(0,60)]).slice(0,40);
   async function gptLoadModels(){
@@ -2109,7 +2110,7 @@
     if (jsonMode) body.response_format = { type: "json_object" };
     let response = await memoryRequest(options,"OpenRouter",{ method: "POST", url: "https://openrouter.ai/api/v1/chat/completions", headers: {
       Authorization: `Bearer ${secrets.openRouterKey}`, "Content-Type": "application/json", "HTTP-Referer": "https://zeta-ai.io", "X-Title": "Zeta External Long Memory"
-    }, data: JSON.stringify(body), timeout: 300000,signal:options.signal });
+    }, data: JSON.stringify(body), timeout: 300000,anonymous:true,signal:options.signal });
     if(response.status<200||response.status>=300)throw annotateProviderError(openRouterError(response.status,response.responseText),response);
     let result;try{result=JSON.parse(response.responseText);}catch(_){throw Error("OpenRouter 응답 형식 오류 · JSON을 읽을 수 없습니다.");}
     if(result?.error){const code=Number(result.error.code)||502;throw annotateProviderError(openRouterError(code,response.responseText),{...response,status:code});}
@@ -6775,7 +6776,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["답변에서 문장을 지워도 다른 기억은 그대로예요","지운 문장과 상관없는 기억까지 보관함으로 가던 문제를 고쳤어요."]];
+    const changes=[["ChatGPT 로그인이 덜 풀려요","제타를 두 탭에서 열어 두면 로그인이 지워질 수 있던 문제를 고쳤어요."],["AI 요청에 브라우저 쿠키를 보내지 않아요","Gemini와 OpenRouter에도 똑같이 적용했어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -7495,7 +7496,6 @@ ${Zo}edit #zlm-ooc-reply{min-height:180px}
   }
   function panelOpen() { return Boolean(document.getElementById("zlm-overlay") && !document.getElementById("zlm-overlay").hidden); }
   const ERROR_REASON_TEXT={
-    "storage-conflict":["저장 중 기억 변경","다른 작업이 먼저 저장했어요. 수집이 끝난 뒤 새로고침해 주세요."],
     "storage-unverified":["저장 결과 확인 실패","기록을 지우지 말고 다른 제타 탭을 닫은 뒤 새로고침해 최근 기억을 확인하세요."],
     "collection-busy":["다른 수집 작업 진행 중","진행 중인 수집이 끝난 뒤 다시 실행하세요."],
     "model-not-found":["모델 사용 불가","선택한 모델을 쓸 수 없어요. API 설정에서 모델을 바꾼 뒤 다시 시도하세요."],
