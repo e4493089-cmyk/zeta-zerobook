@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.11.27
+// @version      1.11.28
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.27"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.28"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -6776,7 +6776,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["답변에 문장을 덧붙이면 그 문장만 확인해요","지문(*별표*) 끝에 한 문장을 넣어도 문단 전체를 고친 것으로 보던 문제를 고쳤어요. 이제 새로 적은 내용이 서사에 들어가요."]];
+    const changes=[["업데이트 전에 고친 답변도 바르게 확인해요","확인을 기다리던 수정이 있으면, 지운 문장이 서사에 새로 들어가던 문제를 고쳤어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -14956,6 +14956,8 @@ if(root)await initAddonEngine(root);
   // A sentence may end inside *…* or quotes. (+)
   const editLines=v=>String(v||"").split(/(?<=[.!?。…][*\x22\x27”’」』)]*)\s+|\n+/u).map(x=>x.trim()).filter(editPlain);
   const without=(x,y)=>{const has=new Set(y.map(editKey));return x.filter(l=>!has.has(editKey(l)));};
+  // A waiting edit may hold sentences cut by an older version. (+)
+  const recutEdit=p=>{const a=p.old.flatMap(editLines),b=p.now.flatMap(editLines);return {...p,old:without(a,b),now:without(b,a)};};
   // Changed sentences on both sides. (+)
   function editedLines(before,after){
     const a=editLines(before),b=editLines(after),old=without(a,b),size=l=>l.reduce((n,x)=>n+editPlain(x).length,0),who=l=>l.filter(x=>/^\[[^\]\n]+\]$/.test(x)).join(),most=Math.max(size(a),size(b));
@@ -14997,7 +14999,7 @@ if(root)await initAddonEngine(root);
   }
   // Queues the changed sentences per turn. (+)
   function holdEdits(room,found){
-    const held=new Map(),people=room.participantNames||[],queue=new Map((room.pendingEdits||[]).map(p=>[p.turnId,p])),told=new Set(room.narrative?.refs||[]);
+    const held=new Map(),people=room.participantNames||[],queue=new Map((room.pendingEdits||[]).map(p=>[p.turnId,recutEdit(p)])),told=new Set(room.narrative?.refs||[]);
     for(const {t,n,old,now} of found.edits){
       const kept=queue.get(t.turnId),had=kept?.part?null:kept,was=[...(had?.old||[]),...without(old,had?.now||[])],is=[...without(had?.now||[],old),...now],p={turnId:t.turnId,ref:n.ref,from:had?.from||t.ref,old:without(was,is),now:without(is,was)};
       const notes=room.cards.filter(c=>!c.deleted&&c.sourceRefs?.includes(t.ref));queue.delete(t.turnId);
@@ -15094,7 +15096,7 @@ if(root)await initAddonEngine(root);
   }
   // One short request: the changed sentences, the notes resting. (+)
   function editRequest(room,manual=true){
-    let sum=0;const edits=room.pendingEdits.filter(p=>manual||!(p.tries>1)).slice(0,10).filter((p,i)=>(sum+=p.now.length)<=20||!i),ids=new Set(edits.map(p=>p.turnId)),refs=new Set(edits.map(p=>p.ref)),touch=edits.map(p=>editTouch(p,room.participantNames||[])),clip=l=>l.map(x=>x.slice(0,300)).join(" ").slice(0,1500)||"(없음)";
+    let sum=0;const edits=room.pendingEdits.map(recutEdit).filter(p=>manual||!(p.tries>1)).slice(0,10).filter((p,i)=>(sum+=p.now.length)<=20||!i),ids=new Set(edits.map(p=>p.turnId)),refs=new Set(edits.map(p=>p.ref)),touch=edits.map(p=>editTouch(p,room.participantNames||[])),clip=l=>l.map(x=>x.slice(0,300)).join(" ").slice(0,1500)||"(없음)";
     const cards=room.cards.filter(c=>!c.deleted&&memoryAvailability(c.availability)==="active"&&!guardedNote(c)&&(!c.stale||c.staleReason==="source-edit")&&c.sourceRefs?.some(r=>ids.has(refTurn(r)))).sort((a,b)=>b.stale-a.stale).slice(0,40);
     const text=room.narrative.stale?"":room.narrative.text||"",near=(room.segments||[]).filter(s=>s.level===1&&s.refs.some(r=>refs.has(r))).map(s=>s.text).join("\n");
     const all=text.split(/\n{2,}|(?<=[.!?。])\s+/u).map(x=>x.trim()).filter(x=>x.length>=8&&text.split(x).length===2),hit=x=>touch.some(f=>f(x,null)),picked=new Set([...all.filter(hit),...all.filter(x=>near.includes(x))].slice(0,40)),rows=all.filter(x=>picked.has(x));
@@ -15140,7 +15142,7 @@ Return JSON only, with all three lists: {"memories":[{"n":1,"verdict":"keep"},{"
       const f=told.get(k);if(!f&&(!job.must[k]||grew&&last)||f?.verdict==="keep"||stands(old))continue;
       if(f?.verdict==="drop"&&grew){held.add(k);continue;}
       if(f?.verdict==="drop"){cut++;story.push([old,""]);continue;}
-      const next=f?.verdict==="fix"?patch(old,pairs(f)):"";if(!next)miss("story "+(k+1),old,pairs(f));else if(next!==old)story.push([old,next]);
+      const next=f?.verdict==="fix"?patch(old,pairs(f)):"";if(!next&&grew&&last)held.add(-1);else if(!next)miss("story "+(k+1),old,pairs(f));else if(next!==old)story.push([old,next]);
     }
     // Every new sentence needs an answer, except on the last try.
     const heard=new Map((Array.isArray(value.new)?value.new:[]).map(v=>[Number(v?.n)-1,v])),adds=[];

@@ -345,7 +345,10 @@ later.push(["1.11.26: a sentence was only added and the answer leaves out the ol
   let { r, j } = make(PLAN, PLAN + " " + NO), text = r.narrative.text; const says = { memories: [], story: [], new: [{ n: 1, verdict: "add", text: NO, after: nth(j, /정자/) }] };
   assert.ok(j.must.some(Boolean)); assert.equal(ctx.applyEditVerdicts(r, j, says, 900), null, "asked once more first"); assert.equal(r.narrative.text, text);
   assert.ok(ctx.applyEditVerdicts(r, j, says, 900, true)); assert.equal(r.narrative.text, "둘은 빵집에 들렀다. 둘은 내일 강가 정자에서 만나 소풍을 가기로 했다. " + NO + " 밤에는 별을 보았다."); assert.equal(r.pendingEdits.length, 0);
-  ({ r, j } = make(PLAN, PLAN + " " + NO)); assert.equal(ctx.applyEditVerdicts(r, j, { ...says, story: [{ n: nth(j, /정자/), verdict: "fix", change: [["없는 말", "다른 말"]] }] }, 900, true), null, "an unusable correction is not a silent yes");
+  ({ r, j } = make(PLAN, PLAN + " " + NO)); const odd = { ...says, story: [{ n: nth(j, /정자/), verdict: "fix", change: [["없는 말", "다른 말"]] }] };
+  assert.equal(ctx.applyEditVerdicts(r, j, odd, 900), null, "an unusable correction is asked about once more"); assert.equal(ctx.applyEditVerdicts(r, j, { ...odd, new: [] }, 900, true), null, "and is not a silent yes: the new sentence needs an answer"); assert.equal(r.narrative.text, text);
+  assert.ok(ctx.applyEditVerdicts(r, j, odd, 900, true), "1.11.28: nothing was removed, so the old sentence stays and the new one goes in"); assert.equal(r.narrative.text, text.replace(" 밤에는", " " + NO + " 밤에는"));
+  ({ r, j } = make(PLAN, PLAN + " " + NO)); assert.ok(ctx.applyEditVerdicts(r, j, { ...odd, new: [{ n: 1, verdict: "told", after: nth(j, /정자/) }] }, 900, true)); assert.deepEqual([r.narrative.text, r.pendingEdits.length], [text, 0], "already told: nothing is written twice");
   ({ r, j } = make(PLAN, NO)); assert.equal(ctx.applyEditVerdicts(r, j, { memories: [], story: [], new: [{ n: 1, verdict: "add", text: NO, after: 1 }] }, 900, true), null, "something was taken out: every related sentence needs an answer");
 }]);
 later.push(["1.11.27: a sentence added to starred narration, the way Zeta writes it", async () => {
@@ -357,6 +360,12 @@ later.push(["1.11.27: a sentence added to starred narration, the way Zeta writes
   assert.ok(ctx.applyEditVerdicts(r, j, [{ memories: [], story: drops(), new: [{ n: 1, verdict: "add", text: NO, after: nth(j, /토요일/) }] }], 900), "a drop is no reason to refuse, nor is a list around the answer"); assert.equal(r.narrative.text, text.replace(PLAN, PLAN + " " + NO));
   ({ r, j } = make(A + "  *하지만 " + NO + "*")); for (const n of [[], [{ n: 1, verdict: "told", after: nth(j, /토요일/) }]]) { assert.equal(ctx.applyEditVerdicts(r, j, { memories: [], story: drops(), new: n }, 900, true), null, "the new event may not get lost without a word"); assert.equal(r.narrative.text, text); assert.ok(j.bad.length); }
   ({ r, j } = make(A.replace(/ \*둘은.*/, ""))); assert.ok(r.pendingEdits[0].old.length); assert.doesNotMatch(j.prompt, /nothing was removed/); assert.equal(ctx.applyEditVerdicts(r, j, { memories: [], story: drops(), new: [] }, 900, true), null, "after a removal most of the story still cannot go"); assert.match(j.bad.join(), /too many/);
+}]);
+later.push(["1.11.28: an edit left waiting by an older version is cut into sentences again", async () => {
+  const A = "*나루는 벤치 밑에서 은색 단추를 주웠다.* *둘은 강가로 소풍을 가기로 약속했다.*", X = "*하지만 나루는 소풍을 못 가게 되었다고 말했다.*", t = edit(talk(), 4, 1, () => "[나루]\n" + A), u = edit(t, 4, 1, () => "[나루]\n" + A + "  " + X);
+  const waiting = () => { const r = room(t, [], t.length); r.narrative.text = "나루는 단추를 주웠다. 둘은 강가로 소풍을 가기로 약속했다."; r.segments = plain(ctx.addSegment([], r.narrative.text, refsOf(t), 5)); change(r, u); Object.assign(r.pendingEdits[0], { old: [A], now: [A + "  " + X] }); return r; };
+  let r = waiting(), j = ctx.editRequest(r); assert.deepEqual(plain([j.edits[0].old, j.edits[0].now]), [[], [X]]); assert.equal(j.fresh.length, 1);
+  change(r, t); assert.deepEqual(plain(r.pendingEdits), [], "taking the sentence out again leaves nothing to check");
 }]);
 later.push(["1.11.25: a cancellation that was taken out does not stay as a memory", async () => {
   const PLAN = "내일 강가 정자에서 만나 소풍을 가자.", go = (cut, body) => { const t = edit(talk(), 4, 1, () => "[나루]\n" + PLAN + " " + cut), refs = refsOf(t), r = room(t, [card({ id: "x", title: "소풍", body, sourceRefs: [refs[4]] })], t.length);

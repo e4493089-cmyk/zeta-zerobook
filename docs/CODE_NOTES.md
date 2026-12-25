@@ -823,3 +823,8 @@
 - `editLines`: Zeta writes narration as `*…다.* *…다.*`. The split looked for a space right after the full stop, so a starred paragraph counted as one sentence, and one sentence added at its end was sent to the AI as a rewrite of the whole paragraph (seen in a real room). Closing stars and quotes may now stand between the full stop and the space.
 - `applyEditVerdicts` · `grew`, `held`: if sentences were only added, what the story told before still happened, so a "drop" is not carried out. If the AI dropped a sentence and did not write the new one either, the answer is refused, so the new event is not lost without a word.
 - `settleEdits`: a refused answer leaves its kind in the diagnostics: `err-syntax` unreadable, `missing` entries, `type` wrong shape.
+
+### 1.11.28
+
+- `recutEdit`: 1.11.27 cuts sentences finer than before, but an edit that was already waiting still held whole paragraphs. When the added sentence was deleted again, the two did not cancel out and the deleted sentence went into the story as a new one (seen in a real room). A waiting edit is cut again before it is joined with a new one or sent.
+- `applyEditVerdicts` · `held.add(-1)`: seen in a real room: the story already told the added sentence, and the AI twice gave a correction that did not fit it, so the edit stayed waiting. When sentences were only added, such a correction is ignored in the second round, as long as the new sentence itself got an answer.
