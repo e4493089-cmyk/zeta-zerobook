@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.11.0
+// @version      1.11.1
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.0"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.1"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -6765,7 +6765,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["버전 번호를 새로 맞췄어요","이제 베타와 안정판의 번호가 같으면 기능도 같아요. 이번에는 번호만 바뀌었어요."]];
+    const changes=[["제로랩 아이콘이 바뀌었어요","툴바의 플라스크, 톱니바퀴와 커뮤니티 반응, 타로, 러브잇의 그림을 새로 바꿨어요. 색은 그대로예요."],["버전 번호를 새로 맞췄어요","이제 베타와 안정판의 번호가 같으면 기능도 같아요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -9987,8 +9987,10 @@ if(!Array.isArray(m.zerolab.enabledIds))m.zerolab.enabledIds=[];
 if(!m.zerolab.toolbar||typeof m.zerolab.toolbar!=="object")m.zerolab.toolbar={xPct:0.95,yPct:0.74,collapsed:false};
 return m.zerolab;
 }
+// Flask: Basil "flask-solid" by Craftwork, CC BY 4.0. Gear: Tabler "settings", MIT. See addons/resources/icons/LICENSE.md.
+const ZL_FLASK='<path fill-rule="evenodd" clip-rule="evenodd" d="M14.495 3.25H8.5a.75.75 0 0 0 0 1.5h.26v5.087a7.25 7.25 0 0 1-1.256 4.078l-3.093 4.548a1.855 1.855 0 0 0 1.326 2.887l.087.01l.017.002c4.093.46 8.225.46 12.318 0l.018-.002l.086-.01a1.855 1.855 0 0 0 1.326-2.887l-3.093-4.548a7.25 7.25 0 0 1-1.256-4.078V4.75h.26a.75.75 0 0 0 0-1.5zm-4.666 9.3h4.342a8.8 8.8 0 0 1-.43-2.713V4.75H10.26v5.087a8.8 8.8 0 0 1-.431 2.713M10 17a1 1 0 1 0 0 2a1 1 0 0 0 0-2m2-1a1 1 0 1 1 2 0a1 1 0 0 1-2 0"/>';
 const ZEROLAB_FALLBACK_SVG={
-zerolab:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 3h6M10 3v5.2L5.3 17a2.2 2.2 0 0 0 1.9 3.3h9.6a2.2 2.2 0 0 0 1.9-3.3L14 8.2V3" fill="#DDD4FF" stroke="#6E56CF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+zerolab:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#6E56CF">'+ZL_FLASK+'</svg>',
 custom:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3l2.2 5.2L19.5 10l-5.3 1.8L12 17l-2.2-5.2L4.5 10l5.3-1.8Z" fill="#D2E9F1" stroke="#4F8A9E" stroke-width="1.7" stroke-linejoin="round"/></svg>'
 };
 const zeroLabIconMemCache=new Map(),zeroLabIconInFlight=new Map();
@@ -10042,12 +10044,12 @@ if(cat?.catalogVersion!==1||!Number.isInteger(cat.deploy)||!/^[a-f0-9]{40}$/i.te
 const m=await readAddonManifest();
 if(cat.deploy<Number(m.maxDeploy||0))throw Error("이전 배포 번호의 카탈로그는 거부해요.");
 const slim=cat.presets.map(x=>({id:x.id,version:x.version,name:x.name,description:x.description||"",iconKey:x.iconKey||ZEROLAB_OFFICIAL_ICON_MAP[x.id]||"custom",genres:x.genres||["common"],sha256:x.sha256||""}));
-if(cat.deploy>Number(m.maxDeploy||0)||m.zerolab?.iconCatalog?.commit!==cat.commit||!m.zerolab?.cachedCatalog){
+if(cat.deploy>Number(m.maxDeploy||0)||m.zerolab?.iconCatalog?.commit!==cat.commit||!m.zerolab?.cachedCatalog||m.zerolab.catalogSeen!==ZEROBOOK_VERSION){
 await mutateAddon(null,async tx=>{
 if(cat.deploy>Number(tx.manifest.maxDeploy||0))tx.manifest.maxDeploy=cat.deploy;
 const zl=ensureZeroLabState(tx.manifest);
 if(cat.icons&&typeof cat.icons==="object")zl.iconCatalog={commit:cat.commit,icons:cat.icons};
-zl.cachedCatalog={deploy:cat.deploy,commit:cat.commit,presets:slim};
+zl.cachedCatalog={deploy:cat.deploy,commit:cat.commit,presets:slim};zl.catalogSeen=ZEROBOOK_VERSION;
 });
 }
 runtimeDiag("addon-catalog-fetch",{ok:true,count:cat.presets.length});
@@ -10199,7 +10201,7 @@ starFill:'<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" st
 plus:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
 help:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.9M12 16.8v.01"/></svg>',
 more:'<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
-gear:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>'
+gear:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0-6 0"/></svg>'
 };
 let addonEngineInst=null,addonEngineInitPromise=null;
 async function initAddonEngine(root){
@@ -10242,7 +10244,7 @@ applyZlTheme(zlTheme);
 ui.onOsTheme=()=>{if(zlTheme==="auto")applyZlTheme("auto");};zlMq?.addEventListener?.("change",ui.onOsTheme);
 // Persistent modal shell so body scrollTop is preserved across updates
 const mgrModal=_ar(_at(_el("div","zae-mgr"),"role","dialog"),"제로랩 설정"),mgrHead=_el("header","zae-mgr-head"),mgrBrand=_el("div","zae-mgr-brand"),mgrBrandBox=_el("div","zae-mgr-ibox");
-mgrBrandBox.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6.2L5.2 17.6A2.2 2.2 0 0 0 7.1 21h9.8a2.2 2.2 0 0 0 1.9-3.4L14 9.2V3"/></svg>';
+mgrBrandBox.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+ZL_FLASK+'</svg>';
 mgrBrand.append(mgrBrandBox,_el("strong","","제로랩 설정"));
 const closeMgr=()=>{ui.mgrOpen=false;mgrBg.hidden=true;void renderFloatingToolbar();};
 const mgrActs=_el("div","zae-mgr-acts"),themeBtn=_ico("zae-vico","화면 테마",ZL_THEME_SVG.light,()=>{const n=zlThemes[(zlThemes.indexOf(zlTheme)+1)%3];void setZlTheme(n);paintThemeBtn();zlToast("화면 테마: "+zlThemeName[n]);});
@@ -10331,6 +10333,7 @@ async function renderFloatingToolbar(){
 const seq=++ui.toolbarSeq,rid=hostRoomId(),m=await readAddonManifest(),zl=ensureZeroLabState(m);
 if(seq!==ui.toolbarSeq)return;
 if(!zl.enabled||!rid||ui.mgrOpen||!viewer.hidden){floatBar.hidden=true;return;}
+if(zl.catalogSeen!==ZEROBOOK_VERSION)triggerBackgroundCatalogSync(false); // once per update, so new icons reach the toolbar
 const enabledSet=new Set(zl.enabledIds||[]),ids=Object.keys(m.presets||{}).filter(id=>enabledSet.has(id));
 const presets=(await Promise.all(ids.map(id=>addonRawRead("preset."+id)))).filter(Boolean);
 if(seq!==ui.toolbarSeq||rid!==hostRoomId()||ui.mgrOpen||!viewer.hidden)return;
@@ -10338,7 +10341,7 @@ floatBar.replaceChildren();floatBar.classList.toggle("zlb-collapsed",Boolean(zl.
 const tip=t=>_el("span","zlb-tip",t);
 const handle=_el("div","zlb-handle");handle.title="위아래로 드래그 이동";for(let i=0;i<3;i++)handle.append(_el("span","zlb-dot"));
 const mainBtn=_ar(_bt("zlb-btn zlb-main"),zl.toolbar.collapsed?"제로랩 툴바 펼치기":"제로랩 툴바 접기");
-mainBtn.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6.2L5.2 17.6A2.2 2.2 0 0 0 7.1 21h9.8a2.2 2.2 0 0 0 1.9-3.4L14 9.2V3"/><path d="M7.5 15h9" opacity="0.5"/><circle cx="10.2" cy="18" r="0.9" fill="currentColor" stroke="none"/><circle cx="14.2" cy="17.2" r="0.7" fill="currentColor" stroke="none"/></svg>';
+mainBtn.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+ZL_FLASK+'</svg>';
 mainBtn.append(tip("제로랩 (접기/펼치기)"));
 mainBtn.onclick=async()=>{
 if(suppressBarClick)return;
@@ -10356,7 +10359,7 @@ hydrateZeroLabIcon(img,p,m);b.append(img,tip(p.name));strip.append(b);
 }
 coll.append(strip);
 }
-const gear=_ico("zlb-btn zlb-gear","제로랩 설정",ZL_SVG.gear.replace('width="15" height="15"','width="20" height="20"').replace('stroke-width="1.8"','stroke-width="1.6"'),()=>{if(!suppressBarClick)void openZeroLabModal();});gear.append(tip("설정"));
+const gear=_ico("zlb-btn zlb-gear","제로랩 설정",ZAE_SVG.gear,()=>{if(!suppressBarClick)void openZeroLabModal();});gear.append(tip("설정"));
 coll.append(_el("span","zlb-sep zlb-gear-sep"),gear);
 floatBar.append(handle,mainBtn,coll);
 positionFloatingBar(zl.toolbar);floatBar.hidden=false;positionFloatingBar(zl.toolbar);
@@ -10368,7 +10371,7 @@ void fetchAddonCatalog(force).then(cat=>{
 ui.catalog=cat;
 if(ui.mgrOpen&&ui.tab==="catalog")void renderZeroLabModal(true);
 if(!floatBar.hidden)void renderFloatingToolbar();
-}).catch(()=>{}).finally(()=>{ui.catalogSyncing=false;});
+}).catch(()=>{ui.catalogTried=false;}).finally(()=>{ui.catalogSyncing=false;});
 }
 // 1. Unified Settings Row inside Addons Tab (#zlm-addon-engine)
 async function renderSettingsRow(){
@@ -10398,7 +10401,7 @@ paintThemeBtn();await renderZeroLabModal(false);triggerBackgroundCatalogSync(fal
 // 제로랩 설정 창: 시안 구조(내 모듈 / 스토어 / 데이터 관리)에 기존 설치·삭제·가져오기 기능을 연결한다.
 const zlKb=n=>(Math.max(0,Number(n)||0)/1024).toFixed(1);
 const zlVerCmp=(a,b)=>{const pa=String(a||"0").split(".").map(n=>parseInt(n,10)||0),pb=String(b||"0").split(".").map(n=>parseInt(n,10)||0);for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)>(pb[i]||0)?1:-1;}return 0;};
-const ZL_SVG={search:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',gear:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>'};
+const ZL_SVG={search:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',gear:ZAE_SVG.gear.replace(' width="20" height="20"',' width="15" height="15"')};
 // 시안의 작은 확인·관리 창(중앙 모달)
 // However the window goes away (cancel, backdrop, Esc, another window), a waiting zlConfirm is answered "no".
 let subAnswer=null;

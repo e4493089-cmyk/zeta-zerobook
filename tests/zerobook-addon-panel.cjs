@@ -195,7 +195,7 @@ const ctx = vm.createContext({
   navigator: { clipboard: { writeText: async () => {} } },
   confirm: () => true,
   EDITION: { id: "beta", catalogBranch: "beta" },
-  ADDON_ENGINE_VERSION: 1,
+  ADDON_ENGINE_VERSION: 1, ZEROBOOK_VERSION: "1.0.0",
   CARD_TYPES: {
     fixed: "고정 설정", milestone: "이정표", spine: "핵심 서사", episode: "날짜별 에피소드",
     knowledge: "인지·비밀", place: "장소·조직", world: "세계관", event: "사건 로그",

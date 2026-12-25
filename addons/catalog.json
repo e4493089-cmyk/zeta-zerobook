@@ -1,7 +1,7 @@
 {
   "catalogVersion": 1,
-  "deploy": 31,
-  "commit": "ffd67bcf7f24507c02084f16fef2f93ee69a42e6",
+  "deploy": 32,
+  "commit": "5102f3678493178f59fdb7150a7f00280c5a2588",
   "icons": {
     "coffee": {
       "file": "addons/resources/icons/coffee.svg",
@@ -9,7 +9,7 @@
     },
     "community": {
       "file": "addons/resources/icons/community.svg",
-      "sha256": "de967f676bc96b15dff35d91527ee10c9e260704a2e90cd680b21cfeac71f3a5"
+      "sha256": "3774d4188a5f2ec5b9a962ba439b24b97f79bef208ef7a6dee5259cde9f08782"
     },
     "custom": {
       "file": "addons/resources/icons/custom.svg",
@@ -33,7 +33,7 @@
     },
     "loveit": {
       "file": "addons/resources/icons/loveit.svg",
-      "sha256": "9471fe13685b8d072a3228e49b3192d54804b64ed03a3753f10b030d94ab60d0"
+      "sha256": "be5ea97dfdc278fdc586d8783434c8016d3a796d00ac2fa55eaf1259feaad73a"
     },
     "music": {
       "file": "addons/resources/icons/music.svg",
@@ -57,11 +57,11 @@
     },
     "tarot": {
       "file": "addons/resources/icons/tarot.svg",
-      "sha256": "9297e05cad16b2868e2a6f1619c95dea7bed2b85dd8e9d7a242c99cac5f6c6ac"
+      "sha256": "8d105611eb7f1afb33f47466aee2c929d1516f2c3a35e7586615effae4d0994e"
     },
     "zerolab": {
       "file": "addons/resources/icons/zerolab.svg",
-      "sha256": "c709ec1aa20360b9daa52464c5a5a5ab9eb5c836a33bb92f08ac6127165bb63b"
+      "sha256": "34bd8748fccd81dc6b0a87c615c02667affa149ab18542b188ac5f8c779b2008"
     }
   },
   "presets": [
@@ -88,7 +88,7 @@
       "resources": {
         "iconSvg": {
           "file": "addons/resources/icons/community.svg",
-          "sha256": "de967f676bc96b15dff35d91527ee10c9e260704a2e90cd680b21cfeac71f3a5"
+          "sha256": "3774d4188a5f2ec5b9a962ba439b24b97f79bef208ef7a6dee5259cde9f08782"
         }
       }
     },
@@ -432,7 +432,7 @@
         },
         "iconSvg": {
           "file": "addons/resources/icons/tarot.svg",
-          "sha256": "9297e05cad16b2868e2a6f1619c95dea7bed2b85dd8e9d7a242c99cac5f6c6ac"
+          "sha256": "8d105611eb7f1afb33f47466aee2c929d1516f2c3a35e7586615effae4d0994e"
         }
       }
     },
@@ -456,7 +456,7 @@
       "resources": {
         "iconSvg": {
           "file": "addons/resources/icons/loveit.svg",
-          "sha256": "9471fe13685b8d072a3228e49b3192d54804b64ed03a3753f10b030d94ab60d0"
+          "sha256": "be5ea97dfdc278fdc586d8783434c8016d3a796d00ac2fa55eaf1259feaad73a"
         }
       }
     }
