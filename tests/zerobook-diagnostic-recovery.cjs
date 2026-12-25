@@ -8,7 +8,7 @@ function extract(name){
 }
 const c={hostRoomId:()=>'r',archiveSourceEpoch:1,diagReason:e=>e.message,setTimeout:fn=>fn(),now:()=>1,console};
 vm.createContext(c);
-for(const name of ['saveState','requestMayHaveBeenGenerated','apiTransportError','retryRoomMutation','readCloudEntry','splitBuildPart','stripFence','parseModelJson','sameBubbleText','putCarrier','invalidateArchive','sameSnapshot','restoreCloudBackup'])
+for(const name of ['saveState','requestMayHaveBeenGenerated','apiTransportError','retryRoomMutation','readCloudEntry','splitBuildPart','stripFence','parseModelJson','sameBubbleText','putCarrier','reopenGrownTurn','invalidateArchive','sameSnapshot','restoreCloudBackup'])
  vm.runInContext(extract(name),c);
 (async()=>{
  Object.assign(c,{SCHEMA:1,writeArchiveState:()=>{throw Error('storage-conflict')},runtimeDiag:()=>{},diagnosticPerf:()=>0});

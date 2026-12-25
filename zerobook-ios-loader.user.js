@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북 · iOS 로더
 // @namespace    https://zeta-ai.io/zerobook-ios-loader
-// @version      1.1.9
+// @version      1.1.10
 // @description  제로북 iOS 호환 로더 (Userscripts 격리 영역 릴레이 / Stay 직접 접근).
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/v*/index.html
@@ -424,7 +424,7 @@
     if(compareVersions(version,MIN_COMPAT_CORE)<0)throw Error("배포 서버에 최신 원본이 아직 반영되지 않았습니다. 잠시 후 새로고침해 주세요.");
     if(old&&compareVersions(version,sourceVersion(old.code))<0)throw Error("낮은 원본 버전으로 자동 전환하지 않습니다.");
     // Compile before replacing the cache; never run unrecognized or truncated source.
-    new Function(code);
+    if(code!==old?.code)new Function(code);
     const entry={code,version,checkedAt:Date.now(),foregroundCheck:1};
     try{await nativeSet(CACHE,entry);}catch(_){notice("원본 캐시 저장 실패 · 이번 화면에는 내려받은 버전을 사용합니다.");entry.unsaved=true;}
     return entry;
@@ -474,7 +474,8 @@
     // New loader installs must not silently start a pre-compatibility runtime for six hours.
     let latest="";
     try{latest=(await nativeGet(CACHE+".notice",null))?.latest||"";}catch(_){}
-    if(needsCoreUpdate(cached,latest)){
+    // The page updates the shared cache; the chat frame only runs it. (+)
+    if(frame&&cached&&compareVersions(sourceVersion(cached.code),MIN_COMPAT_CORE)>=0?false:needsCoreUpdate(cached,latest)){
       try{cached=await refreshCache(cached);}
       catch(e){
         if(!cached){notice(e?.message||"첫 실행에 실패했습니다.");return;}

@@ -17,6 +17,10 @@ assert(api.needsCoreUpdate({...old,checkedAt:Date.now()-21600000},''));
 assert(src.indexOf('cached=await refreshCache(cached)')<src.indexOf('if(!execute(cached.code))'));
 assert(core.includes('void __zerobookUpdateV1(ZBU.latest)'));
 assert(core.includes('ios?18e5:ZBU.gap'));
+// 1.1.10: the chat frame runs the cache the page keeps; it downloads only when there is none it can run.
+const wants=(frame,cached)=>Function('frame','cached','latest','MIN_COMPAT_CORE','sourceVersion','compareVersions','needsCoreUpdate','return '+src.match(/if\((frame&&cached&&.*needsCoreUpdate\(cached,latest\))\)\{/)[1])(frame,cached,'1.10.49','1.8.101',x=>x,(a,b)=>{a=a.split('.');b=b.split('.');for(let i=0;i<3;i++)if(+a[i]!==+b[i])return a[i]-b[i];return 0;},api.needsCoreUpdate);
+assert(wants(false,old));assert(!wants(true,old));assert(wants(true,null));assert(wants(true,{...old,code:'1.8.100'}));
+assert(src.includes('if(code!==old?.code)new Function(code);'));
 (async()=>{
  confirmed=false;await api.updateAndReload(old.code,'1.10.49');assert.equal(saves,0);
  confirmed=true;unsaved=true;await api.updateAndReload(old.code,'1.10.49');assert.equal(reloads,0);

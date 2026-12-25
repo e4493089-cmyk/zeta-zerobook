@@ -1,12 +1,14 @@
 // Zero Lab apps in the offline harness: install the three official apps, open and close each one at six widths,
 // look for sideways overflow, controls outside the screen and a page that stays locked after closing, then open
 // and close them 100 times and compare event listeners, timers, observers and DOM nodes. Needs Playwright + Chromium.
-const fs = require("fs"), path = require("node:path"), assert = require("node:assert/strict"), { execFileSync } = require("node:child_process");
+const fs = require("fs"), path = require("node:path"), assert = require("node:assert/strict"), { execFileSync, spawn } = require("node:child_process");
 const pw = require("playwright");
 const root = path.resolve(__dirname, "../..");
 if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, "build-zerolab-harness.cjs")], { stdio: "ignore" });
-const IDS = ["official.love-it", "official.couple-tarot", "official.community-reaction"];
-(async () => {
+const ALL = ["official.love-it", "official.couple-tarot", "official.community-reaction"], IDS = process.env.ZL_APP ? [process.env.ZL_APP] : ALL;
+// Each app is checked in a process of its own, all at once; every seventh round still goes through all three in turn.
+if (!process.env.ZL_APP) Promise.all(ALL.map(id => new Promise(done => spawn(process.execPath, [__filename], { stdio: "inherit", env: { ...process.env, ZL_APP: id, ZL_BUILT: "1" } }).on("close", done)))).then(codes => { process.exitCode = codes.every(c => c === 0) ? 0 : 1; });
+else (async () => {
   const b = await pw.chromium.launch({ args: ["--js-flags=--expose-gc"] });
   try {
     const p = await b.newPage({ viewport: { width: 375, height: 800 } });
@@ -60,7 +62,7 @@ const IDS = ["official.love-it", "official.couple-tarot", "official.community-re
     // 100 open/close rounds per app
     const snap = async () => { await p.evaluate(() => window.gc && window.gc()); return p.evaluate(() => ({ ...window.__live(), heapMb: Math.round((performance.memory?.usedJSHeapSize || 0) / 104857.6) / 10 })); };
     await p.setViewportSize({ width: 375, height: 800 });
-    const rounds = async n => { for (let i = 0; i < n; i++) for (const id of IDS) await check(375, id); };
+    const rounds = async n => { for (let i = 0; i < n; i++) for (const id of i % 7 ? IDS : ALL) await check(375, id); };
     await rounds(5); const start = await snap(); await rounds(35); const mid = await snap(); await rounds(35); const end = await snap();
     console.log("start", JSON.stringify(start)); console.log("mid  ", JSON.stringify(mid)); console.log("end  ", JSON.stringify(end));
     assert.deepEqual(errors, [], "no script errors");

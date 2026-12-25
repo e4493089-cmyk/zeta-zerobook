@@ -853,3 +853,17 @@
   Share of three-letter pieces, both ways, at least 80%. One way or a lower bar also drops different questions built alike ("the most thankful moment" / "the most hurtful moment").
 - `const sameScene=(a,b)=>`
   Share of the new diary's content words (no names, no words of time) that the old one has too. Measured on six real diaries: 0.31-0.47 for the same scene, 0-0.10 for different ones; 0.22 lies between. Under eight words nothing is decided.
+- `const grownTurn=(ref,t)=>`
+  "Continue" adds a reply to the last turn, so its reference changes although every earlier word is still there. A reference is a hash over the turn's rows, so the shorter turn can be recognised from the reference alone, without the older rows; this also frees rooms that an older version had already stopped.
+- `function reopenGrownTurn(room){`
+  The story keeps its text and only gives up the last turn, which the next summary reads again in full. Treating the new reply as an edit would need an AI connection and cuts long replies. A paragraph that told only this turn is taken out (seen live: the same sentence twice); a paragraph on several turns stays, because the other turns would be lost. An unfinished full build keeps its own reference (checkInitialSource accepts it) so that the reply is read after the build.
+- `function commitInitialPart(` (a small edit gave the turns new refs)
+  The stored build is the one that was given the new references; the answer's references are translated by position. The edited words wait in pendingEdits (holdEdits also counts the parts of the build), so accepting the answer does not lose the edit.
+- `const guard=()=>{if(ctrl.signal.aborted)` (Zero Lab `startGeneration`)
+  Leaving the room only detaches the request (`ctrl.keep` in `handleRoomChange`): the answer is already being paid for, so it finishes and is saved under the room id taken at the start, never the current one. No second request is made after leaving. Cancel and closing the viewer still abort it. The three built-in apps have their own request (`runAi`) without `keep` and stop as before.
+- `if(frame&&cached&&compareVersions(` (iOS loader `main`)
+  Both the page and the chat frame used to download, compile and store the same 1.6 MB at an update. The frame now runs what is stored unless there is nothing it can run; for one page view it may be one version behind the page.
+- `const addonRuns=new Set(),dropRuns=` (Zero Lab)
+  A request that outlives its room is listed until its result is saved. Deleting the room or that module's records there aborts it, so a late answer or a "try again" cannot bring deleted records back. Only this tab is covered. A module that was removed is refused inside `saveAddonRecord`.
+- `await serializedMutation("addon",async()=>{await migrateAddonStorage(` (`switchArchiveStorage`)
+  The copy and the switch happen under the add-on lock: a result saved in between used to go to the old place after it had been copied.

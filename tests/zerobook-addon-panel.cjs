@@ -576,7 +576,7 @@ const flush = () => new Promise(r => setTimeout(r, 20));
   assert.equal(groups.length, 1, "legacy record must appear in a separate group");
   assert.equal(groups[0].children.length, 1);
 
-  // Test N: cancel and room switch never save a late answer
+  // Test N: a cancelled answer is never saved; leaving the room saves it where it began, never in the other room (1.11.37)
   let release;
   askAIImpl = () => new Promise(r => { release = r; });
   const countRecs = async room => ((await ctx.addonRawRead("room." + room))?.records || []).filter(r => r.presetId === "user.topic-test").length;
@@ -598,7 +598,7 @@ const flush = () => new Promise(r => setTimeout(r, 20));
   inst.onRoomChange();
   release('{"line":"다른 방"}');
   await flush();
-  assert.equal(await countRecs("room-A"), before, "room switch must stop the save");
+  assert.equal(await countRecs("room-A"), before + 1, "a room switch keeps the result in its own room");
   assert.equal(await countRecs("room-B"), 0, "result must never land in another room");
   currentRoom = "room-A";
 

@@ -33,7 +33,8 @@ const ctx = vm.createContext({
   clone: v => JSON.parse(JSON.stringify(v)),
   stripFence: t => String(t).replace(/^```(?:markdown|json)?\s*|\s*```$/g, "").trim()
 });
-vm.runInContext(require("./addon-dependencies.cjs")(src) + block[0], ctx);
+const parser = name => { const i = src.indexOf("\n  function " + name + "("); return src.slice(i, src.indexOf("\n  }", i) + 5); };
+vm.runInContext(parser("parseModelJson") + parser("parseLoreJson") + require("./addon-dependencies.cjs")(src) + block[0], ctx);
 
 const sha256 = str => crypto.createHash("sha256").update(str, "utf8").digest("hex");
 

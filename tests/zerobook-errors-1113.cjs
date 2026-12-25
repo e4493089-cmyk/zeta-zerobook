@@ -44,7 +44,7 @@ for (const raw of ["null", "[]"]) fail(() => read(raw));
 const start = text.indexOf("  async function handleClick(event)"), code = text.slice(start, text.indexOf("\n  }", start) + 4);
 async function apply({ preview, problem, draftId = "7", stale = false }) {
   const noop = () => {}, out = { writes: 0, errors: [], notes: [], painted: 0 };
-  const c = { roomGeneration: 0, parentActionBusy: false, saveInFlight: null, hostRoomId: () => "A", roomIdFromUrl: () => "A", hashText: x => "#" + x, stripFence: x => x, draftPreviewKey: preview,
+  const c = { roomGeneration: 0, parentActionBusy: false, saveInFlight: null, hostRoomId: () => "A", roomIdFromUrl: () => "A", hashText: x => "#" + x, stripFence: x => x, parseModelJson: JSON.parse, draftPreviewKey: preview,
     document: { getElementById: id => id === "zlm-draft-compare" ? { dataset: { draftId } } : { value: "{}" }, querySelectorAll: () => [] }, getState: async () => ({ rooms: { A: { archiveDraft: { format: "narrative-api", createdAt: 7, stale } } } }),
     archiveSerial: f => f(), zlmConfirm: () => true, commitArchiveDraft: async () => { out.writes++; }, paintDraftCompare: () => { out.painted++; return problem; }, beginDiagAction: noop,
     finishDiagAction: (_, __, e) => { if (e) out.errors.push(e); }, memoryDiag: noop, diagReason: noop, diagDetail: noop, status: (m, bad) => { if (!bad) out.notes.push(m); }, refreshPanel: noop, updateSaveButtons: noop };
