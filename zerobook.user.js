@@ -15024,7 +15024,9 @@ if(root)await initAddonEngine(root);
   function reopenGrownTurn(room){
     const ref=room.narrative?.refs?.at(-1),t=ref&&archiveTurns(room.archiveLedger.rows).filter(t=>!isOoc(t.user))[room.narrative.refs.length-1];
     if(!ref||!grownTurn(ref,t))return;
-    const cut=l=>(l||[]).filter(r=>r!==ref),build=room.initialBuild;
+    const cut=l=>(l||[]).filter(r=>r!==ref),build=room.initialBuild,own=(room.segments||[]).find(g=>g.level===1&&g.refs.length===1&&g.refs[0]===ref)?.text.trim(),text=room.narrative.text.trimEnd();
+    // Its own paragraph would be told twice. (+)
+    if(own&&text.endsWith("\n\n"+own))room.narrative={...room.narrative,text:text.slice(0,-own.length).trimEnd()};
     for(const x of [room,...(room.memoryHistory||[])]){if(x.narrative)x.narrative={...x.narrative,refs:cut(x.narrative.refs)};x.segments=(x.segments||[]).map(g=>({...g,refs:cut(g.refs)})).filter(g=>g.refs.length);}
     room.archiveCoverage=cut(room.archiveCoverage);rebindRoom(room,new Map([[ref,t.ref]]));room.initialBuild=build;
   }

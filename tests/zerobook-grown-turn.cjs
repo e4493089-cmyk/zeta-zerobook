@@ -30,6 +30,10 @@ const more = [row("a5b", "assistant", "[나루]\n갑자기 문이 열리고 낯�
   const later = rows(6, [...more, row("u6", "user", "다음 날이에요"), row("a6", "assistant", "[가람]\n아침이 밝았다.")]);
   r = room(grown, { narrative: { text: "언덕을 걸었다.", refs: old, updatedAt: 5, stale: true, last: null }, cards: plain(ctx.normalizeCards([card({ id: "c", sourceRefs: [old[5]], stale: true, staleReason: "source-edit" })])) });
   go(r, later); assert.equal(r.narrative.stale, false); assert.equal(r.cards[0].stale, false); assert.equal(plain(ctx.eligibleArchiveTurns(r, false, 20)).length, 2);
+  // 1.11.37: a paragraph that told only this turn goes, so the next summary does not tell it twice; a longer one stays.
+  const told = (list, end) => { const x = room(base, { segments: plain(ctx.addSegment(ctx.addSegment([], "언덕을 걸었다.", old.slice(0, 6 - list), 5), end, old.slice(-list), 6)) }); x.narrative.text = "언덕을 걸었다.\n\n" + end; go(x, grown); return x; };
+  r = told(1, "차를 마셨다."); assert.equal(r.narrative.text, "언덕을 걸었다."); assert.deepEqual(plain(r.segments.map(x => x.text)), ["언덕을 걸었다."]); assert.equal(plain(ctx.eligibleArchiveTurns(r, false, 20)).length, 1);
+  assert.equal(told(2, "차를 마셨다.").narrative.text, "언덕을 걸었다.\n\n차를 마셨다.");
   // Really different words still set the story aside.
   r = room(base); go(r, rows(6, [], (i, t) => i === 5 ? "[가람]\n전혀 다른 이야기를 시작했다." : t)); assert.equal(r.narrative.stale, true); assert.deepEqual(plain(r.narrative.refs), old);
   r = room(base); go(r, rows(6, more, (i, t) => i === 5 ? "[가람]\n전혀 다른 이야기를 시작했다." : t)); assert.equal(r.narrative.stale, true);
