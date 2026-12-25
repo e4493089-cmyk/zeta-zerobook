@@ -1,0 +1,49 @@
+// Love It!: questions and diary are made together or apart, a missing half is asked for once more and never throws the other half
+// away, and the user can reply under the partner's memo. Needs Playwright + Chromium. Fictional data only.
+const path = require("node:path"), assert = require("node:assert/strict"), { execFileSync } = require("node:child_process");
+const pw = require("playwright");
+if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, "build-zerolab-harness.cjs")], { stdio: "ignore" });
+(async () => {
+  const b = await pw.chromium.launch();
+  try {
+    for (const width of [390, 1280]) {
+      const p = await b.newPage({ viewport: { width, height: 844 } }), errors = []; p.on("pageerror", e => errors.push(String(e)));
+      await p.goto("file://" + path.join(__dirname, "out", "zerolab.html").replace(/\\/g, "/"));
+      const key = "app.room-A.official.love-it." + encodeURIComponent("가상 A"), q = (question, x) => ({ category: "일상", question, charAnswer: question + " 답", ...x });
+      const old = [{ id: "q1", num: 1, date: "2026-12-24", category: "일상", question: "옛 질문", mode: "direct", userAnswer: "내 답", guessAnswer: "", charAnswer: "상대 답", marginReply: "첫 메모", revealed: true, comments: [], createdAt: 1 }];
+      const oldDiary = [{ id: "d1", type: "char", title: "옛 일기", body: "등대에 간 날", date: "2026-12-24", comments: [], createdAt: 1 }];
+      await p.evaluate(async () => { await H.boot(); await H.installAll(); });
+      const open = async (diary = oldDiary) => { await p.evaluate(async ([key, qa, diary]) => { await addonRawWrite(key, { v: 1, profile: { userName: "가상 나", charName: "가상 A" }, qa, diary }); await H.open("official.love-it"); }, [key, old, diary]); await p.waitForTimeout(350); };
+      const press = async (sel, replies, val) => { await p.evaluate(([sel, replies, val]) => { const h = document.querySelector(".loveit-shell>div").shadowRoot; if (replies) { ANSWERS["official.love-it"] = replies; H.nextPreset = "official.love-it"; H.asked = 0; } if (val != null) { const i = h.querySelector("#reply-input"); i.value = val; i.dispatchEvent(new Event("input", { bubbles: true })); } h.querySelector("#app-toast").classList.remove("show"); h.querySelector(sel).click(); }, [sel, replies, val]); await p.waitForTimeout(500); };
+      const st = () => p.evaluate(async key => { const h = document.querySelector(".loveit-shell>div").shadowRoot, r = await addonRawRead(key), t = h.querySelector("#app-toast"); return { qa: r.qa.map(x => x.question), diary: r.diary.map(x => x.body), thread: r.qa.at(-1).thread, asked: H.asked, toast: t.classList.contains("show") ? t.textContent : "", notes: [...h.querySelectorAll("#view-qna .margin-note")].map(x => x.innerText.replace(/\s+/g, " ").trim()), system: H.system + H.user, wide: h.host.scrollWidth <= innerWidth }; }, key);
+      const diary = { title: "새 일기", body: "언덕에 간 날" };
+      // apart
+      await open(); await press('[data-only="qna"]', [{ qa: [q("새 질문 하나")], charDiary: diary }]); let s = await st();
+      assert.deepEqual([s.qa, s.diary, s.asked], [["새 질문 하나", "옛 질문"], ["등대에 간 날"], 1], "questions only: the diary is left alone");
+      await open(); await press('[data-only="diary"]', [{ qa: [q("새 질문 하나")], charDiary: diary }]); s = await st();
+      assert.deepEqual([s.qa, s.diary, s.asked], [["옛 질문"], ["언덕에 간 날", "등대에 간 날"], 1], "diary only: no question is added");
+      assert.ok(s.system.includes("등대에 간 날"), "earlier diaries are sent so that they are not repeated");
+      // a missing half
+      await open(); await press("#btn-generate-all", [{ qa: [q("가"), q("나")] }, { qa: [], charDiary: diary }]); s = await st();
+      assert.deepEqual([s.qa.length, s.diary.length, s.asked], [3, 2, 2], "the diary is asked for once more, the questions stay");
+      await open(); await press("#btn-generate-all", [{ qa: [q("가")] }, { qa: [] }]); s = await st();
+      assert.deepEqual([s.qa.length, s.diary.length, s.asked], [2, 1, 2], "no diary at all: the questions are still saved"); assert.match(s.toast, /비밀 일기는 나오지 않아/);
+      await open(); await press("#btn-generate-all", [{ qa: [q("옛 질문")], charDiary: "글만 온 일기" }, "fail"]); s = await st();
+      assert.deepEqual([s.qa, s.diary[0], s.asked], [["옛 질문"], "글만 온 일기", 2], "a diary sent as plain text counts, and a failed second request loses nothing"); assert.match(s.toast, /새 문답은 나오지 않아/);
+      await open(); await press('[data-only="qna"]', [{ qa: [q("옛 질문")] }, { qa: [q("옛 질문")] }]); s = await st();
+      assert.deepEqual([s.qa.length, s.asked], [1, 2], "asked twice at most"); assert.match(s.toast, /이미 있던 질문만/);
+      // reply under the memo
+      await open(); await p.evaluate(() => document.querySelector(".loveit-shell>div").shadowRoot.querySelector('[data-go-tab="qna"]').click()); await p.waitForTimeout(200);
+      s = await st(); assert.deepEqual(s.notes, ["가상 A의 메모 첫 메모"]);
+      await press("#btn-reply"); await press("#reply-save", null, " "); assert.match((await st()).toast, /댓글을 적어/);
+      await press("#reply-save", [{ writer: "가상 A", reply: "그럼 내일은 같이 가자." }], "<b>나도</b> 갈래!"); s = await st();
+      assert.deepEqual(s.notes, ["가상 A의 메모 첫 메모", "가상 나 <b>나도</b> 갈래!", "가상 A 그럼 내일은 같이 가자."]); assert.deepEqual(s.thread.map(x => [!!x.me, x.text]), [[true, "<b>나도</b> 갈래!"], [false, "그럼 내일은 같이 가자."]]);
+      await press("#btn-reply"); await press("#reply-save", [{ writer: "가상 A", reply: "좋아, 여덟 시에 보자." }], "몇 시에?"); s = await st(); assert.equal(s.thread.length, 4); assert.ok(s.system.includes("그럼 내일은 같이 가자."), "earlier replies are sent along"); assert.ok(s.wide);
+      await press("#btn-reply"); await press("#reply-save", [{ reply: "" }, { reply: "" }], "남아 있을 글"); s = await st(); assert.equal(s.thread.length, 4); assert.match(s.toast, /다시 눌러/);
+      assert.equal(await p.evaluate(() => document.querySelector(".loveit-shell>div").shadowRoot.querySelector("#reply-input").value), "남아 있을 글", "what was typed stays");
+      if (process.env.ZL_SHOTS) { await p.screenshot({ path: process.env.ZL_SHOTS + "/loveit-reply-" + width + ".png" }); await open(); await p.evaluate(() => { const x = document.querySelector(".loveit-shell>div").shadowRoot.querySelector('[data-only="qna"]'); x.scrollIntoView({ block: "center" }); }); await p.screenshot({ path: process.env.ZL_SHOTS + "/loveit-home-" + width + ".png" }); }
+      assert.deepEqual(errors, []); await p.close();
+    }
+    console.log("love it parts ok");
+  } finally { await b.close(); }
+})().catch(e => { console.error(e); process.exitCode = 1; });

@@ -80,7 +80,7 @@ assert.ok(preset.styles.css.includes(".zla-phone button,.zla-phone input,.zla-ph
 // L-4: Home today question smaller class
 assert.ok(preset.styles.css.includes(".zla-hq{font-size:13.5px;font-weight:600"), "L-4: .zla-hq 13.5px 600 class required");
 // L-5, L-6, L-7: Engine checks
-assert.ok(src.includes("const generateAllContent=act(()=>generate(false))") && src.includes('genBtn.addEventListener("click", generateAllContent)'), "L-5: genFullApp handler required");
+assert.ok(src.includes("const generateAllContent=act(()=>generate())") && src.includes('genBtn.addEventListener("click", generateAllContent)'), "L-5: genFullApp handler required");
 assert.ok(src.includes("function calcDday(startDateStr)") && src.includes('getElementById("header-dday").textContent = calcDday(state.profile.startDate)'), "L-7: auto anniversary countdown helper required");
 assert.ok(!src.includes("새 커플 문답 만들기"), "L-6: Q&A create button must not appear on Home");
 

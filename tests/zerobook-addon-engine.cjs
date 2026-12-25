@@ -203,6 +203,22 @@ assert.equal(ctx.validateAddonPreset(validUserPreset, false).ok, true, "valid us
   assert.ok(!col.refs.secrets.includes("실제 진실은 취소됨"), "mistaken must not leak ground truth body");
 }
 
+// 4a. 1.11.29: what does not fit is the oldest part; the latest scene always reaches the AI
+{
+  const room = { roomId: "r3", narrative: { text: Array.from({ length: 200 }, (_, i) => "장면 " + i + "번에서 둘은 걸었다.").join(" "), stale: false }, turns: Array.from({ length: 150 }, (_, i) => ({ turnId: "t" + i, user: "말 " + i, ai: "답 " + i + " " + "가".repeat(60) })), cards: [] };
+  const go = (ref, r = room, opts) => ctx.collectAddonReferences({ ...validUserPreset, references: [{ id: "x", ...ref }, { id: "notes", source: "cards", types: ["knowledge"], perspective: "target", maxChars: 500 }] }, r, ["서도윤"], opts).refs.x;
+  let x = go({ source: "turns.recent", count: 20, maxChars: 500 });
+  assert.match(x, /답 149 /); assert.match(x, /^\[\d+\] 사용자: 말 /, "whole turns only"); assert.ok(x.length <= 500 && !x.includes("답 130 "));
+  x = go({ source: "turns.range", range: "last100", maxChars: 500 }); assert.match(x, /답 149 /); assert.ok(!x.includes("답 50 "));
+  assert.match(go({ source: "turns.range", range: "last100", maxChars: 500 }, room, { rangeStart: 3, rangeEnd: 90 }), /^\[1\] 사용자: 말 2\n/, "a chosen range starts where the user said");
+  x = go({ source: "turns.recent", count: 5, maxChars: 40 }); assert.equal(x.length, 40); assert.ok(room.turns.at(-1).ai.endsWith(x.slice(-20)), "one long turn keeps its end");
+  x = go({ source: "narrative", maxChars: 600 }); assert.ok(x.length <= 600);
+  assert.match(x, /^장면 0번에서 둘은 걸었다\./); assert.match(x, /걸었다\.\n\(중략\)\n장면 \d+번에서/); assert.match(x, /장면 199번에서 둘은 걸었다\.$/);
+  const secret = { id: "k", type: "knowledge", title: "숨긴 반지", body: "반지를 숨겼다.", notKnows: ["서도윤"], sourceRefs: ["zz"] };
+  x = go({ source: "narrative", maxChars: 600 }, { ...room, cards: [secret] }); assert.ok(x.length <= 600); assert.match(x, /장면 199번에서[^]*\[주의: 대상 인물이 모르는[^\]]*\]$/, "the warning is never cut off");
+  assert.equal(go({ source: "narrative", maxChars: 90000 }).includes("(중략)"), false, "a story that fits is sent as it is");
+}
+
 // 4b. 1.11.23: the real room keeps turns without a reference, and a secret may rest on a whole stretch
 {
   const raw = [["안녕.", "@서도윤: 오늘 날씨가 좋네요."], ["(혼자 있다)", "@강민재: 은색 반지를 서랍 밑에 숨겼다."], ["산책하자.", "@서도윤: 강가로 가요."]];

@@ -46,7 +46,7 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     assert.deepEqual(rule.res, ["M||M"]); assert.deepEqual(rule.ifres, ["Y", "", "Y"], "a fixed picture name needs quotes");
     assert.deepEqual(rule.classes, ["<p>a</p>", '<p class="n dry">a</p>', '<p class="sad">a</p>']);
     assert.equal(rule.strips, "y<details><summary>s</summary>t</details>");
-    assert.deepEqual(rule.out, [{ a: "가나다라마", k: "x" }, "fail"]); assert.equal(rule.cut, false); assert.deepEqual(rule.once, ["t", ""]);
+    assert.deepEqual(rule.out, [{ a: "가나다라마", k: "x" }, "fail"]); assert.equal(rule.cut, true, "1.11.29: the newest turn stays"); assert.deepEqual(rule.once, ["t", ""]);
     // Run both from the import window on, as a person would.
     const press = async t => { await p.evaluate(t => [...document.querySelectorAll(".zae-viewer .zae-vdock .zae-btn")].find(b => b.textContent === t && !b.disabled).click(), t); await p.waitForTimeout(350); };
     const frame = async s => { const f = await (await p.$(".zae-viewer .zae-iframe")).contentFrame(); await f.waitForSelector(s, { timeout: 4000 }); return f; };

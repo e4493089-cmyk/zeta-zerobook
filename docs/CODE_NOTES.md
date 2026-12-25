@@ -828,3 +828,13 @@
 
 - `recutEdit`: 1.11.27 cuts sentences finer than before, but an edit that was already waiting still held whole paragraphs. When the added sentence was deleted again, the two did not cancel out and the deleted sentence went into the story as a new one (seen in a real room). A waiting edit is cut again before it is joined with a new one or sent.
 - `applyEditVerdicts` · `held.add(-1)`: seen in a real room: the story already told the added sentence, and the AI twice gave a correction that did not fit it, so the edit stayed waiting. When sentences were only added, such a correction is ignored in the second round, as long as the new sentence itself got an answer.
+- `const newTurns=(rows,cap)=>{`
+  Reference text that is too long loses its oldest part (1.11.29): whole newest turns, or the end of one very long turn. A story keeps its first quarter up to a sentence end and its latest part from a sentence start. Before, long rooms always sent the same opening scenes.
+- `for(let turn=0;turn<2&&(wantQ&&!qs.length||!single&&!diary);turn++){`
+  Love It!: what the first answer left out is asked for once more; what came is kept, even when the second request fails. Nothing at all is the only error.
+- `const threadHtml = q =>`
+  Replies under the partner's memo live in qa[].thread as {me,text,at}. The last ten are sent with the next reply; a reply that fails leaves what was typed in the box.
+- `function sameTurnRefs(room,baseRefs,turns){`
+  Sending the next message gives the last answer a candidate id and so a new reference while a summary is waiting. Same turn id and same words (editKey) are the same source; anything else stops as before and the paid answer stays as a draft.
+- `let q;try{if(!raw.startsWith(GPT_REDIRECT))throw 0;`
+  Another page's address (the sign-in page itself, an old clipboard) does not end the sign-in: the person can copy the right one and paste again.
