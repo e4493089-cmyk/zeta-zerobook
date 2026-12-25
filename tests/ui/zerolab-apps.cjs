@@ -4,7 +4,7 @@
 const fs = require("fs"), path = require("node:path"), assert = require("node:assert/strict"), { execFileSync } = require("node:child_process");
 const pw = require("playwright");
 const root = path.resolve(__dirname, "../..");
-execFileSync(process.execPath, [path.join(__dirname, "build-zerolab-harness.cjs")], { stdio: "ignore" });
+if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, "build-zerolab-harness.cjs")], { stdio: "ignore" });
 const IDS = ["official.love-it", "official.couple-tarot", "official.community-reaction"];
 (async () => {
   const b = await pw.chromium.launch({ args: ["--js-flags=--expose-gc"] });

@@ -3,7 +3,7 @@
 // ZL_SHOTS=<folder> also saves pictures. Fictional data only.
 const fs = require("fs"), path = require("node:path"), assert = require("node:assert/strict"), { execFileSync } = require("node:child_process");
 const pw = require("playwright"), root = path.resolve(__dirname, "../..");
-execFileSync(process.execPath, [path.join(__dirname, "build-zerolab-harness.cjs")], { stdio: "ignore" });
+if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, "build-zerolab-harness.cjs")], { stdio: "ignore" });
 const APPS = { "official.love-it": ".loveit-shell", "official.couple-tarot": ".arcana-frame", "official.community-reaction": ".zcb-app" };
 const shots = process.env.ZL_SHOTS || "";
 (async () => {

@@ -2,7 +2,7 @@
 // when the download fails it says so instead of showing an unstyled screen. Needs Playwright + Chromium. Fictional data only.
 const path = require("node:path"), assert = require("node:assert/strict"), { execFileSync } = require("node:child_process");
 const pw = require("playwright");
-execFileSync(process.execPath, [path.join(__dirname, "build-zerolab-harness.cjs")], { stdio: "ignore" });
+if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, "build-zerolab-harness.cjs")], { stdio: "ignore" });
 (async () => {
   const b = await pw.chromium.launch();
   try {
