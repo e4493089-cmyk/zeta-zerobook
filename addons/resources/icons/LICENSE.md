@@ -1,6 +1,6 @@
 # Zero Lab SVG Icons · License & Attribution
 
-`addons/resources/icons/`의 아이콘은 대부분 Phosphor Icons Duotone 기반이고, 공식 앱 3종(`community`·`tarot`·`loveit`)은 1.11.1부터 아래 "공식 앱 아이콘"의 출처를 씁니다. 모든 파일은 외부 리소스·스크립트·필터 없이 `<path>`/`<circle>`만 쓰며, 제로랩 SVG 검증을 통과합니다.
+`addons/resources/icons/`의 아이콘은 대부분 Phosphor Icons Duotone 기반이고, 제로랩 대표 아이콘과 공식 앱 3종(`zerolab`·`community`·`tarot`·`loveit`)은 1.11.1부터 아래 "제로랩·공식 앱 아이콘"의 출처를 씁니다. 모든 파일은 외부 리소스·스크립트·필터 없이 `<path>`/`<circle>`만 쓰며, 제로랩 SVG 검증을 통과합니다.
 
 ## Phosphor Icons · Duotone
 
@@ -13,7 +13,6 @@
 
 | 파일 | 용도 | 원본 아이콘 | 수정 |
 |---|---|---|---|
-| `zerolab.svg` | 제로랩 대표 | `flask` | 색상 변경, 오른쪽 위 반짝이 두 개 추가 |
 | `sumone.svg` | 썸원 | `chat-circle` | 색상 변경, 말풍선 안 하트 추가 |
 | `recap.svg` | 관계 결산 | `heartbeat` | 색상만 변경 |
 | `refine.svg` | 사용자 선택(응답 교정 느낌) | `magic-wand` | 색상만 변경 |
@@ -36,12 +35,14 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## 공식 앱 아이콘 (1.11.1부터)
+## 제로랩·공식 앱 아이콘 (1.11.1부터)
 
 도형은 원본 그대로이고, 색만 이전 아이콘의 두 색(옅은 채움 + 진한 색)으로 바꿨습니다.
 
 | 파일 | 용도 | 원본 | 라이선스 |
 |---|---|---|---|
+| `zerolab.svg`, 툴바·설정 창 플라스크(코드 안) | 제로랩 대표 | Basil Icons `flask-solid` (Craftwork, https://www.figma.com/community/file/931906394678748246) | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) · 색 변경 |
+| 톱니바퀴(코드 안) | 설정 버튼 | Tabler Icons `settings` (Paweł Kuna) | MIT License |
 | `loveit.svg` | 러브잇 | Material Symbols `heart-smile-rounded` (Google) | Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0) |
 | `tarot.svg` | 커플 타로 | css.gg `card-diamonds` (Astrit) | MIT License |
 | `community.svg` | 커뮤니티 반응 | Tabler Icons `message` (Paweł Kuna) | MIT License |
