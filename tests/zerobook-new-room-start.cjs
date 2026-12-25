@@ -12,7 +12,7 @@ const { load } = require("./lib/policy-harness.cjs");
     saveState: async (s, why) => { saved.push(why); },
     autoLoreAfterSummary: async (id, turns) => { calls.push({ id, n: turns.length, first: turns[0].ref }); return loreNote; },
     withBuildRun: async (id, kind, fn) => fn({}), collectFullHistoryNow: async () => buildResult,
-    console,
+    console, initialMemoryCounts: cards => ({ lore: (cards || []).length }),
   };
   const ctx = load(world, ["newRoomStartMessage", "loreAfterInitialBuild", "collectFullHistory"]).ctx;
   const reset = () => { state = { rooms: { r1: { archiveLedger: { rows: rows(30) }, summaryStatus: { message: "전체 기억 만들기 완료" } } } }; calls = []; saved = []; cfg = { autoCards: true, summaryInterval: 20 }; loreNote = " · 로어북 추가 3장"; buildResult = { complete: true, rebuilt: true, message: "전체 기억 만들기 완료" }; };
@@ -26,6 +26,11 @@ const { load } = require("./lib/policy-harness.cjs");
   reset(); let r = await ctx.collectFullHistory("r1");
   assert.equal(calls.length, 1); assert.equal(calls[0].n, 20); assert.equal(calls[0].first, "r10", "latest 20 turns");
   assert.match(r.message, /로어북 추가 3장/); assert.match(state.rooms.r1.summaryStatus.message, /로어북 추가 3장/); assert.equal(saved.length, 1);
+  // the build's own count and the added cards are shown as one number
+  const counted = "전체 기억 만들기 완료 · 30턴 · 로어북 0개";
+  reset(); buildResult.message = state.rooms.r1.summaryStatus.message = counted; state.rooms.r1.cards = [1, 2, 3]; r = await ctx.collectFullHistory("r1");
+  assert.equal(r.message, "전체 기억 만들기 완료 · 30턴 · 로어북 3개"); assert.equal(state.rooms.r1.summaryStatus.message, r.message);
+  reset(); buildResult.message = counted; state.rooms.r1.cards = [1, 2]; loreNote = " · 로어북 추가 1장 · 보강 1장"; r = await ctx.collectFullHistory("r1"); assert.equal(r.message, "전체 기억 만들기 완료 · 30턴 · 로어북 2개 · 로어북 보강 1장");
   // paused / not rebuilt / not complete: no lorebook pass
   reset(); buildResult = { paused: true, next: 1, chunks: 3 }; await ctx.collectFullHistory("r1"); assert.equal(calls.length, 0);
   reset(); buildResult = { rebuilt: false }; await ctx.collectFullHistory("r1"); assert.equal(calls.length, 0);

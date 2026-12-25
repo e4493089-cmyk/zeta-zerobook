@@ -167,12 +167,12 @@ function dream(extra = [], x = {}) {
   r.narrative.text = text; r.segments = plain(ctx.addSegment([], text, refs, 5)); const next = edit(t, 4, 1, painter); change(r, next);
   return { r, now: refsOf(next), t };
 }
-const answer = (job, by, more = {}) => ({ memories: job.cards.map((c, i) => ({ n: i + 1, ...(by[c.id] || { verdict: "keep" }) })), story: [], add: null, ...more });
+const answer = (job, by, more = {}) => ({ memories: job.cards.map((c, i) => ({ n: i + 1, ...(by[c.id] || { verdict: "keep" }) })), add: null, ...more, story: [...job.rows.map((_, i) => ({ n: i + 1, verdict: "keep" })).filter(x => !(more.story || []).some(y => y.n === x.n)), ...(more.story || []).map(x => ({ verdict: x.new ? "fix" : "drop", ...x }))] });
 const nth = (job, re) => job.rows.findIndex(x => re.test(x)) + 1;
 test("the request carries every note of the turn and the sentences of its stretch, never a secret", () => {
   const { r } = dream([card({ id: "s", type: "knowledge", title: "다락방 상자", body: "상자에는 오래된 지도가 있다.", notKnows: ["다온"] })]), job = ctx.editRequest(r);
   assert.deepEqual(plain(job.cards.map(c => c.id).sort()), ["bike", "job"], "a note in other words is asked about too"); assert.equal(job.rows.length, 3);
-  assert.match(job.prompt, /전: 나는 커서 의사가 될 거야\.\n {3}후: 나는 커서 화가가 될 거야\./); assert.ok(!job.prompt.includes("지도")); assert.equal(r.cards.find(c => c.id === "s").stale, true, "a secret always waits");
+  assert.match(job.prompt, /전: 나는 커서 의사가 될 거야\.\n {3}후: 나는 커서 화가가 될 거야\./); assert.ok(!job.prompt.includes("지도")); assert.match(job.prompt, /\d\. \* 나루는 의사가/, "related sentences have to be answered"); assert.match(job.prompt, /1\. 둘은 빵집/); assert.equal(r.cards.find(c => c.id === "s").stale, true, "a secret always waits");
 });
 test("keep, fix and drop are applied and can be undone", () => {
   const { r, now } = dream([card({ id: "white", title: "흰 가운", body: "의사 가운을 사 두었다." })]), job = ctx.editRequest(r), by = id => r.cards.find(c => c.id === id);
@@ -193,10 +193,15 @@ test("an added event is told, a removed one is taken out", () => {
   assert.equal(r.narrative.text, "둘은 빵집에서 만났다. 저녁에는 편지를 부쳤다. 나루는 이젤을 새로 샀다."); assert.equal(r.segments[0].text, r.narrative.text);
   ({ r } = dream()); job = ctx.editRequest(r); const n = nth(job, /의사/); ctx.applyEditVerdicts(r, job, answer(job, {}, { story: [{ n, new: "나루는 화가를 꿈꾼다." }], add: { after: n, text: "나루는 이젤을 새로 샀다." } }), 900); assert.match(r.narrative.text, /화가를 꿈꾼다\. 나루는 이젤을 새로 샀다\. 저녁에는/);
 });
+test("a fix that drops what the edit was not about is refused", () => {
+  const { r } = dream(), job = ctx.editRequest(r), n = nth(job, /의사/), was = JSON.stringify(r);
+  assert.equal(ctx.applyEditVerdicts(r, job, answer(job, {}, { story: [{ n, new: "화가다." }] }), 900), null); assert.equal(ctx.applyEditVerdicts(r, job, answer(job, { job: { verdict: "fix", body: "그린다." } }), 900), null);
+  assert.equal(ctx.applyEditVerdicts(r, job, { ...answer(job, {}), story: [] }, 900), null, "a related sentence left out of the answer"); assert.equal(JSON.stringify(r), was);
+});
 test("a broken or incomplete answer changes nothing", () => {
   const { r } = dream([card({ id: "white", title: "흰 가운", body: "의사 가운을 사 두었다." })]), job = ctx.editRequest(r), was = JSON.stringify(r), white = job.cards.findIndex(c => c.id === "white") + 1;
   for (const v of [null, {}, { memories: [] }, answer(job, { white: { verdict: "maybe" } }), answer(job, { white: { verdict: "fix", body: "" } }), answer(job, { white: { verdict: "fix", body: "가".repeat(400) } }), answer(job, {}, { story: job.rows.map((_, i) => ({ n: i + 1, new: "" })) }), answer(job, {}, { story: [{ n: 1, new: "가".repeat(400) }] })]) { assert.equal(ctx.applyEditVerdicts(r, job, v, 900), null); assert.equal(JSON.stringify(r), was); }
-  assert.ok(ctx.applyEditVerdicts(r, job, { memories: [{ n: white, verdict: "keep" }] }, 900), "only the paused ones have to be answered");
+  assert.ok(ctx.applyEditVerdicts(r, job, { ...answer(job, {}), memories: [{ n: white, verdict: "keep" }] }, 900), "only the paused ones have to be answered");
 });
 test("edits of one turn are merged and an edit taken back leaves nothing behind", () => {
   const { r, t, now } = dream([card({ id: "white", title: "흰 가운", body: "의사 가운을 사 두었다." })]), again = edit(t, 4, 1, v => v.replace("의사가", "가수가")), white = () => r.cards.find(c => c.id === "white");
@@ -209,6 +214,25 @@ test("only the words that changed count, and a swapped person sets the notes abo
   const red = speak("가람은 빨간 목도리를 두르고 있었다.", "가람은 파란 목도리를 두르고 있었다."); assert.equal(red("가람은 빨간 목도리를 아낀다.", "겨울 차림"), true); assert.equal(red("목도리는 이모의 선물이다.", "겨울 차림"), false); assert.equal(red("빨간 사과를 땄다."), false); assert.equal(red("가람은 빨간 목도리를 둘렀다."), true);
   const who = speak("가람이 그랬어.", "나루가 그랬어."); assert.equal(who("가람이 창문을 깼다.", "깨진 창문"), true); assert.equal(who("다온이 창문을 닦았다.", "깨끗한 창문"), false);
 });
+// ---- found in review of 1.11.5 ----
+test("a secret stays out of the request when its turn is edited a second time", () => {
+  const { r, t } = dream([card({ id: "s", type: "knowledge", title: "다락방 상자", body: "상자에는 오래된 지도가 있다.", notKnows: ["다온"] })]); assert.equal(r.pendingEdits.length, 1, "the first edit is about something else"); assert.equal(r.cards.find(c => c.id === "s").stale, true);
+  change(r, edit(t, 4, 1, v => painter(v).replace("우체통에 편지를 넣었다.", "다락방 상자에서 지도를 꺼냈다."))); assert.equal(r.pendingEdits.length, 0); assert.equal(r.narrative.stale, true, "strict, as when the first edit speaks of the secret");
+});
+test("paused notes that did not fit keep their turn queued", () => {
+  const { r } = dream(Array.from({ length: 45 }, (_, i) => card({ id: "w" + i, title: "의사 " + i, body: "의사 이야기 " + i }))); let job = ctx.editRequest(r); assert.equal(job.cards.length, 40);
+  assert.ok(ctx.applyEditVerdicts(r, job, answer(job, {}), 900)); assert.equal(r.pendingEdits.length, 1); job = ctx.editRequest(r); assert.ok(ctx.applyEditVerdicts(r, job, answer(job, {}), 901)); assert.equal(r.pendingEdits.length, 0); assert.ok(r.cards.every(c => !c.stale));
+});
+test("an event no sentence stands next to is told at the end", () => {
+  const { r } = dream(), text = r.narrative.text; let job = ctx.editRequest(r); ctx.applyEditVerdicts(r, job, answer(job, {}, { add: { after: 99, text: "나루는 이젤을 새로 샀다." } }), 900); assert.equal(r.narrative.text, text + "\n\n나루는 이젤을 새로 샀다."); assert.match(r.segments[0].text, /이젤을 새로 샀다\.$/);
+  const e = dream().r; e.narrative.text = "짧다."; e.segments = []; job = ctx.editRequest(e); assert.equal(job.rows.length, 0); ctx.applyEditVerdicts(e, job, answer(job, {}, { add: { after: null, text: "나루는 이젤을 새로 샀다." } }), 900); assert.match(e.narrative.text, /^짧다\.\n\n나루는 이젤을/);
+});
+test("a shorter text passes only when what is gone was taken out by the edit", () => {
+  const go = (line, old, now, next) => { const t = edit(talk(), 4, 1, () => "[나루]\n" + old + " 아침에는 빵을 구웠다. 낡은 자전거를 고쳤다."), refs = refsOf(t), r = room(t); r.narrative.text = line; r.segments = plain(ctx.addSegment([], line, refs, 5)); change(r, edit(t, 4, 1, v => v.replace(old, now))); const job = ctx.editRequest(r); return !!ctx.applyEditVerdicts(r, job, { memories: [], story: [{ n: 1, verdict: "fix", new: next }], add: null }, 900); };
+  const line = "마당에서 별을 구경하며 이야기를 나누고, 다음 날 저녁 숙소를 떠나며 여행을 돌아본다.";
+  assert.equal(go(line, "저녁 햇살이 숙소에 들었다.", "새벽 햇살이 숙소에 들었다.", "새벽에 숙소를 떠나며 여행을 돌아본다."), false, "other parts were dropped");
+  assert.equal(go("둘은 장터에서 풍선을 터뜨리고 인형을 얻은 뒤 국수를 먹었다.", "둘은 장터에서 풍선을 터뜨리고 인형을 얻었다.", "둘은 장터에 갔다.", "둘은 장터에서 국수를 먹었다."), true, "the edit took that part out");
+});
 const later = [];
 later.push(["the request is sent once, retried once and never applied over a change made meanwhile", async () => {
   const go = async (replies, x = {}, meanwhile = null) => {
@@ -216,10 +240,13 @@ later.push(["the request is sent once, retried once and never applied over a cha
     const c = load({ uid: p => p + "-" + ++seq, now: () => ++clock, legacyCards: () => [], getSettings: async () => ({ reviewCards: !!x.review }), getSecrets: async () => ({}), selectedApiKey: () => x.key ?? "k", getState: async () => JSON.parse(JSON.stringify({ rooms })), saveState: async s => { saves++; Object.assign(rooms, s.rooms); }, hostRoomId: () => "r", traceDiag() {}, askAI: async p => { asked.push(p); meanwhile?.(rooms.r); const v = replies.shift(); if (v instanceof Error) throw v; return v; } }, ["settleEdits"]).ctx;
     let said, error; try { said = await c.settleEdits("r", x.manual); } catch (e) { error = e; } return { said, error, asked: asked.length, saves, room: rooms.r };
   };
-  const good = JSON.stringify({ memories: [{ n: 1, verdict: "keep" }, { n: 2, verdict: "keep" }], story: [], add: null });
+  const good = JSON.stringify({ memories: [{ n: 1, verdict: "keep" }, { n: 2, verdict: "keep" }], story: [1, 2, 3].map(n => ({ n, verdict: "keep" })), add: null });
   let o = await go([good]); assert.deepEqual([o.asked, o.saves, o.room.pendingEdits.length], [1, 1, 0]); assert.match(o.said, /바꿀 기억이 없어요/);
   o = await go(["아무 말", good]); assert.deepEqual([o.asked, o.saves], [2, 1]);
-  o = await go(["아무 말", "{}"]); assert.deepEqual([o.asked, o.saves, o.room.pendingEdits.length], [2, 0, 1]);
+  o = await go(["아무 말", "{}"]); assert.deepEqual([o.asked, o.saves, o.room.pendingEdits.length, o.room.pendingEdits[0].tries], [2, 1, 1, 1]); assert.match(o.said, /다음 요약 때/);
+  const tried = n => ({ pendingEdits: dream().r.pendingEdits.map(p => ({ ...p, tries: n })) });
+  o = await go(["{}", "{}"], { room: tried(1) }); assert.equal(o.room.pendingEdits[0].tries, 2); assert.match(o.said, /지금 확인/);
+  o = await go([good], { room: tried(2) }); assert.deepEqual([o.asked, o.said], [0, ""], "no more automatic tries"); o = await go([good], { room: tried(2), manual: true }); assert.deepEqual([o.asked, o.room.pendingEdits.length], [1, 0]);
   o = await go([Object.assign(Error("네트워크 오류"))]); assert.ok(o.error); assert.deepEqual([o.asked, o.saves, o.room.pendingEdits.length], [1, 0, 1]);
   o = await go([good], {}, r => { r.narrative.updatedAt++; }); assert.deepEqual([o.saves, o.room.pendingEdits.length], [0, 1]);
   o = await go([good], { review: true }); assert.equal(o.asked, 0); o = await go([good], { review: true, manual: true }); assert.equal(o.asked, 1);
