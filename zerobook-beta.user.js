@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.11.1
+// @version      1.11.2
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.1"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.2"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -6765,7 +6765,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["제로랩 아이콘이 바뀌었어요","툴바의 플라스크, 톱니바퀴와 커뮤니티 반응, 타로, 러브잇의 그림을 새로 바꿨어요. 색은 그대로예요."],["버전 번호를 새로 맞췄어요","이제 베타와 안정판의 번호가 같으면 기능도 같아요."]];
+    const changes=[["러브잇 메모가 똑똑해졌어요","내 답을 그대로 따라 하거나 내 말투로 쓰는 일을 줄였어요. 이상한 메모가 오면 한 번 더 요청해요. 이때 API를 한 번 더 써요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -10816,7 +10816,7 @@ bg.onclick=e=>{if(e.target===bg)bg.remove();};m.append(mh,b,mf);bg.append(m);she
 };
 const runAi=async(k,ins,o)=>{
 if(rid==="_global")throw Error("대화방에서만 생성할 수 있어요.");
-const tpl=o.boardPrompt||(isTA&&o.arcana?o.arcana:app.kind==="couple-journal"&&k==="commentReply"?"{{input.date}} · {{user}}와 {{char}}의 관계: {{input.relation}}. 대화 서사와 다음 문답 또는 교환일기에 맞춰 {{char}}가 {{user}}에게 남기는 자연스러운 답장 한 개를 작성하세요. 말투 유지: {{input.keepTone}}. 길이: {{input.length}}. 추가 지침: {{input.extraGuide}}. 맥락: {{input.context}}. 사용자 글: {{input.comment}}. JSON만 출력하세요. {\"reply\":\"답장\"}":k==="loveDaily"&&preset.id==="official.love-it"?"오늘 {{input.date}}. {{user}}와 {{char}}의 관계({{input.relation}}) 및 서사를 참고한다. 선택한 카테고리 {{input.categories}} 안에서 커플 질문을 정확히 {{input.count}}개 작성한다. 각 charAnswer는 {{char}} 자신의 대답이다. 답변 방식은 {{input.answerMode}}. AI 대리 작성일 때에만 모든 문답에 {{user}} 시점 userAnswer도 작성하고 나머지는 빈 문자열로 둔다. {{char}} 1인칭 비밀 일기 작성 여부: {{input.diary}}. 말투 유지: {{input.keepTone}}. 길이: {{input.length}}. 중복 금지 질문: {{input.existingQuestions}}. 추가 지침: {{input.extraGuide}}. JSON만 출력한다. {\"qa\":[{\"question\":\"질문\",\"charAnswer\":\"답변\",\"userAnswer\":\"\",\"category\":\"일상\"}],\"charDiary\":{\"title\":\"제목\",\"body\":\"본문\"}}":PR[k]);if(!tpl)throw Error("프롬프트 없음");
+const tpl=o.boardPrompt||(isTA&&o.arcana?o.arcana:k==="loveDaily"&&preset.id==="official.love-it"?"오늘 {{input.date}}. {{user}}와 {{char}}의 관계({{input.relation}}) 및 서사를 참고한다. 선택한 카테고리 {{input.categories}} 안에서 커플 질문을 정확히 {{input.count}}개 작성한다. 각 charAnswer는 {{char}} 자신의 대답이다. 답변 방식은 {{input.answerMode}}. AI 대리 작성일 때에만 모든 문답에 {{user}} 시점 userAnswer도 작성하고 나머지는 빈 문자열로 둔다. {{char}} 1인칭 비밀 일기 작성 여부: {{input.diary}}. 말투 유지: {{input.keepTone}}. 길이: {{input.length}}. 중복 금지 질문: {{input.existingQuestions}}. 추가 지침: {{input.extraGuide}}. JSON만 출력한다. {\"qa\":[{\"question\":\"질문\",\"charAnswer\":\"답변\",\"userAnswer\":\"\",\"category\":\"일상\"}],\"charDiary\":{\"title\":\"제목\",\"body\":\"본문\"}}":PR[k]);if(!tpl)throw Error("프롬프트 없음");
 if(ui.abortCtrl)throw Object.assign(Error("busy"),{name:"AbortError"});
 const ctrl=new AbortController();ui.abortCtrl=ctrl;busy.hidden=false;busy.replaceChildren(SP(o.lbl||"AI 작성 중…"),B("sm","중단",()=>ctrl.abort()));
 try{
@@ -12449,7 +12449,19 @@ const sv=async()=>{await addonRawWrite(dkey,d);await regAppKey(dkey);};
 const sv0=()=>void sv(),phone=shell;
 const exQ=()=>d.qa.slice(0,40).map(q=>q.question).join(" / ");
 const pickImg=(px,cb)=>{const f=el("input");f.type="file";f.accept="image/*";f.onchange=()=>{const fl=f.files?.[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,px/Math.max(im.width,im.height)),cv=el("canvas");cv.width=Math.max(1,im.width*sc|0);cv.height=Math.max(1,im.height*sc|0);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);const w=cv.toDataURL("image/webp",.8);cb(w.startsWith("data:image/webp")?w:cv.toDataURL("image/jpeg",.8));};im.src=r.result;};r.readAsDataURL(fl);};f.click();};
-const ai=(k,ins={},lbl)=>runAi(k,{relation:P.relation,length:G.length,extraGuide:G.extraGuide,date:day(),keepTone:G.keepTone?"예":"자유",...ins},{u:P.userName||"나",c:P.charName||partner,tg:partner,tgs:[partner],scope:G.refScope,lbl});
+const ai=(k,ins={},lbl,x)=>runAi(k,{relation:P.relation,length:G.length,extraGuide:G.extraGuide,date:day(),keepTone:G.keepTone?"예":"자유",...ins},{u:P.userName||"나",c:P.charName||partner,tg:partner,tgs:[partner],scope:G.refScope,lbl,...x});
+const LOVE_MEMO_PROMPT="{{char}}가 {{user}}의 글을 읽고 그 아래에 직접 남기는 짧은 메모 1개를 쓴다.\n쓰는 사람: {{char}} (메모 속 '나'는 언제나 {{char}}) / 읽는 사람: {{user}} (메모 속 '너'는 언제나 {{user}})\n관계: {{input.relation}} / 날짜: {{input.date}}\n\n[앞 내용]\n{{input.context}}\n\n[{{user}}가 쓴 글 · {{char}}의 말이 아니다]\n{{input.comment}}\n\n[규칙]\n1. {{char}}의 입장과 말투로만 쓴다. {{user}}를 대신해 말하거나 {{user}}의 대사, 생각, 계획을 {{char}}의 것처럼 쓰지 않는다. 글에서 {{user}}가 하겠다고 한 일은 {{user}}가 할 일이고, {{char}}는 그 말을 들은 쪽이다.\n2. {{user}}의 글이나 앞 내용에 나온 {{char}}의 답을 그대로 또는 말끝만 바꿔 되풀이하지 않는다. 글을 읽고 나서 드는 새 반응(대꾸, 놀림, 속마음, 되묻기 등)을 쓴다.\n3. {{user}}의 글이 감탄사나 짧은 한마디여도 그 기분에 반응한다.\n4. 서로 부르는 호칭을 바꾸지 않는다. 이름표(\"이름:\"), 따옴표, 지문 없이 메모 내용만 1~3문장으로 쓴다.\n5. 대화에 없는 약속이나 사건을 지어내지 않는다.\n말투 유지: {{input.keepTone}} / 길이: {{input.length}} / 추가 지침: {{input.extraGuide}}{{input.again}}\n\nJSON만 출력한다. writer에는 메모를 쓴 사람의 이름을 적는다. {\"writer\":\"{{char}}\",\"reply\":\"메모\"}";
+// A memo is the partner's own reaction. One that repeats what was just said, or was signed by the user, is asked for once more.
+const memoKey=x=>String(x||"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
+const badMemo=(r,said)=>{
+const t=memoKey(r.reply),w=memoKey(r.writer),me=memoKey(P.userName);if(!t||w&&w===me&&me!==memoKey(P.charName))return true;
+const src=said.map(memoKey);if(t.length<3)return src.includes(t);
+let n=0;for(let i=0;i<t.length-2;i++)if(src.some(x=>x.includes(t.slice(i,i+3))))n++;return n/(t.length-2)>=.8;
+};
+const memoAi=async(context,said,val,lbl)=>{
+for(const again of ["","\n직전에 쓴 메모는 이미 나온 말을 되풀이했거나 쓰는 사람이 틀려서 버렸다. 규칙 1, 2를 지켜 새로 쓴다."]){const r=await ai("commentReply",{context,comment:val,again},lbl,{boardPrompt:LOVE_MEMO_PROMPT});if(!badMemo(r,[...said,val]))return String(r.reply);}
+return "";
+};
 const mqa=(q,ua)=>ai("qaCharAnswer",{question:q,userAnswer:ua});
 const mountLove=async()=>{
 const host=el("div"),rootUI=host.attachShadow({mode:"open"}),book=d;
@@ -12796,9 +12808,9 @@ renderAll();
       if (submitBtn) {
 submitBtn.onclick=act(async()=>{
 const val=by("qna-input").value.trim();if(!val)return;
-const q=current;if(q.mode==="guess"&&q.charAnswer){q.guessAnswer=val;q.revealed=true;drafts.delete(q.id);await sv();await rememberAnswered(q);renderAll();return}const r=q.charAnswer?await ai("commentReply",{context:q.question+" / "+q.charAnswer,comment:val},"여백 메모 작성 중…"):await mqa(q.question,val);
+const q=current;if(q.mode==="guess"&&q.charAnswer){q.guessAnswer=val;q.revealed=true;drafts.delete(q.id);await sv();await rememberAnswered(q);renderAll();return}const had=!!q.charAnswer,r=had?{reply:await memoAi("두 사람이 함께 답하는 질문: "+q.question+"\n"+P.charName+"가 이미 쓴 답: "+q.charAnswer,[q.charAnswer],val,"여백 메모 작성 중…")}:await mqa(q.question,val);
 if(!q.charAnswer&&!r.charAnswer)throw Error("답변을 받지 못했어요.");
-Object.assign(q,{userAnswer:val,charAnswer:q.charAnswer||String(r.charAnswer),marginReply:String(r.reply||""),revealed:true});await sv();await rememberAnswered(q);renderAll();
+Object.assign(q,{userAnswer:val,charAnswer:q.charAnswer||String(r.charAnswer),marginReply:String(r.reply||""),revealed:true});await sv();await rememberAnswered(q);renderAll();if(had&&!r.reply)to("답변은 저장했어요. 메모는 제대로 만들어지지 않아 뺐어요.");
 });
 }
 by("qna-mem-toggle").onclick=act(async()=>{
@@ -12934,9 +12946,9 @@ memBtn.onclick=act(()=>toggle(d.id?d:null,P.charName+" · "+d.title+" "+d.body))
 const post=by("btn-post-exchange");
 if(post)post.onclick=act(async()=>{
 const val=by("exchange-input").value.trim();if(!val)return;
-const r=await ai("commentReply",{context:"교환일기 답장 · "+day(),comment:val},"답장 작성 중…");
-if(!r.reply)throw Error("답장을 받지 못했어요.");
-drafts.delete("diary");book.diary.unshift(mkDy({date:day(),type:"mine",exchange:true,author:P.userName,title:"교환일기 · "+P.userName,body:val,comments:[{id:uid("c"),author:P.charName,text:String(r.reply),createdAt:now()}]}));
+const reply=await memoAi(P.userName+"가 쓴 교환일기를 "+P.charName+"가 읽고 답장을 남긴다.",[],val,"답장 작성 중…");
+if(!reply)throw Error("답장이 제대로 만들어지지 않았어요. 다시 눌러 주세요.");
+drafts.delete("diary");book.diary.unshift(mkDy({date:day(),type:"mine",exchange:true,author:P.userName,title:"교환일기 · "+P.userName,body:val,comments:[{id:uid("c"),author:P.charName,text:reply,createdAt:now()}]}));
 await sv();renderAll();
 });
 }
