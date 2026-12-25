@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.11.9
+// @version      1.11.10
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.9"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.10"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -6676,7 +6676,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["상대 목록에 대사가 나오던 문제를 고쳤어요","답변 속 문자 대사가 이름으로 나오던 문제예요. 지나가는 인물도 목록에서 빼요."],["상대를 위쪽에서 바로 바꿔요","러브잇과 타로 위쪽의 이름을 누르면 인물을 고르거나 직접 추가할 수 있어요."],["인물마다 따로 남아요","러브잇은 기록이, 타로는 관계와 상담이 인물별로 나뉘어요. 타로 기록도 인물별로 볼 수 있어요."],["답변 수정 반영이 더 정확해졌어요","아직 틀린 기억을 맞다고 넘기거나, 여러 말을 바꿀 때 섞이는 일을 막았어요."]];
+    const changes=[["짧은 방에서도 인물이 빠지지 않아요","대화가 적은 방에서 주요 인물이 상대 목록에 안 나오던 문제를 고쳤어요."],["타로에서 인물이 사라지지 않아요","다른 인물로 바꾸면 보던 인물이 목록에서 없어지던 문제를 고쳤어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -9734,7 +9734,7 @@ function addonMainPerson(room,all=false){
 const count=new Map(),rows=room?.archiveLedger?.rows||[],said0=rows.length?rows.map(spokenNames):(room?.turns||[]).map(t=>[...new Set([...String(t.ai||"").matchAll(/^@([^:\n]{1,40}):/gm)].map(m=>m[1].trim()))]);
 for(const n of said0.flat())if(n&&n.length<=40&&!/^(서술|지문|나레이션|내레이션|나레이터|내레이터|AI 대사|이름 없는 인물)$/.test(n))count.set(n,(count.get(n)||0)+1);
 const said=[...count].sort((a,b)=>b[1]-a[1]).map(x=>x[0]),plot=room?.participantNames||[];
-if(all)return said.filter(n=>plot.includes(n)||count.get(n)>=3);
+if(all){const need=all===true?Math.min(3,Math.ceil(said0.filter(x=>x.length).length/20)):all;return said.filter(n=>plot.includes(n)||count.get(n)>=need);} // a short room has few answers yet
 return said.find(n=>plot.includes(n))||said[0]||plot[0]||"";
 }
 const addonMyNames=new Map();
@@ -9751,11 +9751,11 @@ addonMyNames.delete(rid);return "";
 let timer;const late=new Promise(ok=>{timer=setTimeout(()=>ok(""),1500);});
 try{return await Promise.race([addonMyNames.get(rid),late]);}finally{clearTimeout(timer);}
 }
-// People to choose from. Passers-by are left out: someone must be a character of the plot, speak in three answers or appear in three memories, and not be a plain word such as "점원" or "행인 1".
+// People to choose from. Passers-by are left out: someone must be a character of the plot, speak in three answers (fewer in a short room) or appear in three memories, and not be a plain word such as "점원" or "행인 1".
 function addonPartners(room){
 const cards=new Map();for(const c of room?.cards||[])if(!c.deleted&&!c.stale)for(const n of new Set([...(Array.isArray(c.people)?c.people:[]),...(c.type==="character"&&c.title?[c.title]:[])]))cards.set(n,(cards.get(n)||0)+1);
-const plot=room?.participantNames||[],main=addonMainPerson(room),said=addonMainPerson(room,true),passer=/(?:^|\s)(?:점원|직원|손님|행인|남자|여자|남성|여성|아저씨|아주머니|아줌마|할머니|할아버지|학생|아이|꼬마|기사|경비원?|종업원|알바생?|주인|사장님?|의사|간호사|선생님?|경찰관?|기자|병사|하인|하녀|시민|군중|사람들?|일행|무리|누군가|엑스트라|모브)(?:들|님)?\s*(?:\d+|[A-Z])?$/u;
-return [...new Set([...(main?[main]:[]),...said,...plot,...[...cards].filter(([n,k])=>k>=3).sort((a,b)=>b[1]-a[1]).map(x=>x[0])])].filter(n=>plot.includes(n)||n===main||!(passer.exec(n)?.[0]===n||passer.test(n)&&!said.includes(n)));
+const plot=room?.participantNames||[],main=addonMainPerson(room),said=addonMainPerson(room,true),often=addonMainPerson(room,3),passer=/(?:^|\s)(?:점원|직원|손님|행인|남자|여자|남성|여성|아저씨|아주머니|아줌마|할머니|할아버지|학생|아이|꼬마|기사|경비원?|종업원|알바생?|주인|사장님?|의사|간호사|선생님?|경찰관?|기자|병사|하인|하녀|시민|군중|사람들?|일행|무리|누군가|엑스트라|모브)(?:들|님)?\s*(?:\d+|[A-Z])?$/u;
+return [...new Set([...(main?[main]:[]),...said,...plot,...[...cards].filter(([n,k])=>k>=3).sort((a,b)=>b[1]-a[1]).map(x=>x[0])])].filter(n=>plot.includes(n)||n===main||!(passer.exec(n)?.[0]===n||passer.test(n)&&!often.includes(n)));
 }
 function addonRoomPeople(room){
 const main=addonMainPerson(room),fromCards=knowledgePeople(room||emptyRoom(""));if(fromCards.length)return main?[main,...fromCards.filter(n=>n!==main)]:fromCards;
@@ -12145,7 +12145,7 @@ state.attachedCard=null;state.consultStep="select";resetDraw();renderReading();r
 };
 arcPicker=charPicker({title:"리딩 대상 인물",toast:showToast,name:()=>state.settings.charName.trim()||"상대",
 list:()=>{
-const me=state.settings.charName.trim()||"상대",all=[...new Set([...partners,...state.people,...state.archive.map(x=>x.charName),me])].filter(n=>typeof n==="string"&&n);
+const me=state.settings.charName.trim()||"상대",all=[...new Set([...partners,...state.people,...Object.keys(state.relationBy).filter(n=>n!=="상대"),...state.archive.map(x=>x.charName),me])].filter(n=>typeof n==="string"&&n);
 return all.map(n=>({name:n,on:n===me,meta:[n===me?state.settings.relation:state.relationBy[n],"리딩 "+state.archive.filter(x=>x.charName===n).length+"건"].filter(Boolean).join(" · ")}));
 },
 choose:x=>switchArc(x.name),

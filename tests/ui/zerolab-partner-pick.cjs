@@ -68,7 +68,7 @@ const room = names => ({ roomId: "room-A", roomName: "가상 테스트방", turn
       await click("[data-tab=reading]"); await run("h.querySelector('.question-submit-btn').click()"); for (let n = 0; n < 40 && (await rec()).archive.length < 4; n++) await p.waitForTimeout(200);
       r = await rec(); assert.equal(r.archive.length, 4); assert.equal(r.archive[0].charName, A); assert.match(await p.evaluate(() => H.system), /이번 상대는 가상 가 한 명/);
       await add("가상 라"); assert.equal(await cur(), "가상 라"); r = await rec(); assert.deepEqual(r.people, ["가상 라"]); await open("official.couple-tarot"); assert.equal(await cur(), "가상 라"); assert.ok((await items()).some(x => x[0] === "가상 라" && x[2])); await p.keyboard.press("Escape");
-      await click("#settings-open-btn"); await setIn("#set-char-name", "가상 별칭"); assert.equal(await cur(), "가상 별칭", "the label follows the settings"); await click("#settings-close-btn"); await pick(A); r = await rec(); assert.ok(r.sessionsBy["가상 별칭"], "kept under the name in use, not the one it opened with"); 
+      await click("#settings-open-btn"); await setIn("#set-char-name", "가상 별칭"); assert.equal(await cur(), "가상 별칭", "the label follows the settings"); await click("#settings-close-btn"); await pick(A); r = await rec(); assert.ok(r.sessionsBy["가상 별칭"], "kept under the name in use, not the one it opened with"); assert.ok((await items()).some(x => x[0] === "가상 별칭"), "a person who was picked once stays in the list"); await p.keyboard.press("Escape"); 
 
       assert.deepEqual(errors, []); await p.close();
 
@@ -94,11 +94,12 @@ const room = names => ({ roomId: "room-A", roomName: "가상 테스트방", turn
         const row = (i, who, body, lines = []) => { const text = [body, ...lines.map(x => "[" + x + "]")].join("\n"); return { id: "a" + i, role: "assistant", text, spoken: "[서술]\n바람이 분다.\n\n[" + who + "]\n" + text, hash: "h" + i }; };
         const people = (n, k) => Array.from({ length: k }, (_, i) => ({ type: "event", title: n + i, people: [n], text: "가상" }));
         H.room = { roomId: "room-A", roomName: "가상 문자방", participantNames: ["가상 가"], turns: [], cards: [...people("가상 조연", 3), ...people("가상 단역", 2), ...people("편의점 점원", 5), ...people("행인 1", 4)], narrative: { text: "", stale: false },
-          archiveLedger: { rows: [...Array.from({ length: 4 }, (_, i) => row(i, "가상 가", "메시지를 보냈다.", ["사랑해", "너 어디야?"])), ...Array.from({ length: 3 }, (_, i) => row(10 + i, "가상 나무", "답했다.", ["사랑해"])), row(20, "지나가던 사람", "비켜요.")] } };
-        await H.open("official.couple-tarot"); await new Promise(r => setTimeout(r, 300)); const h = [...document.querySelector(".zae-viewer").querySelectorAll("*")].map(x => x.shadowRoot).find(Boolean); h.querySelector(".char-pill").click(); await new Promise(r => setTimeout(r, 200));
-        return [...h.querySelectorAll(".char-item-name")].map(x => x.textContent);
+          archiveLedger: { rows: [...Array.from({ length: 4 }, (_, i) => row(i, "가상 가", "메시지를 보냈다.", ["사랑해", "너 어디야?"])), ...Array.from({ length: 3 }, (_, i) => row(10 + i, "가상 나무", "답했다.", ["사랑해"])), row(20, "지나가던 사람", "비켜요."), row(21, "가상 신입", "처음 뵙겠습니다.")] } };
+        const look = async () => { await H.open("official.couple-tarot"); await new Promise(r => setTimeout(r, 300)); const h = [...document.querySelector(".zae-viewer").querySelectorAll("*")].map(x => x.shadowRoot).find(Boolean); h.querySelector(".char-pill").click(); await new Promise(r => setTimeout(r, 200));
+        return [...h.querySelectorAll(".char-item-name")].map(x => x.textContent); };
+        const short = await look(), rows = H.room.archiveLedger.rows; for (let i = 0; i < 40; i++) rows.push(row(30 + i, "가상 가", "걸었다.")); return [short, await look()];
       });
-      assert.deepEqual(shown, ["가상 가", "가상 나무", "가상 조연"]); await q.close();
+      assert.deepEqual(shown, [["가상 가", "가상 나무", "가상 신입", "가상 조연"], ["가상 가", "가상 나무", "가상 조연"]], "a short room lists whoever speaks, a long one leaves one-time speakers out"); await q.close();
     }));
     console.log("zero lab partner pick ok");
   } finally { await b.close(); }
