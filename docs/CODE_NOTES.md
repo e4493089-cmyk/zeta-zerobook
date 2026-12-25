@@ -767,3 +767,46 @@
 ### 1.11.24
 
 - `boardLike`: until 1.11.23 only an identical title was dropped, so a title with one word added came back. Two titles count as nearly the same when at least 70% of their letter pairs match; a different number ("3화", "4화") always makes them different. If every new post is a near copy they are kept, because the request has already been paid for. Dropped posts still count toward the asked number, so no extra request is made.
+
+### 1.11.25
+
+- `migrateAddonStorage` · "moved": a switch from IndexedDB to GM keeps the IndexedDB copies, so a record deleted on GM came back with the next switch. The switch now leaves a list of the keys it took along. When going back, a listed key that GM no longer has was deleted there, and its old copy goes too. The list is ignored when GM holds an older revision than at the switch (the script manager went back to older data). A key that is not on the list was left behind by an older version and is the only copy: if GM has a different record under it, the old one is kept as `before.<time>.<key>` instead of being overwritten.
+- `addonRawDelete`: GM first, then the vault. The other way round, a second tab could read the older GM copy in between.
+- `mutateAddon` · `inGm`: a record that was only in GM is put back into GM when the change fails; the vault may be the thing that is full.
+- `collectAddonReferences`: with several people chosen, a secret is left out when any of them must not know it.
+- `applyEditVerdicts` · `noLonger`: the protection of 1.11.21 kept "cannot come" although the refusal was the sentence taken out, because a one-letter word such as "못" is not among the compared words. A memory that tells a refusal, a cancellation or a negation is left to the AI's answer when the turn no longer has one, or when one was taken out.
+- `gptToken`: without Web Locks another tab's new sign-in may be saved a moment after this tab was refused, so it looks again after 0.4 s.
+
+### 1.11.25에 옮긴 설명 (제로랩)
+
+- `zlBusy`: Same small blue-gray spinner as the viewer, inside a busy button.
+- `memoryMaxChars:1000`: Spec §7: min(1000 chars, 10% of the room's injection limit).
+- `emptyAddonManifest`: Crash-safe, multi-tab, vault-integrated storage (§10.1)
+- `k`: Plaintext GM addon keys go only after the IDB copy is verified (§10.1)
+- `addonCryptoDraw`: Declarative draw action using crypto.getRandomValues (§5.3)
+- `zeroLabEmojiIcon`: A user preset without a chosen icon shows its own `icon` text (emoji).
+- `mgrModal`: Persistent modal shell so body scrollTop is preserved across updates
+- `renderSettingsRow`: 1. Unified Settings Row inside Addons Tab (#zlm-addon-engine)
+- `collectAppData`: 콘텐츠별 저장 기록(생성 기록 + 앱 저장 키)을 방별로 모아 센다. 본편 기억은 건드리지 않는다.
+- `ZL_BACKUP`: 전체 백업: 모든 방의 앱 기록·생성 기록·제로랩 기억. 앱(프리셋) 자체와 본편 기억은 담지 않는다.
+- `COMMUNITY_DESIGN`: The community screen needs the design file of its own generation.
+- `partners`: Rooms with several characters: who this app is about. The player is not one of them.
+- `switchArc`: The relation and the running consultation belong to one person; readings already kept stay in one list.
+- `withCancel`: The top button turns into 취소 for as long as an AI call (or the whole batch) runs.
+- `to`: 웹소 게시판(커뮤니티 반응) 화면: 디자인 시안 구조 그대로, 기능은 기존 데이터·AI 호출에 연결한다.
+- `boardActions`: 시안에 버튼이 없는 기존 AI 기능(재생성·댓글 더 생성·독자 답글·작품명 생성)은 호출부만 남겨 둔다.
+- `dkey`: Records are kept under the partner's name of that time. Open the ones that hold something, whatever name they are under.
+- `scanLove`: A record belongs to the name shown in it, so a person whose record sits under an older name is listed once. An empty record nobody chose is left out.
+- `memoKey`: A memo is the partner's own reaction. One that repeats what was just said, or was signed by the user, is asked for once more.
+- `to`: Notices belong inside the app: the panel's own status line is behind it and nobody sees it there.
+- `rememberAnswered`: Switched on before answering: kept with the question and saved as soon as there is an answer to remember.
+- `askHtml`: The user's own question: kept without an answer; the partner answers it together with the user's reply, so writing one costs no request.
+- `if(catKeyOf(preset,ui.state)===catKeyOf(`: Show it only if the user is still on the category it was generated for.
+- `zlError`: Zero Lab failures use the shared error toast under the Zero Lab name.
+- `addonNullClone`: Prototype-free clone for templates
+- `val`: Whitespace-only text is empty.
+- `if(ui.records[0])showRecord(ui.records[0`: Open on the newest record and its category.
+- `consultStep: "select", // select | room`: Consultation State (per-leader sessions)
+- `reader`: Step 2: 1:1 Consultation Room
+- `settingsBody.querySelector("#btn-toggle-`: Bindings: Section 3 (API·제로북 기억)
+- `?\n반드시 JSON 객체 하나만 출력하라. 제한 HTML 본문은 "$`: HTML presets keep their other plain fields.

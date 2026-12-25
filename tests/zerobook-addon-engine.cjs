@@ -214,6 +214,10 @@ assert.equal(ctx.validateAddonPreset(validUserPreset, false).ok, true, "valid us
   assert.ok(!refs.story.includes("서랍")); assert.match(refs.story, /강가를 걸었다\. 저녁에는 비가/);
   for (const x of [{ notKnows: ["서도윤"], evidenceScope: "chunk", sourceRefs: ["t0:h", "t1:h", "t2:h"] }, { mistaken: ["서도윤"] }, { suspects: ["서도윤"] }]) { refs = go(x); assert.ok(!(refs.recent + refs.story).includes("서랍"), "no truth: " + JSON.stringify(x)); assert.match(refs.recent, /날씨가 좋네요[\s\S]*혼자 있다[\s\S]*강가로/, "the rest of the stretch stays"); }
   refs = go({ knows: ["서도윤"] }); assert.match(refs.recent, /서랍/); assert.match(refs.story, /서랍/);
+  // 1.11.25: with two people chosen, what the second one must not know stays out as well
+  const two = card => ctx.collectAddonReferences({ ...validUserPreset, references: [{ id: "recent", source: "turns.recent", count: 10, maxChars: 2000 }, { id: "story", source: "narrative", maxChars: 2000 }, { id: "notes", source: "cards", types: ["knowledge"], perspective: "target", maxChars: 2000 }] }, make(card), ["강민재", "서도윤"]).refs;
+  refs = two({ knows: ["강민재"], notKnows: ["서도윤"] }); assert.ok(!(refs.recent + refs.story + refs.notes).replace(/\[주의[^\]]*\]/g, "").includes("서랍")); assert.match(refs.recent, /날씨가 좋네요/);
+  refs = two({ knows: ["강민재", "서도윤"] }); assert.match(refs.notes, /\[알고 있음\] 숨긴 반지/); assert.match(refs.recent, /서랍/);
 }
 
 // 5. Crypto draw uniqueness & orientation
@@ -275,6 +279,19 @@ assert.equal(ctx.validateAddonPreset(validUserPreset, false).ok, true, "valid us
   put(gmStore, loveKey, { qa: ["old"] }); await ctx.addonRawWrite(loveKey, { qa: ["new"] }); assert.ok(gmStore.has(A + loveKey), "an older record that was never taken over is not thrown away"); assert.equal((await ctx.addonRawRead(loveKey)).qa[0], "new");
   await ctx.addonRawDelete(loveKey); assert.equal(await ctx.addonRawRead(loveKey), null); await ctx.deleteRoomAddonData("roomB"); assert.equal(await ctx.addonRawRead("room.roomB"), null, "an unlisted room is deleted too, and stays deleted");
   await ctx.addonRawDelete(taKey); assert.equal(await ctx.addonRawRead(taKey), null);
+  // 1.11.25: there and back again. What was deleted on GM stays deleted, what never came along is not lost.
+  const reset = () => { gmStore.clear(); idbStore.clear(); for (const [k, v] of before) idbStore.set(k, v); }, kept = m => [...m].filter(([k]) => k.startsWith(A + "before.")).map(([k, v]) => [k.replace(/^.*?before\.\d+\./, ""), v]);
+  reset(); await ctx.migrateAddonStorage("idb", "gm"); backendMode = "gm"; assert.ok(gmStore.has(A + loveKey));
+  await ctx.addonRawDelete(loveKey); put(gmStore, taKey, { archive: [1, 2] }); await ctx.migrateAddonStorage("gm", "idb"); backendMode = "idb";
+  assert.equal(await ctx.addonRawRead(loveKey), null, "deleted on GM, not back on IndexedDB"); assert.equal((await ctx.addonRawRead(taKey)).archive.length, 2); assert.deepEqual(kept(idbStore), []); assert.ok(!idbStore.has(A + "moved"));
+  // Left behind by an older version: a different record under the same key is put aside, not overwritten.
+  reset(); for (const [k, v] of before) gmStore.set(k, v); put(gmStore, loveKey, { qa: ["새 기록"] }); await ctx.migrateAddonStorage("gm", "idb"); assert.deepEqual((await ctx.addonRawRead(loveKey)).qa, ["새 기록"]); assert.deepEqual(JSON.parse(JSON.stringify(kept(idbStore))), [[loveKey, { qa: [1] }]]);
+  // The script manager went back to older data meanwhile: a missing record is not a deleted one.
+  reset(); await ctx.migrateAddonStorage("idb", "gm"); gmStore.delete(A + loveKey); put(gmStore, "engine", { ...gmStore.get(A + "engine"), revision: 1 }); idbStore.get(A + "moved").rev = 9; await ctx.migrateAddonStorage("gm", "idb"); assert.deepEqual(JSON.parse(JSON.stringify(await ctx.addonRawRead(loveKey))), { qa: [1] });
+  // Two tabs: the older GM copy goes first, so nobody can read it once the vault is empty.
+  { reset(); put(gmStore, loveKey, { qa: ["old"] }); const del = idbStore.delete.bind(idbStore); let left = null; idbStore.delete = k => { left = gmStore.has(k); return del(k); }; await ctx.addonRawDelete(loveKey); idbStore.delete = del; assert.equal(left, false); }
+  // A failed change puts a record that was only in GM back into GM, even when the vault no longer takes anything.
+  { reset(); idbStore.delete(A + loveKey); put(gmStore, loveKey, { qa: [7] }); const w = idbStore.set.bind(idbStore); await assert.rejects(ctx.mutateAddon(null, async tx => { await tx.stageDelete(loveKey); idbStore.set = () => { throw Error("full"); }; await tx.stageWrite("room.roomA", { records: [] }); })); idbStore.set = w; assert.deepEqual(gmStore.get(A + loveKey), { qa: [7] }); }
   bookRooms = {}; gmStore.clear(); idbStore.clear(); for (const [k, v] of had) idbStore.set(k, v);
 
   // Room deletion on IDB backend

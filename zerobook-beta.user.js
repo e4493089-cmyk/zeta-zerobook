@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.11.24
+// @version      1.11.25
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.24"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.25"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -1213,7 +1213,7 @@
       await vaultCryptoKey(true);
       const differs=existing&&!equalData(existing,state);
       if(differs&&(storageMark()?.b==="idb"||Number(existing.revision||0)>=Number(state.revision||0))){
-        if(await zlmConfirm("IndexedDB에 지금 보이는 것과 다른 기억이 남아 있어요. 덮어쓰지 않고 그 기억을 다시 사용할까요? 취소하면 다음 방법을 물어봐요.")){await set(VAULT_MODE,"idb");storageMark("idb",existing.revision);return;}
+        if(await zlmConfirm("IndexedDB에 지금 보이는 것과 다른 기억이 남아 있어요. 덮어쓰지 않고 그 기억을 다시 사용할까요? 취소하면 다음 방법을 물어봐요.")){await vaultDelete(ADDON_PREFIX+"moved");await set(VAULT_MODE,"idb");storageMark("idb",existing.revision);return;}
       }
       if(differs&&!await zlmConfirm("IndexedDB에 있던 기억은 따로 남겨 두고, 지금 보이는 기억으로 바꿀까요?"))return;
       if(locked||differs)await vaultWrite("state-before",null,null,kept);
@@ -1229,7 +1229,7 @@
       await set(STORE.state,state);await set(STORE.snapshots,snapshots);
       if(!equalData(state,await get(STORE.state,null))||!equalData(snapshots,await get(STORE.snapshots,[])))throw Error("GM 저장본 비교 실패 · IndexedDB 유지");
       await migrateAddonStorage("idb","gm");
-      storageMark("gm",state.revision);await set(VAULT_MODE,"gm");
+      storageMark("gm",state.revision);await set(VAULT_MODE,"gm");vaultLive=false;vaultResume=null;
     }
   }
   async function resetToLegacyStorage(){
@@ -1237,7 +1237,7 @@
     const raw=await get(STORE.state,null);
     if(!raw||!raw.rooms)throw Error("이전 GM 저장본이 없습니다.");
     if(!await zlmConfirm("전환 직전의 오래된 GM 저장본으로 돌아갑니다. 이후 IndexedDB에 기록한 기억은 현재 사용본에 반영되지 않습니다. IndexedDB 자체는 삭제하지 않습니다. 진행할까요?"))return;
-    storageMark("gm",raw.revision);await set(VAULT_MODE,"gm");return true;
+    storageMark("gm",raw.revision);await set(VAULT_MODE,"gm");vaultLive=false;vaultResume=null;return true;
   }
   function backupSettings(settings){
     return Object.fromEntries(Object.keys(DEFAULT_SETTINGS).filter(k=>Object.hasOwn(settings,k)).map(k=>[k,clone(settings[k])]));
@@ -1865,7 +1865,7 @@
     return gptRefreshing||=serializedMutation("gpt-refresh",async()=>{
       let b;try{b=(await getSecrets()).chatgptAuth;if(!b)throw need();if(ok(b))return b.access;
         const t=await gptForm(GPT_AUTH+"/api/accounts/oauth/token",{grant_type:"refresh_token",client_id:b.clientId,refresh_token:b.refresh,resource:GPT_API});await gptStore(t,b);return t.access_token;}
-      catch(e){if(/^(?:invalid_grant|invalid_refresh_token|token_expired|refresh_token_\w+)$/.test(e.zlmCode||"")){const n=(await getSecrets()).chatgptAuth;if(n?.refresh!==b.refresh&&ok(n))return n.access;await gptStore(null,b);throw Object.assign(Error("ChatGPT 로그인이 끝났어요. 설정에서 다시 로그인해 주세요."),{zlmReason:"api-auth-or-key"});}throw e;}
+      catch(e){if(/^(?:invalid_grant|invalid_refresh_token|token_expired|refresh_token_\w+)$/.test(e.zlmCode||"")){if(webLocksUnusable)await new Promise(r=>setTimeout(r,400));const n=(await getSecrets()).chatgptAuth;if(n?.refresh!==b.refresh&&ok(n))return n.access;await gptStore(null,b);throw Object.assign(Error("ChatGPT 로그인이 끝났어요. 설정에서 다시 로그인해 주세요."),{zlmReason:"api-auth-or-key"});}throw e;}
       finally{gptRefreshing=null;}
     });
   }
@@ -6776,7 +6776,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["게시판에 비슷한 제목이 또 나오지 않아요","단어 한두 개만 바꾼 제목은 빼고 보여줘요."]];
+    const changes=[["지운 약속 취소가 기억에 남지 않아요","'못 간다'는 문장을 지우면 그 기억도 같이 정리돼요."],["지운 제로랩 기록이 되살아나지 않아요","저장 위치를 바꿨다가 되돌려도 지운 건 그대로 지워져 있어요."],["여러 명을 고르면 비밀을 더 잘 지켜요","고른 사람 중 한 명이라도 모르는 비밀은 빼고 보내요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -9262,9 +9262,9 @@ ${Zo}edit #zlm-ooc-reply{min-height:180px}
   }
 
   // ZEROBOOK_ADDON_ENGINE_BEGIN
-// Zero Lab failures use the shared error toast under the Zero Lab name.
+// Zero Lab failures use. (+)
 function zlError(message){zbNotify({feature:"제로랩",message:String(message||"제로랩 작업에 실패했어요.")});}
-// Same small blue-gray spinner as the viewer, inside a busy button.
+// (+)
 function zlBusy(btn,label){btn.innerHTML='<span class="zae-spin sm" aria-hidden="true"></span>';btn.append(label);}
 const ADDON_SPEC_VERSION=1;
 const ADDON_MEMORY_INJECTION_ENABLED=false; // Enabled only after live injection & echo-cleanup verification (§7)
@@ -9274,7 +9274,7 @@ const ADDON_LIMITS=Object.freeze({
 recordsPerPreset:50,roomBytes:2*1024*1024,totalBytes:10*1024*1024,recordBytes:128*1024,
 promptChars:40000,outputChars:20000,templateBytes:64*1024,cssBytes:32*1024,
 svgBytes:256*1024,resourcesBytes:2*1024*1024,maxDepth:8,maxIter:2000,maxRenderBytes:512*1024,
-// Spec §7: min(1000 chars, 10% of the room's injection limit).
+// (+)
 memoryMaxChars:1000
 });
 const ADDON_TOP_KEYS=new Set(["specVersion","id","version","minEngine","name","icon","description","genres","author","license","forkedFrom","targets","references","state","actions","prompt","output","template","styles","resources","memory","limits","app"]);
@@ -9434,7 +9434,7 @@ async function addonSha256(text){
 const buf=await crypto.subtle.digest("SHA-256",encoder.encode(String(text)));
 return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
-// Copying from an AI chat turns. (+)
+// (+)
 function addonSvgDataUri(svg){
 const bytes=encoder.encode(String(svg).replace(/\s+/g," ").trim().replace(/<svg\b([^>]*)/i,(_,a)=>'<svg xmlns="http://www.w3.org/2000/svg"'+a.replace(/\sxmlns\s*=\s*("[^"]*"|'[^']*')/i,"")));
 let bin="";for(const b of bytes)bin+=String.fromCharCode(b);
@@ -9498,7 +9498,7 @@ walk(doc.body,outDoc.body,0);
 const result=outDoc.body.innerHTML;
 return result.length>maxChars?result.slice(0,maxChars):result;
 }
-// Allowed classes: the literal ones. (+)
+// (+)
 function extractTemplateClasses(tpl,preset=null){
 const set=new Set(),ok=c=>/^[a-zA-Z0-9_-]+$/.test(c);
 for(const m of String(tpl||"").matchAll(/class\s*=\s*["']([^"']+)["']/gi)){
@@ -9592,7 +9592,7 @@ const rank={none:0,one:1,pair:2,all:3};
 const oldMax=Math.max(0,...(oldP.targets?.modes||[]).map(m=>rank[m]||0));
 const newMax=Math.max(0,...(newP.targets?.modes||[]).map(m=>rank[m]||0));
 if(newMax>oldMax)return true;
-// A new reference is covered by the. (+)
+// (+)
 const covers=(or,nr)=>or.source===nr.source&&Number(nr.maxChars||0)<=Number(or.maxChars||0)&&Number(nr.count||0)<=Number(or.count||0)
 &&(nr.source!=="cards"||(nr.types||[]).every(t=>(or.types||[]).includes(t)));
 const oldRefs=oldP.references||[];
@@ -9603,7 +9603,7 @@ return true;
 }
 return false;
 }
-// Prototype-free clone for templates
+// (+)
 function addonNullClone(v,depth=0){
 if(depth>10||v===null||v===undefined||typeof v==="function")return null;
 if(typeof v!=="object")return v;
@@ -9703,7 +9703,7 @@ out+=evalChunk(blk.inner,[...scopes,sc],depth+1);
 }else if(token.startsWith("#if ")||token.startsWith("#unless ")){
 const isUnless=token.startsWith("#unless "),tag=isUnless?"unless":"if";
 const pathStr=token.slice(tag.length+2).trim(),blk=findClose(src,i,tag);i=blk.end;
-// Whitespace-only text is empty.
+// (+)
 const val=addonLookup(scopes,pathStr),truthy=Array.isArray(val)?val.length>0:typeof val==="string"?val.trim().length>0:Boolean(val);
 const [yes,no]=splitElse(blk.inner);
 out+=evalChunk((isUnless?!truthy:truthy)?yes:no,scopes,depth+1);
@@ -9738,7 +9738,7 @@ return out;
 }
 return evalChunk(String(tpl||""),[root],0);
 }
-// Output errors are AI format. (+)
+// (+)
 function addonFormatError(message,path=""){
 return Object.assign(Error((path?path+": ":"")+message),{zlmReason:"response-format",zlmFeature:"제로랩"});
 }
@@ -9749,7 +9749,7 @@ const a=s.indexOf("{"),b=s.lastIndexOf("}");
 if(a>=0&&b>a){try{return JSON.parse(s.slice(a,b+1));}catch(_){}}
 throw addonFormatError("AI 응답에서 JSON을 읽지 못했어요.");
 }
-// Numbers written as text ("1.2k"). (+)
+// (+)
 function addonNumber(val){
 if(typeof val==="number")return val;
 if(typeof val!=="string")return NaN;
@@ -9838,7 +9838,7 @@ if(all){const need=all===true?Math.min(3,Math.ceil(said0.filter(x=>x.length).len
 return said.find(n=>plot.includes(n))||said[0]||plot[0]||"";
 }
 const addonMyNames=new Map();
-// The name above the player's. (+)
+// (+)
 async function addonMyName(rid){
 if(rid==="_global")return "";
 if(!addonMyNames.has(rid))addonMyNames.set(rid,(async()=>{
@@ -9851,7 +9851,7 @@ addonMyNames.delete(rid);return "";
 let timer;const late=new Promise(ok=>{timer=setTimeout(()=>ok(""),1500);});
 try{return await Promise.race([addonMyNames.get(rid),late]);}finally{clearTimeout(timer);}
 }
-// People to. (+)
+// (+)
 function addonPartners(room){
 const cards=new Map();for(const c of room?.cards||[])if(!c.deleted&&!c.stale)for(const n of new Set([...(Array.isArray(c.people)?c.people:[]),...(c.type==="character"&&c.title?[c.title]:[])]))cards.set(n,(cards.get(n)||0)+1);
 const plot=room?.participantNames||[],main=addonMainPerson(room),said=addonMainPerson(room,true),often=addonMainPerson(room,3),passer=/(?:^|\s)(?:점원|직원|손님|행인|남자|여자|남성|여성|아저씨|아주머니|아줌마|할머니|할아버지|학생|아이|꼬마|기사|경비원?|종업원|알바생?|주인|사장님?|의사|간호사|선생님?|경찰관?|기자|병사|하인|하녀|시민|군중|사람들?|일행|무리|누군가|엑스트라|모브)(?:들|님)?\s*(?:\d+|[A-Z])?$/u;
@@ -9871,14 +9871,14 @@ function collectAddonReferences(preset,room,targets=[],opts={}){
 const disabled=new Set(opts.disabledRefs||[]),records=opts.pastRecords||[];
 const hasPerspective=(preset.references||[]).some(r=>!disabled.has(r.id)&&r.perspective==="target"),primaryTarget=targets[0]||"";
 // Notes of a whole stretch and. (+)
-const unknownRefs=new Set(),cutRefs=new Set(),wary=new Set(),unknownTitles=[],secrets=[],names=[...loreParticipantNameSet(room)];
+const unknownRefs=new Set(),cutRefs=new Set(),wary=new Set(),others=new Set(),unknownTitles=[],secrets=[],names=[...loreParticipantNameSet(room)];
 if(hasPerspective&&primaryTarget&&room){
-for(const {card,state} of knowledgeRows(room,primaryTarget)){
+for(const who of new Set(targets.filter(Boolean)))for(const {card,state} of knowledgeRows(room,who)){
 const hidden=state==="unknown"||state==="conflict";if(!hidden&&state!=="mistaken"&&state!=="suspects")continue;
-wary.add(card.id);secrets.push({title:factWords(card.title,names).map(storyWord),body:factWords(card.body,names).map(storyWord)});
+wary.add(card.id);if(who!==primaryTarget)others.add(card.id);secrets.push({title:factWords(card.title,names).map(storyWord),body:factWords(card.body,names).map(storyWord)});
 if(!hidden)continue;
 for(const ref of card.sourceRefs||[]){unknownRefs.add(ref);if(card.evidenceScope!=="chunk")cutRefs.add(ref);}
-if(card.title)unknownTitles.push(card.title);
+if(card.title&&!unknownTitles.includes(card.title))unknownTitles.push(card.title);
 }
 }
 const allTurns=(room?.turns?.length?room.turns:archiveTurns(room?.archiveLedger?.rows||[])).filter(t=>!isOoc(t.user));
@@ -9906,7 +9906,7 @@ const active=visibleCards(room||emptyRoom("")).filter(c=>!c.deleted&&!c.stale&&c
 const lines=[];
 if(ref.perspective==="target"&&primaryTarget){
 for(const {card,state} of knowledgeRows(room,primaryTarget)){
-if(!allowTypes.has(card.type)||state==="unknown"||state==="conflict"||state==="unrecorded")continue;
+if(!allowTypes.has(card.type)||others.has(card.id)||state==="unknown"||state==="conflict"||state==="unrecorded")continue;
 const tag=state==="known"?"[알고 있음]":state==="hiding"?"[알고 있으나 숨기는 중]":state==="suspects"?"[추측·의심 중 · 실제 진실과 다를 수 있음]":state==="mistaken"?"[잘못 알고 있음 · 오해만 반영]":"[불확실]";
 lines.push(`${tag} ${card.title}: ${(state==="suspects"||state==="mistaken")?(card.knowledgeDetail||card.title+"에 대해 의심하거나 오해하고 있음"):card.body}`);
 }
@@ -9929,7 +9929,7 @@ return {refs:result,meta,totalChars,maskedSecrets:unknownRefs.size};
 }
 // Crash-safe, multi-tab, vault-integrated storage (§10.1)
 const emptyAddonManifest=()=>({schema:1,revision:0,maxDeploy:0,pendingOp:null,presets:{},templates:{},resources:{},rooms:{},totalBytes:0});
-// Up to 1.11.22 a switch to. (+)
+// (+)
 const addonLeft=k=>/^(?:app|room|memory|record)\./.test(k);
 async function addonRawRead(k,b=null){
 if((b||await storageBackend())!=="idb")return get(ADDON_PREFIX+k,null);
@@ -9940,7 +9940,7 @@ async function addonRawWrite(k,v,b=null){if((b||await storageBackend())==="idb")
 const taken=!b&&addonLeft(k)&&await get(ADDON_PREFIX+k,null)!=null&&await vaultRead(ADDON_PREFIX+k)==null;
 await vaultWrite(ADDON_PREFIX+k,v);if(taken)await Promise.resolve(deleteValue(ADDON_PREFIX+k));
 }else await set(ADDON_PREFIX+k,v);}
-async function addonRawDelete(k,b=null){if((b||await storageBackend())==="idb"){await vaultDelete(ADDON_PREFIX+k);if(b||!addonLeft(k))return;} await Promise.resolve(deleteValue(ADDON_PREFIX+k));}
+async function addonRawDelete(k,b=null){const v=(b||await storageBackend())==="idb";if(!v||!b&&addonLeft(k))await Promise.resolve(deleteValue(ADDON_PREFIX+k));if(v)await vaultDelete(ADDON_PREFIX+k);}
 function calcManifestBytes(m){
 let sum=addonByteLen(m);
 for(const b of [m.presets,m.templates,m.resources,m.rooms])for(const v of Object.values(b||{}))sum+=Number(v?.bytes||0);
@@ -9961,19 +9961,20 @@ async function mutateAddon(expectedRev,fn){
 return serializedMutation("addon",async()=>{
 const m=await readAddonManifest();
 if(expectedRev!==null&&Number(m.revision||0)!==Number(expectedRev||0))throw Object.assign(Error("다른 탭에서 애드온 데이터를 변경했어요. 다시 불러온 뒤 시도하세요."),{zlmReason:"storage-conflict"});
-const origManifest=clone(m),prevValues=new Map();
+const origManifest=clone(m),prevValues=new Map(),inGm=new Set();
+const note=async k=>{const prev=await addonRawRead(k);prevValues.set(k,prev);if(prev!=null&&addonLeft(k)&&await storageBackend()==="idb"&&await addonRawRead(k,"idb")==null)inGm.add(k);return prev;};
 const tx={
 manifest:m,
 async stageWrite(key,val){
 if(!prevValues.has(key)){
-const prev=await addonRawRead(key);prevValues.set(key,prev);
+const prev=await note(key);
 if(prev==null){(m.pendingOp||={at:now(),stagedKeys:[]}).stagedKeys.push(key);await addonRawWrite("engine",m);}
 }
 await addonRawWrite(key,val);
 if((await addonRawRead(key))==null)throw Object.assign(Error("애드온 저장 확인 실패"),{zlmReason:"storage-unverified"});
 return addonByteLen(val);
 },
-async stageDelete(key){if(!prevValues.has(key))prevValues.set(key,await addonRawRead(key));await addonRawDelete(key);}
+async stageDelete(key){if(!prevValues.has(key))await note(key);await addonRawDelete(key);}
 };
 try{
 const res=await fn(tx);
@@ -9982,20 +9983,22 @@ if(m.totalBytes>ADDON_LIMITS.totalBytes)throw Object.assign(Error("부가기능 
 await addonRawWrite("engine",m);
 return {manifest:m,result:res};
 }catch(err){
-for(const [k,prev] of prevValues.entries()){try{prev==null?await addonRawDelete(k):await addonRawWrite(k,prev);}catch(_){}}
+for(const [k,prev] of prevValues.entries()){try{if(prev==null)await addonRawDelete(k);else if(inGm.has(k)){await addonRawWrite(k,prev,"gm");await addonRawDelete(k,"idb");}else await addonRawWrite(k,prev);}catch(_){}}
 origManifest.pendingOp=null;try{await addonRawWrite("engine",origManifest);}catch(_){}
 throw err;
 }
 });
 }
-// Rooms that only used an app. (+)
+// (+)
 async function addonRooms(m,b=null){
 const ids=new Set(Object.keys(m.rooms||{}));
 for(const id of Object.keys((await getState())?.rooms||{}))if(!ids.has(id)&&(await addonRawRead("room."+id,b))?.appKeys?.length)ids.add(id);
 return [...ids];
 }
+// "moved" lists what the last switch to GM took along. (+)
 async function migrateAddonStorage(from,to){
-const m=await readAddonManifest(from),rooms=await addonRooms(m,from);
+const m=await readAddonManifest(from),rooms=await addonRooms(m,from),mark=to==="idb"?await addonRawRead("moved","idb"):null,old=mark&&Number(m.revision)>=mark.rev?mark.keys:[];
+if(mark)await addonRawDelete("moved","idb");
 if(!m.revision&&!Object.keys(m.presets||{}).length&&!rooms.length)return;
 const keys=["engine",...Object.keys(m.presets||{}).map(id=>"preset."+id),...Object.keys(m.templates||{}).map(h=>"template."+h),...Object.keys(m.resources||{}).map(h=>"resource."+h)];
 for(const rid of rooms){
@@ -10004,14 +10007,16 @@ keys.push("room."+rid,"memory."+rid,...(cfg?.appKeys||[]));
 for(const rec of cfg?.records||[])keys.push("record."+rid+"."+rec.presetId+"."+rec.id);
 }
 const copied=[];
-for(const k of keys){
+for(const k of new Set([...keys,...old])){
 const val=await addonRawRead(k,from);if(val==null)continue;
+const was=/^(?:app|memory|record)\./.test(k)&&!old.includes(k)?await addonRawRead(k,to):null;if(was!=null&&!equalData(was,val))await addonRawWrite("before."+now()+"."+k,was,to);
 await addonRawWrite(k,val,to);
 if(!equalData(val,await addonRawRead(k,to)))throw Error("부가기능 저장소 전환 비교 실패 · 원본 유지");
 copied.push(k);
 }
-// Plaintext GM addon keys go only after the IDB copy is verified (§10.1)
-if(from==="gm"&&to==="idb")for(const k of copied){try{await addonRawDelete(k,"gm");}catch(_){}}
+// (+)
+if(from==="gm"&&to==="idb"){for(const k of copied){try{await addonRawDelete(k,"gm");}catch(_){}}for(const k of old)if(!copied.includes(k))await addonRawDelete(k,"idb");}
+else await addonRawWrite("moved",{rev:Number(m.revision)||0,keys:copied},"idb");
 }
 async function deleteRoomAddonData(roomId){
 if(!roomId)return;
@@ -10028,7 +10033,7 @@ async function getApprovedAddonMemories(roomId){
 if(!ADDON_MEMORY_INJECTION_ENABLED||!roomId)return [];
 try{return ((await addonRawRead("memory."+roomId))?.items||[]).filter(x=>x.status==="approved"&&!x.paused&&x.kind!=="private").sort((a,b)=>(b.approvedAt||0)-(a.approvedAt||0));}catch(_){return [];}
 }
-// Declarative draw action using crypto.getRandomValues (§5.3)
+// (+)
 function addonCryptoDraw(pool,count=1,unique=true,orientation=false){
 const arr=Array.isArray(pool)?pool.slice():[];if(!arr.length)return [];
 const n=Math.max(1,Math.min(Number(count)||1,unique?arr.length:20)),out=[],buf=new Uint32Array(2);
@@ -10062,7 +10067,7 @@ zerolab:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#6E56
 custom:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3l2.2 5.2L19.5 10l-5.3 1.8L12 17l-2.2-5.2L4.5 10l5.3-1.8Z" fill="#D2E9F1" stroke="#4F8A9E" stroke-width="1.7" stroke-linejoin="round"/></svg>'
 };
 const zeroLabIconMemCache=new Map(),zeroLabIconInFlight=new Map();
-// A user preset without a chosen icon shows its own `icon` text (emoji).
+// (+)
 const zeroLabEmojiIcon=x=>{const t=x&&typeof x==="object"&&!x.resources?.iconSvg&&typeof x.icon==="string"&&resolveZeroLabIconKey(x)==="custom"?x.icon.trim().slice(0,12):"";return t?addonSvgDataUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><text x="12" y="13" font-size="18" text-anchor="middle" dominant-baseline="central">'+t.replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";")+"</text></svg>"):"";};
 function resolveZeroLabIconKey(x){
 if(!x)return "custom";
@@ -10100,7 +10105,7 @@ if(!el)return;
 el.src=getZeroLabIconSync(x,mHint);
 void resolveZeroLabIconUri(x,mHint).then(u=>{if(u&&el.src!==u)el.src=u;}).catch(()=>{});
 }
-// Catalog fetch & SHA-256. (+)
+// (+)
 let addonCatalogInFlight=null;
 async function fetchAddonCatalog(force=false){
 if(!force&&addonCatalogInFlight)return addonCatalogInFlight;
@@ -10126,7 +10131,7 @@ return cat;
 addonCatalogInFlight=p;const clr=()=>{if(addonCatalogInFlight===p)addonCatalogInFlight=null;};p.then(clr,clr);
 return p;
 }
-// Without the Zero Lab screen there. (+)
+// (+)
 let addonConfirm=null;
 async function installOfficialPreset(cat,entry){
 const base=`${ADDON_CATALOG_REPO}/${cat.commit}/`,pRes=await request({method:"GET",url:base+entry.file,anonymous:true,timeout:20000});
@@ -10301,14 +10306,14 @@ const mgrBg=_el("div","zae-mgr-bg"),viewer=_el("div","zae-viewer"),sheetBg=_el("
 floatBar.id="zlm-zerolab-bar";mgrBg.hidden=viewer.hidden=sheetBg.hidden=subBg.hidden=floatBar.hidden=true;
 host.append(mgrBg,viewer,sheetBg,subBg,floatBar);
 subBg.onclick=e=>{if(e.target===subBg)closeSub();};
-// One light/dark choice. (+)
+// (+)
 const zlMq=window.matchMedia?.("(prefers-color-scheme: dark)"),zlThemes=["light","dark","auto"],zlThemeName={light:"라이트",dark:"다크",auto:"자동(기기 설정)"};
 let zlTheme=ensureZeroLabState(await readAddonManifest()).theme;
 const applyZlTheme=t=>{zlTheme=zlThemes.includes(t)?t:"light";host.dataset.theme=zlTheme==="dark"||zlTheme==="auto"&&zlMq?.matches?"dark":"light";ui.onTheme?.();};
 const setZlTheme=async t=>{applyZlTheme(t);try{await _m(async tx=>{ensureZeroLabState(tx.manifest).theme=zlTheme;});}catch(_){zlToast("화면 테마를 저장하지 못했어요.",true);}};
 applyZlTheme(zlTheme);
 ui.onOsTheme=()=>{if(zlTheme==="auto")applyZlTheme("auto");};zlMq?.addEventListener?.("change",ui.onOsTheme);
-// Persistent modal shell so body scrollTop is preserved across updates
+// (+)
 const mgrModal=_ar(_at(_el("div","zae-mgr"),"role","dialog"),"제로랩 설정"),mgrHead=_el("header","zae-mgr-head"),mgrBrand=_el("div","zae-mgr-brand"),mgrBrandBox=_el("div","zae-mgr-ibox");
 mgrBrandBox.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+ZL_FLASK+'</svg>';
 mgrBrand.append(mgrBrandBox,_el("strong","","제로랩 설정"));
@@ -10385,7 +10390,7 @@ const ds=dragState;dragState=null;floatBar.classList.remove("zlb-dragging");
 if(ds.y==null)return;
 suppressBarClick=true;setTimeout(()=>{suppressBarClick=false;},80);
 const yPct=Math.max(0.05,Math.min(0.95,ds.y/(window.innerHeight||720))),vw=window.innerWidth||390;
-// dropped close to the right edge. (+)
+// (+)
 const xPct=ds.x==null?undefined:ds.x>vw-56?0.95:Math.max(0.02,Math.min(0.94,ds.x/vw));
 try{await _m(async tx=>{const zl=ensureZeroLabState(tx.manifest);zl.toolbar={...zl.toolbar,yPct,...(xPct==null?{}:{xPct})};});positionFloatingBar({yPct,xPct});}catch(_){}
 };
@@ -10437,7 +10442,7 @@ if(ui.mgrOpen&&ui.tab==="catalog")void renderZeroLabModal(true);
 if(!floatBar.hidden)void renderFloatingToolbar();
 }).catch(()=>{ui.catalogTried=false;}).finally(()=>{ui.catalogSyncing=false;});
 }
-// 1. Unified Settings Row inside Addons Tab (#zlm-addon-engine)
+// (+)
 async function renderSettingsRow(){
 const m=await readAddonManifest(),zl=ensureZeroLabState(m);
 root.dataset.mode=zl.enabled?"on":"off";root.replaceChildren();
@@ -10462,7 +10467,7 @@ async function openZeroLabModal(){
 ui.mgrOpen=true;floatBar.hidden=true;mgrBg.hidden=false;
 paintThemeBtn();await renderZeroLabModal(false);triggerBackgroundCatalogSync(false);
 }
-// 제로랩 설정 창: 시안. (+)
+// (+)
 const zlKb=n=>(Math.max(0,Number(n)||0)/1024).toFixed(1);
 const zlVerCmp=(a,b)=>{const pa=String(a||"0").split(".").map(n=>parseInt(n,10)||0),pb=String(b||"0").split(".").map(n=>parseInt(n,10)||0);for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)>(pb[i]||0)?1:-1;}return 0;};
 const ZL_SVG={search:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',gear:ZAE_SVG.gear.replace(' width="20" height="20"',' width="15" height="15"')};
@@ -10472,7 +10477,7 @@ let subAnswer=null;
 const settleSub=v=>{const f=subAnswer;subAnswer=null;f?.(v);};
 const closeSub=()=>{subBg.hidden=true;subBg.replaceChildren();settleSub(false);};
 const openSub=card=>{settleSub(false);subBg.replaceChildren(card);subBg.hidden=false;};
-// Registered on the window so it. (+)
+// (+)
 window.addEventListener("keydown",e=>{if(e.key!=="Escape"||subBg.hidden||!subAnswer)return;e.preventDefault();e.stopImmediatePropagation();closeSub();},true);
 const zlConfirm=({title,desc,ok="삭제",danger=true,onOk})=>new Promise(done=>{
 const card=_at(_at(_el("div","zl-sub-modal"),"role","alertdialog"),"aria-modal","true"),h=_el("div","zl-sub-h"),b=_el("div","zl-sub-b"),f=_el("div","zl-sub-f"),no=_bt("zl-sbtn","취소",closeSub);
@@ -10493,7 +10498,7 @@ await _m(async tx=>{await tx.stageDelete("preset."+p.id);delete tx.manifest.pres
 if(ui.activePreset?.id===p.id){viewer.hidden=true;ui.activePreset=null;}
 void renderFloatingToolbar();if(ui.mgrOpen)void renderZeroLabModal();zlToast("콘텐츠를 삭제했어요.");
 }
-// 콘텐츠별 저장 기록(생성 기록 + 앱 저장 키)을 방별로 모아 센다. 본편 기억은 건드리지 않는다.
+// (+)
 async function collectAppData(m){
 const ids=Object.keys(m.presets||{}),per=new Map(ids.map(id=>[id,{records:0,bytes:0}])),rooms=await addonRooms(m);
 for(const rid of rooms){
@@ -10504,7 +10509,7 @@ for(const k of rc.appKeys||[]){const pid=ids.find(id=>k.startsWith("app."+rid+".
 return {per,rooms};
 }
 const zlSaveJson=(o,nm)=>{const a=_el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:"application/json"}));a.download=nm;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);};
-// 전체 백업: 모든 방의 앱 기록·생성 기록·제로랩 기억. 앱(프리셋) 자체와 본편 기억은 담지 않는다.
+// (+)
 const ZL_BACKUP="zerolab-backup-v1",zlObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
 async function exportZeroLabData(){
 const rooms={};
@@ -10567,7 +10572,7 @@ const rb=await tx.stageWrite("room."+rid,rc);tx.manifest.rooms[rid]={bytes:rb+rc
 });
 if(ui.activePreset&&pids.includes(ui.activePreset.id)){ui.records=[];ui.recId=null;ui.draw={};ui.work=new Map();if(ui.activePreset.app?.kind){viewer.hidden=true;ui.activePreset=null;++ui.viewerSeq;void renderFloatingToolbar();}else if(!viewer.hidden)paintViewer();}
 }
-// 2. Non-blocking Persistent Zero. (+)
+// (+)
 async function renderZeroLabModal(preserveScroll=true){
 const seq=++ui.renderSeq,prevScroll=preserveScroll&&ui.lastRenderedTab===ui.tab?mgrBody.scrollTop:0;
 const rid=hostRoomId(),m=await readAddonManifest(),zl=ensureZeroLabState(m);
@@ -10813,7 +10818,7 @@ card.textContent=rec?.output?JSON.stringify(rec.output,null,2):"기록이 없어
 runtimeDiag("addon-render",{renderMode:mode});
 stage.dataset.mode=mode;
 }
-// Selections used in the prompt. (+)
+// (+)
 function partitionVars(p){
 const prompt=JSON.stringify(p?.prompt||{});
 return (p?.actions||[]).filter(a=>(a.type==="tab"||a.type==="choose")&&a.var&&prompt.includes("state."+a.var)).map(a=>a.var);
@@ -10829,7 +10834,7 @@ ui.recId=rec?.id||null;
 if(rec?.state)ui.state={...ui.state,...rec.state};
 ui.draw=rec?.draw?clone(rec.draw):{};
 }
-// Switching category only restores. (+)
+// (+)
 function switchCategory(nextState){
 const p=ui.activePreset,oldKey=catKeyOf(p,ui.state),newKey=catKeyOf(p,nextState);
 if(oldKey===newKey){ui.state=nextState;return;}
@@ -10842,7 +10847,7 @@ if(latest)showRecord(latest);
 else{const base=defaultState(p);for(const k of Object.keys(base))if(!p.state[k].input&&!partitionVars(p).includes(k))ui.state[k]=base[k];ui.draw={};ui.recId=null;}
 }
 function pickInputs(p,st){const out={};for(const [k,v] of Object.entries(p.state||{}))if(v.input)out[k]=st[k];return out;}
-// The community screen needs the design file of its own generation.
+// (+)
 const COMMUNITY_DESIGN="3.4.2";
 async function matchOfficialDesign(preset){
 if(preset.app?.kind!=="community-board"||preset._meta?.official!==true||zlVerCmp(preset.version,COMMUNITY_DESIGN)>=0)return preset;
@@ -10866,7 +10871,7 @@ const recRefs=(rCfg.records||[]).filter(r=>r.presetId===preset.id).sort((a,b)=>b
 const records=(await Promise.all(recRefs.map(r=>addonRawRead("record."+rid+"."+preset.id+"."+r.id)))).filter(Boolean);
 if(seq!==ui.viewerSeq||rid!==hostRoomId())return;
 ui.records=records;
-// Open on the newest record and its category.
+// (+)
 if(ui.records[0])showRecord(ui.records[0]);
 paintViewer();
 viewer.hidden=false;
@@ -10887,7 +10892,7 @@ const exJ=zlSaveJson;
 const fmtE=m=>Object.assign(Error(m),{zlmReason:"response-format"});
 viewer.className="zae-viewer zla-host";viewer.dataset.app=isTA?"tarot":isCB?"community":"loveit";ui.onTheme=null;viewer.replaceChildren();viewer.onclick=e=>{if(e.target===viewer)closeViewer();};
 const regDone=new Set(),regAppKey=async k=>{if(rid==="_global"||regDone.has(k))return;try{await mutateRoomCfg(rid,rc=>{rc.appKeys=[...new Set([...(rc.appKeys||[]),k])];});regDone.add(k);}catch(_){}};
-// Rooms with several characters: who this app is about. The player is not one of them.
+// (+)
 const partners=isCB?[]:addonPartners(room).filter(n=>n&&n!==myName&&n!=="나").slice(0,20);
 const shell=D(isCB||isTA?"app":"phone"),busy=D("busy");busy.hidden=true;
 const modal=(title,build,onOk,ok="확인")=>{
@@ -11057,7 +11062,7 @@ viewer.append(shell);
         flipped: [],
         focusIdx: 0,
         savedCurrent: false,
-        // Consultation State (per-leader sessions)
+        // (+)
         consultStep: "select", // select | room
         readerId: "yeonwoo",
         attachedCard: null,
@@ -11588,7 +11593,7 @@ const startFreshLeaderSession=id=>enter(id,true),continueLeaderSession=id=>enter
           return;
         }
 
-        // Step 2: 1:1 Consultation Room
+        // (+)
         const reader = READERS[state.readerId];
         const ses = state.sessions[state.readerId];
         const remaining = getLeaderRemaining(state.readerId);
@@ -12071,7 +12076,7 @@ finally{locked=state.typing=false;state.sending="";renderConsult()}
           renderReading();
         });
 
-        // Bindings: Section 3 (API·제로북 기억)
+        // (+)
         settingsBody.querySelector("#btn-toggle-zb").addEventListener("click", async () => {
 await connection();
           renderSettings();
@@ -12255,7 +12260,7 @@ root.addEventListener("click",e=>{if(locked&&e.target.closest("button")&&!e.targ
 const exit=()=>{if(!alive())return;if(pendingSave)void persist();audioCtx?.close?.();closeViewer()};
 surface.addEventListener("click",e=>{if(e.target===surface)exit()});
 for(const n of state.people)if(!partners.includes(n))partners.push(n);
-// The relation and the running consultation belong to one person; readings already kept stay in one list.
+// (+)
 const switchArc=async n=>{
 if(locked)throw Error();
 const me=state.settings.charName;clearTimeout(pendingSave);
@@ -12317,7 +12322,7 @@ let bd=normB(await addonRawRead(pk("board")));if(seq!==ui.viewerSeq)return;
 bd.workTitle=room?.roomTitle||bd.workTitle;
 const G=()=>bd.cfg,sv=async()=>{const k=pk("board");await addonRawWrite(k,bd);await regAppKey(k);},sr=async()=>{await sv();render();},S=(o,k)=>x=>{o[k]=x;void sv();},lkT=o=>async()=>{o.liked=!o.liked;o.likes+=o.liked?1:-1;await sr();};
 const ai=(k,ins={},lbl="독자 반응 생성 중…",retry)=>withCancel(runAi(k,{workTitle:bd.workTitle,...G(),tone:G().tone?.trim()||U.vibes?.find(x=>x[0]===G().vibe)?.[1]||"자연스러운 반말",allowDebate:G().allowDebate?"허용":"자제",allowReplies:G().allowReplies?"생성":"생략",...ins},{...(officialBoard&&Object.hasOwn(boardPrompts,k)?{boardPrompt:boardPrompts[k],boardSystem}:{}),u:"{{user}}",c:people[0]||"{{char}}",tg:"",scope:G().refScope,cut:0,strip:1,lbl,retry}));
-// The top button turns into 취소 for as long as an AI call (or the whole batch) runs.
+// (+)
 const withCancel=async p=>{renderHeader();try{return await p;}finally{renderHeader();}};
 const startGen=async()=>{if(v.gen||ui.abortCtrl)return;v.gen=true;v.stop=false;try{await genReactions();}catch(_){if(v.stop)to("생성을 취소했어");}finally{v.gen=false;renderHeader();}};
 const stopGen=()=>{v.stop=true;ui.abortCtrl?.abort();};
@@ -12366,7 +12371,7 @@ done+=got;made+=batch.length;await sv();if(auto||got<chunk)break;
 }
 render();to(`${made}개 게시글 생성 완료`);
 };
-// 웹소 게시판(커뮤니티 반응) 화면: 디자인 시안 구조 그대로, 기능은 기존 데이터·AI 호출에 연결한다.
+// (+)
 const to=m=>{tEl.textContent=m;tEl.classList.add(Z("show"));clearTimeout(toastT);toastT=setTimeout(()=>tEl.classList.remove(Z("show")),2000);};
 const CATS=["전체","인기","스포","떡밥","주접"],cx=(...a)=>a.map(Z).join(" "),sh=(w,p,o="")=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ${o}>${p}</svg>`;
 const IC={
@@ -12533,7 +12538,7 @@ body.addEventListener("pointerdown",e=>{if(!curPost()||(e.button&&e.button!==0)|
 body.addEventListener("pointermove",e=>{if(!on)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.1){body.classList.add(Z("swiping-active"));body.style.transform=`translateX(${Math.max(-72,Math.min(72,dx*.45))}px)`;}});
 const end=e=>{if(!on)return;on=false;body.classList.remove(Z("swiping-active"));body.style.transition="transform .16s ease";body.style.transform="";const dx=e.clientX-sx,dy=e.clientY-sy;if(e.type==="pointerup"&&Math.abs(dx)>=48&&Math.abs(dx)>Math.abs(dy)*1.1)goPost(dx<0?"next":"prev");};
 body.addEventListener("pointerup",end);body.addEventListener("pointercancel",end);}
-// 시안에 버튼이 없는 기존 AI 기능(재생성·댓글 더 생성·독자 답글·작품명 생성)은 호출부만 남겨 둔다.
+// (+)
 const boardActions={
 async regen(post){const r=await ai("regenPost",{persona:PER[Math.random()*PER.length|0]||"자유",existingTitles:bd.posts.map(x=>x.title).join(" / ")},"게시글 재생성 중…");const np=r.post||r;if(np.persona)post.persona=String(np.persona);if(np.title)post.title=String(np.title);if(np.body)post.body=String(np.body);if(["스포","떡밥","주접"].includes(np.category))post.category=np.category;if(isA(np.comments))post.comments=normCmts(np.comments);await sr();},
 async more(post){const ex=post.comments.map((c,i)=>`${i}: ${c.isAuthor?"글쓴이":"익명"+c.anonNum}: ${c.text}`).join("\n");const r=await ai("moreComments",{title:post.title,body:post.body,existingComments:ex},"댓글 추가 생성 중…");post.comments=normCmts(r.comments,post.comments,null,post.isMine);await sr();},
@@ -12551,10 +12556,10 @@ const mkQa=o=>({id:uid("qa"),num:d.qa.length+1,date:td(),userAnswer:"",guessAnsw
 const mkDy=o=>({id:uid("dy"),...dr0(),fav:false,comments:[],createdAt:now(),updatedAt:now(),...o});
 const defD=n=>({v:1,profile:{userName:myName||"나",charName:n||"상대방",userAvatar:"",charAvatar:"",bgImage:"",relation:"연인",startDate:td(),dateMode:"real"},theme:TH[0]?.id||"rose",gen:{count:3,categories:["일상","연애·감정","추억·과거"],length:"medium",answerMode:"direct",keepTone:true,dedupe:true,refScope:"narrative",extraGuide:""},memSync:{qa:false,diary:false},qa:[],diary:[],draft:dr0(),anniversaries:[],letters:[],memories:[]});
 const normD=(r,n)=>{const b=defD(n);if(!r||typeof r!=="object")return b;const o={...b,...r,profile:{...b.profile,...r.profile},gen:{...b.gen,...r.gen},memSync:{...b.memSync,...r.memSync},draft:{...b.draft,...r.draft}};for(const k of ["qa","diary","anniversaries","letters","memories"])o[k]=isA(r[k])?r[k]:[];return o;};
-// Records are kept under the partner's name of that time. Open the ones that hold something, whatever name they are under.
+// (+)
 let dkey=pk(partner),saved=null,keyName=partner;
 const lovePre=pk("x").slice(0,-1),nameOf=k=>{try{return decodeURIComponent(k.slice(lovePre.length));}catch(_){return "";}},size=r=>["qa","diary","anniversaries","letters","memories"].reduce((n,k)=>n+(r?.[k]?.length||0),0);
-// A record belongs to the name shown in it, so a person whose record sits under an older name is listed once. An empty record nobody chose is left out.
+// (+)
 const scanLove=async()=>{
 const cfg=rid==="_global"?{}:await loadRoomCfg(rid),found=[],list=[];
 for(const k of new Set([dkey,...(cfg.appKeys||[]).filter(k=>k.startsWith(lovePre)),...people.map(pk),...partners.map(pk)])){const r=await addonRawRead(k);if(r&&typeof r==="object")found.push([k,r]);}
@@ -12576,7 +12581,7 @@ const exQ=()=>d.qa.slice(0,40).map(q=>q.question).join(" / ");
 const pickImg=(px,cb)=>{const f=el("input");f.type="file";f.accept="image/*";f.onchange=()=>{const fl=f.files?.[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,px/Math.max(im.width,im.height)),cv=el("canvas");cv.width=Math.max(1,im.width*sc|0);cv.height=Math.max(1,im.height*sc|0);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);const w=cv.toDataURL("image/webp",.8);cb(w.startsWith("data:image/webp")?w:cv.toDataURL("image/jpeg",.8));};im.src=r.result;};r.readAsDataURL(fl);};f.click();};
 const ai=(k,ins={},lbl,x)=>runAi(k,{relation:P.relation,length:G.length,extraGuide:G.extraGuide,date:day(),keepTone:G.keepTone?"예":"자유",...ins},{u:P.userName||"나",c:P.charName||partner,tg:P.charName||partner,tgs:[...new Set(partners.includes(P.charName)?[P.charName,partner]:[partner,P.charName])].filter(Boolean),scope:G.refScope,lbl,...x});
 const LOVE_MEMO_PROMPT="{{char}}가 {{user}}의 글을 읽고 그 아래에 직접 남기는 짧은 메모 1개를 쓴다.\n쓰는 사람: {{char}} (메모 속 '나'는 언제나 {{char}}) / 읽는 사람: {{user}} (메모 속 '너'는 언제나 {{user}})\n관계: {{input.relation}} / 날짜: {{input.date}}\n\n[앞 내용]\n{{input.context}}\n\n[{{user}}가 쓴 글 · {{char}}의 말이 아니다]\n{{input.comment}}\n\n[규칙]\n1. {{char}}의 입장과 말투로만 쓴다. {{user}}를 대신해 말하거나 {{user}}의 대사, 생각, 계획을 {{char}}의 것처럼 쓰지 않는다. 글에서 {{user}}가 하겠다고 한 일은 {{user}}가 할 일이고, {{char}}는 그 말을 들은 쪽이다.\n2. {{user}}의 글이나 앞 내용에 나온 {{char}}의 답을 그대로 또는 말끝만 바꿔 되풀이하지 않는다. 글을 읽고 나서 드는 새 반응(대꾸, 놀림, 속마음, 되묻기 등)을 쓴다.\n3. {{user}}의 글이 감탄사나 짧은 한마디여도 그 기분에 반응한다.\n4. 서로 부르는 호칭을 바꾸지 않는다. 이름표(\"이름:\"), 따옴표, 지문 없이 메모 내용만 1~3문장으로 쓴다.\n5. 대화에 없는 약속이나 사건을 지어내지 않는다.\n말투 유지: {{input.keepTone}} / 길이: {{input.length}} / 추가 지침: {{input.extraGuide}}{{input.again}}\n\nJSON만 출력한다. writer에는 메모를 쓴 사람의 이름을 적는다. {\"writer\":\"{{char}}\",\"reply\":\"메모\"}";
-// A memo is the partner's own reaction. One that repeats what was just said, or was signed by the user, is asked for once more.
+// (+)
 const memoKey=x=>String(x||"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
 const badMemo=(r,said)=>{
 const t=memoKey(r.reply),w=memoKey(r.writer),me=memoKey(P.userName);if(!t||w&&w===me&&me!==memoKey(P.charName))return true;
@@ -12594,7 +12599,7 @@ host.style.cssText="position:absolute;inset:0;border-radius:inherit;overflow:hid
 rootUI.innerHTML="<style>:host{--canvas:transparent;--bg:var(--zl-surface);--surface:var(--zl-subtle);--ink:var(--zl-ink);--sub:var(--zl-sub);--muted:var(--zl-muted);--line:var(--zl-border);--pink:var(--zl-accent);--pink-soft:var(--zl-accent-soft);--font-ui:var(--zl-font);--font-ed:GowoonDodum,var(--zl-font)}*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}:host{width:100%;height:100%;overflow:hidden;background:var(--canvas);color:var(--ink);font-family:var(--font-ui);font-size:14px;line-height:1.55;display:grid;place-items:center}.no-scroll,.app-body,.sheet-body{scrollbar-width:none;-ms-overflow-style:none}.no-scroll::-webkit-scrollbar,.app-body::-webkit-scrollbar,.sheet-body::-webkit-scrollbar{display:none}.app-frame{position:relative;width:390px;max-width:100vw;height:780px;max-height:94vh;background:var(--bg);border-radius:var(--zl-r-lg);box-shadow:var(--zl-shadow-md);border:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}@media (max-width:520px){.app-frame{width:100vw;height:100dvh;max-height:100dvh;border-radius:0;box-shadow:none;border:0}}.app-header{flex:none;height:58px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:var(--bg)}.brand{font-family:var(--font-ed);font-size:16px;letter-spacing:-0.02em;color:var(--ink);user-select:none}.brand .bang{color:var(--pink)}.header-right{display:flex;align-items:center;gap:8px}.dday-badge{font-family:var(--font-ed);font-size:13.5px;color:var(--ink);background:var(--surface);border:1px solid var(--line);padding:3px 10px;border-radius:var(--zl-r-pill);letter-spacing:0.01em}.icon-btn{width:32px;height:32px;border:0;background:transparent;color:var(--sub);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background 0.15s ease,color 0.15s ease}.icon-btn:hover{background:var(--surface);color:var(--ink)}.app-body{flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}.view{display:none;flex-direction:column;flex:1}.view.active{display:flex}.section{padding:22px}.section + .section{border-top:1px solid var(--line)}.btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--ink);color:var(--bg);border:0;border-radius:var(--zl-r-pill);height:40px;padding:0 20px;font-family:var(--font-ui);font-size:13.5px;font-weight:500;cursor:pointer;transition:opacity 0.15s ease,transform 0.12s ease}.btn-primary:hover{opacity:0.88}.btn-primary:active{transform:scale(0.98)}.btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:transparent;color:var(--sub);border:1px solid var(--line);border-radius:var(--zl-r-pill);height:32px;padding:0 12px;font-family:var(--font-ui);font-size:12px;cursor:pointer;transition:background 0.15s ease,color 0.15s ease}.btn-ghost:hover{background:var(--surface);color:var(--ink)}.profile-wrap{padding:28px 22px 24px;display:flex;flex-direction:column;align-items:center;text-align:center}.avatars-row{display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:14px}.avatar-btn{position:relative;width:66px;height:66px;border-radius:50%;border:1px solid var(--line);background:var(--surface);overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--sub);font-family:var(--font-ed);font-size:16px;padding:0;transition:border-color 0.15s ease}.avatar-btn:hover{border-color:var(--ink)}.avatar-btn img{width:100%;height:100%;object-fit:cover;display:block}.heart-between{color:var(--pink);display:flex;align-items:center;justify-content:center}.couple-names{font-family:var(--font-ed);font-size:16px;color:var(--ink);margin-bottom:4px}.start-date{font-size:12px;color:var(--muted);margin-bottom:12px;letter-spacing:0.02em}.memo-text{font-family:var(--font-ed);font-size:13.5px;color:var(--sub);max-width:280px;word-break:keep-all}.mood-row{padding:16px 22px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.mood-label{font-size:12px;color:var(--sub)}.mood-stamps{display:flex;align-items:center;gap:8px}.stamp-btn{width:34px;height:34px;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.15s ease}.stamp-btn:hover{color:var(--ink);background:var(--surface)}.stamp-btn.active{color:var(--pink);background:var(--pink-soft);border-color:rgba(240,90,126,.25)}.empty-area{flex:1;border-top:1px solid var(--line);padding:40px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;min-height:280px}.empty-icon{color:var(--muted);margin-bottom:2px}.empty-title{font-family:var(--font-ed);font-size:16px;color:var(--ink)}.empty-desc{font-size:12px;color:var(--muted);max-width:240px;word-break:keep-all;margin-bottom:6px}.preview-item{padding:20px 22px;border-top:1px solid var(--line);cursor:pointer;transition:background 0.15s ease}.preview-item:hover{background:var(--surface)}.preview-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.eyebrow{font-size:12px;color:var(--muted);letter-spacing:0.01em}.status-pill{font-size:11.5px;color:var(--sub);border:1px solid var(--line);background:var(--bg);padding:2px 9px;border-radius:var(--zl-r-pill)}.status-pill.done{color:var(--pink);border-color:rgba(240,90,126,.28);background:var(--pink-soft)}.preview-title{font-family:var(--font-ed);font-size:16px;color:var(--ink);line-height:1.55;word-break:keep-all}.preview-snippet{margin-top:6px;font-size:13.5px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.qna-meta-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.qna-meta-left{display:flex;align-items:center;gap:8px}.text-link-btn{border:0;background:transparent;color:var(--sub);font-family:var(--font-ui);font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.text-link-btn:hover{color:var(--ink)}.qna-question{font-family:var(--font-ed);font-size:16px;line-height:1.55;color:var(--ink);word-break:keep-all}.speaker-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}.mini-avatar{width:24px;height:24px;border-radius:50%;background:var(--surface);border:1px solid var(--line);overflow:hidden;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--sub);flex:none}.mini-avatar img{width:100%;height:100%;object-fit:cover}.speaker-name{font-size:13.5px;font-weight:500;color:var(--ink)}.answer-box{position:relative;border-radius:var(--zl-r-md)}.answer-text{font-size:14px;line-height:1.55;color:var(--ink);white-space:pre-wrap;word-break:keep-all;transition:filter 0.35s ease}.answer-text.blurred{filter:blur(5.5px);user-select:none;opacity:0.72}.blur-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--sub);background:var(--zl-veil);border-radius:var(--zl-r-md)}.answer-textarea{width:100%;min-height:92px;border:1px solid var(--line);background:var(--surface);border-radius:var(--zl-r-md);padding:12px 14px;font-family:var(--font-ui);font-size:13.5px;line-height:1.55;color:var(--ink);resize:none;outline:none;transition:border-color 0.15s ease,background 0.15s ease}.answer-textarea:focus{border-color:var(--ink);background:var(--bg)}.answer-textarea::placeholder{color:var(--muted)}.form-actions{display:flex;justify-content:flex-end;margin-top:10px}.margin-note{margin-top:16px;padding:12px 14px;background:var(--surface);border-radius:var(--zl-r-md);display:flex;align-items:flex-start;gap:8px;font-size:13.5px;color:var(--sub);line-height:1.55}.margin-note .note-icon{color:var(--pink);margin-top:2px;flex:none}.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-top:1px solid var(--line)}.toggle-label{display:flex;flex-direction:column;gap:2px}.toggle-label strong{font-size:13.5px;font-weight:500;color:var(--ink)}.toggle-label span{font-size:11.5px;color:var(--muted)}.switch{position:relative;width:40px;height:22px;border-radius:var(--zl-r-pill);background:var(--zl-switch);border:0;cursor:pointer;transition:background 0.2s ease;flex:none}.switch::after{content:\"\";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.12);transition:transform 0.2s ease}.switch[aria-checked=\"true\"]{background:var(--pink)}.switch[aria-checked=\"true\"]::after{transform:translateX(18px)}.segment-wrap{padding:16px 22px 0}.segment{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border:1px solid var(--line);border-radius:var(--zl-r-pill);padding:3px}.seg-btn{border:0;background:transparent;height:32px;border-radius:var(--zl-r-pill);font-family:var(--font-ui);font-size:12px;font-weight:500;color:var(--sub);cursor:pointer;transition:all 0.15s ease}.seg-btn.active{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(24,24,27,.06)}.diary-title{font-family:var(--font-ed);font-size:16px;color:var(--ink);margin:6px 0 14px;line-height:1.55}.diary-body{font-size:14px;line-height:1.55;color:var(--ink);white-space:pre-wrap;word-break:keep-all}.regenerate-wrap{padding:16px 22px 22px;border-top:1px solid var(--line)}.btn-regenerate{width:100%;height:40px;border-radius:var(--zl-r-md);background:var(--surface);border:1px solid var(--line);color:var(--ink);font-family:var(--font-ui);font-size:13.5px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:background 0.15s ease,border-color 0.15s ease,transform 0.12s ease}.btn-regenerate svg{color:var(--sub);flex:none}.btn-regenerate:hover{background:var(--zl-border);border-color:var(--zl-border-strong)}.btn-regenerate:active{transform:scale(0.99)}.qna-nav-bar{border-bottom:1px solid var(--line);background:var(--bg)}.qna-nav-top{display:flex;align-items:center;justify-content:space-between;padding:10px 18px}.qna-nav-arrow{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background 0.15s ease,opacity 0.15s ease}.qna-nav-arrow:hover:not(:disabled){background:var(--surface)}.qna-nav-arrow:disabled{opacity:0.3;cursor:default}.qna-counter-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);height:30px;padding:0 12px;border-radius:var(--zl-r-pill);font-family:var(--font-ed);font-size:13.5px;cursor:pointer;transition:background 0.15s ease,border-color 0.15s ease}.qna-counter-btn:hover{border-color:var(--pink);background:var(--bg)}.qna-list-drawer{border-top:1px solid var(--line);background:var(--surface);max-height:220px;overflow-y:auto;scrollbar-width:none}.qna-list-drawer::-webkit-scrollbar{display:none}.qna-list-item{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;padding:12px 18px;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;transition:background 0.15s ease}.qna-list-item:last-child{border-bottom:0}.qna-list-item:hover{background:var(--surface)}.qna-list-item.active{background:var(--bg)}.qna-list-text{min-width:0;flex:1}.qna-list-q{font-family:var(--font-ed);font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.cat-badge{display:inline-block;font-size:11.5px;color:var(--sub);background:var(--surface);border:1px solid var(--line);padding:1px 8px;border-radius:var(--zl-r-pill);margin-bottom:8px}.diary-nav-bar{margin-top:12px;border-top:1px solid var(--line)}.diary-list-heart{display:inline-flex;align-items:center;justify-content:center;color:var(--muted);flex:none}.diary-list-heart.liked{color:var(--pink)}.diary-list-heart.liked svg{fill:var(--pink);stroke:var(--pink)}.empathy-row{margin-top:18px;display:flex;align-items:center;justify-content:flex-start}.empathy-btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--bg);color:var(--sub);padding:4px;margin-left:-4px;cursor:pointer;transition:color 0.15s ease,transform 0.15s ease}.empathy-btn:hover{color:var(--pink)}.empathy-btn:active{transform:scale(0.88)}.empathy-btn svg{width:20px;height:20px;transition:fill 0.15s ease,stroke 0.15s ease}.empathy-btn.liked{color:var(--pink)}.empathy-btn.liked svg{fill:var(--pink);stroke:var(--pink)}.exchange-entry{padding:18px 22px;border-top:1px solid var(--line)}.exchange-meta{font-size:11.5px;color:var(--muted);margin-bottom:6px}.exchange-text{font-size:13.5px;line-height:1.55;color:var(--ink);white-space:pre-wrap}.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.cal-month{font-family:var(--font-ed);font-size:16px;color:var(--ink)}.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal-dow{font-size:11.5px;color:var(--muted);padding-bottom:8px}.cal-cell{height:44px;border:0;background:transparent;border-radius:var(--zl-r-md);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:6px;gap:4px;cursor:pointer;color:var(--ink);font-family:var(--font-ui);font-size:13.5px;transition:background 0.15s ease}.cal-cell:hover:not(.empty){background:var(--surface)}.cal-cell.empty{cursor:default}.cal-num{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}.cal-cell.selected .cal-num{background:var(--ink);color:var(--bg);font-weight:500}.cal-marks{display:flex;align-items:center;justify-content:center;gap:3px;height:8px}.mark-dot{width:4px;height:4px;border-radius:50%;background:var(--ink)}.mark-heart{color:var(--pink);display:inline-flex}.cal-legend{margin-top:12px;display:flex;align-items:center;justify-content:flex-end;gap:12px;font-size:11.5px;color:var(--muted)}.cal-legend span{display:inline-flex;align-items:center;gap:4px}.day-detail-item{padding:14px 0}.day-detail-item + .day-detail-item{border-top:1px solid var(--line)}.day-tag{display:inline-block;font-size:11.5px;color:var(--sub);margin-bottom:4px}.day-tag.pink{color:var(--pink)}.filter-pills{display:flex;gap:6px;padding:16px 22px 12px;flex-wrap:wrap}.pill-btn{border:1px solid var(--line);background:var(--bg);color:var(--sub);height:30px;padding:0 12px;border-radius:var(--zl-r-pill);font-family:var(--font-ui);font-size:12px;cursor:pointer}.pill-btn.active{background:var(--ink);border-color:var(--ink);color:var(--bg)}.acc-item{border-top:1px solid var(--line)}.acc-head{width:100%;border:0;background:transparent;padding:16px 22px;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}.acc-head:hover{background:var(--surface)}.acc-title{font-family:var(--font-ed);font-size:14px;color:var(--ink);margin-top:3px}.acc-body{display:none;padding:0 22px 18px;font-size:13.5px;line-height:1.55;color:var(--sub);white-space:pre-wrap}.acc-item.open .acc-body{display:block}.app-nav{flex:none;height:62px;border-top:1px solid var(--line);background:var(--bg);display:grid;grid-template-columns:repeat(4,1fr)}.nav-btn{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-family:var(--font-ui);font-size:11.5px;font-weight:400;cursor:pointer;transition:color 0.15s ease}.nav-btn:hover{color:var(--sub)}.nav-btn.active{color:var(--ink);font-weight:650}.nav-btn.active svg{stroke-width:2}.sheet-backdrop{position:absolute;inset:0;background:rgba(24,24,27,.36);display:none;align-items:flex-end;z-index:50}.sheet-backdrop.open{display:flex}.sheet{width:100%;max-height:86%;background:var(--bg);border-radius:var(--zl-r-lg) var(--zl-r-lg) 0 0;display:flex;flex-direction:column;overflow:hidden;animation:slideUp 0.22s ease}@keyframes slideUp{from{transform:translateY(24px);opacity:0.7}to{transform:translateY(0);opacity:1}}.sheet-head{padding:18px 22px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.sheet-head h2{font-family:var(--font-ed);font-size:16px;font-weight:400}.sheet-body{flex:1;overflow-y:auto;padding:20px 22px 24px;display:flex;flex-direction:column;gap:18px}.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.upload-card{border:1px solid var(--line);border-radius:var(--zl-r-lg);padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--surface)}.upload-preview{width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:var(--bg);overflow:hidden;display:flex;align-items:center;justify-content:center;font-family:var(--font-ed);font-size:13.5px;color:var(--sub)}.upload-preview img{width:100%;height:100%;object-fit:cover}.upload-actions{display:flex;gap:6px}.mini-btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:11.5px;padding:4px 8px;border-radius:var(--zl-r-pill);cursor:pointer}.mini-btn.muted{color:var(--muted)}.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:12px;color:var(--sub)}.field input{height:38px;border:1px solid var(--line);border-radius:var(--zl-r-md);padding:0 12px;font-family:var(--font-ui);font-size:13.5px;color:var(--ink);background:var(--bg);outline:none}.field input:focus{border-color:var(--ink)}.field textarea{width:100%;min-height:78px;border:1px solid var(--line);border-radius:var(--zl-r-md);padding:10px 12px;font-family:var(--font-ui);font-size:13.5px;line-height:1.55;color:var(--ink);background:var(--bg);resize:none;outline:none}.field textarea:focus{border-color:var(--ink)}.field textarea::placeholder{color:var(--muted)}.settings-divider{border:0;border-top:1px solid var(--line);margin:4px 0}.settings-section{display:flex;flex-direction:column;gap:14px}.settings-sec-title{font-family:var(--font-ed);font-size:16px;font-weight:400;color:var(--ink);letter-spacing:-0.01em}.chip-group{display:flex;flex-wrap:wrap;gap:6px}.chip-btn{border:1px solid var(--line);background:var(--bg);color:var(--sub);height:31px;padding:0 12px;border-radius:var(--zl-r-pill);font-family:var(--font-ui);font-size:12px;cursor:pointer;transition:all 0.15s ease}.chip-btn:hover{background:var(--surface);color:var(--ink)}.chip-btn.active{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:500}.segment-3{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border:1px solid var(--line);border-radius:var(--zl-r-pill);padding:3px}.segment-3 .seg-btn{font-size:12px;padding:0 4px}.stepper-row{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:var(--zl-r-md);padding:8px 12px;background:var(--surface)}.stepper-controls{display:flex;align-items:center;gap:10px}.stepper-btn{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background 0.15s ease}.stepper-btn:hover:not(:disabled){background:var(--ink);color:var(--bg);border-color:var(--ink)}.stepper-btn:disabled{opacity:0.35;cursor:not-allowed}.stepper-val{font-family:var(--font-ed);font-size:14px;color:var(--ink);min-width:34px;text-align:center}.inline-switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0}.inline-switch-row .label-wrap{display:flex;flex-direction:column;gap:2px}.inline-switch-row strong{font-size:13.5px;font-weight:500;color:var(--ink)}.inline-switch-row span{font-size:11.5px;color:var(--muted)}.conditional-field{margin-top:8px;display:none}.conditional-field.show{display:block}.data-btn-list{display:flex;flex-direction:column;gap:8px}.data-btn{width:100%;height:38px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:var(--zl-r-md);padding:0 14px;font-family:var(--font-ui);font-size:13.5px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:background 0.15s ease,border-color 0.15s ease}.data-btn:hover{background:var(--surface);border-color:var(--zl-border-strong)}.data-btn.danger{color:var(--zl-danger);border-color:var(--zl-danger);background:var(--zl-danger-soft)}.data-btn.danger:hover{border-color:var(--pink)}.sheet-footer{flex:none;padding:12px 22px 18px;border-top:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;gap:8px}.btn-danger-ghost{border:0;background:transparent;color:var(--muted);font-size:12px;padding:6px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.btn-danger-ghost:hover{color:var(--pink)}.modal-backdrop{position:absolute;inset:0;background:rgba(24,24,27,.45);display:none;align-items:center;justify-content:center;padding:24px;z-index:80}.modal-backdrop.open{display:flex}.modal-card{width:100%;max-width:310px;background:var(--bg);border-radius:var(--zl-r-lg);padding:22px 20px 18px;box-shadow:0 18px 40px rgba(24,24,27,.16);display:flex;flex-direction:column;gap:12px;text-align:center;animation:slideUp 0.18s ease}.modal-step-badge{align-self:center;font-size:11.5px;color:var(--pink);background:var(--pink-soft);padding:2px 9px;border-radius:var(--zl-r-pill)}.modal-title{font-family:var(--font-ed);font-size:16px;color:var(--ink)}.modal-desc{font-size:12px;color:var(--sub);line-height:1.55;word-break:keep-all}.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.btn-modal-cancel{height:38px;border-radius:var(--zl-r-pill);border:1px solid var(--line);background:var(--bg);color:var(--sub);font-family:var(--font-ui);font-size:13.5px;cursor:pointer}.btn-modal-danger{height:38px;border-radius:var(--zl-r-pill);border:0;background:var(--pink);color:#fff;font-family:var(--font-ui);font-size:13.5px;font-weight:500;cursor:pointer}.toast{position:absolute;left:50%;bottom:76px;transform:translateX(-50%) translateY(10px);background:rgba(24,24,27,.92);color:#fff;font-size:12px;padding:9px 16px;border-radius:var(--zl-r-pill);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity 0.2s ease,transform 0.2s ease;z-index:100}.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}.app-frame{width:100%;height:100%;max-height:100%;border:0;border-radius:inherit;box-shadow:none}.app-body,.sheet-body{min-height:0;overflow-wrap:anywhere}.sheet-body>*{flex-shrink:0}.sheet-body{overscroll-behavior:contain}.margin-note:has(.empty-note){display:none}:host{display:block;min-height:0;flex:1;width:100%;height:100%;text-align:left}.app-header{height:52px;padding:0 8px 0 20px}.header-right{gap:0}.dday-badge{margin-right:4px;border-radius:var(--zl-r-sm)}.brand{font-size:16px;letter-spacing:-.02em}.icon-btn,.qna-nav-arrow,.stepper-btn,.stamp-btn{font-size:16px;width:40px;height:40px;border-radius:var(--zl-r-md)}.app-nav{height:56px}.nav-btn{font-size:11.5px;color:var(--muted);font-weight:400}.nav-btn.active{color:var(--ink);font-weight:600}.nav-btn svg{width:18px;height:18px}.btn-primary,.btn-modal-danger{min-height:42px;border:0;border-radius:var(--zl-r-md);font-weight:650}.btn-regenerate{height:auto;min-height:40px;border-radius:var(--zl-r-md);background:var(--surface);color:var(--ink);border:1px solid var(--line);font-weight:650}.btn-ghost,.data-btn,.btn-modal-cancel{height:auto;min-height:40px;border-radius:var(--zl-r-md);background:var(--surface);color:var(--ink);border:1px solid var(--line)}.data-btn.danger{color:var(--pink);border-color:rgba(240,90,126,.28);background:var(--pink-soft)}.btn-modal-cancel,.btn-modal-danger{height:42px}.chip-btn,.pill-btn,.mini-btn,.qna-counter-btn{height:auto;min-height:34px}.mini-btn{display:inline-flex;align-items:center;padding:0 10px}.text-link-btn,.btn-danger-ghost,.empathy-btn{min-height:40px;min-width:40px}.seg-btn{height:auto;min-height:34px}.field input{height:42px;border-radius:var(--zl-r-md)}.modal-card{padding:20px}.settings-sec-title{font-size:14px;font-weight:650}.couple-names,.empty-title,.preview-title,.acc-title{font-size:14px}.sheet-head h2{font-size:16px;font-weight:700}.qna-question,.diary-title,.cal-month,.modal-title{font-size:16px}@media (max-width:520px){.app-header{height:calc(52px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}.app-nav{height:calc(56px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}.sheet-footer{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}.toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}.btn-ghost{color:var(--sub);background:transparent}.empathy-btn{font-family:var(--font-ui)}.empathy-btn.liked{border-color:rgba(240,90,126,.3);background:var(--pink-soft)}.data-btn{background:var(--bg)}.btn-modal-cancel{color:var(--sub);background:var(--bg)}.btn-primary,.btn-modal-danger{font-weight:500}.sheet-head h2,.settings-sec-title{font-weight:400}</style>  <div class=\"app-frame\" id=\"app\">\n    <header class=\"app-header\">\n      <div class=\"brand\">Love It<span class=\"bang\">!</span></div>\n      <div class=\"header-right\">\n        <span class=\"dday-badge\" id=\"header-dday\"></span>\n        <button class=\"icon-btn\" id=\"open-settings\" aria-label=\"설정\">\n          <svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n            <circle cx=\"12\" cy=\"12\" r=\"3\"></circle>\n            <path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"></path>\n          </svg>\n        </button>\n<button class=\"icon-btn\" id=\"exit-love\" aria-label=\"닫기\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><path d=\"M18 6 6 18M6 6l12 12\"></path></svg></button></div>\n    </header>\n\n    <main class=\"app-body\">\n      <section class=\"view active\" id=\"view-home\"></section>\n      <section class=\"view\" id=\"view-qna\"></section>\n      <section class=\"view\" id=\"view-diary\"></section>\n      <section class=\"view\" id=\"view-calendar\"></section>\n    </main>\n\n    <nav class=\"app-nav\" aria-label=\"메인 탭\">\n      <button class=\"nav-btn active\" data-tab=\"home\">\n        <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <path d=\"M3 10.5 12 3l9 7.5\"></path>\n          <path d=\"M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5\"></path>\n        </svg>\n        <span>홈</span>\n      </button>\n      <button class=\"nav-btn\" data-tab=\"qna\">\n        <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"></path>\n        </svg>\n        <span>문답</span>\n      </button>\n      <button class=\"nav-btn\" data-tab=\"diary\">\n        <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <path d=\"M4 19.5A2.5 2.5 0 0 1 6.5 17H20\"></path>\n          <path d=\"M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z\"></path>\n        </svg>\n        <span>일기</span>\n      </button>\n      <button class=\"nav-btn\" data-tab=\"calendar\">\n        <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"></rect>\n          <line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"></line>\n          <line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"></line>\n          <line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"></line>\n        </svg>\n        <span>캘린더</span>\n      </button>\n    </nav>\n\n    <div class=\"sheet-backdrop\" id=\"settings-backdrop\">\n      <div class=\"sheet\" role=\"dialog\" aria-modal=\"true\" aria-label=\"설정\">\n        <div class=\"sheet-head\">\n          <h2>프로필 및 설정</h2>\n          <button class=\"icon-btn\" id=\"close-settings\" aria-label=\"닫기\">\n            <svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n              <line x1=\"18\" y1=\"6\" x2=\"6\" y2=\"18\"></line>\n              <line x1=\"6\" y1=\"6\" x2=\"18\" y2=\"18\"></line>\n            </svg>\n          </button>\n        </div>\n        <div class=\"sheet-body\">\n          <div class=\"upload-grid\">\n            <div class=\"upload-card\">\n              <div class=\"upload-preview\" id=\"preview-char\"></div>\n              <span style=\"font-size:12px;color:var(--sub);\">캐릭터 사진</span>\n              <div class=\"upload-actions\">\n                <label class=\"mini-btn\" for=\"input-char-img\">올리기</label>\n                <button type=\"button\" class=\"mini-btn muted\" id=\"reset-char-img\">기본으로</button>\n                <input type=\"file\" id=\"input-char-img\" accept=\"image/*\" hidden />\n              </div>\n            </div>\n            <div class=\"upload-card\">\n              <div class=\"upload-preview\" id=\"preview-user\"></div>\n              <span style=\"font-size:12px;color:var(--sub);\">페르소나 사진</span>\n              <div class=\"upload-actions\">\n                <label class=\"mini-btn\" for=\"input-user-img\">올리기</label>\n                <button type=\"button\" class=\"mini-btn muted\" id=\"reset-user-img\">기본으로</button>\n                <input type=\"file\" id=\"input-user-img\" accept=\"image/*\" hidden />\n              </div>\n            </div>\n          </div>\n\n          <div class=\"field\">\n            <label for=\"input-char-name\">캐릭터 이름</label>\n            <input type=\"text\" id=\"input-char-name\" maxlength=\"20\" />\n          </div>\n          <div class=\"field\">\n            <label for=\"input-user-name\">페르소나 이름</label>\n            <input type=\"text\" id=\"input-user-name\" maxlength=\"20\" />\n          </div>\n          <div class=\"field\">\n            <label for=\"input-start-date\">처음 만난 날</label>\n            <input type=\"date\" id=\"input-start-date\" />\n          </div>\n          <div class=\"field\">\n            <label for=\"input-memo\">한 줄 메모</label>\n            <input type=\"text\" id=\"input-memo\" maxlength=\"60\" />\n          </div>\n\n          <hr class=\"settings-divider\" />\n\n          <!-- 1. 관계 설정 -->\n          <div class=\"settings-section\">\n            <h3 class=\"settings-sec-title\">관계 설정</h3>\n            <div class=\"field\">\n              <label>관계 선택</label>\n              <div class=\"chip-group\" id=\"rel-type-chips\">\n                <button type=\"button\" class=\"chip-btn\" data-rel=\"썸\">썸</button>\n                <button type=\"button\" class=\"chip-btn\" data-rel=\"연인\">연인</button>\n                <button type=\"button\" class=\"chip-btn\" data-rel=\"부부\">부부</button>\n                <button type=\"button\" class=\"chip-btn\" data-rel=\"짝사랑\">짝사랑</button>\n                <button type=\"button\" class=\"chip-btn\" data-rel=\"친구\">친구</button>\n                <button type=\"button\" class=\"chip-btn\" data-rel=\"직접 입력\">직접 입력</button>\n              </div>\n              <div class=\"conditional-field\" id=\"rel-custom-wrap\">\n                <input type=\"text\" id=\"input-rel-custom\" placeholder=\"관계를 직접 입력해주세요 (예: 소꿉친구)\" maxlength=\"20\" style=\"width:100%;\" />\n              </div>\n            </div>\n\n            <div class=\"field\">\n              <label>날짜 기준</label>\n              <div class=\"segment\" id=\"date-mode-seg\">\n                <button type=\"button\" class=\"seg-btn\" data-datemode=\"real\">현실 날짜</button>\n                <button type=\"button\" class=\"seg-btn\" data-datemode=\"story\">작중 날짜</button>\n              </div>\n              <div class=\"conditional-field\" id=\"story-date-wrap\">\n                <label for=\"input-story-date\" style=\"display:block;margin-bottom:4px;\">작중 기준 날짜</label>\n                <input type=\"date\" id=\"input-story-date\" style=\"width:100%;\" />\n              </div>\n            </div>\n          </div>\n\n          <hr class=\"settings-divider\" />\n\n          <!-- 2. 문답 설정 -->\n          <div class=\"settings-section\">\n            <h3 class=\"settings-sec-title\">문답 설정</h3>\n            <div class=\"field\">\n              <label>한 번에 생성할 질문 수</label>\n              <div class=\"stepper-row\">\n                <span style=\"font-size:12px;color:var(--sub);\">1 ~ 10개 선택</span>\n                <div class=\"stepper-controls\">\n                  <button type=\"button\" class=\"stepper-btn\" id=\"q-count-minus\" aria-label=\"질문 수 감소\">−</button>\n                  <span class=\"stepper-val\" id=\"q-count-val\">3개</span>\n                  <button type=\"button\" class=\"stepper-btn\" id=\"q-count-plus\" aria-label=\"질문 수 증가\">+</button>\n                </div>\n              </div>\n            </div>\n\n            <div class=\"field\">\n              <label>질문 카테고리 (복수 선택)</label>\n              <div class=\"chip-group\" id=\"q-cat-chips\">\n                <button type=\"button\" class=\"chip-btn\" data-cat=\"일상\">일상</button>\n                <button type=\"button\" class=\"chip-btn\" data-cat=\"연애·감정\">연애·감정</button>\n                <button type=\"button\" class=\"chip-btn\" data-cat=\"추억·과거\">추억·과거</button>\n                <button type=\"button\" class=\"chip-btn\" data-cat=\"미래·약속\">미래·약속</button>\n                <button type=\"button\" class=\"chip-btn\" data-cat=\"취향·습관\">취향·습관</button>\n                <button type=\"button\" class=\"chip-btn\" data-cat=\"만약에(IF)\">만약에(IF)</button>\n                <button type=\"button\" class=\"chip-btn\" data-cat=\"깊은 대화\">깊은 대화</button>\n              </div>\n            </div>\n\n            <div class=\"field\">\n              <label>답변 방식</label>\n              <div class=\"segment-3\" id=\"answer-mode-seg\">\n                <button type=\"button\" class=\"seg-btn\" data-ansmode=\"direct\">직접 작성</button>\n                <button type=\"button\" class=\"seg-btn\" data-ansmode=\"ai\">AI 대리 작성</button>\n                <button type=\"button\" class=\"seg-btn\" data-ansmode=\"guess\">상대 답변 맞히기</button>\n              </div>\n            </div>\n\n            <div class=\"inline-switch-row\">\n              <div class=\"label-wrap\">\n                <strong>질문 중복 방지</strong>\n                <span>이전에 나온 질문은 다시 생성하지 않아요</span>\n              </div>\n              <button type=\"button\" class=\"switch\" id=\"switch-no-dup\" role=\"switch\" aria-checked=\"true\"></button>\n            </div>\n          </div>\n\n          <hr class=\"settings-divider\" />\n\n          <!-- 3. AI 생성 설정 -->\n          <div class=\"settings-section\">\n            <h3 class=\"settings-sec-title\">AI 생성 설정</h3>\n            <div class=\"field\">\n              <label>답변 길이</label>\n              <div class=\"segment-3\" id=\"ai-length-seg\">\n                <button type=\"button\" class=\"seg-btn\" data-ailen=\"short\">짧게</button>\n                <button type=\"button\" class=\"seg-btn\" data-ailen=\"normal\">보통</button>\n                <button type=\"button\" class=\"seg-btn\" data-ailen=\"long\">길게</button>\n              </div>\n            </div>\n\n            <div class=\"field\">\n              <label>서사 참고 범위</label>\n              <div class=\"segment-3\" id=\"ai-scope-seg\">\n                <button type=\"button\" class=\"seg-btn\" data-aiscope=\"all\">전체</button>\n                <button type=\"button\" class=\"seg-btn\" data-aiscope=\"lore_mem\">서사+기억</button>\n                <button type=\"button\" class=\"seg-btn\" data-aiscope=\"recent\">최근 대화</button>\n              </div>\n            </div>\n\n            <div class=\"inline-switch-row\">\n              <div class=\"label-wrap\">\n                <strong>캐릭터 말투 유지</strong>\n                <span>설정에 등록된 캐릭터의 어조와 습관을 유지해요</span>\n              </div>\n              <button type=\"button\" class=\"switch\" id=\"switch-keep-tone\" role=\"switch\" aria-checked=\"true\"></button>\n            </div>\n\n            <div class=\"field\">\n              <label for=\"input-ai-prompt\">추가 지침</label>\n              <textarea id=\"input-ai-prompt\" placeholder=\"원하는 분위기나 말투, 피했으면 하는 표현 등을 적어주세요.\"></textarea>\n            </div>\n          </div>\n\n          <hr class=\"settings-divider\" />\n\n          <!-- 4. 데이터 관리 -->\n          <div class=\"settings-section\">\n            <h3 class=\"settings-sec-title\">데이터 관리</h3>\n            <div class=\"data-btn-list\">\n              <button type=\"button\" class=\"data-btn\" id=\"btn-export-data\">\n                <span>러브잇 데이터 내보내기</span>\n                <span style=\"font-size:11.5px;color:var(--sub);\">JSON</span>\n              </button>\n              <button type=\"button\" class=\"data-btn\" id=\"btn-import-data\">\n                <span>러브잇 데이터 불러오기</span>\n                <span style=\"font-size:11.5px;color:var(--sub);\">파일 선택</span>\n              </button>\n              <input type=\"file\" id=\"input-import-json\" accept=\"application/json,.json\" hidden />\n              <button type=\"button\" class=\"data-btn\" id=\"reset-generated\">\n                <span>기록만 비우기 (빈 화면 보기)</span>\n                <span style=\"font-size:11.5px;color:var(--sub);\">프로필 유지</span>\n              </button>\n              <button type=\"button\" class=\"data-btn danger\" id=\"btn-full-reset\">\n                <span>러브잇 데이터 전체 초기화</span>\n                <span style=\"font-size:11.5px;\">이중 확인</span>\n              </button>\n            </div>\n          </div>\n        </div>\n\n        <div class=\"sheet-footer\">\n          <button type=\"button\" class=\"btn-primary\" id=\"save-settings\">저장하기</button>\n        </div>\n      </div>\n    </div>\n\n    <!-- 이중 확인 초기화 모달 -->\n    <div class=\"modal-backdrop\" id=\"reset-modal-backdrop\">\n      <div class=\"modal-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"데이터 전체 초기화 확인\">\n        <span class=\"modal-step-badge\" id=\"reset-step-badge\">1 / 2 단계</span>\n        <div class=\"modal-title\" id=\"reset-modal-title\">전체 데이터를 초기화할까요?</div>\n        <div class=\"modal-desc\" id=\"reset-modal-desc\">이 상대의 프로필, 설정, 기록과 연결된 기억을 모두 삭제합니다.</div>\n        <div class=\"modal-actions\">\n          <button type=\"button\" class=\"btn-modal-cancel\" id=\"reset-modal-cancel\">취소</button>\n          <button type=\"button\" class=\"btn-modal-danger\" id=\"reset-modal-confirm\">계속하기</button>\n        </div>\n      </div>\n    </div>\n\n    <!-- 인앱 토스트 알림 -->\n    <div class=\"toast\" id=\"app-toast\" role=\"status\" aria-live=\"polite\"></div>\n  </div>";
 const by=id=>rootUI.getElementById(id);
 by("exit-love").onclick=closeViewer;
-// Notices belong inside the app: the panel's own status line is behind it and nobody sees it there.
+// (+)
 ui.loveToast=showToast;const to=m=>ui.loveToast(m);
 let pendingLove=false;const act=fn=>async()=>{if(pendingLove||ui.abortCtrl||seq!==ui.viewerSeq||book!==d)return;pendingLove=true;try{await fn()}catch(e){if(e.name!=="AbortError")to(e.message||"처리 실패")}finally{pendingLove=false}};
 const safeImg=x=>/^data:image\/(?:jpeg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(x||"")?x:"";
@@ -12613,7 +12618,7 @@ await tx.stageWrite(key,cur);tx.manifest.rooms[rid]??={bytes:0};
 });
 if(on)linked.add(it.id);else linked.delete(it.id);renderAll();
 };
-// Switched on before answering: kept with the question and saved as soon as there is an answer to remember.
+// (+)
 const rememberAnswered=async q=>{if(!q.memWait)return;delete q.memWait;await sv();if(!linked.has(q.id))try{await toggle(q,qaText(q));}catch(_){to("답변은 저장했지만 기억하지 못했어요. 다시 켜 주세요.");}};
     const MOOD_ICONS = {
       heart: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`,
@@ -12705,7 +12710,7 @@ if(!single)d.diary.unshift(mkDy({date:day(),type:"char",title:String(r.charDiary
 state.qnaIndex=0;state.qnaListOpen=false;if(!single){state.diaryIndex=0;state.diaryListOpen=false;}await sv();renderAll();if(qs.length<count)showToast(qs.length+"개의 새 문답을 저장했어요.");
 };
 const generateAllContent=act(()=>generate(false));
-// The user's own question: kept without an answer; the partner answers it together with the user's reply, so writing one costs no request.
+// (+)
 const askHtml=()=>`<div class="section"><textarea class="answer-textarea" id="ask-input" maxlength="200" placeholder="${esc(P.charName)}에게 묻고 싶은 질문을 적어주세요." aria-label="질문 직접 쓰기"></textarea><div class="form-actions" style="align-items:center;gap:14px"><button type="button" class="text-link-btn" id="ask-cancel">취소</button><button type="button" class="btn-primary" id="ask-save">질문 추가</button></div></div>`;
 const bindAsk=root=>{
 root.querySelector("#btn-ask").onclick=()=>{state.asking=!state.asking;renderAll();if(state.asking)by("ask-input").focus();};
@@ -13569,7 +13574,7 @@ if(!ui.generating&&!ui.abortCtrl)return;
 ui.abortCtrl?.abort();ui.abortCtrl=null;ui.generating=false;++ui.reqSeq;
 if(notice)zlToast("생성을 취소했어요.");
 }
-// Dock buttons of the current step. (+)
+// (+)
 function stageActions(p){
 const acts=(p.actions||[]).filter(a=>!["tab","choose","copy","export-record","history"].includes(a.type));
 const drawAct=acts.find(a=>a.type==="draw");
@@ -13621,7 +13626,7 @@ recBar.append(sel);
 }
 const stage=_el("div","zae-vstage"),immZone=_ico("zae-imm-zone","몰입 모드 복귀",'<span class="zae-imm-pill">✕ 복귀</span>',()=>{if(immZone.classList.contains("revealed"))exitImmersive();else{immZone.classList.add("revealed");clearTimeout(ui.immTimer);ui.immTimer=setTimeout(()=>immZone.classList.remove("revealed"),2600);}});
 const iframe=_at(_el("iframe","zae-iframe"),"sandbox",""),fb=_el("div","zae-fallback");iframe.title=p.name;fb.hidden=true;
-// Inline status, not an overlay. (+)
+// (+)
 const loading=_at(_el("div","zae-loading"),"role","status");loading.hidden=!ui.generating;
 loading.innerHTML='<span class="zae-spin" aria-hidden="true"></span><span>생성 중</span>';
 loading.append(_bt("zae-link","취소",()=>{cancelGeneration(true);paintViewer();}));
@@ -13680,7 +13685,7 @@ paintViewer();return;
 if(act.type==="copy"){await copyRecord(currentRecord());return;}
 if(act.type==="generate"||act.type==="regenerate")await requestGeneration(preset,act.type==="regenerate");
 }
-// Build the request text. Only. (+)
+// (+)
 function buildAddonPrompt(preset,room,targets,inputs,disabledRefs,stateSnap,drawSnap){
 const col=collectAddonReferences(preset,room,targets,{disabledRefs,pastRecords:ui.records}),ref=addonRefOnce(col.refs);
 const fill=txt=>String(txt||"").replace(/\{\{([^{}]+)\}\}/g,(_,expr)=>{
@@ -13695,12 +13700,12 @@ if(k.startsWith("draw."))return JSON.stringify(drawSnap[k.slice(5)]||[]);
 return "";
 });
 const schemaHint=preset.output?.mode==="html"
-// HTML presets keep their other plain fields.
+// (+)
 ?`\n반드시 JSON 객체 하나만 출력하라. 제한 HTML 본문은 "${preset.output.field||"page"}" 필드에 넣고, 요청문에 적힌 다른 글자 필드(날짜·수신인 등)도 같은 객체에 문자열로 함께 넣는다.${preset.memory?.allowed?' 기억 후보는 "memoryCandidates":["..."]로 넣는다.':""}`
 :`\n반드시 지정된 JSON 스키마 객체만 출력하고, 목록의 모든 묶음까지 optional이 아닌 항목을 빠짐없이 채운다. 글자 항목은 문자열, 숫자 항목은 숫자로 쓴다. 스키마: ${JSON.stringify(preset.output?.schema||{})}`;
 return {system:ADDON_FIXED_SAFETY+"\n"+fill(preset.prompt.system)+schemaHint,user:fill(preset.prompt.user),maskedSecrets:col.maskedSecrets||0};
 }
-// A sheet appears only when a. (+)
+// (+)
 async function requestGeneration(preset,isRegenerate=false){
 const rid=hostRoomId();if(!rid){zbNotify({feature:"제로랩",message:"대화방에서만 생성할 수 있어요."});return;}
 const room=(await getState()).rooms?.[rid],people=addonRoomPeople(room),modes=preset.targets?.modes||[],noTarget=modes.includes("none"),last=ui.lastOpts?.[preset.id]||{};
@@ -13761,7 +13766,7 @@ return String(e?.message||"생성하지 못했어요.");
 function addRecordToView(preset,rec,seq){
 if(ui.activePreset?.id!==preset.id||ui.viewerSeq!==seq)return;
 ui.records=[rec,...ui.records.filter(r=>r.id!==rec.id)];
-// Show it only if the user is still on the category it was generated for.
+// (+)
 if(catKeyOf(preset,ui.state)===catKeyOf(preset,rec.state))showRecord(rec);
 else ui.work.delete(catKeyOf(preset,rec.state));
 }
@@ -13784,7 +13789,7 @@ const temp=typeof preset.prompt?.temperature==="number"?Math.max(0.2,Math.min(1,
 const ask=more=>askAI(built.user+more,true,"",{systemPrompt:built.system,temperature:temp,purpose:"addon",signal:ctrl.signal});
 let raw=await ask("");guard();
 let parsed=parseAndValidateAddonOutput(raw,preset),failed=null;
-// Required text left out: ask once. (+)
+// (+)
 if(parsed.missing){
 zlToast("빠진 내용이 있어 한 번 더 만들고 있어요.");
 try{
@@ -13792,7 +13797,7 @@ const raw2=await ask("\n\n앞선 응답은 필수 항목이 비어 있었다. �
 if(again.missing<parsed.missing){parsed=again;raw=raw2;}
 }catch(e){failed=e;}
 guard();
-// askAI has already logged a failed. (+)
+// (+)
 if(failed&&diagReason(failed)==="response-format"){runtimeDiag("addon-error",{reason:"response-format"});failed=null;}
 }
 candidates=parsed.candidates;
@@ -13804,7 +13809,7 @@ else if(alive())zlToast(parsed.missing?"AI가 빠뜨린 내용이 있어요. 다
 }catch(e){
 if(e?.name==="AbortError"||ctrl.signal.aborted)return;
 if(rec&&hostRoomId()===rid){
-// The AI answered but saving. (+)
+// (+)
 const kept=rec;
 zbNotify({feature:"제로랩",message:"결과를 저장하지 못했어요. "+addonErrorMessage(e),cause:e,critical:true,retry:()=>{void saveAddonRecord(rid,preset,kept,candidates,()=>{if(hostRoomId()!==rid)throw Error("대화방이 바뀌어 저장하지 않았어요.");}).then(()=>{addRecordToView(preset,kept,ui.viewerSeq);if(ui.activePreset?.id===preset.id)paintViewer();zlToast("결과를 저장했어요.");}).catch(err=>zbNotify({feature:"제로랩",message:"결과를 저장하지 못했어요. "+addonErrorMessage(err),cause:err}));}});
 }else zbNotify({feature:"제로랩",message:addonErrorMessage(e),detail:String(e?.message||"").slice(0,160),cause:e,retry:()=>{if(ui.activePreset?.id===preset.id&&hostRoomId()===rid)void startGeneration(preset,opts);}});
@@ -15113,8 +15118,9 @@ Return JSON only, with all three lists: {"memories":[{"n":1,"verdict":"keep"},{"
     const patch=(text,ch)=>{if(!ch.length)return "";if(gone.length&&!old(text)&&ch.every(([a,b])=>b&&old(a)&&!text.includes(a)&&text.includes(b)))return text;
       const at=ch.map(([a])=>[text.indexOf(a),a.length]).sort((x,y)=>x[0]-y[0]);if(ch.some(([a])=>!a||text.split(a).length!==2)||at.some(([p,n],i)=>i+1<at.length&&p+n>at[i+1][0]))return "";const t=put(text,ch).replace(/ {2,}/g," ").trim();return t.length>text.length*2+80||shrunk(text,t)?"":t;};
     // Nothing was added, so what the turn still tells cannot have become wrong. (+)
-    const words=x=>factWords(x,room.participantNames||[]),live=(f,o)=>f.some(w=>sameWord(w,o)),turns=new Set(job.edits.map(p=>p.ref)),here=job.edits.some(p=>p.now.length)?[]:words(archiveTurns(room.archiveLedger.rows).filter(t=>turns.has(t.ref)).map(t=>t.user+" "+t.ai).join(" ")),lost=taken.filter(w=>!live(here,w));
-    const stands=x=>{const f=words(x),n=f.filter(w=>live(here,w)).length;return n>1&&n*2>=f.length&&!f.some(w=>live(lost,w));};
+    const words=x=>factWords(x,room.participantNames||[]),live=(f,o)=>f.some(w=>sameWord(w,o)),turns=new Set(job.edits.map(p=>p.ref)),told0=archiveTurns(room.archiveLedger.rows).filter(t=>turns.has(t.ref)).map(t=>t.user+" "+t.ai).join(" "),here=job.edits.some(p=>p.now.length)?[]:words(told0),lost=taken.filter(w=>!live(here,w));
+    const NOT=/못|않|없|아니|(?:^|\s)안\s|말았|취소|거절|거부|철회|무산|포기|미루|미뤄|연기|불가|실패/,noLonger=!NOT.test(told0)||NOT.test(job.edits.flatMap(p=>p.old).join(" "));
+    const stands=x=>{if(noLonger&&NOT.test(x))return false;const f=words(x),n=f.filter(w=>live(here,w)).length;return n>1&&n*2>=f.length&&!f.some(w=>live(lost,w));};
     const plan=job.cards.map((c,i)=>{
       const v=stands(c.body)?{verdict:"keep"}:said.get(i+1),ch=pairs(v),title=put(c.title,ch).slice(0,200),inside=ch.filter(p=>c.body.includes(p[0])),right=ch.length>0&&!inside.length&&title===c.title&&patch(c.title+"\n"+c.body,ch),body=inside.length?patch(c.body,inside):title!==c.title?c.body:"";
       const kind=!v&&!c.stale||v?.verdict==="fix"&&right?"keep":v?.verdict==="fix"&&(!title||!body||ch.some(([a])=>!c.body.includes(a)&&!c.title.includes(a)||a&&c.title.split(a).length>2))?"":v?.verdict;

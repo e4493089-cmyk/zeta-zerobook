@@ -21,7 +21,7 @@ const line = start => { const i = src.indexOf(start); assert.ok(i >= 0, "missing
 
 const store = new Map(), calls = [], usage = [];
 let clock = 1.8e12, routes = {};
-const ctx = { runtimeDiag() {}, clearSummaryModelBlocks() {},
+const ctx = { setTimeout, runtimeDiag() {}, clearSummaryModelBlocks() {},
   console, URL, URLSearchParams, TextEncoder, TextDecoder, btoa, atob, crypto: webcrypto,
   EDITION: { title: "zerobook-beta" }, STORE: { secrets: "secrets" }, apiPresets: { chatgpt: [["gpt-5", "GPT-5"]] },
   now: () => clock,
@@ -46,7 +46,7 @@ vm.runInContext(
   line('const jsonOnly=') + line("const apiOutCap=") + extract("async function askClaude(") + extract("async function askOpenAI(") +
   line('const GPT_AUTH=') + line('const GPT_PENDING=') + line("const b64u=") + line("const unb64u=") +
   extract("async function gptForm(") + extract("async function gptStore(") + extract("async function gptLoginUrl(") + extract("async function gptVerifyId(") +
-  extract("async function gptLoginFinish(") + "let gptRefreshing=null;" + extract("async function gptToken(") + line("const gptModelList=") + extract("async function gptLoadModels(") +
+  extract("async function gptLoginFinish(") + "let gptRefreshing=null;var webLocksUnusable=false;" + extract("async function gptToken(") + line("const gptModelList=") + extract("async function gptLoadModels(") +
   extract("async function gptLogout(") + extract("function gptError(") + extract("async function askChatGPT(") +
   extract("function apiConnectionDelta("),
   ctx);
@@ -176,6 +176,9 @@ const fail = async (p, re) => { let e; try { await p; } catch (x) { e = x; } ass
   clock += 2 * 3600 * 1000;
   routes[T] = () => { auth({ access: "at-other", refresh: "rt-other", exp: clock + 3600000 }); return ok({ error: "invalid_grant" }, 400); };
   assert.equal(await ctx.gptToken(), "at-other"); assert.equal(store.get("secrets").chatgptAuth.refresh, "rt-other");
+  // 1.11.25: a browser without locks. The other tab's new sign-in is saved a moment after this one was refused.
+  { const saved = store.get("secrets"); ctx.webLocksUnusable = true; auth({ access: "old", refresh: "rt-x", exp: 0 }); routes[T] = () => { setTimeout(() => auth({ access: "at-late", refresh: "rt-late", exp: clock + 3600000 }), 100); return ok({ error: "invalid_grant" }, 400); };
+    assert.equal(await ctx.gptToken(), "at-late"); assert.equal(store.get("secrets").chatgptAuth.refresh, "rt-late"); ctx.webLocksUnusable = false; store.set("secrets", saved); }
   // Signed out in another tab during the refresh: it stays signed out.
   clock += 2 * 3600 * 1000;
   routes[T] = () => { auth(null); return ok({ access_token: "at-late", refresh_token: "rt-late", expires_in: 3600 }); };
