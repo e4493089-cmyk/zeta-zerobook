@@ -810,3 +810,10 @@
 - `reader`: Step 2: 1:1 Consultation Room
 - `settingsBody.querySelector("#btn-toggle-`: Bindings: Section 3 (API·제로북 기억)
 - `?\n반드시 JSON 객체 하나만 출력하라. 제한 HTML 본문은 "$`: HTML presets keep their other plain fields.
+
+### 1.11.26
+
+- `genReactions`: when the AI only gave titles the board already has, or no post, the run ended without a word. Seen in a real room when the board was generated twice for the same scene. It now asks once more with a clearer request, and if that brings nothing either, it shows the reason with a retry button. At most one extra request.
+- `migrateAddonStorage`: "moved" is removed only after everything was copied and cleaned up. Before, a switch that failed half way lost the list, and the next try brought deleted records back.
+- `applyEditVerdicts` · `NOT`: also words for a joke, a lie, a dream or a misunderstanding.
+- `applyEditVerdicts` · `grew`: seen in a real room: a cancellation was added to an answer, and the whole reply was refused twice because the AI left out related story sentences. When the edit only added sentences, a sentence the AI leaves out in the second round too stays as it is, so the new one gets into the story. An unusable correction, or an edit that took something out, is still refused.

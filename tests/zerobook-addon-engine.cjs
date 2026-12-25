@@ -284,6 +284,8 @@ assert.equal(ctx.validateAddonPreset(validUserPreset, false).ok, true, "valid us
   reset(); await ctx.migrateAddonStorage("idb", "gm"); backendMode = "gm"; assert.ok(gmStore.has(A + loveKey));
   await ctx.addonRawDelete(loveKey); put(gmStore, taKey, { archive: [1, 2] }); await ctx.migrateAddonStorage("gm", "idb"); backendMode = "idb";
   assert.equal(await ctx.addonRawRead(loveKey), null, "deleted on GM, not back on IndexedDB"); assert.equal((await ctx.addonRawRead(taKey)).archive.length, 2); assert.deepEqual(kept(idbStore), []); assert.ok(!idbStore.has(A + "moved"));
+  // 1.11.26: a switch that stopped half way is tried again, and the deleted record still stays away.
+  { reset(); backendMode = "idb"; await ctx.migrateAddonStorage("idb", "gm"); backendMode = "gm"; await ctx.addonRawDelete(loveKey); const w = idbStore.set.bind(idbStore); idbStore.set = () => { throw Error("busy"); }; await assert.rejects(ctx.migrateAddonStorage("gm", "idb")); idbStore.set = w; assert.ok(idbStore.has(A + "moved")); await ctx.migrateAddonStorage("gm", "idb"); backendMode = "idb"; assert.equal(await ctx.addonRawRead(loveKey), null); assert.deepEqual(kept(idbStore), []); assert.ok(!idbStore.has(A + "moved")); }
   // Left behind by an older version: a different record under the same key is put aside, not overwritten.
   reset(); for (const [k, v] of before) gmStore.set(k, v); put(gmStore, loveKey, { qa: ["새 기록"] }); await ctx.migrateAddonStorage("gm", "idb"); assert.deepEqual((await ctx.addonRawRead(loveKey)).qa, ["새 기록"]); assert.deepEqual(JSON.parse(JSON.stringify(kept(idbStore))), [[loveKey, { qa: [1] }]]);
   // The script manager went back to older data meanwhile: a missing record is not a deleted one.

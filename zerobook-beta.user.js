@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.11.25
+// @version      1.11.26
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.25"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.26"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -6776,7 +6776,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["지운 약속 취소가 기억에 남지 않아요","'못 간다'는 문장을 지우면 그 기억도 같이 정리돼요."],["지운 제로랩 기록이 되살아나지 않아요","저장 위치를 바꿨다가 되돌려도 지운 건 그대로 지워져 있어요."],["여러 명을 고르면 비밀을 더 잘 지켜요","고른 사람 중 한 명이라도 모르는 비밀은 빼고 보내요."]];
+    const changes=[["게시판 생성이 말없이 끝나지 않아요","새 글이 안 나오면 한 번 더 시도하고, 그래도 없으면 이유를 알려줘요."],["답변에 새로 적은 내용이 서사에 더 잘 들어가요","AI가 다른 문장 답을 빠뜨려도 새 내용은 넣어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -9998,8 +9998,7 @@ return [...ids];
 // "moved" lists what the last switch to GM took along. (+)
 async function migrateAddonStorage(from,to){
 const m=await readAddonManifest(from),rooms=await addonRooms(m,from),mark=to==="idb"?await addonRawRead("moved","idb"):null,old=mark&&Number(m.revision)>=mark.rev?mark.keys:[];
-if(mark)await addonRawDelete("moved","idb");
-if(!m.revision&&!Object.keys(m.presets||{}).length&&!rooms.length)return;
+if(!m.revision&&!Object.keys(m.presets||{}).length&&!rooms.length){if(mark)await addonRawDelete("moved","idb");return;}
 const keys=["engine",...Object.keys(m.presets||{}).map(id=>"preset."+id),...Object.keys(m.templates||{}).map(h=>"template."+h),...Object.keys(m.resources||{}).map(h=>"resource."+h)];
 for(const rid of rooms){
 const cfg=await addonRawRead("room."+rid,from);
@@ -10015,7 +10014,7 @@ if(!equalData(val,await addonRawRead(k,to)))throw Error("부가기능 저장소 
 copied.push(k);
 }
 // (+)
-if(from==="gm"&&to==="idb"){for(const k of copied){try{await addonRawDelete(k,"gm");}catch(_){}}for(const k of old)if(!copied.includes(k))await addonRawDelete(k,"idb");}
+if(from==="gm"&&to==="idb"){for(const k of copied){try{await addonRawDelete(k,"gm");}catch(_){}}for(const k of old)if(!copied.includes(k))await addonRawDelete(k,"idb");if(mark)await addonRawDelete("moved","idb");}
 else await addonRawWrite("moved",{rev:Number(m.revision)||0,keys:copied},"idb");
 }
 async function deleteRoomAddonData(roomId){
@@ -12350,12 +12349,12 @@ const mkPost=p=>({id:uid("p"),persona:String(p?.persona||""),category:["스포",
 const capHot=arr=>{const lim=Math.max(1,Math.floor(arr.length/3)),hots=arr.filter(p=>p.isHot);if(hots.length>lim){hots.sort((a,b)=>b.likes-a.likes);for(const p of hots.slice(lim))p.isHot=false;}return arr;};
 const shArr=a=>{const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[r[i],r[j]]=[r[j],r[i]];}return r;};
 const genReactions=async()=>{
-const auto=officialBoard&&G().postCount==="auto",tot=auto?6:Math.max(1,Math.min(20,Math.floor(Number(G().postCount)||6)));let done=0,made=0;
+const auto=officialBoard&&G().postCount==="auto",tot=auto?6:Math.max(1,Math.min(20,Math.floor(Number(G().postCount)||6)));let done=0,made=0,again="";
 while(done<tot){
 const chunk=Math.min(6,tot-done),ps0=shArr(PER),pt0=shArr(PAT),slotPlan=officialBoard?ps0.slice(0,chunk).join(" / "):Array.from({length:chunk},(_,i)=>`${i+1}번 글: 성격=${ps0[i%ps0.length]||"자유"} / 댓글패턴=${pt0[i%pt0.length]||"자유"}`).join("\n");
-const r=await ai("genBatch",{count:chunk,amount:auto?"잔잔한 장면은 1~2개, 평소 3~4개, 큰 사건은 5~6개의 글을 생성":"정확히 "+chunk+"개의 글을 생성",slotPlan,existingTitles:bd.posts.slice(0,25).map(x=>x.title).join(" / ")},`독자 반응 생성 중… (${auto?"자동":done+"/"+tot})`,()=>void startGen());
+const r=await ai("genBatch",{count:chunk,amount:(auto?"잔잔한 장면은 1~2개, 평소 3~4개, 큰 사건은 5~6개의 글을 생성":"정확히 "+chunk+"개의 글을 생성")+again,slotPlan,existingTitles:bd.posts.slice(0,25).map(x=>x.title).join(" / ")},`독자 반응 생성 중… (${auto?"자동":done+"/"+tot})`,()=>void startGen());
 if(v.stop)throw Object.assign(Error(),{name:"AbortError"});
-const ps=isA(r.posts)?r.posts:[];if(!ps.length)throw fmtE("생성된 게시글 없음");
+const ps=isA(r.posts)?r.posts:[];
 const titles=new Set(bd.posts.slice(0,25).map(p=>boardKey(p.title))),batch=[],near=[];
 for(const p of ps){
 const title=boardText(p?.title).slice(0,120),key=boardKey(title);
@@ -12364,7 +12363,13 @@ const like=[...titles].some(t=>boardLike(t,key));titles.add(key);(like?near:batc
 if(batch.length+near.length>=chunk)break;
 }
 const got=batch.length+near.length;if(!batch.length)batch.push(...near);
-if(!batch.length){if(done)break;throw fmtE("새 게시글이 없어요. 다시 생성해 주세요.");}
+if(!batch.length){
+if(done)break;
+// Only known titles or nothing at all: ask once more, then say so. (+)
+if(!again){again=". 글은 최소 1개 쓴다. 앞선 답은 이미 있는 글뿐이라 쓰지 못했다. 기존 제목이 다루지 않은 행동, 대사, 분위기, 다음 화 예상 중에서 골라 새로 쓴다";continue;}
+const e=fmtE(ps.length?"이미 있는 글만 나왔어요. 대화를 조금 더 이어 간 뒤 다시 생성해 주세요.":"AI가 새 글을 쓰지 않았어요. 다시 생성해 주세요.");
+zbNotify({feature:preset.name||"제로랩",message:e.message,cause:e,retry:()=>void startGen()});throw e;
+}
 capHot(batch);
 for(const p of batch.reverse())bd.posts.unshift(p);
 done+=got;made+=batch.length;await sv();if(auto||got<chunk)break;
@@ -15119,7 +15124,7 @@ Return JSON only, with all three lists: {"memories":[{"n":1,"verdict":"keep"},{"
       const at=ch.map(([a])=>[text.indexOf(a),a.length]).sort((x,y)=>x[0]-y[0]);if(ch.some(([a])=>!a||text.split(a).length!==2)||at.some(([p,n],i)=>i+1<at.length&&p+n>at[i+1][0]))return "";const t=put(text,ch).replace(/ {2,}/g," ").trim();return t.length>text.length*2+80||shrunk(text,t)?"":t;};
     // Nothing was added, so what the turn still tells cannot have become wrong. (+)
     const words=x=>factWords(x,room.participantNames||[]),live=(f,o)=>f.some(w=>sameWord(w,o)),turns=new Set(job.edits.map(p=>p.ref)),told0=archiveTurns(room.archiveLedger.rows).filter(t=>turns.has(t.ref)).map(t=>t.user+" "+t.ai).join(" "),here=job.edits.some(p=>p.now.length)?[]:words(told0),lost=taken.filter(w=>!live(here,w));
-    const NOT=/못|않|없|아니|(?:^|\s)안\s|말았|취소|거절|거부|철회|무산|포기|미루|미뤄|연기|불가|실패/,noLonger=!NOT.test(told0)||NOT.test(job.edits.flatMap(p=>p.old).join(" "));
+    const NOT=/못|않|없|아니|(?:^|\s)안\s|말았|취소|거절|거부|철회|무산|포기|미루|미뤄|연기|불가|실패|농담|장난|거짓|가짜|헛소리|착각|오해|꿈/,noLonger=!NOT.test(told0)||NOT.test(job.edits.flatMap(p=>p.old).join(" "));
     const stands=x=>{if(noLonger&&NOT.test(x))return false;const f=words(x),n=f.filter(w=>live(here,w)).length;return n>1&&n*2>=f.length&&!f.some(w=>live(lost,w));};
     const plan=job.cards.map((c,i)=>{
       const v=stands(c.body)?{verdict:"keep"}:said.get(i+1),ch=pairs(v),title=put(c.title,ch).slice(0,200),inside=ch.filter(p=>c.body.includes(p[0])),right=ch.length>0&&!inside.length&&title===c.title&&patch(c.title+"\n"+c.body,ch),body=inside.length?patch(c.body,inside):title!==c.title?c.body:"";
@@ -15127,9 +15132,10 @@ Return JSON only, with all three lists: {"memories":[{"n":1,"verdict":"keep"},{"
       if(!ok(kind))miss("memory "+(i+1),c.title,ch);
       return {c,kind,title,body,ch};
     });
-    const told=new Map((Array.isArray(value.story)?value.story:[]).map(f=>[Number(f?.n)-1,f])),story=[];let cut=0;
+    const told=new Map((Array.isArray(value.story)?value.story:[]).map(f=>[Number(f?.n)-1,f])),story=[],grew=last&&job.edits.every(p=>!p.old.length);let cut=0;
+    // Nothing was taken out: a sentence left out twice stays as it is. (+)
     for(const [k,old] of job.rows.entries()){
-      const f=told.get(k);if(!f&&!job.must[k]||f?.verdict==="keep"||stands(old))continue;
+      const f=told.get(k);if(!f&&(!job.must[k]||grew)||f?.verdict==="keep"||stands(old))continue;
       if(f?.verdict==="drop"){cut++;story.push([old,""]);continue;}
       const next=f?.verdict==="fix"?patch(old,pairs(f)):"";if(!next)miss("story "+(k+1),old,pairs(f));else if(next!==old)story.push([old,next]);
     }
