@@ -239,7 +239,7 @@ const ctx = vm.createContext({
   zlToast: (msg, isErr) => toasts.push({ msg, isErr: !!isErr }),
   zbNotify: n => notices.push(n),
   askAI: (...args) => { askAICalls++; return askAIImpl(...args); },
-  parseModelJson: s => JSON.parse(s),
+  parseModelJson: s => JSON.parse(s), parseLoreJson: s => JSON.parse(s),
   storageBackend: async () => "gm",
   get: async (k, fb) => (gmStore.has(k) ? JSON.parse(JSON.stringify(gmStore.get(k))) : fb),
   set: async (k, v) => { gmStore.set(k, JSON.parse(JSON.stringify(v))); },

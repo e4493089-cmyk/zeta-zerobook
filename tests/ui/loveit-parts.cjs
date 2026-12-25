@@ -30,7 +30,7 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       // 1.11.32: what the partner does not know stays out, whatever range is chosen; what they know or hide is told as such
       const hidden = { id: "k1", type: "knowledge", title: "숨긴 반지", body: "서랍 밑에 있다", sourceRefs: ["t20"], updatedAt: 1 }, own = { id: "k2", type: "knowledge", title: "깨진 컵", body: "몰래 치웠다", sourceRefs: [], updatedAt: 1 };
       for (const refScope of ["all", "narrative", "recent"]) {
-        await p.evaluate(async ([key, qa, diary, refScope, hidden, own]) => { H.known = [{ card: hidden, state: "unknown" }, { card: own, state: "hiding" }]; H.room = { ...(await getState()).rooms["room-A"], cards: [hidden, own, { id: "c", type: "event", title: "소풍", body: "언덕에 갔다", updatedAt: 1 }], narrative: { text: "둘은 걸었다. 반지는 서랍 밑에 있었다. 비가 왔다.", stale: false } };
+        await p.evaluate(async ([key, qa, diary, refScope, hidden, own]) => { H.known = [{ card: hidden, state: "unknown" }, { card: own, state: "hiding" }]; H.room = { ...(await getState()).rooms["room-A"], cards: [hidden, own, { id: "c", type: "event", title: "소풍", body: "언덕에 갔다. 반지는 서랍 밑에 있었다.", updatedAt: 1 }], narrative: { text: "둘은 걸었다. 반지는 서랍 밑에 있었다. 비가 왔다.", stale: false } };
           H.room.turns = Array.from({ length: 30 }, (_, i) => ({ turnId: "t" + i, ref: "t" + i, user: "가상 말 " + i + "번", ai: "@가상 A: 응." })); H.room.turns[28].ai = "@가상 B: 반지를 서랍 밑에 숨겼다. 바람이 분다.";
           await addonRawWrite(key, { v: 1, profile: { userName: "가상 나", charName: "가상 A" }, gen: { refScope, scopeSet: true }, qa, diary }); await H.open("official.love-it"); }, [key, old, oldDiary, refScope, hidden, own]); await p.waitForTimeout(350);
         await press('[data-only="diary"]', [{ qa: [], charDiary: diary }]); const sent = (await st()).system;
@@ -47,6 +47,11 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       assert.deepEqual([s.qa, s.diary[0], s.asked], [["옛 질문"], "글만 온 일기", 2], "a diary sent as plain text counts, and a failed second request loses nothing"); assert.match(s.toast, /새 문답은 나오지 않아/);
       await open(); await press('[data-only="qna"]', [{ qa: [q("옛 질문")] }, { qa: [q("옛 질문")] }]); s = await st();
       assert.deepEqual([s.qa.length, s.asked], [1, 2], "asked twice at most"); assert.ok(!s.system.includes("옛 질문") && s.system.includes("전에 없던 소재"), "1.11.33: nothing to copy the second time"); assert.match(s.toast, /이미 있던 질문만/);
+      // 1.11.34: the same question with other endings is a copy too; a question that only sounds alike is not
+      await open(); await press('[data-only="qna"]', [{ qa: [q("옛 질문!"), q("우리가 같이 살면 가장 먼저 하고 싶은 일은?"), q("우리가 같이 살면 가장 먼저 하고 싶은 일은 뭐야?"), q("우리가 같이 여행 가면 가장 먼저 하고 싶은 일은?")] }]); s = await st();
+      assert.deepEqual(s.qa, ["우리가 같이 살면 가장 먼저 하고 싶은 일은?", "우리가 같이 여행 가면 가장 먼저 하고 싶은 일은?", "옛 질문"]);
+      // 1.11.34: small slips in the JSON (a comma too many, a real line break) no longer lose the answer
+      await open(); await press('[data-only="diary"]', ['{"qa":[],"charDiary":{"title":"줄바꿈","body":"첫 줄\n둘째 줄",},}']); s = await st(); assert.deepEqual([s.diary[0], s.asked], ["첫 줄\n둘째 줄", 1]);
       // reply under the memo
       await open(); await p.evaluate(() => document.querySelector(".loveit-shell>div").shadowRoot.querySelector('[data-go-tab="qna"]').click()); await p.waitForTimeout(200);
       s = await st(); assert.deepEqual(s.notes, ["가상 A의 메모 첫 메모"]);
@@ -57,6 +62,10 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       await press("#btn-reply"); await press("#reply-save", [{ reply: "" }, { reply: "" }], "남아 있을 글"); s = await st(); assert.equal(s.thread.length, 4); assert.match(s.toast, /다시 눌러/);
       assert.equal(await p.evaluate(() => document.querySelector(".loveit-shell>div").shadowRoot.querySelector("#reply-input").value), "남아 있을 글", "what was typed stays");
       if (process.env.ZL_SHOTS) { await p.screenshot({ path: process.env.ZL_SHOTS + "/loveit-reply-" + width + ".png" }); await open(); await p.evaluate(() => { const x = document.querySelector(".loveit-shell>div").shadowRoot.querySelector('[data-only="qna"]'); x.scrollIntoView({ block: "center" }); }); await p.screenshot({ path: process.env.ZL_SHOTS + "/loveit-home-" + width + ".png" }); }
+      // 1.11.34: no other partner while a question about this one is still open
+      const pick = async () => p.evaluate(async () => { const h = document.querySelector(".loveit-shell>div").shadowRoot, w = ms => new Promise(r => setTimeout(r, ms)); h.querySelector(".char-pill").click(); await w(250); h.querySelector(".char-add").click(); h.querySelector(".char-input").value = "가상 C"; h.querySelector(".char-ok").click(); await w(500); return document.querySelector(".loveit-shell>div").shadowRoot.querySelector(".char-pill .char-name").textContent; });
+      await open(); await press("#reset-generated"); await p.waitForTimeout(150); assert.equal(await pick(), "가상 A", "the question is still open");
+      await open(); assert.equal(await pick(), "가상 C", "otherwise it changes");
       assert.deepEqual(errors, []); await p.close();
     }
     console.log("love it parts ok");

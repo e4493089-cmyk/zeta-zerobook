@@ -845,3 +845,9 @@
 - `collectAddonReferences`, 1.11.33: "uncertain" and a knowledge card with nothing recorded about the person count as not known. Sentences and cards that tell them are left out; whole turns are cut only for "unknown" and "conflict".
 - `else room.turns.push({ turnId, user, ai: aiText`
   The time of a new answer comes from the server, other times from the device. It is always put after the last known turn.
+- `function withoutTouchedNotes(`
+  Notes changed while the AI was writing win; the rest of the answer is kept. Compared by content, not only by id: a new note with the same key, a deleted note and the one current state count as touched. Their ids are also taken out of the ids the answer may change.
+- `async function finishLeftDraft(`
+  Only drafts with `words` (made automatically, without "check before saving"). turnEdits gives a rewritten answer its new reference, also inside the draft, so references alone would accept a summary of words that are gone; the fingerprint of the summarized words decides.
+- `const sameQ=(a,b)=>`
+  Share of three-letter pieces, both ways, at least 80%. One way or a lower bar also drops different questions built alike ("the most thankful moment" / "the most hurtful moment").

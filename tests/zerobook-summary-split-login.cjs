@@ -7,7 +7,7 @@ for(const f of ["regularChunk","generateVerifiedSummary","narrativePrefix","same
 }
 async function run(review,slow,fail=false){
  const all=["a","b","c"].map(ref=>({ref})),room={fullImport:{},archiveLedger:{rows:all},narrative:{text:"",refs:[],updatedAt:0}},calls=[];
- Object.assign(ctx,{getSettings:()=>({apiProvider:"gemini",apiModels:{gemini:"m"},reviewCards:review}),getState:()=>({rooms:{r:room}}),reconcileForSummary:()=>({room}),reconcileArchive:()=>({room}),summaryEligibility:()=>({kind:"ready",n:room.narrative,turns:all.slice(room.narrative.refs.length)}),turnPrompt:()=>"x".repeat(slow?20000:41051),
+ Object.assign(ctx,{draftWords:()=>"w",getSettings:()=>({apiProvider:"gemini",apiModels:{gemini:"m"},reviewCards:review}),getState:()=>({rooms:{r:room}}),reconcileForSummary:()=>({room}),reconcileArchive:()=>({room}),summaryEligibility:()=>({kind:"ready",n:room.narrative,turns:all.slice(room.narrative.refs.length)}),turnPrompt:()=>"x".repeat(slow?20000:41051),
  validatedNarrativeRequest:async(id,prompt,refs)=>{
  calls.push(refs.join(""));
  if(slow===true&&calls.length===1)throw Object.assign(Error("input too long"),{zlmHttp:413,zlmSplit:true});
