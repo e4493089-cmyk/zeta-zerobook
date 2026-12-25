@@ -259,6 +259,17 @@ test("an edit taken back after a part of it was applied is judged again", () => 
   change(r, t); assert.equal(r.pendingEdits.length, 1, "the applied part has to go back too"); assert.deepEqual(plain([r.pendingEdits[0].old, r.pendingEdits[0].now]), [["나는 커서 화가가 될 거야."], ["나는 커서 의사가 될 거야."]]);
   const back = ctx.editRequest(r); assert.ok(ctx.applyEditVerdicts(r, back, answer(back, {}, { story: [{ n: nth(back, /화가/), change: [["화가가", "의사가"]] }] }), 901)); assert.match(r.narrative.text, /의사가 되겠다고/); assert.equal(r.pendingEdits.length, 0); assert.ok(r.cards.every(c => !c.stale));
 });
+test("a wrongly copied word does not pass a text that is still wrong", () => {
+  const { r } = dream([card({ id: "white", title: "흰 가운", body: "화가 나서 의사 가운을 벗었다." })]), job = ctx.editRequest(r), n = nth(job, /의사/), was = r.narrative.text;
+  assert.equal(ctx.applyEditVerdicts(r, job, answer(job, { white: { verdict: "fix", change: [["의사를", "화가"]] } }, { story: [{ n, change: [["의사가", "화가가"]] }] }), 900), null); assert.equal(job.bad.length, 1); assert.equal(r.narrative.text, was); assert.equal(r.cards.find(c => c.id === "white").stale, true);
+});
+test("pairs are replaced together, overlapping ones are refused", () => {
+  const swap = body => { const { r } = dream([card({ id: "white", title: "흰 가운", body })]), job = ctx.editRequest(r), n = nth(job, /의사/); return { r, job, n }; };
+  let { r, job, n } = swap("의사 민수는 서우를 불렀다.");
+  assert.ok(ctx.applyEditVerdicts(r, job, answer(job, { white: { verdict: "fix", change: [["민수", "서우"], ["서우", "도윤"]] } }, { story: [{ n, change: [["의사가", "화가가"]] }] }), 900)); assert.equal(r.cards.find(c => c.id === "white").body, "의사 서우는 도윤를 불렀다.");
+  ({ r, job, n } = swap("의사 민수는 서우를 불렀다."));
+  assert.equal(ctx.applyEditVerdicts(r, job, answer(job, { white: { verdict: "fix", change: [["의사 민수", "화가 민수"], ["민수는", "서우는"]] } }, { story: [{ n, change: [["의사가", "화가가"]] }] }), 900), null);
+});
 const later = [];
 later.push(["the request is sent once, retried once and never applied over a change made meanwhile", async () => {
   const go = async (replies, x = {}, meanwhile = null) => {
