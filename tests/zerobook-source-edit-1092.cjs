@@ -330,6 +330,15 @@ later.push(["1.11.20: a corrected sentence is not told twice, and one round take
   const { r } = dream(), p = r.pendingEdits[0], many = n => Array.from({ length: n }, (_, i) => "새 문장 번호 " + i + "번이다."); r.pendingEdits = [12, 6, 6, 1].map((n, i) => ({ ...p, turnId: "x" + i, ref: "x" + i + ":h", now: many(n) }));
   let j = ctx.editRequest(r); assert.equal(j.edits.length, 2); assert.equal(j.fresh.length, 18); r.pendingEdits = [{ ...p, now: many(25) }]; j = ctx.editRequest(r); assert.equal(j.edits.length, 1); assert.equal(j.fresh.length, 20);
 }]);
+later.push(["1.11.21: taking a sentence out leaves alone what the turn still tells", async () => {
+  const REST = "아침에 강가 정자에서 만나 주먹밥과 보리차를 나누었다. 둘은 뒷산 소풍을 준비했다.", CUT = "둘은 첫날 등대 옆 오두막에서 자기로 정했다.";
+  const go = (now, by, lines) => { const t = edit(talk(), 4, 1, () => "[나루]\n" + REST + " " + CUT), refs = refsOf(t), r = room(t, [["now", "강가 정자에서 만나 주먹밥과 보리차를 나누며 소풍을 준비하고 있다."], ["hut", "첫날 등대 옆 오두막에서 잔다."], ["sea", "바다 냄새를 맡으며 잠들 생각에 들떠 있다."]].map(([id, body]) => card({ id, title: id, body, sourceRefs: [refs[4]] })), t.length);
+    r.narrative.text = "둘은 강가 정자에서 만나 주먹밥을 나누었다. 둘은 첫날 등대 옆 오두막에서 자기로 했다. 저녁에는 편지를 부쳤다. 밤에는 별을 보았다. 나루는 피리를 불었다."; r.segments = plain(ctx.addSegment([], r.narrative.text, refs, 5)); change(r, edit(t, 4, 1, () => "[나루]\n" + now));
+    const j = ctx.editRequest(r); assert.ok(ctx.applyEditVerdicts(r, j, answer(j, Object.fromEntries(by.map(k => [k, { verdict: "drop" }])), { story: lines.map(x => ({ n: nth(j, x) })).filter(x => x.n) }), 900)); return { r, j, on: id => r.cards.find(c => c.id === id).availability !== "archived" }; };
+  let { r, j, on } = go(REST, ["now", "hut", "sea"], [/정자/, /오두막/]);
+  assert.match(j.prompt, /후: \(지움/); assert.deepEqual(["now", "hut", "sea"].map(on), [true, false, false], "told by the turn / taken out / in other words"); assert.equal(r.narrative.text, "둘은 강가 정자에서 만나 주먹밥을 나누었다. 저녁에는 편지를 부쳤다. 밤에는 별을 보았다. 나루는 피리를 불었다."); assert.equal(r.cards.find(c => c.id === "now").stale, false);
+  ({ on } = go(REST + " 하지만 소풍은 취소되었다.", ["now"], [])); assert.equal(on("now"), false, "something new can make it wrong");
+}]);
 (async () => {
 for (const [name, fn] of later) { try { await fn(); } catch (e) { failures.push(name + ": " + e.message.split("\n").slice(0, 6).join(" ")); } }
 for (const f of failures) console.log("FAIL " + f);

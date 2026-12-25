@@ -719,3 +719,7 @@
 - `splitSecrets` · `voices`: when exactly one person answers in that turn, "X에게 이건 비밀이야" and "X에게 말하지 말라고" were said to X. In any other case X is still shut out, because "엄마한테 이건 비밀이야" means the opposite.
 - `turnEdits` · `leak`: words that give a secret away are strict for every note on the stretch, also when the turn shares no word with it.
 - `applyEditVerdicts` · `again`: a new sentence is dropped when at least two and at least half of its content words are in a story sentence corrected by the same answer.
+
+### 1.11.21
+
+- `applyEditVerdicts` · `stands`: when an edit only took sentences out, a note or story sentence is left alone if at least two and at least half of its content words are still in the turn and none of them is a word that went away with the edit. The model once archived two notes the turn still told, because the request said only "after: none".
