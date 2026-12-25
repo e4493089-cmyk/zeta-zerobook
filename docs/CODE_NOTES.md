@@ -333,3 +333,9 @@
   Old v2 files used the same structure for both exports. Never infer global scope from a single room alone.
 - `if(!inChatFrame) panelSheets.push(`#zlm-overlay #zlm-manual-build-acti`
   Compact legacy editor and keep action groups on one line. On small screens, scroll the row instead of clipping buttons.
+
+### 1.11.17
+
+- `turnEdits` · `risky`: a guarded note on a whole stretch (`evidenceScope==="chunk"`) cites up to 20 turns, so any edit in a turn that shares a word with it used to force a new summary of all of them. Now the changed sentences decide: they touch the secret (title word or two body words), carry a secret cue, tell or hear something, name someone who does not surely know, or no longer name one who does. Someone who knows doing something else is not enough. A note on a single turn stays strict.
+- `foundOut`: "did not find out", "so that they do not find out" and "if they found out" are cut away before looking for a discovery, so the person stays among those who do not know.
+- `editRequest` · `fresh`: every changed sentence is numbered and needs "add", "told" or "skip". The old optional `add` was answered with null for clear events in a real room.

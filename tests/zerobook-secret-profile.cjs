@@ -34,6 +34,15 @@ const SECRET = "나루빛에게 가을에 물결시로 이사 간다는 비밀�
 { // Learned later in the same turns: no longer named as someone who does not know.
   const n = run([card()], [upd(SECRET + " " + OPEN)], [turn(told), turn("다온결에게 이사 이야기를 털어놓는다.", "[다온결]\n그랬구나.", "t2")]).find(c => c.type === "knowledge"); assert.deepEqual(n.notKnows, []); assert.ok(n.knows.includes("다온결"));
 }
+{ // 1.11.17: a sentence saying that they did not find out is no discovery; one saying they did is.
+  const last = line => run([card({ uncertain: ["다온결"] })], [upd(SECRET, { uncertain: ["다온결"] })], [turn(told), turn(line, "[나루빛]\n응.", "t2")]).find(c => c.id === "p");
+  for (const line of ["다온결이 알아차리지 못하게 숨긴다.", "다온결이 알게 되지 않도록 조심한다.", "다온결은 못 알아차렸다.", "다온결에게 털어놓지 않기로 한다.", "다온결이 알아차릴까 걱정한다.", "다온결이 알게 되면 안 된다."]) { const p = last(line); assert.deepEqual(p.notKnows, ["다온결"], line); assert.deepEqual(p.uncertain || [], [], "in one list only"); }
+  for (const line of ["다온결이 결국 알아차렸다.", "다온결도 알게 되었다.", "다온결에게 들켰다.", "숨기지 않고 다온결에게 털어놓는다."]) assert.deepEqual(last(line).notKnows, [], line);
+}
+{ // Only a three-syllable Korean name is called without its first syllable.
+  const tell = "이건 비밀인데, 나 가을에 물결시로 이사 가기로 했어. Kai한테는 절대 말하지 마.", c = card({ knows: ["가람솔", "나루빛", "Kai"] });
+  const p = run([c], [upd(SECRET, { knows: ["가람솔", "나루빛", "Kai"] })], [turn(tell), turn("걷는다.", "[나루빛]\nThai 식당에서 털어놓을 말이 있다며 웃었다.", "t2")]).find(x => x.id === "p"); assert.deepEqual(p.notKnows, ["Kai"]);
+}
 { // No secret, no turns, a locked or hand-written card, an untouched card: exactly as before.
   for (const [cards, u, t] of [[[card()], [upd(SECRET + " " + OPEN)], [turn("나 가을에 물결시로 이사 가기로 했어.")]], [[card()], [upd(SECRET + " " + OPEN)], []]]) { const out = run(cards, u, t); assert.equal(out.length, 1); assert.equal(out[0].body, SECRET + " " + OPEN); }
   for (const x of [{ locked: true }, { source: "manual" }]) { const out = run([card({ ...x, body: SECRET + " " + OPEN })], [upd("다른 글")], [turn(told)]); assert.equal(out.length, 1); assert.equal(out[0].body, SECRET + " " + OPEN); }

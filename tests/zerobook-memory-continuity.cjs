@@ -3,7 +3,7 @@ const c={normalizeCards:x=>x,noteKind:()=>true,memoryAvailability:()=>"active",i
  parseModelJson:JSON.parse,parseLoreJson:JSON.parse,singleState:x=>x,parseNarrativeResult:JSON.parse,repairApiCard:x=>x,parseNoteUpdates:x=>x,parseLoreCards:x=>x,noteKey:x=>x.title,noteDefaultMode:()=>"auto",
  narrativePrompt:()=>"rewrite",turnAppendBudget:()=>0};
 vm.createContext(c);
-vm.runInContext(["SECRET_CUE","PLAIN_WORD","sameWord"].map(n=>require("node:fs").readFileSync(__dirname+"/../zerobook.user.js","utf8").match(new RegExp("^  const "+n+"=.*$","m"))[0].replace("const ","var ")).join("\n"),c);
+vm.runInContext(["SECRET_CUE","PLAIN_WORD","sameWord","calledName","foundOut"].map(n=>require("node:fs").readFileSync(__dirname+"/../zerobook.user.js","utf8").match(new RegExp("^  const "+n+"=.*$","m"))[0].replace("const ","var ")).join("\n"),c);
 for(const name of ["noteTerms","factWords","sharedFacts","secretSentences","splitSecrets","noteScore","noteRank","correctionText","historyContext","relationTrace","nextRelationTrace","carryKnowledge","updateRisk","notePromptContext","applyNoteUpdates","prepareApiNarrative","turnPrompt"]){
  const i=src.indexOf("function "+name+"(");assert(i>=0,name);
  vm.runInContext(src.slice(i,src.indexOf("\n  }",i)+4),c);
