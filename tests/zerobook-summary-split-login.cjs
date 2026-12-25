@@ -30,7 +30,7 @@ async function run(review,slow,fail=false){
  await run(false,"timeout");await run(false,false);await run(false,true);await run(true,false);await run(false,false,true);
  let pending={state:"test",clientId:"a",verifier:"private"};
  Object.assign(ctx,{GPT_PENDING:"p",GPT_AUTH:"x",GPT_API:"x",GPT_REDIRECT:"http://localhost/",get:()=>pending,set:(_,v)=>pending=v,request:()=>({status:400,responseText:'{"error":"invalid_grant"}'})});
- await assert.rejects(ctx.gptLoginFinish("http://localhost/?code=private&state=test"),/만료.*새로 열린 주소/);
+ await assert.rejects(ctx.gptLoginFinish("http://localhost/?code=private&state=test"),/받아 주지 않았어요.*처음부터/);
  assert.equal(pending,null);assert.equal(logs[0].loginStage,"exchange");assert.equal(logs[0].loginFailure,"expired");assert.equal(logs[0].status,400);assert(!JSON.stringify(logs).includes("private"));
 })().catch(e=>{console.error(e);process.exitCode=1});
 
