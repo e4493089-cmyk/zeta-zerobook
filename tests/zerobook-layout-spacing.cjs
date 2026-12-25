@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const src=require('node:fs').readFileSync(__dirname+'/../zerobook.user.js','utf8');
+const raw=require('node:fs').readFileSync(__dirname+'/../zerobook.user.js','utf8'),src=raw.replaceAll('${FOLDS}',raw.match(/const FOLDS="([^"]+)"/)[1]);
 for(const scope of ['.zlm-tab-page>details','.zlm-setting-group>details','.zlm-panel>details','.zlm-library-disclosures>details','.zlm-compact-details']){
   const rules=src.match(/#zlm-overlay :is\([^{}]+\)\:not\(\.zlm-card-options\)[^{}]*\{[^}]+\}/g).filter(r=>r.includes(scope));
   assert(rules.some(r=>r.includes('border-radius:var(--zlm-card-radius)!important')&&r.includes('margin:0!important')),scope);

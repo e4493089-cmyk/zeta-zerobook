@@ -5,10 +5,10 @@ const assert = require("node:assert/strict");
 const { load } = require("./lib/policy-harness.cjs");
 const plain = v => JSON.parse(JSON.stringify(v));
 let clock = 100, seq = 0;
-const ctx = load({ uid: p => p + "-" + ++seq, now: () => ++clock, legacyCards: () => [] }, ["invalidateArchive", "recoverArchivePrefix", "eligibleArchiveTurns", "isMinorText", "addSegment", "captureMemoryRevision", "checkInitialSource", "memoryWithCards", "normalizeInjectionBudget", "normalizeCards", "archiveTurns", "hashText", "noteVersion", "editPlain", "EDIT_FACTS", "liveTurnIds"]).ctx;
+const ctx = load({ uid: p => p + "-" + ++seq, now: () => ++clock, legacyCards: () => [] }, ["invalidateArchive", "recoverArchivePrefix", "eligibleArchiveTurns", "turnEdits", "editTouch", "editRequest", "applyEditVerdicts", "settleEdits", "addSegment", "captureMemoryRevision", "checkInitialSource", "memoryWithCards", "normalizeInjectionBudget", "normalizeCards", "archiveTurns", "hashText", "noteVersion", "editPlain", "liveTurnIds"]).ctx;
 const failures = [], test = (name, fn) => { try { fn(); } catch (e) { failures.push(name + ": " + e.message.split("\n").slice(0, 6).join(" ")); } };
 const row = (id, role, text, candidate = "") => ({ id, role, text, spoken: text, candidate, hash: ctx.hashText(JSON.stringify([id, role, text, candidate])) });
-const LONG = "[가람]\n강가 언덕을 천천히 걸어 올라가며 낡은 우산을 접었다. 바람이 불어 모자가 날아갈 뻔했지만 웃으며 다시 눌러썼다.";
+const LONG = "[가람]\n강가 언덕을 천천히 걸어 올라가며 낡은 우산을 접었다. 바람이 불어 모자가 날아갈 뻔했지만 웃으며 다시 눌러썼다. " + "돌계단을 한 칸씩 오르자 멀리 등대 불빛이 깜빡였고 갈매기 떼가 지붕 너머로 낮게 날았다. 찻집 문에 달린 풍경이 맑은 소리를 냈다. 주인은 창가 자리를 권하며 따뜻한 담요를 건넸다. 벽난로에서는 장작이 타닥타닥 타올랐고 선반에는 오래된 그림책이 가지런히 꽂혀 있었다. 가람은 의자를 끌어당겨 앉으며 젖은 장갑을 벗어 탁자 위에 올려놓았다. 창밖에서는 배 한 척이 느릿느릿 항구로 들어오고 있었다. 두 사람은 말없이 그 모습을 한참 바라보다가 뜨거운 찻잔을 조심스레 감싸 쥐었다.";
 const talk = (n = 12) => Array.from({ length: n }, (_, i) => ["언덕 위 찻집까지 같이 천천히 걸어가 볼까요 " + "가나다라마바사아자차카타"[i % 12], LONG + " 차를 " + "가나다라마바사아자차카타"[i % 12] + " 잔에 따랐다.", "", i]);
 const rowsOf = turns => turns.flatMap(([u, a, c, k], i) => [row("u" + (k ?? i), "user", u), row("a" + (k ?? i), "assistant", a, c || "")]);
 const ledger = turns => ({ verifiedAt: 1, fullAt: 1, rows: rowsOf(turns) });
@@ -39,15 +39,52 @@ test("an unfinished build goes on after a small edit and stops after a real one"
   let r = room(t, [], 0, { initialBuild: job() }), next = edit(t, 2, 1, v => v.replace("불어 모자", "불어모자")); change(r, next); ctx.checkInitialSource(r.initialBuild, ctx.archiveTurns(rowsOf(next)));
   r = room(t, [], 0, { initialBuild: job() }); next = edit(t, 2, 1, () => "[가람]\n전혀 다른 이야기를 시작했다."); change(r, next); assert.throws(() => ctx.checkInitialSource(r.initialBuild, ctx.archiveTurns(rowsOf(next))), /원문이 변경/);
 });
-test("meaning, numbers, names and large changes stay strict", () => {
+// 1.11.4 (decided by the user): no match rate any more; every changed sentence waits for the AI and the story goes on.
+test("a changed meaning, number or name is queued, a long rewrite stays strict", () => {
   const base = talk(), pairs = [["약속할게", "약속 못 해"], ["맞아", "아니"], ["O", "X"], ["할게", "못 해"], ["3시에 봐", "5시에 봐"], ["세 시에 만나자고 했어", "네 시에 만나자고 했어"], ["나는 정말 괜찮아 걱정하지 마", "나는 정말 안 괜찮아 걱정하지 마"], ["내일 가람이랑 언덕에서 만날게", "내일 나루랑 언덕에서 만날게"], ["좋아요", "싫어요"], ["우리는 천천히 걸어서 언덕 동쪽 길을 지나 오래된 우물 옆 나무 의자에 앉아 노을을 바라보았어요", "우리는 천천히 걸어서 언덕 서쪽 길을 지나 오래된 우물 옆 나무 의자에 앉아 노을을 바라보았어요"]];
   for (const [a, b] of pairs) {
     const t = edit(base, 4, 0, () => a), refs = refsOf(t), r = room(t, [card({ sourceRefs: [refs[4]] })]); change(r, edit(t, 4, 0, () => b));
-    assert.equal(r.narrative.stale, true, a + "→" + b); assert.equal(r.cards[0].stale, true, a + "→" + b);
+    assert.equal(r.narrative.stale, false, a + "→" + b); assert.deepEqual(plain(r.pendingEdits.map(p => [p.old, p.now])), [[[a], [b]]], a + "→" + b);
   }
-  for (const fn of [v => v.replace("바람이", "비가 3번"), v => v.replace("날아갈 뻔했지만", "날아가지 않았지만"), v => v.slice(0, 40), v => v.slice(0, 30) + " 갑자기 문이 열리고 낯선 손님이 들어와 편지를 내밀었다. 모두가 숨을 죽였다.", () => ""]) { const r = room(base); change(r, edit(base, 4, 1, fn)); assert.equal(r.narrative.stale, true, String(fn)); }
-  const far = v => v + " " + "호수 옆 헛간에서 오래된 지도를 찾았고 그 뒤에는 이상한 표시가 그려져 놓여 있었다.", long = talk().map(([u, a]) => [u, a.repeat(1) + "\n" + "잔잔한 물결 위로 노을이 번지고 멀리 종소리가 울렸다. ".repeat(20)]), r = room(long);
-  change(r, edit(long, 4, 1, far)); assert.equal(r.narrative.stale, true, "a new sentence inside a long reply is not a typo");
+  for (const fn of [v => v.slice(0, 40), v => v.slice(0, 30) + " 갑자기 문이 열리고 낯선 손님이 들어와 편지를 내밀었다. 모두가 숨을 죽였다.", () => ""]) { const r = room(base); change(r, edit(base, 4, 1, fn)); assert.equal(r.narrative.stale, true, String(fn)); }
+});
+// 1.11.4 (decided by the user): a rewritten sentence sets aside only what speaks of it.
+const LINES = ["아침 시장에서 사과를 골랐다.", "가람은 빨간 목도리를 두르고 있었다.", "주머니에는 구리 열쇠가 들어 있었다.", "둘은 다음 장날에 다시 오기로 약속했다.", "돌아오는 길에는 고양이가 따라왔다."], REPLY = "[가람]\n" + LINES.join(" ");
+const long = () => edit(talk(), 4, 1, () => REPLY), scarf = v => v.replace("빨간 목도리를 두르고", "파란 모자를 쓰고");
+const notes = refs => [["scarf", "빨간 목도리", "가람이 두르고 다닌다."], ["key", "구리 열쇠", "주머니에 들어 있다."], ["vow", "장날 약속", "다음 장날에 다시 오기로 했다."]].map(([id, title, body]) => card({ id, title, body, sourceRefs: [refs[4]] }));
+test("a rewritten sentence sets aside only the notes that speak of it", () => {
+  const t = long(), refs = refsOf(t), next = edit(t, 4, 1, scarf), now = refsOf(next), r = room(t, notes(refs)), diff = change(r, next, true), by = id => r.cards.find(c => c.id === id);
+  assert.deepEqual(r.cards.map(c => [c.id, c.stale]), [["scarf", true], ["key", false], ["vow", false]]);
+  assert.equal(by("scarf").staleReason, "source-edit"); assert.deepEqual(plain(by("key").sourceRefs), [now[4]]); assert.equal(r.narrative.stale, false); assert.deepEqual(plain(r.narrative.refs), now); assert.equal(diff.major.length, 0); assert.deepEqual(plain(r.pendingEdits.map(p => [p.ref, p.from, p.old.length, p.now.length])), [[now[4], refs[4], 1, 1]]);
+  change(r, t, true); assert.equal(r.pendingEdits.length, 0); assert.deepEqual(r.cards.map(c => c.stale), [false, false, false], "undoing the edit brings the note back"); assert.deepEqual(plain(r.cards.map(c => c.sourceRefs[0])), [refs[4], refs[4], refs[4]]);
+});
+test("an added or removed sentence counts as rewritten", () => {
+  const t = long(), refs = refsOf(t);
+  let r = room(t, notes(refs)); change(r, edit(t, 4, 1, v => v.replace(LINES[2] + " ", ""))); assert.deepEqual(r.cards.map(c => c.stale), [false, true, false]);
+  r = room(t, notes(refs)); change(r, edit(t, 4, 1, v => v + " 약속은 없던 일이 되었다.")); assert.deepEqual(r.cards.map(c => c.stale), [false, false, true]);
+  r = room(t, notes(refs)); change(r, edit(t, 4, 1, v => v + " 호숫가에서 피리 소리가 들렸다.")); assert.deepEqual(r.cards.map(c => c.stale), [false, false, false]); assert.equal(r.narrative.stale, false); assert.deepEqual(plain(r.pendingEdits[0].now), ["호숫가에서 피리 소리가 들렸다."], "a new event nobody speaks of yet still waits for the AI");
+});
+test("the story goes on without the sentence about the rewritten one", () => {
+  const t = long(), refs = refsOf(t), r = room(t, notes(refs)); r.narrative.text = "둘은 시장에 갔다. 가람은 빨간 목도리를 두르고 나왔다.";
+  change(r, edit(t, 4, 1, scarf)); assert.equal(r.narrative.stale, false); assert.deepEqual(r.cards.map(c => c.stale), [true, false, false]);
+  for (const preset of ["mixed", "legacy"]) { const told = plain(ctx.memoryWithCards(r, "산책", 8000, "", {}, {}, { preset, mode: "auto" }, false, null, false)).text; assert.match(told, /둘은 시장에 갔다/, preset); assert.ok(!told.includes("목도리를 두르고 나왔다"), preset); }
+  assert.match(r.narrative.text, /목도리를 두르고 나왔다/, "the saved story is untouched");
+  const old = room(t, [card({ id: "old", source: "legacy", title: "빨간 목도리", body: "가람은 빨간 목도리를 아낀다." })]); change(old, edit(t, 4, 1, scarf)); assert.equal(old.archiveLegacyStale, true);
+});
+test("rewrites stay strict for a new candidate, another speaker, a secret, a request to keep quiet and a mostly new message", () => {
+  const t = long(), refs = refsOf(t), all = (r, next) => { change(r, next); return r.cards.every(c => c.stale) && r.narrative.stale; };
+  assert.ok(all(room(t, notes(refs)), edit(t, 4, 1, scarf).map((x, i) => i === 4 ? [x[0], x[1], "other", x[3]] : x)), "candidate");
+  assert.ok(all(room(t, notes(refs)), edit(t, 4, 1, v => scarf(v).replace("[가람]", "[나루]"))), "speaker");
+  { const u = talk(), at = refsOf(u), r = room(u, [card({ sourceRefs: [at[4]] })]); change(r, edit(u, 4, 1, () => "[가람]\n전혀 다른 이야기를 시작했다.")); assert.ok(r.cards[0].stale && r.narrative.stale, "mostly new"); }
+  assert.ok(all(room(t, notes(refs)), edit(t, 4, 1, v => v + " " + "호숫가에서 낯선 피리 소리가 오래도록 들려왔다. ".repeat(9).replace(/들려왔다/g, () => "들려왔다" + ++seq))), "mostly added");
+  const s = room(t, [card({ id: "s", type: "knowledge", title: "구리 열쇠 사연", body: "구리 열쇠는 유품이다.", notKnows: ["나루"], sourceRefs: [refs[4]] })]); change(s, edit(t, 4, 1, scarf)); assert.equal(s.cards[0].stale, true, "secret");
+  const hush = edit(t, 4, 0, () => "너한테만 말하는 거야. 비밀로 해 줘."), h = room(hush, notes(refsOf(hush))); assert.ok(all(h, edit(hush, 4, 1, scarf)), "keep quiet");
+  const b = room(t, notes(refs), 0, { initialBuild: { parts: [refs], next: 0 } }), next = edit(t, 4, 1, scarf); change(b, next); assert.deepEqual(plain(b.initialBuild.parts[0]), refsOf(next), "a running build goes on and the edit is judged afterwards"); assert.equal(b.pendingEdits.length, 1);
+});
+test("a small edit and a rewrite in the same check do not disturb each other", () => {
+  const t = long(), refs = refsOf(t), next = edit(edit(t, 4, 1, scarf), 2, 1, v => v.replace("날아갈 뻔했지만", "날라갈 뻔했지만")), now = refsOf(next);
+  const r = room(t, notes(refs).map(c => ({ ...c, sourceRefs: [refs[2], refs[4]] }))); change(r, next);
+  assert.deepEqual(plain(r.cards.map(c => [c.stale, ...c.sourceRefs])), [[true, now[2], refs[4]], [false, now[2], now[4]], [false, now[2], now[4]]]);
 });
 test("secrets and rerolls allow spacing only", () => {
   const t = talk(), refs = refsOf(t), n = card({ type: "knowledge", notKnows: ["나루"], sourceRefs: [refs[4]] }), typo = edit(t, 4, 1, v => v.replace("날아갈", "날라갈")), space = edit(t, 4, 1, v => v.replace("날아갈 뻔", "날아갈뻔"));
@@ -117,16 +154,81 @@ test("going back to earlier stretches also takes back notes from later turns", (
   assert.deepEqual([by("grown").stale, by("grown").body, by("grown").sourceRefs], [false, "처음 내용", [refs[1]]]); assert.equal(by("locked").stale, false); assert.equal(by("edited").staleReason, "source-edit");
   change(r, t); assert.equal(by("late").stale, true, "waits for the new summary"); assert.equal(by("edited").stale, false);
 });
-test("everyday words no longer block, words that flip the story do", () => {
-  const long = v => "둘은 언덕 위 식당에서 창밖을 보며 " + v + " 천천히 이야기를 나누고 노을을 바라보았다";
-  for (const [a, b] of [["맛있게 먹고", "맛나게 먹고"], ["앞치마를 두르고", "앞치마를 둘르고"], ["배고파 죽겠다며 웃고", "배고파 죽겟다며 웃고"], ["맞춤법을 고치고", "맞춤뻡을 고치고"]]) assert.equal(ctx.isMinorText(long(a), long(b)), true, a);
-  for (const [a, b] of [["진짜 반지를 보고", "가짜 반지를 보고"], ["진실을 말하고", "거짓을 말하고"], ["맛있게 먹고", "맛없게 먹고"], ["돈이 있어서 웃고", "돈이 없어서 웃고"], ["네 말이 맞다고 하고", "네 말이 틀리다고 하고"], ["문 앞에 서서", "문 뒤에 서서"], ["그가 살았다고 하고", "그가 죽었다고 하고"]]) assert.equal(ctx.isMinorText(long(a), long(b)), false, a);
-});
 test("a short sentence that tells the secret is left out, naming the thing is not", () => {
   const r = room(talk(2), [card({ id: "n", type: "knowledge", title: "구리 열쇠 사연", body: "서랍 안쪽 구리 열쇠는 돌아가신 이모가 남긴 유품이다.", knows: ["가람"], notKnows: ["나루"] })]);
   r.narrative.text = "둘은 언덕을 걸었다. 구리 열쇠는 사실 유품이었다. 나루는 구리 열쇠를 주웠다."; const s = story(r, "[나루]\n안녕.\n").text;
   assert.ok(!s.includes("유품이었다")); assert.match(s, /열쇠를 주웠다/); assert.match(story(r, "[가람]\n안녕.\n").text, /유품이었다/);
 });
+// ---- judging the queued sentences ----
+const JOB = ["[나루]", "나는 커서 의사가 될 거야.", "아침에는 빵을 구웠다.", "낡은 자전거를 고쳤다.", "우체통에 편지를 넣었다."].join(" ").replace("] ", "]\n"), painter = v => v.replace("의사가", "화가가");
+function dream(extra = [], x = {}) {
+  const t = edit(talk(), 4, 1, () => JOB), refs = refsOf(t), text = "둘은 빵집에서 만났다. 나루는 의사가 되겠다고 말했다. 저녁에는 편지를 부쳤다.";
+  const r = room(t, [card({ id: "job", type: "character", title: "나루의 꿈", body: "아픈 사람을 돌보고 싶어 한다.", sourceRefs: [refs[4]] }), card({ id: "bike", title: "자전거 수리", body: "낡은 자전거를 고쳤다.", sourceRefs: [refs[4]] }), ...extra.map(c => ({ ...c, sourceRefs: [refs[4]] }))], t.length, x);
+  r.narrative.text = text; r.segments = plain(ctx.addSegment([], text, refs, 5)); const next = edit(t, 4, 1, painter); change(r, next);
+  return { r, now: refsOf(next), t };
+}
+const answer = (job, by, more = {}) => ({ memories: job.cards.map((c, i) => ({ n: i + 1, ...(by[c.id] || { verdict: "keep" }) })), story: [], add: null, ...more });
+const nth = (job, re) => job.rows.findIndex(x => re.test(x)) + 1;
+test("the request carries every note of the turn and the sentences of its stretch, never a secret", () => {
+  const { r } = dream([card({ id: "s", type: "knowledge", title: "다락방 상자", body: "상자에는 오래된 지도가 있다.", notKnows: ["다온"] })]), job = ctx.editRequest(r);
+  assert.deepEqual(plain(job.cards.map(c => c.id).sort()), ["bike", "job"], "a note in other words is asked about too"); assert.equal(job.rows.length, 3);
+  assert.match(job.prompt, /전: 나는 커서 의사가 될 거야\.\n {3}후: 나는 커서 화가가 될 거야\./); assert.ok(!job.prompt.includes("지도")); assert.equal(r.cards.find(c => c.id === "s").stale, true, "a secret always waits");
+});
+test("keep, fix and drop are applied and can be undone", () => {
+  const { r, now } = dream([card({ id: "white", title: "흰 가운", body: "의사 가운을 사 두었다." })]), job = ctx.editRequest(r), by = id => r.cards.find(c => c.id === id);
+  assert.equal(by("white").stale, true); assert.equal(by("job").stale, false);
+  const done = ctx.applyEditVerdicts(r, job, answer(job, { job: { verdict: "fix", title: "나루의 꿈", body: "그림을 그리며 살고 싶어 한다." }, white: { verdict: "drop" } }, { story: [{ n: nth(job, /의사/), new: "나루는 화가가 되겠다고 말했다." }] }), 900);
+  assert.deepEqual(plain(done), { fixed: 1, moved: 1, asked: 0, story: 1 }); assert.equal(by("job").body, "그림을 그리며 살고 싶어 한다."); assert.deepEqual([by("white").availability, !!by("white").deleted, by("white").stale], ["archived", false, false]);
+  assert.match(r.narrative.text, /빵집에서 만났다\. 나루는 화가가 되겠다고 말했다\. 저녁에는/); assert.match(r.segments[0].text, /화가가 되겠다고/); assert.equal(r.pendingEdits.length, 0); assert.deepEqual(plain(by("bike").sourceRefs), [now[4]]);
+  assert.equal(r.memoryHistory[0].reason, "원문 수정 반영 전"); assert.equal(r.memoryHistory[0].cards.find(c => c.id === "job").body, "아픈 사람을 돌보고 싶어 한다."); assert.match(r.memoryHistory[0].narrative.text, /의사가 되겠다고/);
+});
+test("a kept note comes back, locked and hand-written ones are never rewritten", () => {
+  const mk = (id, x) => card({ id, title: "의사 " + id, body: "의사 이야기다.", ...x }), { r, now } = dream([mk("plain", {}), mk("lock", { locked: true }), mk("hand", { source: "memory-manual" })]), job = ctx.editRequest(r), by = id => r.cards.find(c => c.id === id);
+  assert.deepEqual(["plain", "lock", "hand"].map(id => by(id).stale), [true, true, true]);
+  const done = ctx.applyEditVerdicts(r, job, answer(job, { lock: { verdict: "fix", title: "x", body: "바뀐 내용" }, hand: { verdict: "drop" } }), 900);
+  assert.equal(done.asked, 2); assert.deepEqual([by("plain").stale, by("lock").stale, by("hand").stale], [false, true, true]); assert.equal(by("lock").body, "의사 이야기다."); assert.equal(by("hand").availability, "active"); assert.deepEqual(plain(by("plain").sourceRefs), [now[4]]);
+});
+test("an added event is told, a removed one is taken out", () => {
+  let { r } = dream(), job = ctx.editRequest(r); ctx.applyEditVerdicts(r, job, answer(job, {}, { story: [{ n: nth(job, /의사/), new: "" }], add: { after: nth(job, /편지/), text: "나루는 이젤을 새로 샀다." } }), 900);
+  assert.equal(r.narrative.text, "둘은 빵집에서 만났다. 저녁에는 편지를 부쳤다. 나루는 이젤을 새로 샀다."); assert.equal(r.segments[0].text, r.narrative.text);
+  ({ r } = dream()); job = ctx.editRequest(r); const n = nth(job, /의사/); ctx.applyEditVerdicts(r, job, answer(job, {}, { story: [{ n, new: "나루는 화가를 꿈꾼다." }], add: { after: n, text: "나루는 이젤을 새로 샀다." } }), 900); assert.match(r.narrative.text, /화가를 꿈꾼다\. 나루는 이젤을 새로 샀다\. 저녁에는/);
+});
+test("a broken or incomplete answer changes nothing", () => {
+  const { r } = dream([card({ id: "white", title: "흰 가운", body: "의사 가운을 사 두었다." })]), job = ctx.editRequest(r), was = JSON.stringify(r), white = job.cards.findIndex(c => c.id === "white") + 1;
+  for (const v of [null, {}, { memories: [] }, answer(job, { white: { verdict: "maybe" } }), answer(job, { white: { verdict: "fix", body: "" } }), answer(job, { white: { verdict: "fix", body: "가".repeat(400) } }), answer(job, {}, { story: job.rows.map((_, i) => ({ n: i + 1, new: "" })) }), answer(job, {}, { story: [{ n: 1, new: "가".repeat(400) }] })]) { assert.equal(ctx.applyEditVerdicts(r, job, v, 900), null); assert.equal(JSON.stringify(r), was); }
+  assert.ok(ctx.applyEditVerdicts(r, job, { memories: [{ n: white, verdict: "keep" }] }, 900), "only the paused ones have to be answered");
+});
+test("edits of one turn are merged and an edit taken back leaves nothing behind", () => {
+  const { r, t, now } = dream([card({ id: "white", title: "흰 가운", body: "의사 가운을 사 두었다." })]), again = edit(t, 4, 1, v => v.replace("의사가", "가수가")), white = () => r.cards.find(c => c.id === "white");
+  change(r, again); assert.equal(r.pendingEdits.length, 1); assert.deepEqual(plain([r.pendingEdits[0].old, r.pendingEdits[0].now]), [["나는 커서 의사가 될 거야."], ["나는 커서 가수가 될 거야."]]); assert.equal(white().stale, true);
+  change(r, edit(t, 4, 1, v => v.replace("빵을 구웠다.", "빵을 구웠다!"))); assert.equal(r.pendingEdits.length, 0, "back to the first text, apart from punctuation"); assert.equal(white().stale, false); assert.equal(r.narrative.stale, false);
+  const d = dream(); change(d.r, d.t.filter((_, i) => i !== 4)); assert.equal(d.r.pendingEdits.length, 0, "a deleted turn is not asked about");
+});
+test("only the words that changed count, and a swapped person sets the notes about them aside", () => {
+  const speak = (old, now) => ctx.editTouch({ old: [old], now: [now] }, ["가람", "나루", "다온"]);
+  const red = speak("가람은 빨간 목도리를 두르고 있었다.", "가람은 파란 목도리를 두르고 있었다."); assert.equal(red("가람은 빨간 목도리를 아낀다.", "겨울 차림"), true); assert.equal(red("목도리는 이모의 선물이다.", "겨울 차림"), false); assert.equal(red("빨간 사과를 땄다."), false); assert.equal(red("가람은 빨간 목도리를 둘렀다."), true);
+  const who = speak("가람이 그랬어.", "나루가 그랬어."); assert.equal(who("가람이 창문을 깼다.", "깨진 창문"), true); assert.equal(who("다온이 창문을 닦았다.", "깨끗한 창문"), false);
+});
+const later = [];
+later.push(["the request is sent once, retried once and never applied over a change made meanwhile", async () => {
+  const go = async (replies, x = {}, meanwhile = null) => {
+    const { r } = dream(), asked = [], rooms = { r: { ...r, ...x.room } }; let saves = 0;
+    const c = load({ uid: p => p + "-" + ++seq, now: () => ++clock, legacyCards: () => [], getSettings: async () => ({ reviewCards: !!x.review }), getSecrets: async () => ({}), selectedApiKey: () => x.key ?? "k", getState: async () => JSON.parse(JSON.stringify({ rooms })), saveState: async s => { saves++; Object.assign(rooms, s.rooms); }, hostRoomId: () => "r", traceDiag() {}, askAI: async p => { asked.push(p); meanwhile?.(rooms.r); const v = replies.shift(); if (v instanceof Error) throw v; return v; } }, ["settleEdits"]).ctx;
+    let said, error; try { said = await c.settleEdits("r", x.manual); } catch (e) { error = e; } return { said, error, asked: asked.length, saves, room: rooms.r };
+  };
+  const good = JSON.stringify({ memories: [{ n: 1, verdict: "keep" }, { n: 2, verdict: "keep" }], story: [], add: null });
+  let o = await go([good]); assert.deepEqual([o.asked, o.saves, o.room.pendingEdits.length], [1, 1, 0]); assert.match(o.said, /바꿀 기억이 없어요/);
+  o = await go(["아무 말", good]); assert.deepEqual([o.asked, o.saves], [2, 1]);
+  o = await go(["아무 말", "{}"]); assert.deepEqual([o.asked, o.saves, o.room.pendingEdits.length], [2, 0, 1]);
+  o = await go([Object.assign(Error("네트워크 오류"))]); assert.ok(o.error); assert.deepEqual([o.asked, o.saves, o.room.pendingEdits.length], [1, 0, 1]);
+  o = await go([good], {}, r => { r.narrative.updatedAt++; }); assert.deepEqual([o.saves, o.room.pendingEdits.length], [0, 1]);
+  o = await go([good], { review: true }); assert.equal(o.asked, 0); o = await go([good], { review: true, manual: true }); assert.equal(o.asked, 1);
+  o = await go([good], { key: "" }); assert.equal(o.asked, 0); assert.match(o.said, /직접 확인/);
+  o = await go([good], { room: { archiveDraft: { stale: false } } }); assert.equal(o.asked, 0);
+}]);
+(async () => {
+for (const [name, fn] of later) { try { await fn(); } catch (e) { failures.push(name + ": " + e.message.split("\n").slice(0, 6).join(" ")); } }
 for (const f of failures) console.log("FAIL " + f);
 assert.equal(failures.length, 0);
 console.log("Small edits rebound, real changes strict, chunk notes, prefix recovery, secrets in the story");
+})().catch(e => { console.error(e); process.exit(1); });

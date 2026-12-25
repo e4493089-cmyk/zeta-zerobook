@@ -1,6 +1,8 @@
 async function check(s){
   // A Windows checkout (core.autocrlf) has CRLF; the slice below looks for "\n  }\n".
   s=s.replace(/\r\n/g,"\n");
+  // The panel sheets write repeated selectors once (Zp, Za, ...); read them spelled out.
+  s=s.replace(/\$\{(Z[a-z])\}/g,(m,k)=>new RegExp("[ ,]"+k+'="([^"]*)"').exec(s)?.[1]??m);
   const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
   class Node {
     constructor(){this.dataset={};this.style={};this.children=[];this.fields={};this.value="";this.isConnected=true}
