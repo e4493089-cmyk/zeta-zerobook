@@ -107,7 +107,7 @@ const inChatFrame=false,encoder=new TextEncoder();
 const now=()=>Date.now(),clone=v=>JSON.parse(JSON.stringify(v)),equalData=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const stripFence=t=>String(t).replace(/^\`\`\`(?:markdown|json)?\\s*|\\s*\`\`\`$/g,"").trim(),clean=s=>String(s||"").trim(),isOoc=s=>String(s||"").startsWith("[OOC]");
 const archiveTurns=r=>r||[],emptyRoom=id=>({roomId:id,turns:[],cards:[],narrative:{text:"",stale:false}}),normalizeNarrative=n=>n||{text:"",stale:false};
-const visibleCards=r=>r?.cards||[],memoryAvailability=v=>v||"active",knowledgeRows=()=>[];
+const visibleCards=r=>r?.cards||[],memoryAvailability=v=>v||"active",knowledgeRows=()=>H.known||[];
 const knowledgePeople=r=>[...new Set((r?.cards||[]).flatMap(c=>c.people||[]))];
 const hostRoomId=()=>currentRoom,roomPlotTitle=async()=>H.plotTitle||"";let archiveTab="addons";
 const ensurePanel=()=>{},clearLauncherAlert=()=>{},refreshPanel=async()=>{},refreshInjectionWidget=async()=>{};
@@ -124,11 +124,12 @@ const serializedMutation=async(_d,fn)=>fn();
 const runtimeDiag=(ev,d)=>H.log.push("diag "+ev+" "+JSON.stringify(d||{}));
 const request=async o=>{H.requests++;const rel=Object.keys(FILES).find(f=>o.url.endsWith("/"+f));await new Promise(r=>setTimeout(r,30));return rel?{status:200,responseText:FILES[rel]}:{status:404,responseText:""};};
 ${extract("function parseModelJson(")}
+${extract("function parseLoreJson(")}
 ${extract("function spokenNames(")}
 const askAI=async(user,json,model,opts)=>{
   const p=Object.keys(ANSWERS).find(id=>(opts.systemPrompt||"").includes(id))||H.nextPreset;
   await new Promise((res,rej)=>{const t=setTimeout(res,askDelay);opts.signal?.addEventListener("abort",()=>{clearTimeout(t);rej(Object.assign(Error("cancelled"),{name:"AbortError"}));});});
-  H.asked=(H.asked||0)+1;H.system=opts.systemPrompt;const a=ANSWERS[H.nextPreset||p]||{},next=Array.isArray(a)?a.shift():a;if(next==="fail")throw Error("API 키가 올바르지 않아요.");if(next==="broken")return "not json";return JSON.stringify(next);
+  H.asked=(H.asked||0)+1;H.system=opts.systemPrompt;H.user=user;const a=ANSWERS[H.nextPreset||p]||{},next=Array.isArray(a)?a.shift():a;if(next==="fail")throw Error("API 키가 올바르지 않아요.");if(next==="broken")return "not json";return typeof next==="string"?next:JSON.stringify(next);
 };
 ${notifyJs}
 ${sharedGuide}

@@ -126,6 +126,11 @@ const fail = async (p, re) => { let e; try { await p; } catch (x) { e = x; } ass
   assert.match(store.get("zetaMemory.v2.chatgptHost"), /^urn:uuid:/, "stable agent host id");
 
   await fail(ctx.gptLoginFinish("not a url"), /통째로/);
+  // 1.11.29: another page's address, an empty box and an old address are told apart; none of them ends the sign-in
+  await fail(ctx.gptLoginFinish("  "), /붙여 넣은 주소가 없어요/);
+  await fail(ctx.gptLoginFinish("https://auth.openai.com/api/accounts/authorize?state=" + pending.state), /로그인 완료 주소가 아니에요/);
+  await fail(ctx.gptLoginFinish("127.0.0.1:1455/auth/callback?code=c&state=old&client_id=app_1"), /예전에 복사한 주소/);
+  assert.equal(store.get("zetaMemory.v2.chatgptPending").state, pending.state, "the sign-in can go on");
   await fail(ctx.gptLoginFinish("http://127.0.0.1:1455/auth/callback?code=c&state=wrong&client_id=app_1"), /이번 로그인 주소가 아니에요/);
   const claims = { iss: "https://auth.openai.com", aud: ["app_1"], exp: clock / 1000 + 3600, nonce: pending.nonce, sub: "user-1", email: "tester@example.test" };
   const tokenBody = { access_token: "at-1", refresh_token: "rt-1", id_token: await idToken(claims), expires_in: 3600, scope: "openid offline_access chatgpt.tokens.use.direct" };

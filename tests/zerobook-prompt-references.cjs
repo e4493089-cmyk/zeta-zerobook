@@ -19,7 +19,7 @@ const ctx=vm.createContext({
   CARD_TYPES:{character:"Character",relation:"Relationship"},ADDON_LIMITS:{promptChars:40000},
   clean:x=>x, isOoc:()=>false, visibleCards:r=>r.cards, memoryAvailability:()=>"active",
   normalizeNarrative:n=>n, rid:"test", getState:async()=>({rooms:{test:room}}),
-  AbortController,partners:[],ui:{records:[]},busy:{replaceChildren(){}},SP(){},B(){},parseModelJson:JSON.parse,
+  AbortController,partners:[],ui:{records:[]},busy:{replaceChildren(){}},SP(){},B(){},parseModelJson:JSON.parse,parseLoreJson:JSON.parse,
   askAI:async(user,json,model,opt)=>{assert.equal(opt.purpose,"addon");requests.push(opt.systemPrompt+"\n"+user);return "{}";}
 });
 vm.runInContext(require("./addon-dependencies.cjs")(src)+part("const ADDON_REF_CARD_TYPES=","const ADDON_AI_GUIDE=")+

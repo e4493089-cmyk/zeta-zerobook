@@ -828,3 +828,28 @@
 
 - `recutEdit`: 1.11.27 cuts sentences finer than before, but an edit that was already waiting still held whole paragraphs. When the added sentence was deleted again, the two did not cancel out and the deleted sentence went into the story as a new one (seen in a real room). A waiting edit is cut again before it is joined with a new one or sent.
 - `applyEditVerdicts` · `held.add(-1)`: seen in a real room: the story already told the added sentence, and the AI twice gave a correction that did not fit it, so the edit stayed waiting. When sentences were only added, such a correction is ignored in the second round, as long as the new sentence itself got an answer.
+- `const newTurns=(rows,cap)=>{`
+  Reference text that is too long loses its oldest part (1.11.29): whole newest turns, or the end of one very long turn. A story keeps its first quarter up to a sentence end and its latest part from a sentence start. Before, long rooms always sent the same opening scenes.
+- `for(let turn=0;turn<2&&(wantQ&&!qs.length||!single&&!diary);turn++){`
+  Love It!: what the first answer left out is asked for once more; what came is kept, even when the second request fails. Nothing at all is the only error.
+- `const threadHtml = q =>`
+  Replies under the partner's memo live in qa[].thread as {me,text,at}. The last ten are sent with the next reply; a reply that fails leaves what was typed in the box.
+- `function sameTurnRefs(room,baseRefs,turns){`
+  Sending the next message gives the last answer a candidate id and so a new reference while a summary is waiting. Same turn id and same words (editKey) are the same source; anything else stops as before and the paid answer stays as a draft.
+- `let q;try{if(!raw.startsWith(GPT_REDIRECT))throw 0;`
+  Another page's address (the sign-in page itself, an old clipboard) does not end the sign-in: the person can copy the right one and paste again.
+- `function keepTurnOrder(turns){`
+  room.turns is sorted by timestamp whenever a room is loaded. A turn seen for the first time gets the current time, also when it is an old one (a longer read, or one deleted turn that lets an older one back into the 50). Times are lowered from the newest turn backwards so that the order of the conversation always wins; it also repairs rooms saved in the wrong order.
+- `preset={...preset,references:[{id:"known",`
+  The partner writes here: what they do not know stays out of every reference, whatever range is chosen. A reference with perspective "target" switches the protection on (collectAddonReferences). It is added in code and not in addons/love-it/preset.json, so that a copy installed earlier is protected as well.
+- `collectAddonReferences`, 1.11.33: "uncertain" and a knowledge card with nothing recorded about the person count as not known. Sentences and cards that tell them are left out; whole turns are cut only for "unknown" and "conflict".
+- `else room.turns.push({ turnId, user, ai: aiText`
+  The time of a new answer comes from the server, other times from the device. It is always put after the last known turn.
+- `function withoutTouchedNotes(`
+  Notes changed while the AI was writing win; the rest of the answer is kept. Compared by content, not only by id: a new note with the same key, a deleted note and the one current state count as touched. Their ids are also taken out of the ids the answer may change.
+- `async function finishLeftDraft(`
+  Only drafts with `words` (made automatically, without "check before saving"). turnEdits gives a rewritten answer its new reference, also inside the draft, so references alone would accept a summary of words that are gone; the fingerprint of the summarized words decides.
+- `const sameQ=(a,b)=>`
+  Share of three-letter pieces, both ways, at least 80%. One way or a lower bar also drops different questions built alike ("the most thankful moment" / "the most hurtful moment").
+- `const sameScene=(a,b)=>`
+  Share of the new diary's content words (no names, no words of time) that the old one has too. Measured on six real diaries: 0.31-0.47 for the same scene, 0-0.10 for different ones; 0.22 lies between. Under eight words nothing is decided.

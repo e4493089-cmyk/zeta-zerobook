@@ -54,7 +54,7 @@ const ctx = vm.createContext({
       : card.suspects?.includes(who) ? "suspects"
       : card.knows?.includes(who) ? "known"
       : card.notKnows?.includes(who) ? "unknown"
-      : "unrecorded"
+      : card.uncertain?.includes(who) ? "uncertain" : "unrecorded"
   })),
   storageBackend: async () => backendMode,
   getState: async () => ({ rooms: bookRooms }),
@@ -203,6 +203,30 @@ assert.equal(ctx.validateAddonPreset(validUserPreset, false).ok, true, "valid us
   assert.ok(!col.refs.secrets.includes("실제 진실은 취소됨"), "mistaken must not leak ground truth body");
 }
 
+// 4a. 1.11.29: what does not fit is the oldest part; the latest scene always reaches the AI
+{
+  const room = { roomId: "r3", narrative: { text: Array.from({ length: 200 }, (_, i) => "장면 " + i + "번에서 둘은 걸었다.").join(" "), stale: false }, turns: Array.from({ length: 150 }, (_, i) => ({ turnId: "t" + i, user: "말 " + i, ai: "답 " + i + " " + "가".repeat(60) })), cards: [] };
+  const go = (ref, r = room, opts) => ctx.collectAddonReferences({ ...validUserPreset, references: [{ id: "x", ...ref }, { id: "notes", source: "cards", types: ["knowledge"], perspective: "target", maxChars: 500 }] }, r, ["서도윤"], opts).refs.x;
+  let x = go({ source: "turns.recent", count: 20, maxChars: 500 });
+  assert.match(x, /답 149 /); assert.match(x, /^\[\d+\] 사용자: 말 /, "whole turns only"); assert.ok(x.length <= 500 && !x.includes("답 130 "));
+  x = go({ source: "turns.range", range: "last100", maxChars: 500 }); assert.match(x, /답 149 /); assert.ok(!x.includes("답 50 "));
+  assert.match(go({ source: "turns.range", range: "last100", maxChars: 500 }, room, { rangeStart: 3, rangeEnd: 90 }), /^\[1\] 사용자: 말 2\n/, "a chosen range starts where the user said");
+  x = go({ source: "turns.recent", count: 5, maxChars: 40 }); assert.equal(x.length, 40); assert.ok(room.turns.at(-1).ai.endsWith(x.slice(-20)), "one long turn keeps its end");
+  x = go({ source: "narrative", maxChars: 600 }); assert.ok(x.length <= 600);
+  assert.match(x, /^장면 0번에서 둘은 걸었다\./); assert.match(x, /걸었다\.\n\(중략\)\n장면 \d+번에서/); assert.match(x, /장면 199번에서 둘은 걸었다\.$/);
+  const secret = { id: "k", type: "knowledge", title: "숨긴 반지", body: "반지를 숨겼다.", notKnows: ["서도윤"], sourceRefs: ["zz"] };
+  x = go({ source: "narrative", maxChars: 600 }, { ...room, cards: [secret] }); assert.ok(x.length <= 600); assert.match(x, /장면 199번에서[^]*\[주의: 대상 인물이 모르는[^\]]*\]$/, "the warning is never cut off");
+  assert.equal(go({ source: "narrative", maxChars: 90000 }).includes("(중략)"), false, "a story that fits is sent as it is");
+  // 1.11.32: a story without sentence ends is not lost, a tiny limit is kept, and switching the notes off does not switch the protection off
+  for (const text of ["가".repeat(4990) + "끝.", "가".repeat(5000)]) { x = go({ source: "narrative", maxChars: 1000 }, { ...room, narrative: { text, stale: false } }); assert.ok(x.length > 900 && x.length <= 1000, "length " + x.length); assert.ok(x.endsWith(text.slice(-20))); }
+  for (const maxChars of [30, 45, 50, 60, 100]) { x = go({ source: "narrative", maxChars }, { ...room, cards: [secret] }); assert.ok(x.length <= maxChars); if (maxChars >= 50) assert.match(x, /언급하지 말 것\]$/, "limit " + maxChars); }
+  x = go({ source: "turns.recent", count: 5, maxChars: 2000 }, { ...room, turns: [...room.turns, { turnId: "z", ref: "zz", user: "반지를 숨겼다", ai: "그래" }], cards: [secret] }, { disabledRefs: ["notes"] }); assert.ok(!x.includes("반지") && x.includes("답 149 "));
+  // 1.11.30: with too many notes, people come first and then the latest events
+  const notes = [...Array.from({ length: 60 }, (_, i) => ({ id: "e" + i, type: "event", title: "사건 " + i + "번", body: "가상 내용 " + i, updatedAt: i + 1 })), { id: "p", type: "character", title: "서도윤", body: "가상 인물", updatedAt: 1 }];
+  x = go({ source: "cards", types: ["character", "event"], maxChars: 300 }, { ...room, cards: notes });
+  assert.match(x, /^\[[^\]]+\] 서도윤/); assert.match(x, /사건 59번/); assert.ok(!x.includes("사건 0번"));
+}
+
 // 4b. 1.11.23: the real room keeps turns without a reference, and a secret may rest on a whole stretch
 {
   const raw = [["안녕.", "@서도윤: 오늘 날씨가 좋네요."], ["(혼자 있다)", "@강민재: 은색 반지를 서랍 밑에 숨겼다."], ["산책하자.", "@서도윤: 강가로 가요."]];
@@ -212,7 +236,10 @@ assert.equal(ctx.validateAddonPreset(validUserPreset, false).ok, true, "valid us
   const go = card => ctx.collectAddonReferences({ ...validUserPreset, references: [...validUserPreset.references.filter(x => x.id !== "story"), { id: "story", source: "narrative", maxChars: 2000 }] }, make(card), ["서도윤"]).refs;
   let refs = go({ notKnows: ["서도윤"] }); assert.ok(!refs.recent.includes("혼자 있다"), "the turn itself is left out"); assert.match(refs.recent, /날씨가 좋네요[\s\S]*강가로/);
   assert.ok(!refs.story.includes("서랍")); assert.match(refs.story, /강가를 걸었다\. 저녁에는 비가/);
-  for (const x of [{ notKnows: ["서도윤"], evidenceScope: "chunk", sourceRefs: ["t0:h", "t1:h", "t2:h"] }, { mistaken: ["서도윤"] }, { suspects: ["서도윤"] }]) { refs = go(x); assert.ok(!(refs.recent + refs.story).includes("서랍"), "no truth: " + JSON.stringify(x)); assert.match(refs.recent, /날씨가 좋네요[\s\S]*혼자 있다[\s\S]*강가로/, "the rest of the stretch stays"); }
+  for (const x of [{ notKnows: ["서도윤"], evidenceScope: "chunk", sourceRefs: ["t0:h", "t1:h", "t2:h"] }, { mistaken: ["서도윤"] }, { suspects: ["서도윤"] }, { uncertain: ["서도윤"] }, { knows: ["강민재"] }, {}]) { refs = go(x); assert.ok(!(refs.recent + refs.story).includes("서랍"), "no truth: " + JSON.stringify(x)); assert.match(refs.recent, /날씨가 좋네요[\s\S]*혼자 있다[\s\S]*강가로/, "the rest of the stretch stays"); }
+  // 1.11.33: not sure of it, or nothing written down about them: the truth stays out; other notes without a mark are still sent
+  refs = go({ uncertain: ["서도윤"] }); assert.ok(!refs.secrets.includes("서랍")); assert.match(refs.secrets, /\[불확실\] 숨긴 반지: .*확실히 알지 못함/); assert.ok(!go({}).secrets.includes("반지"));
+  refs = go({ type: "event", knows: ["강민재"] }); assert.match(refs.recent, /서랍/);
   refs = go({ knows: ["서도윤"] }); assert.match(refs.recent, /서랍/); assert.match(refs.story, /서랍/);
   // 1.11.25: with two people chosen, what the second one must not know stays out as well
   const two = card => ctx.collectAddonReferences({ ...validUserPreset, references: [{ id: "recent", source: "turns.recent", count: 10, maxChars: 2000 }, { id: "story", source: "narrative", maxChars: 2000 }, { id: "notes", source: "cards", types: ["knowledge"], perspective: "target", maxChars: 2000 }] }, make(card), ["강민재", "서도윤"]).refs;
