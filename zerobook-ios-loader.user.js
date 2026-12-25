@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북 · iOS 로더
 // @namespace    https://zeta-ai.io/zerobook-ios-loader
-// @version      1.1.8
+// @version      1.1.9
 // @description  제로북 iOS 호환 로더 (Userscripts 격리 영역 릴레이 / Stay 직접 접근).
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/v*/index.html
@@ -118,8 +118,7 @@
         for(let node=el;node;node=node.parentElement){
           const key=Object.keys(node).find(k=>k.startsWith("__reactFiber$"));
           for(let f=key&&node[key],depth=0;f&&depth<80;f=f.return,depth++){
-            const p=f.memoizedProps;
-            if(p?.roomId===roomId&&typeof p.request==="function"&&typeof p.src==="string"&&p.src.startsWith("https://frame.pingpong.ai/"))return p.request;
+            for(const p of [f.memoizedProps,f.alternate?.memoizedProps])if(p?.roomId===roomId&&typeof p.request==="function"&&typeof p.src==="string"&&p.src.startsWith("https://frame.pingpong.ai/"))return p.request;
           }
         }
       }
@@ -331,7 +330,10 @@
       observer.observe(document,{childList:true,subtree:true});
       setTimeout(()=>observer.disconnect(),2500);
     }
-    setTimeout(()=>resolveReady(installed),2500);
+    // At document-start the site's script nonce may not exist yet.
+    const retryWithNonce=()=>{if(!installed&&document.querySelector("script[nonce]")?.nonce)inject();};
+    document.addEventListener("DOMContentLoaded",retryWithNonce,{once:true});
+    setTimeout(()=>{if(document.readyState!=="loading")document.removeEventListener("DOMContentLoaded",retryWithNonce);resolveReady(installed);},2500);
     return {page:relayPage,ready,activate(){
       if(!installed){relayPage.fetch=undefined;return false;}
       active=typeof relayPage.fetch==="function"&&relayPage.__zetaLongMemoryFetchHook===true;

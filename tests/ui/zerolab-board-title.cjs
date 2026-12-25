@@ -33,6 +33,35 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       assert.equal((await open("")).text, "연재 중인 웹소설", "no name known: the saved one stays");
       await p.close();
     }
+    // 1.11.24: a title that only swaps a word or two is not shown again. When nothing else came, it is kept rather than lost.
+    const p = await b.newPage(); await p.goto("file://" + path.join(__dirname, "out", "zerolab.html").replace(/\\/g, "/"));
+    await p.evaluate(async () => { await H.boot(); await H.installAll(); H.connected = true; });
+    const old = "가상 나루 이 바보 같은 등대지기 눈치 왜 이렇게 없냐", KEY = "app.room-A.official.community-reaction.board";
+    const run = async titles => p.evaluate(async ({ titles, old, KEY }) => {
+      const w = ms => new Promise(r => setTimeout(r, ms)), mk = t => ({ title: t, body: "가상 본문", comments: [] });
+      await H.close?.(); await addonRawWrite(KEY, { posts: [{ id: "o1", ...mk(old) }, { id: "o2", ...mk("3화 등대 장면 다시 본 후기") }] });
+      ANSWERS["official.community-reaction"] = { posts: titles.map(mk) }; H.nextPreset = "official.community-reaction";
+      await H.open("official.community-reaction"); await w(300); document.querySelector(".zcb-btn-write-top").click(); await w(700);
+      return (await addonRawRead(KEY)).posts.map(x => x.title);
+    }, { titles, old, KEY });
+    const near = "가상 나루 이 바보 등대지기 눈치 왜 이렇게 없냐", fresh = "오늘 최고 장면은 우산 씌워 준 거", kept = [old, "3화 등대 장면 다시 본 후기"];
+    assert.deepEqual(await run([near, fresh]), [fresh, ...kept], "the near copy is left out");
+    assert.deepEqual(await run([fresh, "오늘 최고 장면은 우산 같이 씌워 준 거"]), [fresh, ...kept], "also within one batch");
+    assert.deepEqual(await run(["4화 등대 장면 다시 본 후기", fresh]), ["4화 등대 장면 다시 본 후기", fresh, ...kept], "another chapter is another title");
+    assert.deepEqual(await run([near]), [near, ...kept], "the only post is kept");
+    // 1.11.26, seen live: only titles that are already there. It asks once more, and then says why nothing came.
+    const twice = async (...answers) => p.evaluate(async ({ answers, old, KEY }) => {
+      const w = ms => new Promise(r => setTimeout(r, ms)), mk = t => ({ title: t, body: "가상 본문", comments: [] });
+      await H.close?.(); document.getElementById("zlm-notify")?.replaceChildren(); await addonRawWrite(KEY, { posts: [{ id: "o1", ...mk(old) }] });
+      ANSWERS["official.community-reaction"] = answers.map(t => ({ posts: t.map(mk) })); H.nextPreset = "official.community-reaction"; const before = H.asked || 0;
+      await H.open("official.community-reaction"); await w(300); document.querySelector(".zcb-btn-write-top").click(); await w(1100);
+      return { titles: (await addonRawRead(KEY)).posts.map(x => x.title), asked: H.asked - before, said: document.getElementById("zlm-notify")?.textContent || "", ready: document.querySelector(".zcb-btn-write-top").textContent };
+    }, { answers, old, KEY });
+    let t = await twice([old], [fresh]); assert.deepEqual([t.titles, t.asked, t.said], [[fresh, old], 2, ""]);
+    t = await twice([], [fresh]); assert.deepEqual([t.titles, t.asked], [[fresh, old], 2]);
+    t = await twice([old], [old]); assert.deepEqual([t.titles, t.asked, t.ready], [[old], 2, "생성하기"]); assert.match(t.said, /이미 있는 글만 나왔어요/);
+    t = await twice([], []); assert.equal(t.asked, 2); assert.match(t.said, /새 글을 쓰지 않았어요/);
+    t = await twice([fresh]); assert.equal(t.asked, 1, "no extra request when a post came");
     console.log("board title ok");
   } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

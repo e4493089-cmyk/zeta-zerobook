@@ -52,6 +52,20 @@ const SECRET = "나루빛에게 가을에 물결시로 이사 간다는 비밀�
   for (const say of ["나루빛에게 비밀을 털어놓는다. " + plan, "*나루빛에게 속삭인다* " + plan, "나루빛에게 비밀로 해 달라고 부탁한다. " + plan]) assert.deepEqual(who(say, ["가람솔", "나루빛", "다온결"]), [], say);
   for (const say of ["나루빛한테는 비밀이야. ", "나루빛에게는 비밀로 해 줘. ", "나루빛한테 비밀로 해. ", "나루빛에게는 비밀로 해 달라고 부탁한다. "]) assert.deepEqual(who(say + plan, ["가람솔", "나루빛"]), ["나루빛"], say);
 }
+{ // 1.11.20: another person or "이건 비밀" after the listener, "모르게", a near miss, a contracted "알게 됐다".
+  const all = ["가람솔", "나루빛", "다온결"], who = (say, ...more) => run([card({ knows: all })], [upd(SECRET, { knows: all })], [turn(say), ...more.map((m, i) => turn(m, "[나루빛]\n응.", "t" + (i + 2)))]).find(c => c.id === "p").notKnows;
+  const plan = "가을에 물결시로 이사 가기로 했어.";
+  for (const say of ["나루빛에게 아무한테도 말하지 말라고 부탁하며 비밀을 말했다. ", "나루빛에게 이건 비밀이야, ", "나루빛에게 말하지 말라고 부탁한다. 이건 비밀이야. "]) assert.deepEqual(who(say + plan), [], say);
+  for (const say of ["나루빛에게 다온결한테는 절대 말하지 마, ", "이건 비밀인데 다온결 모르게 ", "다온결에게는 숨기기로 했다. 이건 비밀이야. ", "이건 비밀이야. 다온결한테 말하지 말라고 나루빛에게 부탁했다. "]) assert.deepEqual(who(say + plan), ["다온결"], say);
+  const keep = "이건 비밀인데, " + plan + " 다온결한테는 말하지 마.";
+  for (const line of ["다온결에게 털어놓을 뻔했지만 참았다.", "다온결이 알아차릴 뻔했다.", "다온결이 알게 될까 봐 걱정했다.", "다온결에게 들켰을까?"]) assert.deepEqual(who(keep, line), ["다온결"], line);
+  for (const line of ["결국 다온결이 알게 됐다.", "다온결이 알게 되니까 마음이 놓였다."]) assert.deepEqual(who(keep, line), [], line);
+}
+{ // 1.11.20: a name is not the beginning of a longer one.
+  const { isNamed } = load({}, ["isNamed"]).ctx;
+  for (const [t, n] of [["김수현이 왔다", "김수"], ["서진우가 왔다", "서진"], ["다온결이 왔다", "김다온"], ["Maximum score", "Max"], ["Kaito came", "Kai"]]) assert.equal(isNamed(t, n), false, t);
+  for (const [t, n] of [["민수가 왔다", "남궁민수"], ["다온이가 왔다", "김다온"], ["김수, 왔어?", "김수"], ["서진 씨", "서진"], ["서진에게서", "서진"], ["Max가 왔다", "Max"], ["이민수가 왔다", "민수"], ["나루빛", "나루빛"]]) assert.equal(isNamed(t, n), true, t);
+}
 { // No secret, no turns, a locked or hand-written card, an untouched card: exactly as before.
   for (const [cards, u, t] of [[[card()], [upd(SECRET + " " + OPEN)], [turn("나 가을에 물결시로 이사 가기로 했어.")]], [[card()], [upd(SECRET + " " + OPEN)], []]]) { const out = run(cards, u, t); assert.equal(out.length, 1); assert.equal(out[0].body, SECRET + " " + OPEN); }
   for (const x of [{ locked: true }, { source: "manual" }]) { const out = run([card({ ...x, body: SECRET + " " + OPEN })], [upd("다른 글")], [turn(told)]); assert.equal(out.length, 1); assert.equal(out[0].body, SECRET + " " + OPEN); }

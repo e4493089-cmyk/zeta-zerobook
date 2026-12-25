@@ -28,6 +28,11 @@ for(const name of ["memoryApiProfile","buildPlan","shouldSplitBuild","request","
  const first=(provider,model)=>c.summaryVariants(provider,{data:JSON.stringify({model}),url:"/models/"+model+":generateContent"})[0];
  for(const id of ["openai/gpt-6.2-sol","anthropic/claude-sonnet-5.5"])assert.equal(first("OpenRouter",id).reasoning.effort,"none");
  assert.equal(first("Claude","claude-sonnet-4").thinking.type,"disabled");
+ assert.equal(first("Claude","claude-sonnet-5-5").thinking.type,"between_tools","the one model with its own way to turn thinking off");
+ for(const said of ['To turn thinking off on this model, send "thinking": {"type": "between_tools"} instead of {"type": "disabled"}.','"thinking.type.disabled" is not supported for this model. Use "thinking.type.adaptive".']){
+  const keep=c.request,seen=[];c.request=async r=>{const b=JSON.parse(r.data);seen.push(b);return b.thinking?{status:400,responseText:JSON.stringify({error:{type:"invalid_request_error",message:said}})}:{status:200};};
+  assert.equal((await c.memoryRequest(options,"Claude",{url:"x",data:JSON.stringify({model:"claude-next"})})).status,200,said);assert.equal(seen.length,2);assert.equal(seen[1].output_config.effort,"low");c.request=keep;
+ }
  assert.equal(first("OpenAI","gpt-5.1").reasoning_effort,"none");
  assert.equal(first("Gemini","gemini-2.5-pro").generationConfig.thinkingConfig.thinkingBudget,128);
  assert.equal(first("Vertex AI","gemini-3-flash").generationConfig.thinkingConfig.thinkingLevel,"MINIMAL");
