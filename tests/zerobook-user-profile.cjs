@@ -16,7 +16,10 @@ const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert(
   for (const bad of [{ ok: false }, { ok: true, json: async () => ({}) }, () => { throw Error("x"); }]) { api = make(); reply = bad; assert.equal(await api.userProfile("a"), null); }
   reply = { ok: true, json: async () => ({ name: "가상 나", description: "" }) }; assert.equal((await api.userProfile("a")).name, "가상 나", "a failure is not remembered");
   api = make(); reply = () => new Promise(() => {}); assert.equal(await api.userProfile("a"), null, "a slow answer does not hold the summary");
-  room = "noplot"; assert.equal(await make().userProfile("noplot"), null); room = "a";
+  // The chat screen has no plot id: it is taken from the room itself.
+  room = "noplot"; const persona = { ok: true, json: async () => ({ name: "가상 나", description: "" }) };
+  for (const [info, want] of [[{ id: "noplot", plotId: "P9" }, "가상 나"], [{ room: { plot: { id: "P9" } } }, "가상 나"], [{}, undefined]]) { calls = []; const q = [{ ok: true, json: async () => info }, persona]; reply = () => q.shift(); assert.equal((await make().userProfile("noplot"))?.name, want); assert.deepEqual(calls.map(c => c[1]), want ? ["/v1/rooms/noplot", "/v1/plots/P9/rooms/noplot/user-personas/selected"] : ["/v1/rooms/noplot"]); }
+  room = "a";
   assert.equal(api.tidyProfile("가".repeat(5000)).length, 2000);
 
   // Summary requests: only memory prompts, only when on.

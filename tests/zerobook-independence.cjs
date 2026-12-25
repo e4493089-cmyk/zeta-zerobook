@@ -36,7 +36,7 @@ function fixture(fault,delays={}){
     renderCardLibrary:()=>draw('library','zlm-card-list'),paintGuideForm:noop,
     exportRoom:null,libraryEditing:null,refreshInjectionWidget:done,refreshInjectionHistory:done,
     currentRoomIdentity:()=>({}),frameRoomIdentity:async r=>read('identity',{title:'room-'+r,names:[]}),
-    requestPlotIdentity:async()=>null,userProfile:async()=>null,roomHeaderIdentity:(_r,_id,_l,remote)=>remote,
+    requestPlotIdentity:async()=>null,userProfile:async()=>null,storageLoss:async()=>"",roomHeaderIdentity:(_r,_id,_l,remote)=>remote,
     archiveTurns:()=>[],normalizeBlocks:()=>({}),visibleCards:()=>[],selectedApiKey:()=>null,renderNotice:noop,
     paintFooterNotice:noop,renderSummaryReviews:noop,renderApiUsage:done,pendingAuxBuild:noop,paintBuildControls:noop,
     clearManualCompare:noop,storyProposal:null,MAX_TURNS:50,apiFormCache:{},updateProviderFields:noop,

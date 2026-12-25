@@ -1,0 +1,53 @@
+"use strict";
+// The script manager goes back to older data (reported on Android). The newer copy in IndexedDB must be noticed, offered again and never replaced silently. Made-up data only.
+const fs = require("fs"), path = require("path"), assert = require("node:assert/strict"), { chromium } = require("playwright");
+const src = fs.readFileSync(process.env.SRC || path.resolve(__dirname, "../../zerobook.user.js"), "utf8");
+const HOOK = '  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startBookUI';
+const code = src.replace(HOOK, () => "  window.tb={getState,saveState,switchArchiveStorage,storageBackend,openPanel,vaultRead,openVault,resetToLegacyStorage};" + HOOK.trimStart());
+(async () => {
+  const b = await chromium.launch(); try {
+    const scenario = async fn => {
+      const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } }), errors = []; let gm = {};
+      await ctx.route("**/*", r => r.request().isNavigationRequest() ? r.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><body></body>" }) : r.abort());
+      // answer: what the player presses in each question, in order. Returns the questions asked.
+      const run = async (f, arg, answers = []) => {
+        const p = await ctx.newPage(); p.on("pageerror", e => errors.push(String(e))); await p.goto("https://zeta-ai.io/ko/rooms/room-a");
+        await p.evaluate(gm => { const m = new Map(Object.entries(gm)); window.__gm = m; Object.assign(window, { GM_getValue: (k, v) => m.has(k) ? JSON.parse(m.get(k)) : v, GM_setValue: (k, v) => { m.set(k, JSON.stringify(v)); }, GM_deleteValue: k => { m.delete(k); }, GM_listValues: () => [...m.keys()], GM_xmlhttpRequest: r => { queueMicrotask(() => r.onerror?.({ status: 0 })); return { abort() {} }; } }); }, gm);
+        await p.addScriptTag({ content: code }); await p.waitForFunction(() => window.tb); await p.waitForTimeout(400);
+        await p.evaluate(answers => { window.asked = []; setInterval(() => { const box = document.getElementById("zlm-confirm-bg"); if (!box || box.dataset.done) return; box.dataset.done = 1; asked.push(box.innerText); const bs = [...box.querySelectorAll("button")], yes = answers.length ? answers.shift() : true; (yes ? bs.at(-1) : bs[0]).click(); }, 30); }, answers);
+        const out = await p.evaluate(f, arg), asked = await p.evaluate(() => window.asked); gm = await p.evaluate(() => Object.fromEntries(window.__gm)); await p.close(); return { out, asked };
+      };
+      const write = text => run(async text => { const s = await tb.getState(); s.rooms["room-a"] = { ...(s.rooms["room-a"] || {}), roomId: "room-a", narrative: { text, refs: ["t0"], updatedAt: 1 } }; await tb.saveState(s, "가상"); }, text);
+      const look = () => run(async () => { await tb.openPanel(); await new Promise(r => setTimeout(r, 900)); const w = document.getElementById("zlm-panel-warnings"); return { text: (await tb.getState()).rooms["room-a"]?.narrative?.text, backend: await tb.storageBackend(), warn: w.hidden ? "" : w.textContent }; });
+      const toIdb = answers => run(async () => { try { await tb.switchArchiveStorage("idb"); return "ok"; } catch (e) { return e.message; } }, null, answers);
+      await fn({ run, write, look, toIdb, copy: () => ({ ...gm }), rollback: old => { gm = { ...old }; } });
+      assert.deepEqual(errors, []); await ctx.close();
+    };
+    const KEY = "zetaMemory.v2.storageKey", keptAside = () => tb.openVault().then(db => new Promise(r => { const q = db.transaction("vault").objectStore("vault").get("state-before"); q.onsuccess = () => r(q.result ? q.result.revision : null); }));
+    await Promise.all([
+      // The choice of storage is lost, the key is still there: the newer copy comes back.
+      scenario(async t => {
+        await t.write("예전"); let old = t.copy(); await t.toIdb(); old = { ...old, [KEY]: t.copy()[KEY] };
+        await t.write("새 기억"); assert.deepEqual((await t.look()).out, { text: "새 기억", backend: "idb", warn: "" });
+        t.rollback(old); let x = (await t.look()).out; assert.equal(x.text, "예전"); assert.match(x.warn, /저장소 설정이 풀려서/);
+        for (let i = 0; i < 4; i++) await t.write("예전 위에 저장"); assert.match((await t.look()).out.warn, /저장소 설정이 풀려서/, "still said after more saves");
+        const r = await t.toIdb(); assert.equal(r.out, "ok"); assert.match(r.asked.join(), /남아 있어요/); assert.deepEqual((await t.look()).out, { text: "새 기억", backend: "idb", warn: "" });
+      }),
+      // The key is gone as well: cannot be opened, but is kept, and the player can go on.
+      scenario(async t => {
+        await t.write("예전"); const old = t.copy(); await t.toIdb(); await t.write("새 기억"); t.rollback(old);
+        assert.match((await t.look()).out.warn, /저장소 설정이 풀려서/);
+        const no = await t.toIdb([true, false]); assert.match(no.asked.join(), /열쇠가 없어져서/); assert.equal((await t.look()).out.backend, "gm"); assert.equal((await t.run(keptAside)).out, null);
+        await t.toIdb(); assert.deepEqual((await t.look()).out, { text: "예전", backend: "idb", warn: "" }); assert.ok((await t.run(keptAside)).out > 0, "the unreadable copy is kept");
+      }),
+      // No IndexedDB at all: only say that it went back.
+      scenario(async t => { await t.write("하나"); const old = t.copy(); assert.equal((await t.look()).out.warn, ""); await t.write("둘"); await t.write("셋"); t.rollback(old); assert.match((await t.look()).out.warn, /예전으로 돌아갔어요/); }),
+      // Going back to GM on purpose says nothing, and moving again asks before replacing the other copy.
+      scenario(async t => {
+        await t.write("하나"); await t.toIdb(); await t.write("둘"); await t.run(() => tb.resetToLegacyStorage()); assert.deepEqual((await t.look()).out, { text: "하나", backend: "gm", warn: "" });
+        for (let i = 0; i < 5; i++) await t.write("셋"); const r = await t.toIdb(); assert.match(r.asked.join(), /따로 남겨 두고/); assert.deepEqual((await t.look()).out, { text: "셋", backend: "idb", warn: "" }); assert.ok((await t.run(keptAside)).out > 0);
+      }),
+    ]);
+    console.log("storage rollback ok");
+  } finally { await b.close(); }
+})().catch(e => { console.error(e); process.exit(1); });
