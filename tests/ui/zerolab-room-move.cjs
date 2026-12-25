@@ -23,6 +23,14 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       H.setDelay(500); await start(); H.setRoom("room-B"); await w(900);
       r.moved = keys(); r.log = document.body.innerText.includes("앞 대화방에서 만들던 '가상 쪽지' 결과를 그 방에 저장했어요."); r.viewerB = document.querySelector(".zae-viewer").hidden;
       H.setRoom("room-A"); await H.open("user.note"); await w(200); r.shown = (document.querySelector(".zae-viewer .zae-iframe")?.srcdoc || "").includes("가상 결과");
+      // Back before it is done: shown at once, and not called "the other room". Records or the room wiped on the way: nothing comes back.
+      const wait = ms => { document.getElementById("zl-toast")?.remove(); H.setDelay(ms); };
+      wait(700); await start(); H.setRoom("room-B"); await w(100); H.setRoom("room-A"); await H.open("user.note"); await w(1000);
+      r.back = [keys().length, document.querySelectorAll(".zae-recbar option").length, document.getElementById("zl-toast")?.textContent];
+      await deleteRoomAddonData("room-A"); await H.open("user.note"); wait(600); await start(); H.setRoom("room-B"); await deleteRoomAddonData("room-A"); await w(1000); r.wiped = [keys().length, [...H.store.keys()].filter(k => /room\.room-A/.test(k)).length];
+      H.setRoom("room-A"); await start(); H.setRoom("room-B"); await w(50); await mutateAddon(null, async tx => { delete tx.manifest.presets["user.note"]; }); await w(900); r.gone = keys().length;
+      await mutateAddon(null, async tx => { tx.manifest.presets["user.note"] = { bytes: 100 }; }); H.setRoom("room-A"); H.setDelay(0); await start(); await w(300);
+      H.setDelay(500); r.again = keys().length;
       // Cancelling still throws the answer away.
       await start(); press("취소"); await w(800); r.cancelled = keys().length;
       // Full: told before anything is asked.
@@ -37,6 +45,7 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     });
     assert.equal(out.installed, true, "a fenced module installs");
     assert.deepEqual(out.moved, ["room-A"], "saved once, in the room it was made in"); assert.ok(out.log, "and says so"); assert.equal(out.viewerB, true); assert.ok(out.shown);
+    assert.deepEqual(out.back, [2, 2, "생성 완료"], "shown on return"); assert.deepEqual(out.wiped, [0, 0], "deleted records stay deleted"); assert.equal(out.gone, 0, "nor for a module that was removed"); assert.equal(out.again, 1);
     assert.equal(out.cancelled, 1, "a cancelled answer is not kept");
     assert.equal(out.askedWhenFull, 0, "no paid request when it could not be saved"); assert.ok(out.told);
     assert.ok(!out.official.some(x => x.includes("fork")), out.official.join()); assert.ok(out.own.some(x => x.includes("fork")));

@@ -19,6 +19,11 @@ const root=path.resolve(__dirname,'../..');
  assert.equal(await body(),'자동으로 바뀐 설명','no: nothing is saved');assert.equal(await p.inputValue('#zlm-card-body'),'내가 쓴 설명','and what was typed is still there');
  await p.click('[data-action=save-card]');await answer(true);assert.equal(await body(),'내가 쓴 설명','yes: my text');
  await edit('두 번째 글');await p.click('[data-action=save-card]');await p.waitForTimeout(500);assert.equal(await body(),'두 번째 글','nothing changed behind it: no question');
+ // A card stamped by a clock that runs ahead (a restored backup): what the player does now still wins.
+ await p.evaluate(async()=>{const T=window.testBook,st=await T.getState(),c=st.rooms[T.hostRoomId()].cards.find(x=>x.id==='a');c.updatedAt=Date.now()+9e7;await T.saveState(st,'test');await T.refreshPanel();});
+ await edit('빠른 시계 뒤의 글');await p.click('[data-action=save-card]');await p.waitForTimeout(500);assert.equal(await body(),'빠른 시계 뒤의 글');
+ await p.evaluate(()=>{window.testBook.selectArchiveTab('library');});await p.click('[data-card-view-id=a] [data-action=delete-card]');await p.click('#zlm-confirm-foot .ok');await p.waitForTimeout(500);
+ assert.equal(await p.evaluate(async()=>{const T=window.testBook;return (await T.getState()).rooms[T.hostRoomId()].cards.find(x=>x.id==='a').deleted;}),true,'and a deletion holds');
  await p.evaluate(()=>window.testBook.selectArchiveTab('ooc'));await p.waitForSelector('.zlm-ooc-entry');await p.click('.zlm-ooc-entry summary');
  const ooc=await p.evaluate(()=>{const e=document.querySelector('.zlm-ooc-entry');return {text:e.innerText,buttons:[...e.querySelectorAll('[data-action]')].map(x=>x.dataset.action)};});
  assert.ok(ooc.text.includes('가상 질문')&&ooc.text.includes('가상 대답'));assert.deepEqual(ooc.buttons,['edit-card','delete-card']);

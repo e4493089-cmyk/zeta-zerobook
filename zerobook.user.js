@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.11.37
+// @version      1.11.38
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.37"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.38"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -1217,8 +1217,8 @@
       if(locked||differs)await vaultWrite("state-before",null,null,kept);
       await vaultWrite("state",state);await vaultWrite("snapshots",snapshots);
       if(!equalData(state,await vaultRead("state"))||!equalData(snapshots,await vaultRead("snapshots"))||!equalData(state,await get(STORE.state,null)||state))throw Error("저장본 비교 실패 · GM 원본 유지");
-      await migrateAddonStorage("gm","idb");
-      await set(VAULT_MODE,"idb");storageMark("idb",state.revision);
+      // An add-on result saved meanwhile waits for the new place. (+)
+      await serializedMutation("addon",async()=>{await migrateAddonStorage("gm","idb");await set(VAULT_MODE,"idb");storageMark("idb",state.revision);});
       try{await navigator.storage?.persist?.();}catch(_){}
     }else{
       if(!await zlmConfirm("IndexedDB의 최신 상태를 GM 저장소에 복사한 뒤 전환할까요? 데이터가 크면 저장 한도에 걸릴 수 있습니다."))return;
@@ -1226,8 +1226,7 @@
       if(!state)throw Error("IndexedDB 원본이 없습니다.");
       await set(STORE.state,state);await set(STORE.snapshots,snapshots);
       if(!equalData(state,await get(STORE.state,null))||!equalData(snapshots,await get(STORE.snapshots,[])))throw Error("GM 저장본 비교 실패 · IndexedDB 유지");
-      await migrateAddonStorage("idb","gm");
-      storageMark("gm",state.revision);await set(VAULT_MODE,"gm");vaultLive=false;vaultResume=null;
+      await serializedMutation("addon",async()=>{await migrateAddonStorage("idb","gm");storageMark("gm",state.revision);await set(VAULT_MODE,"gm");vaultLive=false;vaultResume=null;});
     }
   }
   async function resetToLegacyStorage(){
@@ -3082,7 +3081,7 @@
     await reconcileArchive(id,true);const state=await getState(),target=state.rooms[id],latest=target?.cards.find(x=>x.id===cardId);
     if(id!==hostRoomId()||!latest||latest.deleted||latest.stale||isLocked(latest)||!equalData(latest,c))throw Error("원문 또는 기억이 변경되어 수정하지 않습니다.");
     captureMemoryRevision(target,"기억 원문 검수 전");
-    target.cards=normalizeCards([...target.cards,{...latest,body:v.body.trim(),updatedAt:now()}]);target.updatedAt=now();await saveState(state,"원문 검수 반영");
+    target.cards=normalizeCards([...target.cards,{...latest,body:v.body.trim(),updatedAt:Math.max(now(),latest.updatedAt+1)}]);target.updatedAt=now();await saveState(state,"원문 검수 반영");
     status("원문 검수 수정 완료");
   }
   // Who deleted a record and on what proof. (+)
@@ -4551,7 +4550,7 @@
     if(c.type==="ooc"){c.mode="off";c.source="manual";c.sourceRefs=[];c.stale=false;c.oocChat={user:document.getElementById("zlm-ooc-user").value.trim(),reply:document.getElementById("zlm-ooc-reply").value.trim(),legacy:c.body};c.body=[c.oocChat.legacy,c.oocChat.user,c.oocChat.reply].filter(Boolean).join("\n\n");}
     if(!c.title||!c.body)throw Error("제목과 내용을 입력하세요.");
     const edited=room.cards.find(x=>x.id===c.id);if(libraryEditing&&edited&&(edited.deleted||edited.updatedAt!==libraryEditing.updatedAt)&&(!await zlmConfirm("편집하는 동안 이 기억이 "+(edited.deleted?"지워졌어요":"바뀌었어요")+". 지금 쓴 내용으로 저장할까요? 그 사이 바뀐 내용은 덮어써요.")||id!==hostRoomId()))return;
-    if(edited)for(const key of ["hiding","mistaken","suspects"])c[key]=edited[key];
+    if(edited){c.updatedAt=Math.max(now(),edited.updatedAt+1);for(const key of ["hiding","mistaken","suspects"])c[key]=edited[key];}
     if(edited&&c.mode==="off")c.resumeMode=edited.mode==="off"?edited.resumeMode:edited.mode;
     if(noteKind(c)){if(!NOTE_TYPES.includes(c.type))throw Error("기억 노트 분류 오류");c.mode=["always","auto","off"].includes(c.mode)?c.mode:noteDefaultMode(c.type);const prior=room.cards.find(x=>x.id===c.id);if(!prior||["type","title","body","date","people","knows","uncertain","notKnows","knowledgeDetail","life"].some(k=>JSON.stringify(prior[k])!==JSON.stringify(c[k]))){c.source="memory-manual";c.sourceRefs=[];c.importRefs=[];c.importId="";delete c.evidenceScope;c.stale=false;}}else if(c.type!=="ooc"){const names=loreNameSet(room,[c]);c.keywords=stripLoreNameKeywords(c.keywords,names);c.rules.required=stripLoreNameKeywords(c.rules.required,names);c.rules.excluded=stripLoreNameKeywords(c.rules.excluded,names);c.mode=c.mode==="off"||!c.keywords?"off":"auto";if(edited&&["type","title","body","date"].some(k=>JSON.stringify(edited[k])!==JSON.stringify(c[k]))){c.source="manual";c.sourceRefs=[];c.importRefs=[];c.importId="";delete c.evidenceScope;c.stale=false;}}
     if(c.body.length>100000)throw Error("한 자료는 100,000자 이하로 저장하세요.");
@@ -4562,7 +4561,7 @@
     if(!await zlmDelete("이 자료를 삭제할까요? 기존 요약 원문은 복구 기록으로 유지됩니다."))return;
     const state=await getState(),room=state.rooms[id];if(!room)throw Error("현재 방 없음");
     const c=visibleCards(room).find(x=>x.id===cardId);if(!c)return;
-    room.cards=normalizeCards([...room.cards,{...c,deleted:true,deletedBy:"user",updatedAt:now()}]);room.updatedAt=now();await saveState(state,"개별 기억 삭제");
+    room.cards=normalizeCards([...room.cards,{...c,deleted:true,deletedBy:"user",updatedAt:Math.max(now(),c.updatedAt+1)}]);room.updatedAt=now();await saveState(state,"개별 기억 삭제");
   }
   async function organizeCards(mode){
     const id=roomIdFromUrl(),state=await getState(),room=state.rooms[id];if(!room)throw Error("현재 방 없음");
@@ -6703,7 +6702,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["이어쓰기 뒤 줄거리 중복 수정","이어쓰기를 한 뒤 요약하면 같은 문장이 두 번 적히던 문제를 고쳤어요."],["편집하던 기억을 그대로 저장할 수 있어요","편집하는 동안 자동 요약이 같은 기억을 바꿔도, 내가 쓴 내용으로 저장할지 물어봐요."],["방을 옮겨도 제로랩 결과가 남아요","가져온 모듈로 결과를 만드는 중에 다른 방으로 가도 원래 방에 저장돼요."],["AI 답변을 덜 버려요","AI가 형식을 조금 틀리거나 타로 풀이 일부를 빠뜨려도 쓸 수 있는 내용은 살려요."],["모듈 사본 만들기 수정","그림이 들어 있는 모듈도 사본을 만들 수 있어요."]];
+    const changes=[["기억 저장·삭제가 확실해졌어요","시계가 빠른 다른 기기에서 온 기억을 고치거나 지울 때, 가끔 반영되지 않던 문제를 고쳤어요."],["제로랩 결과가 바로 보여요","모듈로 결과를 만드는 중에 나갔다 돌아와도 완성되면 바로 보여요. 지운 기록이 되살아나지도 않아요."],["요약 대기 숫자가 바로 바뀌어요","제로북 창을 열어 둔 채 새 대화가 수집돼도 숫자가 바로 바뀌어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -9939,8 +9938,11 @@ copied.push(k);
 if(from==="gm"&&to==="idb"){for(const k of copied){try{await addonRawDelete(k,"gm");}catch(_){}}for(const k of old)if(!copied.includes(k))await addonRawDelete(k,"idb");if(mark)await addonRawDelete("moved","idb");}
 else await addonRawWrite("moved",{rev:Number(m.revision)||0,keys:copied},"idb");
 }
+// (+)
+const addonRuns=new Set(),dropRuns=(rid,pids)=>{for(const r of addonRuns)if(r.rid===rid&&(!pids||pids.includes(r.pid)))r.ctrl.abort();};
 async function deleteRoomAddonData(roomId){
 if(!roomId)return;
+dropRuns(roomId);
 await serializedMutation("addon",async()=>{
 const m=await readAddonManifest(),rCfg=await addonRawRead("room."+roomId);if(!rCfg&&!m.rooms?.[roomId])return;
 for(const rec of rCfg?.records||[]){try{await addonRawDelete("record."+roomId+"."+rec.presetId+"."+rec.id);}catch(_){}}
@@ -10479,6 +10481,7 @@ await importZeroLabData(raw);zlToast("전체 백업을 불러왔어요.");void r
 }catch(e){zlError(e?.message||"백업을 불러오지 못했어요.");}
 };f.click();};
 async function clearPresetData(pids,roomIds){
+for(const r of roomIds)dropRuns(r,pids);
 await _m(async tx=>{
 for(const rid of roomIds){
 const rc=await loadRoomCfg(rid),set=new Set(pids),keep=[];
@@ -13699,15 +13702,15 @@ wrap.append(adv);
 openSheet(preset.name,wrap,[sheetCancelButton(),_bt("zae-btn primary",isRegenerate?"다시 생성":"생성",()=>{closeSheet();void startGeneration(preset,opts);})]);
 }
 function recordRoom(cfg,preset,bytes=0){
-const all=cfg.records||[];
-if(all.filter(x=>x.presetId===preset.id).length>=ADDON_LIMITS.recordsPerPreset)throw Object.assign(Error(`이 콘텐츠의 기록 한도(${ADDON_LIMITS.recordsPerPreset}건)에 도달했어요. 오래된 기록을 먼저 삭제해 주세요.`),{zlmReason:"storage-quota"});
-if(addonByteLen(cfg)+all.reduce((s,x)=>s+(x.bytes||0),bytes)>ADDON_LIMITS.roomBytes)throw Object.assign(Error("이 대화방의 제로랩 저장 한도(2MiB)를 초과했어요. 기록을 정리해 주세요."),{zlmReason:"storage-quota"});
+const all=cfg.records||[],full=m=>Object.assign(Error(m),{zlmReason:"storage-quota"});
+if(all.filter(x=>x.presetId===preset.id).length>=ADDON_LIMITS.recordsPerPreset)throw full(`이 콘텐츠의 기록 한도(${ADDON_LIMITS.recordsPerPreset}건)에 도달했어요. 오래된 기록을 먼저 삭제해 주세요.`);
+if(addonByteLen(cfg)+all.reduce((s,x)=>s+(x.bytes||0),bytes)>ADDON_LIMITS.roomBytes)throw full("이 대화방의 제로랩 저장 한도(2MiB)를 초과했어요. 기록을 정리해 주세요.");
 }
 async function saveAddonRecord(rid,preset,rec,candidates,guard){
 const recBytes=addonByteLen(rec);
 if(recBytes>ADDON_LIMITS.recordBytes)throw Object.assign(Error("기록 하나가 128KiB를 넘어요."),{zlmReason:"size-limit"});
 await _m(async tx=>{
-const rCfg=await loadRoomCfg(rid);guard();
+const rCfg=await loadRoomCfg(rid);guard();if(!tx.manifest.presets?.[preset.id])throw Error("모듈이 없어 저장하지 않았어요.");
 recordRoom(rCfg,preset,recBytes);
 const nextRecs=[{id:rec.id,presetId:preset.id,createdAt:rec.createdAt,bytes:recBytes},...(rCfg.records||[])];
 await tx.stageWrite("record."+rid+"."+preset.id+"."+rec.id,rec);rCfg.records=nextRecs;
@@ -13740,14 +13743,15 @@ async function startGeneration(preset,opts){
 if(ui.generating)return;
 const rid=hostRoomId();if(!rid)return;
 const reqId=++ui.reqSeq,seq=ui.viewerSeq,ctrl=new AbortController();
-ctrl.keep=true;ui.abortCtrl=ctrl;ui.generating=true;ui.menuOpen=false;
+const run={rid,pid:preset.id,ctrl};addonRuns.add(run);ctrl.keep=true;ui.abortCtrl=ctrl;ui.generating=true;ui.menuOpen=false;
 ui.lastOpts={...(ui.lastOpts||{}),[preset.id]:{targets:opts.targets.slice(),disabledRefs:[...opts.disabledRefs]}};
 const stateSnap={...clone(ui.state),...opts.inputs},drawSnap=clone(ui.draw),inputs=clone(opts.inputs),targets=opts.targets.slice();
 const alive=()=>!ctrl.signal.aborted&&ui.reqSeq===reqId&&hostRoomId()===rid;
-// Leaving the room lets it finish; the result is saved where it began. (+)
+// Kept for its own room. (+)
 const guard=()=>{if(ctrl.signal.aborted)throw Object.assign(Error("cancelled"),{name:"AbortError"});};
 paintViewer();
-let rec=null,candidates=[];
+let rec=null,candidates=[],lost=false;
+const back=r=>{if(hostRoomId()!==rid)return;addRecordToView(preset,r,ui.viewerSeq);if(ui.activePreset?.id===preset.id)paintViewer();return true;};
 try{
 const st=await getState();guard();recordRoom(await loadRoomCfg(rid),preset);guard();
 const built=buildAddonPrompt(preset,st.rooms?.[rid],targets,inputs,opts.disabledRefs,stateSnap,drawSnap);
@@ -13768,9 +13772,8 @@ if(failed&&diagReason(failed)==="response-format"){runtimeDiag("addon-error",{re
 }
 candidates=parsed.candidates;
 rec={id:"rec_"+now()+"_"+Math.random().toString(36).slice(2,7),presetId:preset.id,presetVersion:preset.version,templateHash:preset._meta?.tplHash||"",createdAt:now(),state:stateSnap,inputs,targets,draw:drawSnap,output:parsed.data,usage:{promptChars:built.system.length+built.user.length,outputChars:String(raw).length}};
-if(!alive()&&!await addonRawRead("preset."+preset.id))return;
 await saveAddonRecord(rid,preset,rec,candidates,guard);
-if(!alive()){if(hostRoomId()===rid)addRecordToView(preset,rec,ui.viewerSeq);zlToast("앞 대화방에서 만들던 '"+preset.name+"' 결과를 그 방에 저장했어요.");return;}
+if(!alive()){zlToast(back(rec)?"생성 완료":"앞 대화방에서 만들던 '"+preset.name+"' 결과를 그 방에 저장했어요.");return;}
 addRecordToView(preset,rec,seq);
 if(failed)zbNotify({feature:"제로랩",message:"빠진 내용을 다시 만들지 못했어요. "+addonErrorMessage(failed),cause:failed});
 else zlToast(parsed.missing?"AI가 빠뜨린 내용이 있어요. 다시 만들어 보세요.":"생성 완료");
@@ -13778,11 +13781,12 @@ else zlToast(parsed.missing?"AI가 빠뜨린 내용이 있어요. 다시 만들�
 if(e?.name==="AbortError"||ctrl.signal.aborted)return;
 if(rec){
 // (+)
-const kept=rec;
-zbNotify({feature:"제로랩",message:"결과를 저장하지 못했어요. "+addonErrorMessage(e),cause:e,critical:true,retry:()=>{void saveAddonRecord(rid,preset,kept,candidates,()=>{}).then(()=>{if(hostRoomId()===rid){addRecordToView(preset,kept,ui.viewerSeq);if(ui.activePreset?.id===preset.id)paintViewer();}zlToast("결과를 저장했어요.");}).catch(err=>zbNotify({feature:"제로랩",message:"결과를 저장하지 못했어요. "+addonErrorMessage(err),cause:err}));}});
+lost=true;const kept=rec,tell=(e,x)=>zbNotify({feature:"제로랩",message:"결과를 저장하지 못했어요. "+addonErrorMessage(e),cause:e,...x});
+tell(e,{critical:true,retry:()=>{void saveAddonRecord(rid,preset,kept,candidates,guard).then(()=>{back(kept);zlToast("결과를 저장했어요.");}).catch(x=>ctrl.signal.aborted||tell(x));}});
 }else zbNotify({feature:"제로랩",message:addonErrorMessage(e),detail:String(e?.message||"").slice(0,160),cause:e,retry:()=>{if(ui.activePreset?.id===preset.id&&hostRoomId()===rid)void startGeneration(preset,opts);}});
 runtimeDiag("addon-error",{reason:diagReason(e)});
 }finally{
+if(!lost)addonRuns.delete(run);
 if(ui.reqSeq===reqId){ui.generating=false;ui.abortCtrl=null;if(ui.activePreset?.id===preset.id&&ui.viewerSeq===seq)paintViewer();}
 }
 }
@@ -15335,10 +15339,11 @@ Return JSON only, with all three lists: {"memories":[{"n":1,"verdict":"keep"},{"
     archiveRefreshTimer=setTimeout(()=>archiveSerial(async()=>{
       if(id!==hostRoomId()||ticket!==refreshTicket)return;
       const checkFull=archiveNeedsFull;archiveNeedsFull=false;
-      let room;
-      try{({room}=await reconcileArchive(id,checkFull));}
+      let room,diff;
+      try{({room,diff}=await reconcileArchive(id,checkFull));}
       catch(e){if(checkFull&&id===hostRoomId())archiveNeedsFull=true;throw e;}
       if(ticket!==refreshTicket||id!==hostRoomId())return;
+      if((diff?.changed.length||diff?.added)&&panelOpen()&&!parentActionBusy)await refreshPanel().catch(()=>{});
       noticeSummaryPause(id,await maybeGenerateArchiveDraft(id,room,false,null,checkFull));
     }).catch(e=>{if(ticket!==refreshTicket||id!==hostRoomId())return;memoryDiag(id,"ledger-or-summary-error",{reason:diagReason(e),detailCode:diagDetail(e)});console.warn("[제로북] 원문 확인 보류",e.message);if(id===hostRoomId()&&!e.zlmQuiet)showToast("대화 수집 또는 자동 요약 실패 · "+(e.message||"원인 확인 필요"),true,e);}),1600);
   }

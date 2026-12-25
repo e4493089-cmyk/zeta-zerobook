@@ -863,3 +863,7 @@
   Leaving the room only detaches the request (`ctrl.keep` in `handleRoomChange`): the answer is already being paid for, so it finishes and is saved under the room id taken at the start, never the current one. No second request is made after leaving. Cancel and closing the viewer still abort it. The three built-in apps have their own request (`runAi`) without `keep` and stop as before.
 - `if(frame&&cached&&compareVersions(` (iOS loader `main`)
   Both the page and the chat frame used to download, compile and store the same 1.6 MB at an update. The frame now runs what is stored unless there is nothing it can run; for one page view it may be one version behind the page.
+- `const addonRuns=new Set(),dropRuns=` (Zero Lab)
+  A request that outlives its room is listed until its result is saved. Deleting the room or that module's records there aborts it, so a late answer or a "try again" cannot bring deleted records back. Only this tab is covered. A module that was removed is refused inside `saveAddonRecord`.
+- `await serializedMutation("addon",async()=>{await migrateAddonStorage(` (`switchArchiveStorage`)
+  The copy and the switch happen under the add-on lock: a result saved in between used to go to the old place after it had been copied.
