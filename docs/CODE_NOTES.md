@@ -853,3 +853,9 @@
   Share of three-letter pieces, both ways, at least 80%. One way or a lower bar also drops different questions built alike ("the most thankful moment" / "the most hurtful moment").
 - `const sameScene=(a,b)=>`
   Share of the new diary's content words (no names, no words of time) that the old one has too. Measured on six real diaries: 0.31-0.47 for the same scene, 0-0.10 for different ones; 0.22 lies between. Under eight words nothing is decided.
+- `const grownTurn=(ref,t)=>`
+  "Continue" adds a reply to the last turn, so its reference changes although every earlier word is still there. A reference is a hash over the turn's rows, so the shorter turn can be recognised from the reference alone, without the older rows; this also frees rooms that an older version had already stopped.
+- `function reopenGrownTurn(room){`
+  The story keeps its text and only gives up the last turn, which the next summary reads again in full. Treating the new reply as an edit would need an AI connection and cuts long replies. An unfinished full build keeps its own reference (checkInitialSource accepts it) so that the reply is read after the build.
+- `function commitInitialPart(` (a small edit gave the turns new refs)
+  The stored build is the one that was given the new references; the answer's references are translated by position. The edited words wait in pendingEdits (holdEdits also counts the parts of the build), so accepting the answer does not lose the edit.
