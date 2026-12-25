@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.11.32
+// @version      1.11.33
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.32"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.33"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -2161,7 +2161,7 @@
     const prior = room.turns.find((t) => t.turnId === turnId || t.turnId===responseId || (t.turnId.startsWith("dom-") && t.user === user && t.ai === aiText));
     if (prior) Object.assign(prior, { turnId, user: user || prior.user, ai: aiText || prior.ai, updatedAt: now() });
     else if (room.seenTurnIds.includes(turnId)) {scheduleArchiveRefresh(roomId,true);return false;}
-    else room.turns.push({ turnId, user, ai: aiText, timestamp, updatedAt: now() });
+    else room.turns.push({ turnId, user, ai: aiText, timestamp: Math.max(timestamp, (room.turns.at(-1)?.timestamp || 0) + 1), updatedAt: now() });
     room.seenTurnIds = [...new Set([...(room.seenTurnIds || []), turnId])].slice(-5000);
     room.turns = uniqueBy(room.turns, "turnId").sort((a, b) => a.timestamp - b.timestamp);
     if (room.turns.length > MAX_TURNS) {
@@ -2318,7 +2318,7 @@
       }
     }
     const existingOldest = room.turns.length ? Math.min(...room.turns.map((t) => t.timestamp)) : now();
-    const baseTime = prepend && room.turns.length ? existingOldest - candidates.length - 1 : now() - candidates.length;
+    const baseTime = prepend && room.turns.length ? existingOldest - candidates.length - 1 : Math.max(now() - candidates.length, (room.turns.at(-1)?.timestamp || 0) + 1);
     const added = candidates.map((item, i) => normalizeTurn({ ...item, timestamp: baseTime + i }, roomId, i));
     if (!added.length) return 0;
     room.turns.push(...added);
@@ -6784,7 +6784,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["러브잇에서 비밀이 새지 않아요","상대가 모른다고 기록된 비밀은 이제 러브잇의 문답, 일기, 메모, 댓글을 쓸 때 AI에게 보내지 않아요. 상대가 알거나 숨기고 있는 일은 그렇다고 알려 줘요."],["서사가 통째로 빠지던 문제","마침표가 거의 없는 아주 긴 서사를 줄일 때 내용이 모두 사라질 수 있던 문제를 고쳤어요."]];
+    const changes=[["러브잇 새 문답이 안 나오던 문제","AI가 예전 질문을 그대로 다시 내놓아 새 문답이 하나도 안 나올 때가 있었어요. 이제 질문을 새로 짓게 하고, 이미 일기로 쓴 장면도 되풀이하지 않게 했어요."],["비밀을 더 꼼꼼히 가려요","상대가 아는지 확실하지 않거나 기록이 없는 비밀도 러브잇에서 빼요."],["최근 대화 순서","기기 시계가 조금 빨라도 새 답변이 항상 마지막 대화로 남아요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -9835,8 +9835,8 @@ if(typeof c==="string"&&c.trim())candidates.push(c.trim().slice(0,maxC));
 }
 return {data,candidates,missing:outSpec.mode==="html"?0:addonMissing};
 }
-// Reference collector: keeps. (+)
-// The character. (+)
+// (+)
+// (+)
 const CHAR_CSS=`.char-pick{position:relative;display:inline-flex;flex:none}.char-pick *{font-family:var(--zl-font),"Malgun Gothic";letter-spacing:0}.char-pick button{cursor:pointer}.char-pill,.char-input,.char-ok{border:1px solid var(--line);border-radius:var(--zl-r-sm);background:var(--surface);color:var(--ink);font-size:12.5px;font-weight:500}.char-pill{display:inline-flex;align-items:center;gap:5px;height:29px;max-width:min(112px,calc(100vw - 246px));padding:0 8px 0 11px}.char-name,.char-text>*{min-width:0;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.char-caret{font-size:11px;color:var(--sub)}.header-acts .char-pick{margin-right:4px}.brand-wrap{display:flex;align-items:center;gap:10px}`;
 function addonMainPerson(room,all=false){
 const count=new Map(),rows=room?.archiveLedger?.rows||[],said0=rows.length?rows.map(spokenNames):(room?.turns||[]).map(t=>[...new Set([...String(t.ai||"").matchAll(/^@([^:\n]{1,40}):/gm)].map(m=>m[1].trim()))]);
@@ -9881,11 +9881,11 @@ const storyEnds=(t,cap)=>{if(t.length<=cap)return t;if(cap<32)return "";const a=
 function collectAddonReferences(preset,room,targets=[],opts={}){
 const disabled=new Set(opts.disabledRefs||[]),records=opts.pastRecords||[];
 const hasPerspective=(preset.references||[]).some(r=>r.perspective==="target"),primaryTarget=targets[0]||"";
-// Notes of a whole stretch and. (+)
+// (+)
 const unknownRefs=new Set(),cutRefs=new Set(),wary=new Set(),others=new Set(),unknownTitles=[],secrets=[],names=[...loreParticipantNameSet(room)];
 if(hasPerspective&&primaryTarget&&room){
 for(const who of new Set(targets.filter(Boolean)))for(const {card,state} of knowledgeRows(room,who)){
-const hidden=state==="unknown"||state==="conflict";if(!hidden&&!/^(mis|sus)/.test(state))continue;
+const hidden=state==="unknown"||state==="conflict";if(!hidden&&!/^(mis|sus|unc)/.test(state)&&(state!=="unrecorded"||card.type!=="knowledge"))continue;
 wary.add(card.id);if(who!==primaryTarget)others.add(card.id);secrets.push({title:factWords(card.title,names).map(storyWord),body:factWords(card.body,names).map(storyWord)});
 if(!hidden)continue;
 for(const ref of card.sourceRefs||[]){unknownRefs.add(ref);if(card.evidenceScope!=="chunk")cutRefs.add(ref);}
@@ -9915,7 +9915,7 @@ if(ref.perspective==="target"&&primaryTarget){
 for(const {card,state} of knowledgeRows(room,primaryTarget)){
 if(!allowTypes.has(card.type)||others.has(card.id)||/^(unknown|conflict|unrecorded)$/.test(state))continue;
 const tag={known:"[알고 있음]",hiding:"[알고 있으나 숨기는 중]",suspects:"[추측·의심 중 · 실제 진실과 다를 수 있음]",mistaken:"[잘못 알고 있음 · 오해만 반영]"}[state]||"[불확실]";
-lines.push(`${tag} ${card.title}: ${/^(mis|sus)/.test(state)?card.knowledgeDetail||card.title+"에 대해 의심하거나 오해하고 있음":card.body}`);
+lines.push(`${tag} ${card.title}: ${/^(mis|sus|unc)/.test(state)?card.knowledgeDetail||card.title+"에 대해 확실히 알지 못함":card.body}`);
 }
 }else{
 for(const c of active){
@@ -9941,7 +9941,7 @@ if((b||await storageBackend())!=="idb")return get(ADDON_PREFIX+k,null);
 const v=await vaultRead(ADDON_PREFIX+k);return v==null&&!b&&addonLeft(k)?get(ADDON_PREFIX+k,null):v;
 }
 async function addonRawWrite(k,v,b=null){if((b||await storageBackend())==="idb"){
-// GM keeps what was not taken over. (+)
+// (+)
 const taken=!b&&addonLeft(k)&&await get(ADDON_PREFIX+k,null)!=null&&await vaultRead(ADDON_PREFIX+k)==null;
 await vaultWrite(ADDON_PREFIX+k,v);if(taken)await Promise.resolve(deleteValue(ADDON_PREFIX+k));
 }else await set(ADDON_PREFIX+k,v);}
@@ -10914,7 +10914,7 @@ const ctrl=new AbortController();ui.abortCtrl=ctrl;busy.hidden=false;busy.replac
 try{
 const rm0=(await getState()).rooms?.[rid],rmUse=o.cut>0&&isA(rm0?.turns)?{...rm0,turns:rm0.turns.slice(0,o.cut)}:rm0;
 if(ctrl.signal.aborted)throw ctrl.signal.reason||Object.assign(Error(),{name:"AbortError"});
-const dis=new Set(o.scope==="recent"?["narrative","cards","people"]:o.scope==="narrative"?["recent"]:[]);
+const dis=new Set(o.scope==="recent"?["narrative","cards","people","known"]:o.scope==="narrative"?["recent"]:[]);
 const col=isTA&&o.arcana&&o.scope==="none"?{refs:{}}:collectAddonReferences(preset,rmUse,o.tgs||[],{disabledRefs:dis,pastRecords:[]});
 if(o.strip)for(const rk of Object.keys(col.refs))col.refs[rk]=String(col.refs[rk]||"").replace(/```InfoBox[\s\S]*?```/gi,"").replace(/\[OOC[^\]]*\]|\(OOC[^)]*\)|<!--[\s\S]*?-->/gi,"").trim();
 const ref=addonRefOnce(col.refs);
@@ -12708,10 +12708,10 @@ return [...book.qa.map(x=>({...x,type:"qna",title:"Q"+x.num+" · "+x.question,bo
 const generate=async(part="all")=>{
 const cfg=state.settings,mode=cfg.answerMode,wantQ=part!=="diary",single=part==="one"||part==="qna",count=part==="one"?1:cfg.questionCount;
 const qs=[],seen=new Set(cfg.preventDuplicate?d.qa.map(x=>String(x.question).trim()):[]);let diary=null,known=0;
-// What the first answer left out is asked for once more; what came is kept. (+)
+// What the first answer left out is asked for once more, without the old questions (some models copy them); what came is kept. (+)
 for(let turn=0;turn<2&&(wantQ&&!qs.length||!single&&!diary);turn++){
-const needQ=wantQ&&!qs.length,needD=!single&&!diary,old=d.diary.filter(x=>x.type==="char").slice(0,5).map(x=>x.title+" - "+String(x.body).slice(0,120)).join(" / "),again=!turn?needQ?"":"이번에는 qa를 빈 배열로 두고 charDiary만 쓴다":needQ?"앞선 답의 문답은 이미 있는 질문이거나 답변이 비어 쓰지 못했다. 새 질문과 charAnswer를 모두 채운다"+(mode==="ai"?". userAnswer도 채운다":""):"앞선 답에 비밀 일기가 빠졌다. qa는 빈 배열로 두고 charDiary의 title과 body만 쓴다";
-let r;try{r=await ai("loveDaily",{count:needQ?count:0,categories:cfg.categories.join(", "),answerMode:mode==="ai"?"AI 대리 작성":"상대만 답변",existingQuestions:cfg.preventDuplicate?exQ():"",diary:needD?"필수":"제외",extraGuide:[G.extraGuide,again,G.refScope==="narrative"?"":"[최근 대화]의 끝이 지금 장면이다."+(needQ?" 질문의 절반 이상은 최근 대화에서 고른다.":"")+(needD?" 일기는 지금 장면을 중심으로 쓴다.":""),needD&&old?"다음 일기에 나온 사건은 다시 쓰지 않는다: "+old:""].filter(Boolean).join("\n")},turn?"빠진 항목 다시 생성 중…":!wantQ?"비밀 일기 생성 중…":single?"새 질문 생성 중…":"문답과 비밀 일기 생성 중…");}
+const needQ=wantQ&&!qs.length,needD=!single&&!diary,old=d.diary.filter(x=>x.type==="char").slice(0,5).map(x=>x.title+" - "+String(x.body).slice(0,120)).join(" / "),again=!turn?needQ?"":"이번에는 qa를 빈 배열로 두고 charDiary만 쓴다":needQ?"앞선 답의 문답은 이미 있는 질문이거나 답변이 비어 쓰지 못했다. 전에 없던 소재로 질문을 새로 짓고 charAnswer를 모두 채운다"+(mode==="ai"?". userAnswer도 채운다":""):"앞선 답에 비밀 일기가 빠졌다. qa는 빈 배열로 두고 charDiary의 title과 body만 쓴다";
+let r;try{r=await ai("loveDaily",{count:needQ?count:0,categories:cfg.categories.join(", "),answerMode:mode==="ai"?"AI 대리 작성":"상대만 답변",existingQuestions:!cfg.preventDuplicate||turn||!d.qa.length?"":exQ()+" (이미 나온 질문이다. 그대로 옮기거나 말만 바꾸지 않는다)",diary:needD?"필수":"제외",extraGuide:[G.extraGuide,again,G.refScope==="narrative"?"":"[최근 대화]의 끝이 지금 장면이다."+(needQ?" 질문은 모두 새로 짓고, 절반 이상은 최근 대화에 나온 일을 소재로 삼는다.":"")+(needD?" 일기는 지금 장면을 중심으로 쓴다.":""),needD&&old?"이미 쓴 일기: "+old+". 여기 나온 사건은 다시 쓰지 않는다. 지금 장면도 이미 썼다면 최근 대화나 서사에서 아직 쓰지 않은 다른 순간을 골라 쓴다.":""].filter(Boolean).join("\n")},turn?"빠진 항목 다시 생성 중…":!wantQ?"비밀 일기 생성 중…":single?"새 질문 생성 중…":"문답과 비밀 일기 생성 중…");}
 catch(e){if(e.name==="AbortError"||!qs.length&&!diary)throw e;break;}
 if(seq!==ui.viewerSeq||book!==d)return;
 if(needQ)for(const x of isA(r.qa)?r.qa:[]){
@@ -12995,7 +12995,7 @@ renderAll();
       if (submitBtn) {
 submitBtn.onclick=act(async()=>{
 const val=by("qna-input").value.trim();if(!val)return;
-const q=current;if(q.mode==="guess"&&q.charAnswer){q.guessAnswer=val;q.revealed=true;drafts.delete(q.id);await sv();await rememberAnswered(q);renderAll();return}const had=!!q.charAnswer,r=had?{reply:await memoAi("두 사람이 함께 답하는 질문: "+q.question+"\n"+P.charName+"가 이미 쓴 답: "+q.charAnswer,[q.charAnswer],val,"메모 작성 중…")}:await mqa(q.question,val);
+const q=current;if(q.mode==="guess"&&q.charAnswer){q.guessAnswer=val;q.revealed=true;drafts.delete(q.id);await sv();await rememberAnswered(q);renderAll();return}const had=!!q.charAnswer,r=had?{reply:await memoAi("두 사람이 함께 답하는 질문: "+q.question+"\n"+P.charName+"가 이미 쓴 답: "+q.charAnswer,[q.charAnswer],val,"메모 작성 중…")}:await mqa(q.question,val);if(seq!==ui.viewerSeq||book!==d)return;
 if(!q.charAnswer&&!r.charAnswer)throw Error("답변을 받지 못했어요.");
 if(!had&&badMemo(r,[String(r.charAnswer),val]))r.reply="";
 Object.assign(q,{userAnswer:val,charAnswer:q.charAnswer||String(r.charAnswer),marginReply:String(r.reply||""),revealed:true});await sv();await rememberAnswered(q);renderAll();if(had&&!r.reply)to("답변은 저장했어요. 메모는 제대로 만들어지지 않아 뺐어요.");
@@ -13134,7 +13134,7 @@ memBtn.onclick=act(()=>toggle(d.id?d:null,P.charName+" · "+d.title+" "+d.body))
 const post=by("btn-post-exchange");
 if(post)post.onclick=act(async()=>{
 const val=by("exchange-input").value.trim();if(!val)return;
-const reply=await memoAi(P.userName+"가 쓴 교환일기를 "+P.charName+"가 읽고 답장을 남긴다.",[],val,"답장 작성 중…");
+const reply=await memoAi(P.userName+"가 쓴 교환일기를 "+P.charName+"가 읽고 답장을 남긴다.",[],val,"답장 작성 중…");if(seq!==ui.viewerSeq||book!==d)return;
 if(!reply)throw Error("답장이 제대로 만들어지지 않았어요. 다시 눌러 주세요.");
 drafts.delete("diary");book.diary.unshift(mkDy({date:day(),type:"mine",exchange:true,author:P.userName,title:"교환일기 · "+P.userName,body:val,comments:[{id:uid("c"),author:P.charName,text:reply,createdAt:now()}]}));
 await sv();renderAll();

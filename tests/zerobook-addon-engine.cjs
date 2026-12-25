@@ -54,7 +54,7 @@ const ctx = vm.createContext({
       : card.suspects?.includes(who) ? "suspects"
       : card.knows?.includes(who) ? "known"
       : card.notKnows?.includes(who) ? "unknown"
-      : "unrecorded"
+      : card.uncertain?.includes(who) ? "uncertain" : "unrecorded"
   })),
   storageBackend: async () => backendMode,
   getState: async () => ({ rooms: bookRooms }),
@@ -236,7 +236,10 @@ assert.equal(ctx.validateAddonPreset(validUserPreset, false).ok, true, "valid us
   const go = card => ctx.collectAddonReferences({ ...validUserPreset, references: [...validUserPreset.references.filter(x => x.id !== "story"), { id: "story", source: "narrative", maxChars: 2000 }] }, make(card), ["서도윤"]).refs;
   let refs = go({ notKnows: ["서도윤"] }); assert.ok(!refs.recent.includes("혼자 있다"), "the turn itself is left out"); assert.match(refs.recent, /날씨가 좋네요[\s\S]*강가로/);
   assert.ok(!refs.story.includes("서랍")); assert.match(refs.story, /강가를 걸었다\. 저녁에는 비가/);
-  for (const x of [{ notKnows: ["서도윤"], evidenceScope: "chunk", sourceRefs: ["t0:h", "t1:h", "t2:h"] }, { mistaken: ["서도윤"] }, { suspects: ["서도윤"] }]) { refs = go(x); assert.ok(!(refs.recent + refs.story).includes("서랍"), "no truth: " + JSON.stringify(x)); assert.match(refs.recent, /날씨가 좋네요[\s\S]*혼자 있다[\s\S]*강가로/, "the rest of the stretch stays"); }
+  for (const x of [{ notKnows: ["서도윤"], evidenceScope: "chunk", sourceRefs: ["t0:h", "t1:h", "t2:h"] }, { mistaken: ["서도윤"] }, { suspects: ["서도윤"] }, { uncertain: ["서도윤"] }, { knows: ["강민재"] }, {}]) { refs = go(x); assert.ok(!(refs.recent + refs.story).includes("서랍"), "no truth: " + JSON.stringify(x)); assert.match(refs.recent, /날씨가 좋네요[\s\S]*혼자 있다[\s\S]*강가로/, "the rest of the stretch stays"); }
+  // 1.11.33: not sure of it, or nothing written down about them: the truth stays out; other notes without a mark are still sent
+  refs = go({ uncertain: ["서도윤"] }); assert.ok(!refs.secrets.includes("서랍")); assert.match(refs.secrets, /\[불확실\] 숨긴 반지: .*확실히 알지 못함/); assert.ok(!go({}).secrets.includes("반지"));
+  refs = go({ type: "event", knows: ["강민재"] }); assert.match(refs.recent, /서랍/);
   refs = go({ knows: ["서도윤"] }); assert.match(refs.recent, /서랍/); assert.match(refs.story, /서랍/);
   // 1.11.25: with two people chosen, what the second one must not know stays out as well
   const two = card => ctx.collectAddonReferences({ ...validUserPreset, references: [{ id: "recent", source: "turns.recent", count: 10, maxChars: 2000 }, { id: "story", source: "narrative", maxChars: 2000 }, { id: "notes", source: "cards", types: ["knowledge"], perspective: "target", maxChars: 2000 }] }, make(card), ["강민재", "서도윤"]).refs;

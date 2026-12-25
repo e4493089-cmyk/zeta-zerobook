@@ -19,10 +19,10 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       const diary = { title: "새 일기", body: "언덕에 간 날" };
       // apart
       await open(); await press('[data-only="qna"]', [{ qa: [q("새 질문 하나")], charDiary: diary }]); let s = await st();
-      assert.deepEqual([s.qa, s.diary, s.asked], [["새 질문 하나", "옛 질문"], ["등대에 간 날"], 1], "questions only: the diary is left alone");
+      assert.deepEqual([s.qa, s.diary, s.asked], [["새 질문 하나", "옛 질문"], ["등대에 간 날"], 1], "questions only: the diary is left alone"); assert.match(s.system, /옛 질문 \(이미 나온 질문이다/);
       await open(); await press('[data-only="diary"]', [{ qa: [q("새 질문 하나")], charDiary: diary }]); s = await st();
       assert.deepEqual([s.qa, s.diary, s.asked], [["옛 질문"], ["언덕에 간 날", "등대에 간 날"], 1], "diary only: no question is added");
-      assert.ok(s.system.includes("등대에 간 날"), "earlier diaries are sent so that they are not repeated");
+      assert.ok(s.system.includes("등대에 간 날"), "earlier diaries are sent so that they are not repeated"); assert.match(s.system, /아직 쓰지 않은 다른 순간/);
       // what has just happened is sent, also for a book that never touched the setting; a chosen range is kept
       const sends = async gen => { await p.evaluate(async ([key, qa, diary, gen]) => { H.room = { ...(await getState()).rooms["room-A"] }; H.room.turns = Array.from({ length: 30 }, (_, i) => ({ user: "가상 말 " + i + "번", ai: "@가상 A: " + "나".repeat(300) })); await addonRawWrite(key, { v: 1, profile: { userName: "가상 나", charName: "가상 A" }, gen, qa, diary }); await H.open("official.love-it"); }, [key, old, oldDiary, gen]); await p.waitForTimeout(350); await press('[data-only="diary"]', [{ qa: [], charDiary: diary }]); return (await st()).system; };
       s = await sends({ refScope: "narrative" }); assert.ok(s.includes("가상 말 29번") && !s.includes("가상 말 5번"), "the newest turns reach the AI"); assert.match(s, /일기는 지금 장면을 중심으로/);
@@ -34,7 +34,7 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
           H.room.turns = Array.from({ length: 30 }, (_, i) => ({ turnId: "t" + i, ref: "t" + i, user: "가상 말 " + i + "번", ai: "@가상 A: 응." })); H.room.turns[28].ai = "@가상 B: 반지를 서랍 밑에 숨겼다. 바람이 분다.";
           await addonRawWrite(key, { v: 1, profile: { userName: "가상 나", charName: "가상 A" }, gen: { refScope, scopeSet: true }, qa, diary }); await H.open("official.love-it"); }, [key, old, oldDiary, refScope, hidden, own]); await p.waitForTimeout(350);
         await press('[data-only="diary"]', [{ qa: [], charDiary: diary }]); const sent = (await st()).system;
-        assert.ok(!/반지|서랍|가상 말 20번/.test(sent), refScope + ": the secret is not sent"); assert.match(sent, /알고 있으나 숨기는 중\] 깨진 컵/);
+        assert.ok(!/반지|서랍|가상 말 20번/.test(sent), refScope + ": the secret is not sent"); assert.equal(sent.includes("알고 있으나 숨기는 중] 깨진 컵"), refScope !== "recent", "recent talk only means only that");
         assert.equal(sent.includes("바람이 분다"), refScope !== "narrative"); assert.equal(sent.includes("비가 왔다"), refScope !== "recent"); assert.equal(sent.includes("소풍"), refScope !== "recent");
       }
       await p.evaluate(() => { H.known = null; });
@@ -46,7 +46,7 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       await open(); await press("#btn-generate-all", [{ qa: [q("옛 질문")], charDiary: "글만 온 일기" }, "fail"]); s = await st();
       assert.deepEqual([s.qa, s.diary[0], s.asked], [["옛 질문"], "글만 온 일기", 2], "a diary sent as plain text counts, and a failed second request loses nothing"); assert.match(s.toast, /새 문답은 나오지 않아/);
       await open(); await press('[data-only="qna"]', [{ qa: [q("옛 질문")] }, { qa: [q("옛 질문")] }]); s = await st();
-      assert.deepEqual([s.qa.length, s.asked], [1, 2], "asked twice at most"); assert.match(s.toast, /이미 있던 질문만/);
+      assert.deepEqual([s.qa.length, s.asked], [1, 2], "asked twice at most"); assert.ok(!s.system.includes("옛 질문") && s.system.includes("전에 없던 소재"), "1.11.33: nothing to copy the second time"); assert.match(s.toast, /이미 있던 질문만/);
       // reply under the memo
       await open(); await p.evaluate(() => document.querySelector(".loveit-shell>div").shadowRoot.querySelector('[data-go-tab="qna"]').click()); await p.waitForTimeout(200);
       s = await st(); assert.deepEqual(s.notes, ["가상 A의 메모 첫 메모"]);

@@ -842,3 +842,6 @@
   room.turns is sorted by timestamp whenever a room is loaded. A turn seen for the first time gets the current time, also when it is an old one (a longer read, or one deleted turn that lets an older one back into the 50). Times are lowered from the newest turn backwards so that the order of the conversation always wins; it also repairs rooms saved in the wrong order.
 - `preset={...preset,references:[{id:"known",`
   The partner writes here: what they do not know stays out of every reference, whatever range is chosen. A reference with perspective "target" switches the protection on (collectAddonReferences). It is added in code and not in addons/love-it/preset.json, so that a copy installed earlier is protected as well.
+- `collectAddonReferences`, 1.11.33: "uncertain" and a knowledge card with nothing recorded about the person count as not known. Sentences and cards that tell them are left out; whole turns are cut only for "unknown" and "conflict".
+- `else room.turns.push({ turnId, user, ai: aiText`
+  The time of a new answer comes from the server, other times from the device. It is always put after the last known turn.

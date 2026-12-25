@@ -20,4 +20,10 @@ const cut = all.slice(0, 70).filter(t => t.turnId !== "t65"); assert.deepEqual(s
 assert.deepEqual(see(r, [...cut, all[70]]).slice(-2), [69, 70], "the next new turn is last");
 // an order that is already wrong is put right, and known times are kept when they are fine
 r = { turns: [{ ...all[0], timestamp: 9e6 }, { ...all[1], timestamp: 5 }, { ...all[2], timestamp: 6 }] }; assert.deepEqual(see(r, all.slice(0, 3)), [0, 1, 2]); assert.deepEqual(r.turns.slice(1).map(t => t.timestamp), [5, 6]);
+// 1.11.33: the clock of the device may be ahead of the server; a new answer still comes last
+const push = src.match(/else (room\.turns\.push\(\{ turnId, user, ai: aiText.*\);)/)[1], add = Function("room", "turnId", "user", "aiText", "timestamp", "now", push);
+r = { turns: [] }; see(r, all.slice(0, 5)); add(r, "t5", "말", "답", clock - 300000, () => clock); assert.deepEqual(order(r), range(0, 6));
+add(r, "t6", "말", "답", clock + 300000, () => clock); assert.equal(r.turns.at(-1).timestamp, clock + 300000, "a normal time is kept"); assert.deepEqual(order(r), range(0, 7));
+const base = src.match(/const baseTime = (.*);/)[1], at = Function("prepend", "room", "existingOldest", "candidates", "now", "return " + base);
+assert.ok(at(false, r, 0, [1, 2], () => clock) > clock + 300000); assert.ok(at(true, r, 1000, [1, 2], () => clock) < 1000);
 console.log("recent order ok");
