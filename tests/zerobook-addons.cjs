@@ -22,7 +22,7 @@ async function check(s){
   const start=s.indexOf("  function refineBubble("),end=s.indexOf("\n  }\n",s.indexOf("  function bindAddonSlot(",start));
   const init=new Function("vars","document",`
     const hostRoomId=()=>vars.id,get=async()=>vars.mode,set=async(k,v)=>vars.mode=v;
-    const window={confirm:()=>true},getSettings=async()=>({apiProvider:"openrouter",apiModels:{openrouter:"test"}});
+    const zlmConfirm=async()=>true,getSettings=async()=>({apiProvider:"openrouter",apiModels:{openrouter:"test"}});
     const ZAE_SVG={gear:'<svg></svg>'};
     const askAI=async(p,j,m,o)=>{vars.calls++;vars.model=o.expectedModel;return "수정"};
     ${require("./addon-dependencies.cjs")(s)}

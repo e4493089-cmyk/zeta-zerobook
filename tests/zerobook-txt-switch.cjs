@@ -6,7 +6,7 @@ async function check(src){
     let writes=0,downloads=0,asked=0,output;
     const deps={reconcileArchive:async()=>{if(mode==="firefox")throw Error('Permission denied to access property "then"');return {room}},
       reconcileForSummary:async()=>({room}),normalizeNarrative:()=>({}),archiveTurns:x=>x,isOoc:()=>false,
-      confirm:m=>{asked++;if(!m.includes("2구간부터"))throw Error("wrong part");return mode!=="cancel"},
+      zlmConfirm:m=>{asked++;if(!m.includes("2구간부터"))throw Error("wrong part");return mode!=="cancel"},
       getState:async()=>{const a=JSON.parse(JSON.stringify(room));if(mode==="changed")a.initialBuild.next++;return {rooms:{a}}},
       getSettings:async()=>({}),initialNarrativeBase:j=>j.narrative,narrativeTarget:()=>5000,notePromptContext:()=>({}),combinedGuide:()=>"",
       narrativeManualManifest:(id,part,total,refs)=>({part,total,refs}),narrativeManualPacket:(m,base,t)=>{if(base!=="kept"||t[0].ref!=="b")throw Error("wrong input");return "packet"},

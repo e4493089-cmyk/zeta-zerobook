@@ -50,7 +50,7 @@ function setup(roomExtra = {}, { confirmResult = true, commitFails = false, pref
     getSettings: async () => ({ narrativeMax: 6000 }), narrativeTarget: () => 6000,
     narrativePrefix: () => { if (prefixFails) throw Error("대화 원문이 변경됐어요."); },
     parseNarrativeResult: raw => { const v = JSON.parse(raw); return { summary: v.summary.trim(), segment: String(v.segment || "").trim(), cards: [], updates: [] }; },
-    confirm: m => { log.confirms.push(m); return confirmResult; },
+    zlmConfirm: m => { log.confirms.push(m); return confirmResult; },
     commitArchiveDraft: async (id, raw, apply, task, verified) => {
       log.commits.push({ id, raw, apply, verified, draft: JSON.parse(JSON.stringify(state.rooms[id].archiveDraft)) });
       if (commitFails) throw Error("저장 중 실패");

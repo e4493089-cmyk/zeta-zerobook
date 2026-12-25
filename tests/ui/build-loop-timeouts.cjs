@@ -38,6 +38,8 @@ const root=path.resolve(__dirname,'../..');
    __testRoom:async id=>(await window.testBook.getState()).rooms[id]});
  });
  await p.addScriptTag({content:s});
+ // Says yes to ZeroBook's own questions, as the browser dialog handler above did.
+ await p.evaluate(()=>{new MutationObserver(()=>document.querySelector('#zlm-confirm-foot .ok')?.click()).observe(document.body,{childList:true});});
  const good=`(()=>{let n=0;return ()=>{n++;return JSON.stringify({summary:'그는 오래전 약속을 떠올리며 길을 나섰다. '.repeat(40)+' 구간'+n,segment:'구간 '+n+'에서 그는 약속을 떠올리며 길을 나섰다. '.repeat(6)+' 고유'+n,cards:[{type:'event',title:'구간 '+n+' 약속',body:'그는 구간 '+n+'에서 약속을 떠올렸다.',date:'',keywords:'약속',source:[1]}],updates:[{id:'',type:'event',title:'구간 '+n+' 사건',body:'구간 '+n+'의 사건이 일어났다.',keywords:'사건',date:'',source:[1],people:[],knows:[],uncertain:[],life:'active',importance:3}]});};})()`;
  // seed (each run starts from a fresh room): 400 turns of ~1,200 characters, an OpenAI connection with a fake key
  await p.evaluate(()=>{window.__seed=async()=>{

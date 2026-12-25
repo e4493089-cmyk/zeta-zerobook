@@ -16,13 +16,13 @@ for(const branch of [fs.existsSync(path.join(root,'zerobook-beta.user.js'))?'bet
  const saved=JSON.stringify(local.rooms.B);
  const payload=localBackupPayload(local,{geminiKey:"FAKE_TOKEN"},'A');
  if(JSON.stringify(payload).includes('FAKE_TOKEN'))throw Error("token");
- const {incoming,id}=backupRestorePlan(payload);
+ const {incoming,id}=await backupRestorePlan(payload);
  const x=mergeRoomBackup(local,incoming,id),y=mergeRoomBackup(x,incoming,id);
  if(JSON.stringify(y.rooms.B)!==saved||JSON.stringify(y.rooms.A.cards)!==JSON.stringify(x.rooms.A.cards))throw Error('merge');
  let rejected=0;
- for(const bad of [{...payload,roomId:"B"},{...payload,state:{rooms:[]}}])try{backupRestorePlan(bad)}catch{rejected++}
+ for(const bad of [{...payload,roomId:"B"},{...payload,state:{rooms:[]}}])try{await backupRestorePlan(bad)}catch{rejected++}
  if(rejected!==2)throw Error("wrong scope");
- const all=localBackupPayload(local,{}),plan=backupRestorePlan(all);
+ const all=localBackupPayload(local,{}),plan=await backupRestorePlan(all);
  if(plan.id!==null||Object.keys(mergeStates(local,plan.incoming).rooms).length!==2)throw Error("full backup");
  for(let i=0;i<15;i++)await window.testBook.openPanel();
  if(document.querySelectorAll('#zlm-overlay').length!==1||document.querySelectorAll('#zlm-resume-summary').length!==1)throw Error('duplicate panel');

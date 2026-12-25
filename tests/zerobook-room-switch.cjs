@@ -10,7 +10,7 @@ async function check(action,change){
  const rooms={A:{archiveDraft:{format:'mock'},cards:['A']},B:{archiveDraft:{format:'mock'},cards:['B']}};
  const noop=()=>{},ctx={roomGeneration:0,parentActionBusy:false,saveInFlight:null,hostRoomId:()=>id,roomIdFromUrl:()=>id,
   document:{getElementById:()=>({value:'raw-A'})},getState:async()=>{await pause('read');return {rooms}},
-  archiveSerial:async f=>{await pause('queue');return f()},confirm:()=>true,
+  archiveSerial:async f=>{await pause('queue');return f()},zlmConfirm:()=>true,zlmDelete:()=>true,
   saveState:async()=>writes.push('save'),commitArchiveDraft:async k=>writes.push(k),
   mergeExactDuplicates:()=>({removed:1,cards:[]}),captureMemoryRevision:noop,now:()=>1,
   get:async()=>{await pause('read');return null},carrierKey:x=>x,deleteRoom:async()=>writes.push(id),

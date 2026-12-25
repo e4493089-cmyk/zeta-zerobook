@@ -112,12 +112,12 @@ async function backupChecks(){
   const before=JSON.stringify(local),one=api.localBackupPayload(local,env.settings,'a'),cloud=api.cloudRoomPayload(local,'a');
   for(const packet of [one,cloud]){
     assert.deepEqual(Object.keys(packet.state.rooms),['a']);assert.equal(packet.scope,'room');
-    assert(!/private-|local-secret/.test(JSON.stringify(packet)));assert.equal(api.backupRestorePlan(packet).id,'a');
+    assert(!/private-|local-secret/.test(JSON.stringify(packet)));assert.equal((await api.backupRestorePlan(packet)).id,'a');
   }
   assert(!cloud.settings);assert(one.settings.carrierRooms.a.enabled);
   const full=api.localBackupPayload(local,env.settings);
-  assert.equal(api.backupRestorePlan(full).id,null);assert(full.settings.summaryGuide);assert(!full.settings.openRouterKey);
-  assert.equal(api.backupRestorePlan(full.state).id,null);
+  assert.equal((await api.backupRestorePlan(full)).id,null);assert(full.settings.summaryGuide);assert(!full.settings.openRouterKey);
+  assert.equal((await api.backupRestorePlan(full.state)).id,null);
   const contaminated=copy(one);
   contaminated.state.tombstones=[{id:'b1',timestamp:999999}];contaminated.state.processedQueueIds=['other'];
   contaminated.settings={summaryGuide:'replace',semanticRooms:{},carrierRooms:{a:{userNote:'new',enabled:true},b:{userNote:'replace'}}};
@@ -147,15 +147,15 @@ async function backupChecks(){
   }
   assert.equal(JSON.stringify(local),before);
   assert.throws(()=>api.mergeRoomBackup(local,full.state,'a'));
-  assert.throws(()=>api.backupRestorePlan({...one,roomId:'b'}));assert.throws(()=>api.backupRestorePlan({...one,scope:'typo'}));
+  await assert.rejects(()=>api.backupRestorePlan({...one,roomId:'b'}));await assert.rejects(()=>api.backupRestorePlan({...one,scope:'typo'}));
   const old=copy(contaminated);delete old.scope;delete old.roomId;
-  assert.equal(api.backupRestorePlan(old,'zeta-memory-room-2026.json.gz').id,'a');
-  assert.equal(api.backupRestorePlan(old,'zeta-memory-backup-2026.json').id,'a');
-  env.choice='2';assert.equal(api.backupRestorePlan(old,'renamed').id,null);
-  env.choice=null;assert.equal(api.backupRestorePlan(old,'renamed'),null);
+  assert.equal((await api.backupRestorePlan(old,'zeta-memory-room-2026.json.gz')).id,'a');
+  assert.equal((await api.backupRestorePlan(old,'zeta-memory-backup-2026.json')).id,'a');
+  env.choice='2';assert.equal((await api.backupRestorePlan(old,'renamed')).id,null);
+  env.choice=null;assert.equal((await api.backupRestorePlan(old,'renamed')),null);
   const legacyData={memories:[{roomId:'c',title:'legacy',content:'imported'}],conversations:{c:{messages:Array.from({length:144},(_,i)=>'m'+i)}}};
-  const restored=api.mergeStates(local,api.backupRestorePlan(legacyData).incoming);
-  const twice=api.mergeStates(restored,api.backupRestorePlan(legacyData).incoming);
+  const restored=api.mergeStates(local,(await api.backupRestorePlan(legacyData)).incoming);
+  const twice=api.mergeStates(restored,(await api.backupRestorePlan(legacyData)).incoming);
   assert(twice.rooms.c.longMemory.content.includes('imported'));assert.equal(twice.rooms.b.turns[0].ai,'private-b');
   const ids=[...twice.rooms.c.turns,...twice.rooms.c.pendingSummary.flatMap(x=>x.turns)].map(t=>t.turnId);
   assert.equal(ids.length,72);assert.equal(new Set(ids).size,72);

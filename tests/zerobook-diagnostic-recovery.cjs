@@ -25,7 +25,7 @@ for(const name of ['saveState','requestMayHaveBeenGenerated','apiTransportError'
  tries=0;c.cloudRequest=()=>{tries++;throw Error('api-auth-or-key')};
  await assert.rejects(c.readCloudEntry({},{}));assert.equal(tries,1);
  const initial={revision:1,rooms:{r:{value:1}}},fresh={revision:2,rooms:{r:{value:1},b:{value:3}}};
- Object.assign(c,{getCloudSettings:()=>({}),cloudRequest:()=>({}),document:{getElementById:()=>({value:'0'})},cloudItems:[{slot:'slot'}],decryptCloudBackup:()=>({format:'zeta-memory-backup-v2',state:{rooms:{r:{value:2}}}}),cloudSlot:()=>'slot',confirm:()=>true,status:()=>{},mergeRoomBackup:(a,b)=>({...a,rooms:{...a.rooms,...b.rooms}})});
+ Object.assign(c,{getCloudSettings:()=>({}),cloudRequest:()=>({}),document:{getElementById:()=>({value:'0'})},cloudItems:[{slot:'slot'}],decryptCloudBackup:()=>({format:'zeta-memory-backup-v2',state:{rooms:{r:{value:2}}}}),cloudSlot:()=>'slot',zlmConfirm:()=>true,status:()=>{},mergeRoomBackup:(a,b)=>({...a,rooms:{...a.rooms,...b.rooms}})});
  let writes=0;c.getState=()=>writes?fresh:initial;c.saveState=s=>{if(!writes++)throw Error('storage-conflict');assert.equal(s.rooms.b.value,3)};
  await c.restoreCloudBackup();assert.equal(writes,2);
  writes=0;fresh.rooms.r.value=4;await assert.rejects(c.restoreCloudBackup());assert.equal(writes,1);

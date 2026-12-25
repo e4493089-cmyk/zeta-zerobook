@@ -5,7 +5,7 @@ const data=new Map();
 let mounted=0,shown=0,lock=Promise.resolve();
 const doc={body:{appendChild(){mounted++}},createElement(){return {style:{},setAttribute(){},appendChild(){},addEventListener(){},showModal(){shown++}}}};
 function boot(v){
- const ctx={EDITION:{},document:doc,console,editionConflict:false,inChatFrame:false,hostRoomId:()=>"room",STORE:{settings:"settings"},ZEROBOOK_VERSION:v,
+ const ctx={EDITION:{},document:doc,console,editionConflict:false,inChatFrame:false,hostRoomId:()=>"room",STORE:{settings:"settings"},ZEROBOOK_VERSION:v,ensurePanelStyle(){},
  get:async(k,d)=>data.get(k)??d,set:async(k,v)=>data.set(k,v),navigator:{locks:{request(){}}},requestBookLock:(l,k,o,f)=>lock=lock.then(f)};
  vm.runInNewContext(code+"\nthis.check=showInstalledRelease;",ctx);
  return ctx.check;

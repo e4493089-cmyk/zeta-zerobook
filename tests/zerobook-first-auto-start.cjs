@@ -34,7 +34,7 @@ const { load, src } = require("./lib/policy-harness.cjs");
 
   // getInitialJob: automatic never asks, and backs out where a person would have been asked.
   let asked = 0, saved = 0, jobParts = 1, stored;
-  const w2 = { archiveTurns: x => x, isOoc: () => false, hostRoomId: () => "r1", now: () => 5, confirm: () => { asked++; return true; }, initialSizing: async () => ({}), makeInitialJob: () => ({ parts: Array(jobParts).fill([]) }), initialStartNotice: () => "", checkInitialSource: () => [],
+  const w2 = { archiveTurns: x => x, isOoc: () => false, hostRoomId: () => "r1", now: () => 5, zlmConfirm: () => { asked++; return true; }, initialSizing: async () => ({}), makeInitialJob: () => ({ parts: Array(jobParts).fill([]) }), initialStartNotice: () => "", checkInitialSource: () => [],
     reconcileForSummary: async () => ({ room: stored }), getState: async () => ({ rooms: { r1: stored } }), saveState: async () => { saved++; } };
   const j = load(w2, ["getInitialJob"]).ctx;
   stored = room(20); assert.ok(await j.getInitialJob("r1", "api", "p/m", null, true)); assert.equal(asked, 0); assert.equal(saved, 1);
