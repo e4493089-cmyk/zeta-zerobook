@@ -8,7 +8,7 @@ const root=path.resolve(__dirname,'../..');
  await p.route('**/*',route=>route.request().isNavigationRequest()?route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>'}):route.abort());
  await p.goto('https://zeta-ai.io/ko/rooms/demo');
  await p.evaluate(()=>{let m=new Map();Object.assign(window,{GM_getValue:(k,v)=>m.get(k)??v,GM_setValue:(k,v)=>m.set(k,v),GM_deleteValue:k=>m.delete(k),GM_listValues:()=>[...m.keys()],GM_xmlhttpRequest:r=>{queueMicrotask(()=>r.onerror?.({status:0}));return {abort(){}}}})});
- await p.addScriptTag({content:s.replace('  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startBookUI','  window.testBook={openPanel,refreshPanel,selectArchiveTab,getState,saveState,set,injectionHistoryKey,hostRoomId,hashText,managementCards};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startBookUI')});
+ await p.addScriptTag({content:s.replace('  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startBookUI','  window.testBook={renderServerOriginals,openPanel,refreshPanel,selectArchiveTab,getState,saveState,set,injectionHistoryKey,hostRoomId,hashText,managementCards};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startBookUI')});
  await p.evaluate(async()=>{await window.testBook.openPanel();document.querySelectorAll('[role=dialog]').forEach(x=>{if(!x.closest('#zlm-overlay'))x.remove()});const d=document.getElementById('zlm-release-notes');if(d){d.close?.();d.remove()}});
  const card=(id,type,title,extra={})=>({id,type,title,body:title+' 설명',collection:'lore',mode:'auto',keywords:title,rules:{},updatedAt:1e12,createdAt:1e12,importance:3,sourceRefs:[],people:[],source:'lore-ai',...extra});
  const lore=[card('a','place','항구 거리',{updatedAt:1e12+9}),card('b','character','가람',{updatedAt:1e12+8}),card('c','item','은빛 열쇠',{updatedAt:1e12+7}),card('d','event','등불 축제',{updatedAt:1e12+6}),card('e','lore','마법 규칙',{keywords:'',mode:'off',updatedAt:1e12+5}),card('f','keyword','옛 노래',{stale:true,updatedAt:1e12+4})];
@@ -25,6 +25,10 @@ const root=path.resolve(__dirname,'../..');
  const all=s=>p.evaluate(s=>[...document.querySelectorAll(s)].filter(e=>e.offsetParent).map(e=>e.innerText.replace(/\s+/g,' ').trim()),s);
  const tab=t=>p.evaluate(t=>window.testBook.selectArchiveTab(t),t);
  p.on('dialog',d=>d.accept());
+ // A long list of saved turns scrolls; its rows are never squeezed to a line (1.10.116).
+ await p.evaluate(()=>{const T=window.testBook;T.selectArchiveTab('engine');document.querySelectorAll('#zlm-story-tabs button')[2].click();T.renderServerOriginals(document.getElementById('zlm-engine-log'),[...Array(50)].map((_,i)=>({ref:'r'+i,user:'가상 질문 '+i,ai:'가상 답변'})),'demo');});
+ assert.ok(await p.evaluate(()=>[...document.querySelectorAll('#zlm-engine-log>.zlm-raw-turn')].every(d=>d.getBoundingClientRect().height>=38)),'raw turn rows keep their height');
+ await p.click('#zlm-story-tabs [data-lore-tab=summary]');
  for(const size of [{width:375,height:800},{width:1280,height:800}]){
   await p.setViewportSize(size);
   // People: everyone at a glance, then one person on one screen.
