@@ -187,3 +187,149 @@
   o: title, name(), list() -> [{key,name,meta,on}], choose(item), add(name). The menu reads the records again each time it opens. Who a Zero Lab app is about: the name button in its header and the menu under it.
 - `async function startGeneration(preset,opts){`
   One request at a time per viewer. Everything the request depends on is fixed at start; a cancelled or superseded request can neither save nor repaint.
+- `function memoryApiProfile(modelKey){`
+  Conservative defaults for unknown/custom models; larger batches only for known long-context text models.
+- `if(provider==="openrouter"&&!meta)contextTokens=Math.min(contextTokens`
+  OpenRouter without published numbers stays inside what the id rules allow, but never above 200k unverified.
+- `if(fp&&cache[key]?.refused===fp)return modelMeta.get(key)||null;`
+  A key the provider refused is not asked about again until it changes (or a connection test passes), reloads included.
+- `const CARRIER_EVERY = [1,3,5,10,15,20];`
+  The full memory block is added every N user turns; in between only keyword-triggered lorebook entries are added.
+- `const INJECT_ITEMS={narrative:{label:"장기기억 요약",levels:["on","off"]},lo`
+  Which kind of memory each switch controls. "lore" is the keyword lorebook collection, the rest are memory notes by type.
+- `const mutationQueues=new Map();`
+  Settings and archive transactions have separate queues. Web Locks coordinate same-origin tabs when available.
+- `const STORAGE_MARK="zetaMemory.v2.storageMark."+EDITION.id;`
+  Where and at which revision this browser last saved. No content and no key: only used to notice that the script manager went back to older data.
+- `return {format:"zeta-memory-backup-v2",scope:"room",roomId:id,exported`
+  Only memory and raw dialogue; API keys, credentials, current carrier journals and settings are not exported.
+- `const fb=/^claude-(?:fable-5-[12]|opus-5(?:-5)?|sonnet-5-5)$/.test(mod`
+  Refusals on these models retry on a fallback model server-side; thinking stays at the model's default.
+- `if(code==="model_not_found")void gptLoadModels().catch(()=>{});`
+  The saved list may be stale: refresh it so the model picker stops offering a model that no longer works.
+- `if(requestMayHaveBeenGenerated(error))return 0;`
+  Dropped after ten minutes with no answer: the reply was probably billed already, so ask instead of paying twice.
+- `if(turns.length>Math.max(interval*2,40)||partInputChars(turns)>50000)r`
+  A large model may plan a long room as one part, so the automatic start has its own limit on what it may send.
+- `const firstStartAskedKey="zetaMemory.v2.firstStartAsked";`
+  Asked once, after the first build the user started by hand. Closing the window counts as "keep doing it myself".
+- `async function collectFullHistoryNow(roomId,run){`
+  A slow part may be halved up to three times per run: every halving pays for the input again, so there is a limit.
+- `if(run.auto&&job.parts.length>1)return pausedBuildResult(job);`
+  An automatic start covers one part only: stop here instead of turning into several paid requests.
+- `const KO_PERSON_SUFFIX=/^(?:언니|오빠|누나|형|동생|선배|후배|선생님|선생|교수님|대장|단장|팀장|사장`
+  Kin and title words that may follow a person's name (민지언니, 도윤선배). Only for person cards.
+- `const KO_PARTICLES=/^(?:(?:님|씨)?들?)(?:한테서|에게서|으로부터|에게|에서|으로|까지|부터|처럼|보`
+  Particles and endings that may follow a name. Verb endings are listed, not open-ended (민지한복 is another word).
+- `function termInText(hay,k,flex=false,surname=true){`
+  Only names of people may carry a surname in front (김민지 for 민지); places and things must not (전시장 for 시장).
+- `if(chars+size>28000||unrelated&&chars+size>12000&&unrelatedChars+size>`
+  Keep complete cards and exact IDs; reserve room for recent unrelated records, never trim their bodies.
+- `function splitSecrets(cards,changed,turns,stamp){`
+  Who knows a person is not who knows that person's secret. A secret told in these turns leaves the profile and becomes a record of its own.
+- `if(["fixed","state"].includes(old.type))validationFailure("updates",in`
+  Deleting is a soft state change: the record stays stored and can be restored. It needs proof in the new turns.
+- `}`
+  Entry not sent to summarizer: store new evidence independently rather than replace old facts.
+- `const snapshot=u.type==="state"&&u.sourceRefs?.length>0;`
+  The current state describes the latest scene only, so editing an old turn must not switch it off.
+- `return (kept.length?kept:words).join(", ");`
+  A card whose words are all everyday words keeps them: without any keyword it would be switched off.
+- `const LORE_CORRECTION_CUE=/ooc|\u0028\u0028|사실은|그게 아니라|그게 아니고|틀렸|바로잡|정`
+  The player correcting the setting ("사실은", OOC, "그게 아니라"): then a shorter card may be a real fix.
+- `const PLAIN_WORD=/^(?:있|없|하는|하고|하며|한다|된다|되어|이다|위해|모든|매우|정정|아니|그게|사실|잘못`
+  The same fact under another title: words of the card (without its title and people's names) found in the other text.
+- `const noteTitles=new Set(visibleCards(room).filter(c=>noteKind(c)&&(gu`
+  A note with a secret keeps blocking while its source turn is being re-checked (stale); spacing in a title never matters.
+- `const secretTitles=new Set(visibleCards(room).filter(c=>noteKind(c)&&g`
+  A place that got a secret later keeps its public card as it was: an update could write the secret into it.
+- `function recentCorrections(room,blocked){`
+  The last corrections of the player (at most 3 in 40 turns), each with the turns that came with or after it.
+- `const ownCard=c=>["lore-ai","initial-build"].includes(c.source)&&!isLo`
+  The same fact under another title: the card waits while the note does, otherwise it says who knows.
+- `const importedState=pinned.filter(c=>c.type==="state"&&c.importId),imp`
+  Imported state cards only go first for the legacy preset; otherwise user-locked cards keep their place.
+- `const alwaysTitles=new Set(v2?active.filter(c=>shareableNote(c)&&c.mod`
+  An always-on place, object or world note is already in: the lorebook card with the same title would repeat it.
+- `const byId=new Map(active.map(c=>[c.id,c])),queued=new Set([...selecte`
+  Linked memories follow the ones just recalled: bounded depth and count, no repeats, same budget.
+- `const standIns=[];`
+  The same place, object or world rule in both libraries goes in once; the other copy waits in case the first does not fit.
+- `if(cards.every(lore=>newer(item.c,lore))){`
+  Several cards may share the name (a place and an event): the note has to beat all of them, or it waits for any of them.
+- `if(room.cards.some(x=>x.id===cardId))room.cards=room.cards.map(x=>x.id`
+  Cards derived from the old memory are not stored yet; a stored copy must win over the derived one.
+- `function spokenNames(r){`
+  Labels added to spoken only; a bracketed line of the answer (a text message, a sign) is in r.text as well.
+- `const userProfileCache=new Map();`
+  The player's own profile chosen for this room. Always read again, never stored: it differs per room and can be switched at any time.
+- `function zlToast(message,error=false){`
+  Zero Lab windows cover the panel's status line, so what they report is also shown above them for a moment.
+- `function newRoomStartMessage(room){`
+  A new room has no narrative yet, so automatic summaries wait for one first build. Say that plainly and name the real button.
+- `const area=wrap.closest(".zlm-tab-content")?.getBoundingClientRect(),r`
+  The page scrolls inside the panel: near its lower edge the menu opens upwards so nothing is cut off.
+- `async function saveKnowledge(id,card,who,old,next,trigger,paint){`
+  Saved as soon as it is chosen. Only this card has to be unchanged, so two quick choices on two cards both count.
+- `const usable=managementCards(room).filter(c=>!c.stale&&memoryAvailabil`
+  People described only in the lorebook belong here too; a title that lists several people is not a name.
+- `function estimateTokenRange(chars){const n=Number.isFinite(chars)&&cha`
+  Characters are not tokens and the real count depends on the model, so this is only a rough Korean-text range.
+- `const ONLY_LORE_SUPPORTS_CHAIN=false;`
+  Between full blocks only lorebook cards whose keywords hit are added; chaining happens only in full blocks.
+- `function injectionCardStats(records,cards){`
+  Which history records count as real injections: stored text, verified, not a copy of the previous turn.
+- `function simulateLoreInjection(room,query,opts={}){`
+  Runs the real selection code on a typed sentence. memoryWithCards only reads its arguments, so this changes nothing.
+- `async function jumpToCardEditor(cardId){`
+  Open one card in its editor from anywhere: the right library tab, no filter hiding it, then the editor.
+- `if(p.preset==="legacy"){for(const sel of ["#zlm-injection-chain","#zlm`
+  The legacy preset ignores chaining and the pinned share; show that instead of accepting values that do nothing.
+- `const API_TEST_MS=20000;`
+  Connection test: 20 seconds at most, and the same button cancels it, so a slow answer never locks the panel.
+- `function editedLines(before,after){`
+  Changed sentences on both sides; null when the speakers differ or a long message was mostly rewritten (it is summarized again).
+- `const people=room.participantNames||[],guarded=room.cards.filter(c=>no`
+  A guarded note often cites its whole stretch; only the turns that speak of the secret need the strict rule.
+- `function holdEdits(room,found){`
+  Queues the changed sentences per turn (an edit taken back leaves nothing) and names the notes to set aside until they are judged.
+- `function keepChunkEvidence(card,valid,turnIds){`
+  A note on a whole stretch survives if under half was edited; a deleted turn or a secret does not pass.
+- `const told=new Set(room.narrative?.refs||[]);`
+  Set aside before 1.10.94, without a reason: rule out a rebuild, a restore and turns the story does not cover yet.
+- `function rollbackNotes(room,keep,stamp){`
+  Going back to an earlier story: a note that also rests on later turns returns to its last version from before them, or waits.
+- `const taken=noteTerms(job.edits.flatMap(p=>p.old).join(" ")),shrunk=(a`
+  A fix may get much shorter only by losing what the edit took out: a small model tends to drop other parts too (seen live).
+- `const kept=noteTerms(job.edits.flatMap(p=>p.now).join(" ")),gone=taken`
+  Already right only if no word the edit took out is left in the text: a wrongly copied word must not let a wrong text through.
+- `room.pendingEdits=room.pendingEdits.filter(p=>!now.has(p.turnId)||(p.p`
+  A turn stays queued while something of it is still open. part: another edit is then compared with this text, not the first one.
+- `const job=editRequest(room,manual),before=mark(room);if(!job.edits.len`
+  Two rounds of unusable answers end the automatic tries for those turns; the button still asks again.
+- `const t=c.type.trim().toLowerCase(),alias=loreTypeName(t);`
+  Names that already are note types stay as they are ("event" and "episode" are different kinds here).
+- `if(v[scope].length<=500&&(scope!=="cards"||includeLore||!v[scope].leng`
+  Fast path: validate the complete batch exactly once. Invalid batches retain the original per-item isolation.
+- `function summaryPauseMessage(reason,e){`
+  Problems with the account fail every time until the person acts, so they pause automatic summaries the same way.
+- `function noticeSummaryPause(id,result){`
+  Told once per room and pause: later turns send nothing, and silence would look like a broken summary.
+- `try{if(task)summaryStep(task,2,"고친 원문과 관련된 기억 확인 중","conditions");cons`
+  A failure here never stops the summary: the edits stay queued and what they concern stays paused.
+- `for(const c of fixInfo.cards)if(!index.some(r=>r.id===c.id))index.push`
+  A correction candidate must be addressable: pin it into the index even when the size cap pushed it out.
+- `const report=(s={})=>memoryDiag(id,"classified-updated",{turns:turns.l`
+  Existing report fields: errors = rejected items, sourceRefCount = rejected for a bad turn number.
+- `const {summary,snapshot,cited}=applyLoreUpdates(target,parsed.ops,turn`
+  OOC turns are read but never stored as a card's source: deleting the OOC message later must not switch the card off.
+- `async function undoLastLoreUpdate(){`
+  Lorebook tab button and extension-menu command: undoes the last automatic lorebook update of the open room, once.
+- `summaryStep(task,5,"요약 결과 임시 저장 중");`
+  Store a validated response before the network recheck. Applying it still requires a fresh prefix check.
+- `function initialStartNotice(turns,job,model){`
+  Shown right before a full build starts. Prices are not guessed: they depend on the account and are not readable here.
+- `const oldRoom=/^zeta-memory-room-/i.test(fileName);`
+  Old v2 files used the same structure for both exports. Never infer global scope from a single room alone.
+- `if(!inChatFrame) panelSheets.push(`#zlm-overlay #zlm-manual-build-acti`
+  Compact legacy editor and keep action groups on one line. On small screens, scroll the row instead of clipping buttons.

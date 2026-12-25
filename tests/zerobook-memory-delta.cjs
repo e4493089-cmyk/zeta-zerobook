@@ -5,7 +5,7 @@
 const assert = require("node:assert/strict"), vm = require("node:vm"), src = require("node:fs").readFileSync(__dirname + "/../zerobook.user.js", "utf8").replace(/\r\n/g, "\n");
 const c = {
   normalizeCards: x => x, noteKind: () => true, memoryAvailability: x => x || "active", isLocked: x => !!x.locked, loreTerms: x => x ? x.split(",") : [], memoryNames: x => x || [], memoryImportance: () => 3, now: () => 1,
-  noteDefaultMode: () => "auto", noteKey: x => x.type + "|" + x.title, uid: p => p + "-new" + (++c.n), n: 0, nextRelationTrace: () => [], relationTrace: () => [],
+  noteDefaultMode: () => "auto", noteKey: x => x.type + "|" + x.title, uid: p => p + "-new" + (++c.n), n: 0, splitSecrets: x => x, nextRelationTrace: () => [], relationTrace: () => [],
   validationFailure: (...a) => { throw new Error("validation:" + a.join("|")); }
 };
 vm.createContext(c);
