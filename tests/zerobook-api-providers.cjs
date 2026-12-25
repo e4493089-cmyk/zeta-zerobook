@@ -45,7 +45,7 @@ vm.runInContext(
   extract("function selectedApiKey(") + extract("function openRouterError(") + extract("function responseLimitError(") + extract("function annotateProviderError(") + extract("function providerUsageRow(") +
   line('const jsonOnly=') + line("const apiOutCap=") + extract("async function askClaude(") + extract("async function askOpenAI(") +
   line('const GPT_AUTH=') + line('const GPT_PENDING=') + line("const b64u=") + line("const unb64u=") +
-  extract("async function gptForm(") + extract("async function gptStore(") + extract("async function gptLoginUrl(") + extract("async function gptVerifyId(") +
+  extract("async function gptForm(") + line("const gptDropped=") + line("const gptRevoke=") + extract("async function gptStore(") + extract("async function gptLoginUrl(") + extract("async function gptVerifyId(") +
   extract("async function gptLoginFinish(") + "let gptRefreshing=null;var webLocksUnusable=false;" + extract("async function gptToken(") + line("const gptModelList=") + extract("async function gptLoadModels(") +
   extract("async function gptLogout(") + extract("function gptError(") + extract("async function askChatGPT(") +
   extract("function apiConnectionDelta("),
@@ -148,16 +148,18 @@ const fail = async (p, re) => { let e; try { await p; } catch (x) { e = x; } ass
   assert.equal(ctx.selectedApiKey({ apiProvider: "chatgpt" }, await ctx.getSecrets()), "login");
 
   // A forged ID token (wrong nonce, other audience, bad signature) is rejected.
-  await ctx.gptLoginUrl();
-  const p2 = store.get("zetaMemory.v2.chatgptPending");
-  for (const bad of [{ ...claims, nonce: "other" }, { ...claims, nonce: p2.nonce, aud: ["someone-else"] }]) {
-    tokenBody.id_token = await idToken(bad);
+  // 1.11.40: the code is spent once it was exchanged, so every try below is a new sign-in.
+  let p2; const again = async () => { await ctx.gptLoginUrl(); return p2 = store.get("zetaMemory.v2.chatgptPending"); };
+  await again();
+  for (const bad of [() => ({ ...claims, nonce: "other" }), () => ({ ...claims, nonce: p2.nonce, aud: ["someone-else"] })]) {
+    const before = p2.state; await again(); if (before !== p2.state) assert.notEqual(p2.verifier, undefined);
+    tokenBody.id_token = await idToken(bad());
     await fail(ctx.gptLoginFinish(`http://127.0.0.1:1455/auth/callback?code=c&state=${p2.state}&client_id=app_1`), /계정 정보를 확인하지 못했어요/);
   }
-  tokenBody.id_token = (await idToken({ ...claims, nonce: p2.nonce })).replace(/.{4}$/, "AAAA");
+  await again(); tokenBody.id_token = (await idToken({ ...claims, nonce: p2.nonce })).replace(/.{4}$/, "AAAA");
   await fail(ctx.gptLoginFinish(`http://127.0.0.1:1455/auth/callback?code=c&state=${p2.state}&client_id=app_1`), /계정 정보를 확인하지 못했어요/);
   // Without the subscription scope the sign-in is refused.
-  tokenBody.id_token = await idToken({ ...claims, nonce: p2.nonce }); tokenBody.scope = "openid";
+  await again(); tokenBody.id_token = await idToken({ ...claims, nonce: p2.nonce }); tokenBody.scope = "openid";
   await fail(ctx.gptLoginFinish(`http://127.0.0.1:1455/auth/callback?code=c&state=${p2.state}&client_id=app_1&scope=openid`), /구독 사용 권한/);
 
   // ---- ChatGPT requests ----
@@ -250,6 +252,33 @@ const fail = async (p, re) => { let e; try { await p; } catch (x) { e = x; } ass
     routes[T] = o => { const f = new URLSearchParams(o.data); assert.deepEqual([f.get("client_id"), f.get("code"), f.get("code_verifier")], ["app_1", "c3", now3.verifier]); return ok({ ...tokenBody, scope: "chatgpt.tokens.use.direct" }); };
     assert.equal(await ctx.gptLoginFinish("http://127.0.0.1:1455/auth/callback?code=old&state=old&client_id=app_old" + cb(now3.state)), "tester@example.test");
     assert.equal(store.get("secrets").chatgptAuth.clientId, "app_1"); assert.equal(store.get(P), null);
+
+    // 1.11.40, from a review by ChatGPT. Signed out (or a new sign-in begun) while a sign-in was still being checked: the late result is not saved, and its session is ended.
+    const J = "https://auth.openai.com/.well-known/jwks.json", R = "https://auth.openai.com/api/accounts/oauth/revoke", A = () => store.get("secrets").chatgptAuth;
+    const begin = async () => { await ctx.gptLoginUrl(); const p = store.get(P); tokenBody.id_token = await idToken({ ...claims, nonce: p.nonce, exp: clock / 1000 + 3600 }); return p; };
+    const gone = []; routes[R] = o => { gone.push(new URLSearchParams(o.data).get("token")); return ok({}); }; routes[T] = () => ok({ ...tokenBody, refresh_token: "rt-late", scope: "chatgpt.tokens.use.direct" });
+    for (const meanwhile of [() => ctx.gptLogout(), () => ctx.gptLoginUrl()]) {
+      await ctx.gptLogout(); gone.length = 0; let p = await begin();
+      routes[J] = async () => { await meanwhile(); return ok({ keys: [jwk] }); };
+      await fail(ctx.gptLoginFinish(cb(p.state, "&client_id=app_1")), /저장하지 않았어요/); await new Promise(r => setTimeout(r, 0));
+      assert.equal(A(), undefined); assert.deepEqual(gone, ["rt-late"]);
+    }
+    // The same during the exchange itself.
+    await ctx.gptLogout(); let p = await begin(); routes[T] = async () => { await ctx.gptLogout(); return ok({ ...tokenBody, scope: "chatgpt.tokens.use.direct" }); }; routes[J] = ok({ keys: [jwk] });
+    await fail(ctx.gptLoginFinish(cb(p.state, "&client_id=app_1")), /저장하지 않았어요/); assert.equal(A(), undefined);
+    // The check after a successful exchange fails: the used address is not offered again, the registered app is.
+    routes[T] = () => ok({ ...tokenBody, scope: "chatgpt.tokens.use.direct" }); await ctx.gptLogout(); p = await begin(); routes[J] = ok("", 503);
+    await fail(ctx.gptLoginFinish(cb(p.state, "&client_id=app_1")), /확인하지 못했어요/);
+    const n1 = await ctx.gptLoginUrl(); assert.notEqual(id(n1).get("state"), p.state); assert.equal(id(n1).get("client_id"), "app_1");
+    // A retry that never comes back from the approval page: after a minute the button registers anew.
+    clock += 30000; assert.equal(await ctx.gptLoginUrl(), n1); clock += 31000; assert.equal(id(await ctx.gptLoginUrl()).get("client_id"), "dynamic_agent_client");
+    // A session that can no longer be renewed keeps its app for the next sign-in; signing out lets go of it.
+    routes[J] = ok({ keys: [jwk] }); await ctx.gptLogout(); p = await begin(); await ctx.gptLoginFinish(cb(p.state, "&client_id=app_1")); assert.equal(A().clientId, "app_1");
+    clock += 2 * 3600 * 1000; routes[T] = ok({ error: "invalid_grant" }, 400); await fail(ctx.gptToken(), /다시 로그인/); assert.equal(A(), undefined);
+    assert.equal(id(await ctx.gptLoginUrl()).get("client_id"), "app_1"); await ctx.gptLogout(); assert.equal(id(await ctx.gptLoginUrl()).get("client_id"), "dynamic_agent_client");
+    // The server could not end the session: said so, and this device is signed out all the same.
+    await ctx.gptStore({ access_token: "a", refresh_token: "r", expires_in: 3600 }, { clientId: "app_1" }); routes[R] = ok({}, 500);
+    assert.equal(await ctx.gptLogout(), false); assert.equal(A(), undefined); assert.equal(await ctx.gptLogout(), true);
   }
   await ctx.gptLogout();
 

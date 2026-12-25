@@ -46,7 +46,7 @@ vm.runInContext(
   extract("function selectedApiKey(") + extract("function openRouterError(") + extract("function responseLimitError(") + extract("function annotateProviderError(") + extract("function providerUsageRow(") +
   line('const jsonOnly=') + line("const apiOutCap=") + extract("async function askClaude(") + extract("async function askOpenAI(") +
   line('const GPT_AUTH=') + line('const GPT_PENDING=') + line("const b64u=") + line("const unb64u=") +
-  extract("async function gptForm(") + extract("async function gptStore(") + extract("async function gptLoginUrl(") + extract("async function gptVerifyId(") +
+  extract("async function gptForm(") + line("const gptDropped=") + line("const gptRevoke=") + extract("async function gptStore(") + extract("async function gptLoginUrl(") + extract("async function gptVerifyId(") +
   extract("async function gptLoginFinish(") + "let gptRefreshing=null;" + extract("async function gptToken(") + line("const gptModelList=") + extract("async function gptLoadModels(") +
   extract("async function gptLogout(") + extract("function gptError(") + extract("async function askChatGPT(") +
   extract("function apiConnectionDelta("),

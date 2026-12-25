@@ -869,3 +869,7 @@
   The copy and the switch happen under the add-on lock: a result saved in between used to go to the old place after it had been copied.
 - `const again=e.zlmCode==="invalid_grant"&&!p.clientId;` (`gptLoginFinish`)
   OpenAI's guide: after `invalid_grant` start a fresh authorization with the issued client ID of that attempt. Registering a new app each time was the old behaviour. The server gives the same answer for an expired code, a used one, a wrong verifier and an unknown client, so the message names no cause. The kept record has no address and no state: it only lends its client ID to the next sign-in, once.
+- `await set(GPT_PENDING,{clientId,run:p.state});` (`gptLoginFinish`)
+  A code works once. After the exchange the pending record keeps only the app and which sign-in is being checked, so a failed check never offers the used address again. `gptStore` saves a first sign-in only while that record is still its own: signing out or starting over in any tab drops the late result, whose session is then ended on the server.
+- `old.clientId&&!own?60000:600000` (`gptLoginUrl`)
+  A retry as a kept app can end on an error page that never comes back. Pressing the button again after a minute registers anew instead of opening the same address for ten.
