@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.11.13
+// @version      1.11.14
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.13"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.14"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -1086,12 +1086,20 @@
       tx.objectStore("vault").delete(name);
     });
   }
+  // The key is kept in the script manager and, decided by the user, also in this browser as a CryptoKey that cannot be exported: the manager may lose its data.
+  let browserKey=null;
+  async function vaultKeys(){
+    if(!browserKey)try{const k=await vaultRecord("key");if(k?.type==="secret")browserKey=k;}catch(_){}
+    const raw=await get(VAULT_KEY,""),bytes=raw?fromB64(raw):null;
+    if(bytes&&bytes.length!==32&&!browserKey)throw Error("로컬 암호화 키 손상");
+    return [browserKey,bytes?.length===32?await crypto.subtle.importKey("raw",bytes,{name:"AES-GCM"},false,["encrypt","decrypt"]):null].filter(Boolean);
+  }
+  async function keepBrowserKey(key){if(!browserKey)try{await vaultWrite("key",null,null,key);browserKey=key;}catch(_){}return key;}
   async function vaultCryptoKey(create=false){
-    let raw=await get(VAULT_KEY,"");
-    if(!raw&&create){raw=toB64(crypto.getRandomValues(new Uint8Array(32)));await set(VAULT_KEY,raw);}
-    if(!raw)throw Error("로컬 암호화 키가 없습니다. 파일 백업으로 복원하세요.");
-    const bytes=fromB64(raw);if(bytes.length!==32)throw Error("로컬 암호화 키 손상");
-    return crypto.subtle.importKey("raw",bytes,{name:"AES-GCM"},false,["encrypt","decrypt"]);
+    let [key]=await vaultKeys();
+    if(!key&&create){await set(VAULT_KEY,toB64(crypto.getRandomValues(new Uint8Array(32))));[key]=await vaultKeys();}
+    if(!key)throw Error("로컬 암호화 키가 없습니다. 파일 백업으로 복원하세요.");
+    return keepBrowserKey(key);
   }
   async function sealVault(value,keyName){
     const key=await vaultCryptoKey(false),iv=crypto.getRandomValues(new Uint8Array(12));
@@ -1100,9 +1108,10 @@
   }
   async function unsealVault(record,keyName){
     if(!record||record.schema!==1)throw Error("IndexedDB 데이터 없음 또는 손상");
-    const key=await vaultCryptoKey(false);
-    try{return JSON.parse(decoder.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:record.iv,additionalData:encoder.encode(keyName)},key,record.data)));}
-    catch(_){throw Error("IndexedDB 암호화 데이터 확인 실패. 기존 저장본이나 파일 백업을 확인하세요.");}
+    const keys=await vaultKeys();
+    if(!keys.length)throw Error("로컬 암호화 키가 없습니다. 파일 백업으로 복원하세요.");
+    for(const key of keys)try{const value=JSON.parse(decoder.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:record.iv,additionalData:encoder.encode(keyName)},key,record.data)));await keepBrowserKey(key);return value;}catch(_){}
+    throw Error("IndexedDB 암호화 데이터 확인 실패. 기존 저장본이나 파일 백업을 확인하세요.");
   }
   // Where and at which revision this browser last saved. No content and no key: only used to notice that the script manager went back to older data.
   const STORAGE_MARK="zetaMemory.v2.storageMark."+EDITION.id;
@@ -1182,7 +1191,7 @@
     const old=await storageBackend();if(old===target){if(!inChatFrame)storageMark(old,(await readArchiveState())?.revision);return;}
     if(inChatFrame)throw Error("부모 페이지에서 실행하세요.");
     if(target==="idb"){
-      if(!await zlmConfirm("기존 GM 저장본을 유지한 채 암호화된 IndexedDB 복사본을 생성합니다. 모든 다른 제타 탭을 닫고 진행하세요. 전환 전에 파일 백업을 권장합니다."))return;
+      if(!await zlmConfirm("기존 GM 저장본을 유지한 채 암호화된 IndexedDB 복사본을 생성합니다. 암호 열쇠는 이 브라우저에도 보관합니다. 모든 다른 제타 탭을 닫고 진행하세요. 전환 전에 파일 백업을 권장합니다."))return;
       const state=await get(STORE.state,null)||emptyState(),snapshots=await get(STORE.snapshots,[]);
       // Never replace an older copy silently: it is kept aside as it is, also when its key is gone.
       const kept=await vaultRecord("state");let existing=null,locked=false;
@@ -6739,7 +6748,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["어떤 기억을 쓸지 고를 수 있어요","저장소를 바꿀 때 남아 있던 기억을 다시 쓰거나, 지금 기억으로 계속할 수 있어요."],["저장소 경고를 끌 수 있어요","지금 기억을 계속 쓰기로 하면 경고가 더 나오지 않아요. 탭을 여러 개 열어도 잘못 뜨지 않게 했어요."]];
+    const changes=[["저장 내용이 되돌아가도 기억을 열 수 있어요","IndexedDB를 쓰면 암호 열쇠를 이 브라우저에도 하나 더 보관해요. 업데이트 뒤 제타를 한 번 열면 적용돼요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");

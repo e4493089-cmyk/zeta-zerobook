@@ -24,6 +24,8 @@ const code = src.replace(HOOK, () => "  window.tb={getState,saveState,switchArch
       assert.deepEqual(errors, []); await ctx.close();
     };
     const KEY = "zetaMemory.v2.storageKey", keptAside = () => tb.openVault().then(db => new Promise(r => { const q = db.transaction("vault").objectStore("vault").get("state-before"); q.onsuccess = () => r(q.result ? q.result.revision : null); }));
+    const dropKey = () => tb.openVault().then(db => new Promise(r => { const tx = db.transaction("vault", "readwrite"); tx.objectStore("vault").delete("key"); tx.oncomplete = () => r(); }));
+    const browserKey = () => tb.openVault().then(db => new Promise(r => { const q = db.transaction("vault").objectStore("vault").get("key"); q.onsuccess = async () => r({ type: q.result?.type, extractable: q.result?.extractable, exported: await crypto.subtle.exportKey("raw", q.result).then(() => true, () => false) }); }));
     await Promise.all([
       // The choice of storage is lost, the key is still there: the newer copy comes back.
       scenario(async t => {
@@ -33,9 +35,22 @@ const code = src.replace(HOOK, () => "  window.tb={getState,saveState,switchArch
         for (let i = 0; i < 4; i++) await t.write("예전 위에 저장"); assert.match((await t.look()).out.warn, /저장소 설정이 풀려서/, "still said after more saves");
         const r = await t.toIdb(); assert.equal(r.out, "ok"); assert.match(r.asked.join(), /남아 있어요/); assert.deepEqual((await t.look()).out, { text: "새 기억", backend: "idb", warn: "" });
       }),
-      // The key is gone as well: cannot be opened, but is kept, and the player can go on.
+      // The script manager lost the key as well: the browser's own copy opens the memories, also for data written before that copy existed.
       scenario(async t => {
-        await t.write("예전"); const old = t.copy(); await t.toIdb(); await t.write("새 기억"); t.rollback(old);
+        await t.write("예전"); const old = t.copy(); await t.toIdb(); await t.run(dropKey); await t.write("새 기억");
+        assert.deepEqual((await t.run(browserKey)).out, { type: "secret", extractable: false, exported: false });
+        t.rollback(old); assert.equal(t.copy()[KEY], undefined); assert.match((await t.look()).out.warn, /저장소 설정이 풀려서/);
+        const r = await t.toIdb(); assert.equal(r.out, "ok"); assert.ok(!/열쇠가 없어져서/.test(r.asked.join())); assert.deepEqual((await t.look()).out, { text: "새 기억", backend: "idb", warn: "" });
+        await t.write("이어서"); assert.equal((await t.look()).out.text, "이어서", "goes on without the manager's key");
+      }),
+      // A different key in the manager does not get in the way, and a player who never used IndexedDB has no key here.
+      scenario(async t => {
+        await t.write("하나"); assert.equal((await t.run(async () => (await indexedDB.databases()).length)).out, 0);
+        await t.toIdb(); await t.write("둘"); t.rollback({ ...t.copy(), [KEY]: JSON.stringify(btoa("x".repeat(32))) }); assert.equal((await t.look()).out.text, "둘"); await t.write("셋"); assert.equal((await t.look()).out.text, "셋");
+      }),
+      // Both copies are gone: cannot be opened, but is kept, and the player can go on.
+      scenario(async t => {
+        await t.write("예전"); const old = t.copy(); await t.toIdb(); await t.write("새 기억"); t.rollback(old); await t.run(dropKey);
         assert.match((await t.look()).out.warn, /저장소 설정이 풀려서/);
         const no = await t.toIdb([true, false]); assert.match(no.asked.join(), /열쇠가 없어져서/); assert.equal((await t.look()).out.backend, "gm"); assert.equal((await t.run(keptAside)).out, null);
         await t.toIdb(); assert.deepEqual((await t.look()).out, { text: "예전", backend: "idb", warn: "" }); assert.ok((await t.run(keptAside)).out > 0, "the unreadable copy is kept");
