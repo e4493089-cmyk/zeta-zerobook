@@ -6765,7 +6765,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["지난 대화 원문 목록이 다시 보여요","서사 → 이력 · 원문의 서버 확인 원문 목록이 가는 줄로만 보이던 문제를 고쳤어요."]];
+    const changes=[["화면이 깔끔해졌어요","버튼과 카드 줄을 맞추고, 너무 붙어 있던 곳을 띄웠어요."],["로어북 자동 갱신만 따로 끌 수 있어요","설정의 자동 요약에 스위치가 생겼어요. 끄면 API를 덜 써요."],["잔액이나 API 키에 문제가 있으면 자동 요약이 멈춰요","헛되이 계속 요청하지 않아요. 문제를 해결하고 연결 시험에 성공하면 다시 시작해요."],["안 보이던 대화 원문이 다시 보여요","서사의 이력 · 원문에서 볼 수 있어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
