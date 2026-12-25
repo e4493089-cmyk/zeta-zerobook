@@ -244,9 +244,20 @@ test("a fixed note takes its title and keywords along", () => {
 });
 test("the last try keeps what is usable and leaves the turn queued", () => {
   const { r } = dream([card({ id: "white", title: "흰 가운", body: "의사 가운을 사 두었다." })]), job = ctx.editRequest(r), n = nth(job, /의사/), half = answer(job, { white: { verdict: "fix", change: [["없는 말", "화가"]] } }, { story: [{ n, change: [["의사가", "화가가"]] }], add: { after: n, text: "나루는 이젤을 새로 샀다." } });
-  assert.equal(ctx.applyEditVerdicts(r, job, half, 900), null); assert.deepEqual(plain(job.bad), ["memory " + (job.cards.findIndex(c => c.id === "white") + 1)]);
+  assert.equal(ctx.applyEditVerdicts(r, job, half, 900), null); assert.deepEqual(plain(job.bad), ["memory " + (job.cards.findIndex(c => c.id === "white") + 1) + " (not exactly once in it: 없는 말)"]); assert.deepEqual(plain(job.where), ["흰 가운…"]);
   assert.ok(ctx.applyEditVerdicts(r, job, half, 900, true)); assert.match(r.narrative.text, /화가가 되겠다고/); assert.doesNotMatch(r.narrative.text, /이젤/, "a new event waits for a complete answer"); assert.equal(r.pendingEdits.length, 1); assert.equal(r.cards.find(c => c.id === "white").stale, true);
   const again = ctx.editRequest(r); assert.ok(ctx.applyEditVerdicts(r, again, answer(again, { white: { verdict: "drop" } }), 901)); assert.equal(r.pendingEdits.length, 0);
+});
+test("a text that already says the right thing counts as kept", () => {
+  const { r } = dream([card({ id: "white", title: "흰 가운", body: "화가 가운을 사 두었다." })]); r.narrative.text = r.narrative.text.replace("의사가", "화가가"); const job = ctx.editRequest(r), n = nth(job, /화가/), was = r.narrative.text;
+  const done = ctx.applyEditVerdicts(r, job, answer(job, { white: { verdict: "fix", change: [["의사", "화가"]] } }, { story: [{ n, change: [["의사가", "화가가"]] }] }), 900);
+  assert.deepEqual(plain(done), { fixed: 0, moved: 0, asked: 0, story: 0 }); assert.equal(r.narrative.text, was); assert.equal(r.pendingEdits.length, 0);
+});
+test("an edit taken back after a part of it was applied is judged again", () => {
+  const { r, t } = dream([card({ id: "white", title: "흰 가운", body: "의사 가운을 사 두었다." })]), job = ctx.editRequest(r), n = nth(job, /의사/);
+  ctx.applyEditVerdicts(r, job, answer(job, { white: { verdict: "maybe" } }, { story: [{ n, change: [["의사가", "화가가"]] }] }), 900, true); assert.match(r.narrative.text, /화가가 되겠다고/); assert.equal(r.pendingEdits.length, 1);
+  change(r, t); assert.equal(r.pendingEdits.length, 1, "the applied part has to go back too"); assert.deepEqual(plain([r.pendingEdits[0].old, r.pendingEdits[0].now]), [["나는 커서 화가가 될 거야."], ["나는 커서 의사가 될 거야."]]);
+  const back = ctx.editRequest(r); assert.ok(ctx.applyEditVerdicts(r, back, answer(back, {}, { story: [{ n: nth(back, /화가/), change: [["화가가", "의사가"]] }] }), 901)); assert.match(r.narrative.text, /의사가 되겠다고/); assert.equal(r.pendingEdits.length, 0); assert.ok(r.cards.every(c => !c.stale));
 });
 const later = [];
 later.push(["the request is sent once, retried once and never applied over a change made meanwhile", async () => {

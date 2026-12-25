@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.11.6
+// @version      1.11.7
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -123,7 +123,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.6"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.7"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -6759,7 +6759,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["러브잇에서 질문을 직접 쓸 수 있어요","문답 탭의 '직접 쓰기'에서 질문을 적고 내 답을 남기면, 상대도 답하고 메모를 남겨요."],["고친 내용이 기억에 더 정확히 반영돼요","예전 답변을 고치면 기억과 서사에서 틀린 말만 바꾸고 나머지는 그대로 둬요."]];
+    const changes=[["맞는 문장을 실패로 남기지 않아요","답변을 고친 뒤 이미 맞는 기억이나 서사가 있으면 그대로 두고 확인을 끝내요."],["확인 못 한 곳을 알려 줘요","AI가 확인하지 못한 기억이나 서사 문장이 어디인지 앞부분을 보여 줘요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -14876,10 +14876,10 @@ if(root)await initAddonEngine(root);
   function holdEdits(room,found){
     const held=new Map(),people=room.participantNames||[],queue=new Map((room.pendingEdits||[]).map(p=>[p.turnId,p])),told=new Set(room.narrative?.refs||[]);
     for(const {t,n,old,now} of found.edits){
-      const had=queue.get(t.turnId),was=[...(had?.old||[]),...without(old,had?.now||[])],is=[...without(had?.now||[],old),...now],p={turnId:t.turnId,ref:n.ref,from:had?.from||t.ref,old:without(was,is),now:without(is,was)};
+      const kept=queue.get(t.turnId),had=kept?.part?null:kept,was=[...(had?.old||[]),...without(old,had?.now||[])],is=[...without(had?.now||[],old),...now],p={turnId:t.turnId,ref:n.ref,from:had?.from||t.ref,old:without(was,is),now:without(is,was)};
       const notes=room.cards.filter(c=>!c.deleted&&c.sourceRefs?.includes(t.ref));queue.delete(t.turnId);
       if(!p.old.length&&!p.now.length){found.map.set(p.from,n.ref);continue;}
-      if(!had&&!told.has(t.ref)&&!notes.length)continue;
+      if(!kept&&!told.has(t.ref)&&!notes.length)continue;
       queue.set(t.turnId,p);const touch=editTouch(p,people);
       for(const c of notes)if(guardedNote(c)&&c.evidenceScope!=="chunk"||touch(c.body,[c.title,...(c.people||[])].join(" ")))held.set(c.id,(held.get(c.id)||new Map()).set(n.ref,p.from));
       if(room.cards.some(c=>!c.deleted&&["legacy","manual-legacy"].includes(c.source)&&touch(c.body,c.title)))for(const r of t.refs)found.rowIds.delete(refTurn(r));
@@ -14991,30 +14991,30 @@ Return JSON only: {"memories":[{"n":1,"verdict":"keep"},{"n":2,"verdict":"fix","
   // The model only names wrong words, the code replaces them: rewriting whole sentences lost or changed other parts (seen live).
   // Locked, hand-written and lorebook cards are only let back in, never rewritten.
   function applyEditVerdicts(room,job,value,stamp,last=false){
-    const bad=job.bad=[],ok=k=>["keep","fix","drop"].includes(k);
+    const bad=job.bad=[],ok=k=>["keep","fix","drop"].includes(k),where=job.where=[],miss=(at,text,ch)=>{bad.push(at+(ch.length?" (not exactly once in it: "+ch.map(p=>p[0]).join(" / ")+")":" (no usable entry)"));where.push(text.slice(0,24)+"…");};
     if(!Array.isArray(value?.memories))return null;
     const said=new Map(value.memories.map(v=>[Number(v?.n),v])),done={fixed:0,moved:0,asked:0},str=v=>typeof v==="string"?v.trim():"";
     // A fix may get much shorter only by losing what the edit took out: a small model tends to drop other parts too (seen live).
     const taken=noteTerms(job.edits.flatMap(p=>p.old).join(" ")),shrunk=(a,b)=>b.length<a.length*.6&&noteTerms(a).filter(w=>![...noteTerms(b),...taken].some(o=>sameWord(w,o))).length>1;
     const pairs=v=>(Array.isArray(v?.change)?v.change:[]).map(p=>[str(p?.[0]),str(p?.[1])]),put=(t,ch)=>ch.reduce((x,[a,b])=>a?x.split(a).join(b):x,t);
-    const patch=(text,ch)=>{if(!ch.length||ch.some(([a])=>!a||text.split(a).length!==2))return "";const t=put(text,ch).replace(/ {2,}/g," ").trim();return t.length>text.length*2+80||shrunk(text,t)?"":t;};
+    const patch=(text,ch)=>{if(!ch.length)return "";if(ch.every(([a,b])=>a&&b&&!text.includes(a)&&text.includes(b)))return text;if(ch.some(([a])=>!a||text.split(a).length!==2))return "";const t=put(text,ch).replace(/ {2,}/g," ").trim();return t.length>text.length*2+80||shrunk(text,t)?"":t;};
     const plan=job.cards.map((c,i)=>{
-      const v=said.get(i+1),ch=pairs(v),title=put(c.title,ch).slice(0,200),inside=ch.filter(p=>c.body.includes(p[0])),body=inside.length?patch(c.body,inside):title!==c.title?c.body:"";
-      const kind=!v&&!c.stale?"keep":v?.verdict==="fix"&&(!title||!body||ch.some(([a])=>!c.body.includes(a)&&!c.title.includes(a)))?"":v?.verdict;
-      if(!ok(kind))bad.push("memory "+(i+1));
+      const v=said.get(i+1),ch=pairs(v),title=put(c.title,ch).slice(0,200),inside=ch.filter(p=>c.body.includes(p[0])),right=ch.length>0&&!inside.length&&title===c.title&&patch(c.title+"\n"+c.body,ch),body=inside.length?patch(c.body,inside):title!==c.title?c.body:"";
+      const kind=!v&&!c.stale||v?.verdict==="fix"&&right?"keep":v?.verdict==="fix"&&(!title||!body||ch.some(([a])=>!c.body.includes(a)&&!c.title.includes(a)))?"":v?.verdict;
+      if(!ok(kind))miss("memory "+(i+1),c.title,ch);
       return {c,kind,title,body,ch};
     });
     const told=new Map((Array.isArray(value.story)?value.story:[]).map(f=>[Number(f?.n)-1,f])),story=[];let cut=0;
     for(const [k,old] of job.rows.entries()){
       const f=told.get(k);if(!f&&!job.must[k]||f?.verdict==="keep")continue;
       if(f?.verdict==="drop"){cut++;story.push([old,""]);continue;}
-      const next=f?.verdict==="fix"?patch(old,pairs(f)):"";if(!next)bad.push("story "+(k+1));else if(next!==old)story.push([old,next]);
+      const next=f?.verdict==="fix"?patch(old,pairs(f)):"";if(!next)miss("story "+(k+1),old,pairs(f));else if(next!==old)story.push([old,next]);
     }
     if(cut>1&&cut*2>job.rows.length||bad.length&&!(last&&(story.length||plan.some(p=>p.c.stale&&ok(p.kind)))))return null;
     captureMemoryRevision(room,"원문 수정 반영 전");
     const now=new Map(job.edits.map(p=>[p.turnId,p.ref]));const asked=new Set(job.cards.map(c=>c.id)),left=new Set(room.cards.filter(c=>c.stale&&!c.deleted&&c.staleReason==="source-edit"&&!guardedNote(c)&&memoryAvailability(c.availability)==="active"&&!asked.has(c.id)).flatMap(c=>c.sourceRefs.map(refTurn)));
-    // A turn stays queued while paused notes of it did not fit into this request.
-    room.pendingEdits=room.pendingEdits.filter(p=>bad.length||!now.has(p.turnId)||left.has(p.turnId));
+    // A turn stays queued while something of it is still open. part: another edit is then compared with this text, not the first one.
+    room.pendingEdits=room.pendingEdits.filter(p=>!now.has(p.turnId)||(p.part=bad.length>0||left.has(p.turnId)));
     const valid=archiveFreshRefs(room);
     for(const {c:{id},kind,body,title,ch} of plan){
       if(!ok(kind))continue;
@@ -15043,7 +15043,7 @@ Return JSON only: {"memories":[{"n":1,"verdict":"keep"},{"n":2,"verdict":"fix","
     const job=editRequest(room,manual),before=mark(room);if(!job.edits.length)return "";
     for(let attempt=1;attempt<=2;attempt++){
       let value=null;
-      try{value=parseLoreJson(await askAI(job.prompt+(job.bad?.length?"\n\nYour last answer could not be used for "+job.bad.join(", ")+": the entry was missing, or its words were not found exactly once in the text. Answer everything again.":""),true,"",{memoryTask:true,stage:"lore-update",summaryRoomId:id,maxTokens:4000,temperature:0.1,retryTransient:true}));}
+      try{value=parseLoreJson(await askAI(job.prompt+(job.bad?.length?"\n\nYour last answer could not be used for "+job.bad.join(", ")+". Answer everything again.":""),true,"",{memoryTask:true,stage:"lore-update",summaryRoomId:id,maxTokens:4000,temperature:0.1,retryTransient:true}));}
       catch(e){if(!(e instanceof SyntaxError)&&!e.zlmValidation)throw e;}
       const next=await getState(),target=next.rooms[id];
       if(id!==hostRoomId()||mark(target)!==before)return "그사이 대화나 기억이 바뀌었어요. 다음 요약 때 다시 확인해요.";
@@ -15051,10 +15051,10 @@ Return JSON only: {"memories":[{"n":1,"verdict":"keep"},{"n":2,"verdict":"fix","
       if(attempt>1&&(!done||job.bad.length))for(const p of target.pendingEdits)if(turns.has(p.turnId))p.tries=(p.tries||0)+1;
       if(!done){if(attempt>1)await saveState(next,"원문 수정 확인 실패");continue;}
       await saveState(next,"원문 수정 반영");
-      const parts=[done.fixed&&"기억 "+done.fixed+"개 수정",done.moved&&done.moved+"개 보관함 이동",done.story&&"서사 "+done.story+"곳 수정",done.asked&&"직접 확인할 카드 "+done.asked+"장",job.bad.length&&"확인 못 한 "+job.bad.length+"곳은 남겨 뒀어요"].filter(Boolean);
+      const parts=[done.fixed&&"기억 "+done.fixed+"개 수정",done.moved&&done.moved+"개 보관함 이동",done.story&&"서사 "+done.story+"곳 수정",done.asked&&"직접 확인할 카드 "+done.asked+"장",job.bad.length&&"확인 못 한 곳은 남겨 뒀어요: "+job.where.join(", ")].filter(Boolean);
       return "원문 수정 확인 · "+(parts.join(" · ")||"바꿀 기억이 없어요");
     }
-    return "AI 답이 올바르지 않아 관련 기억을 멈춰 뒀어요. "+(manual||job.edits.some(p=>p.tries)?"홈의 지금 확인을 다시 누르거나 관련 기억을 직접 확인하세요.":"다음 요약 때 다시 확인해요.");
+    return "AI 답이 올바르지 않아 관련 기억을 멈춰 뒀어요"+(job.where?.length?"("+job.where.join(", ")+")":"")+". "+(manual||job.edits.some(p=>p.tries)?"홈의 지금 확인을 다시 누르거나 관련 기억을 직접 확인하세요.":"다음 요약 때 다시 확인해요.");
   }
   let archiveWork=Promise.resolve(),archiveRefreshTimer,archiveNeedsFull=false,refreshTicket=0;
   function archiveSerial(fn){const next=archiveWork.catch(()=>{}).then(fn);archiveWork=next.catch(()=>{});return next;}
