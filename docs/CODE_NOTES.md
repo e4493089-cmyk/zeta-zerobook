@@ -351,3 +351,371 @@
 - `summaryVariants` · Claude: only Sonnet 5.5 takes `thinking.type` "between_tools"; the other current models take "disabled" or reject it, and then the low-effort variant is sent. `memoryRequest` also has to recognise the wording "send … instead of …".
 - `getInitialJob` · `draft`: a leftover draft is dropped in the same save that starts the new job, so backing out keeps it.
 - `applyEditVerdicts`: a missing `memories`, `story` or `new` list counts as empty when another one is there. Entries that must be answered are still asked for again.
+
+### 1.11.20에 옮긴 설명
+
+- `let frameCollectionBusy=false,parentCollectionBusy=false,parentActionB`
+  Archive UI and persistent state live in the parent; chat DOM remains in its frame.
+- `for(const e of ["ui-action-start","ui-action-end","ui-action-error","u`
+  Technical metadata only. Never accept free-text error messages, URLs, file names, or payloads.
+- `return /(?:zerobook(?:-beta)?\.user\.js|zeta-archive\.user\.js|zetaMem`
+  Only this script's stack/source marker is inspected, never copied to diagnostics.
+- `const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.`
+  Compare a canonical form (sorted keys, JSON round trip) taken BEFORE the write: some managers return keys in another order or hand back a copy, which made kept settings look lost (1.9.45–1.9.49 false "저장 결과 확인 실패").
+- `const base={sourceChars:20000,turns:40,promptChars:46000,outputTokens:`
+  sourceChars (what one request carries) stays the safe bound; turns only limits how many short turns share one request.
+- `const base=m.replace(/-\d{8}$/,"");`
+  a date stamp is accepted only on top of an id that is listed; anything else stays unknown
+- `const quarter=Math.max(4096,Math.floor(contextTokens*.25));`
+  the output we request never exceeds what the provider allows, nor the verified request size in the table
+- `const API_PROVIDERS=["openrouter","gemini","vertex","anthropic","opena`
+  Direct connections; chatgpt signs in instead of holding a key (its key field is empty).
+- `function completedRpTurnCount(rows){`
+  Count completed RP turns from canonical server rows, not AI output or the 50-turn local cache.
+- `let browserKey=null;`
+  The key is kept in the script manager and, decided by the user, also in this browser as a CryptoKey that cannot be exported: the manager may lose its data.
+- `async function storageLoss(state){`
+  "idb": newer memories remain in IndexedDB but the choice of storage was lost. "gm": the script manager's data itself is older than the last save.
+- `await new Promise(r=>setTimeout(r,1500));`
+  Another tab may have saved a moment ago: look again before saying anything.
+- `let vaultResume=null,vaultResumed=false;`
+  The script manager may go back to older data on every browser restart. When this browser last saved in IndexedDB and that copy is not older, go on with it.
+- `const kept=await vaultRecord("state");let existing=null,locked=false;`
+  Never replace an older copy silently: it is kept aside as it is, also when its key is gone.
+- `async function archiveCodec(file,codec,decode){`
+  Feed gzip with exact ArrayBuffers. Some WebKit builds reject Blob.stream()'s Uint8Array chunks.
+- `if(changed){const input=document.getElementById("zlm-gpt-paste");input`
+  Only a new sign-in clears the pasted address; repeating the same one keeps it.
+- `layer.addEventListener("click",e=>{if(e.composedPath()[0]===layer)clos`
+  Clicks inside the shadow root are retargeted to the host, so compare the real target: only a click on the dimmed backdrop itself closes the guide.
+- `async function saveRoomCheckpoint(state,id,reason){`
+  The committing operation owns the room ID. UI text never selects backup policy.
+- `if(!code)error.zlmReason=kind==="timeout"?"timeout":kind==="abort"?"re`
+  The generic hint mentions extension permissions; without an explicit reason the message was classified as an API key error even when earlier parts succeeded.
+- `if(!code&&kind==="network"&&!permission)error.zlmRetry=true;`
+  A long request cut with no HTTP status (seen at ~145 s while the same parts succeeded) is transient; callers that opt into retryTransient retry it once.
+- `if(status===400&&typeof err?.message==="string")why=err.message.replac`
+  Provider's own reason (e.g. "not a valid model ID"). Keep it short and drop anything shaped like a key, address or long id.
+- `const jsonOnly="\n\nReturn only valid JSON. No Markdown fences or comm`
+  Direct Claude, OpenAI and ChatGPT-subscription calls. Each returns plain text like askGemini.
+- `const old=await get(GPT_PENDING,null);if(old?.url&&now()-Number(old.at`
+  Reuse a sign-in started in the last 10 minutes, so pressing the button again or copying the address does not cancel an approval already given in another tab.
+- `const e=new Error(blocked?provider+" 안전 정책으로 응답 거부 ("+code+") · 다른 요약 `
+  Say plainly that the provider refused the text; "incomplete" read like a glitch to retry.
+- `if(blocked)e.zlmReason="content-blocked";`
+  A safety or policy refusal is about the conversation text, not a dropped response: retrying the same request fails the same way.
+- `if(status===400&&spent||status===429&&used){`
+  A 429 is a passing rate limit unless its code says the money or the monthly cap is used up.
+- `if(status===400&&/API_KEY_INVALID|API key not valid|API key expired/i.`
+  Gemini answers a wrong key with 400 INVALID_ARGUMENT, which otherwise reads as a request-format error.
+- `if((status===400||status===404)&&!error.zlmReason&&/not a valid model|`
+  An unavailable model fails every time: classify it so the auto-summary pauses.
+- `function buildPlan(turns,mode,model="",opts=null){`
+  opts.large (first full summary and file import) plans by what the model can take instead of the old fixed numbers.
+- `function buildCheckpoint(job){`
+  Retain the latest eight completed-state checkpoints without recursively copying jobs.
+- `function adaptBuildPlan(job,turns,inputChars){`
+  Failed on size or time: halve that part and cap the later parts to what the model just refused.
+- `const finalPart=job.next+1===job.parts.length,fullCheck=job.mode!=="ap`
+  Intermediate API chunks are staging only; verify the entire source before publishing the build.
+- `for(const g of groups){`
+  Allocate independent room for core state and related history before filling spare space.
+- `const KO_SURNAMES2=["남궁","제갈","선우","독고","황보","사공"];`
+  Two-syllable surnames. 방 is left out on purpose: 방하나 (one room) would read as a name.
+- `const re=flex?new RegExp(Array.from(k.replace(/\s+/g,"")).map(ch=>ch.r`
+  flex: the keyword may be written with or without its inner spaces (새벽 시장 / 새벽시장).
+- `function chainLinks(src,active,byId,limit,skip=null){`
+  Cards a recalled card points at: explicit links, plus people, places and items its text names.
+- `let compactSearch;`
+  Keep message boundaries and punctuation intact. Short terms need exact spacing.
+- `function noteRecallPlan(room,previous,sending=false){`
+  sending: a card recalled at this same turn count was recalled by a message that is no longer there (deleted or failed).
+- `const list=group.sort((a,b)=>b.c.updatedAt-a.c.updatedAt).slice(0,250)`
+  Bound local work: newest 250 per category; the caller can narrow via search.
+- `function deletionMeta(c){`
+  Who deleted a record and on what proof. Losing this lets the same evidence create the record again.
+- `next.hiding=memoryNames(c.hiding).filter(n=>next.knows.includes(n));`
+  Keep older knows/uncertain fields compatible with existing exports and AI responses.
+- `function loreParticipantNameSet(room){return new Set([...(room?.partic`
+  Names of the people who play in the room only (no side characters taken from cards): AI lorebook cards may be called by a side character's name, but never by a main participant's name (that would fire on nearly every turn).
+- `return all.map(c=>cleanLoreCard(c,c.source==="lore-ai"?mains:names));`
+  Legacy raw records stay recoverable; the visible and injected keyword list is filtered.
+- `for(const [key,base] of [["hiding","knows"],["suspects","uncertain"],[`
+  Hiding, suspecting or being mistaken stays unless the cited turns speak of that person.
+- `const eventLike=c=>["milestone","episode","event","spine","quote"].inc`
+  Name matches alone must not let events crowd out character profiles, open threads and rules the user pinned: pinned records come first (up to 8,000 characters), event-like records may take at most 12,000 of the 28,000.
+- `if(c.type!=="character"){if(barred.length){c.knows=(c.knows||[]).filte`
+  Any other record stays whole: the person who must not know is only taken off the list of those who know.
+- `const gone=[...byId.values()].find(c=>c.deleted&&noteKind(c)&&noteKey(`
+  A record the user or an earlier merge deleted is not recreated from the same evidence.
+- `if(duplicate.source!=="memory-ai"||isLocked(duplicate)||duplicate.body`
+  Preserve prior details and user edits; an unknown old entry cannot be replaced blindly.
+- `function narrativeTarget(settings){return narrativeMax(settings.narrat`
+  Storage is independent of the current reply. The carrier enforces its own wire budget.
+- `const a=words(old),b=words(next);`
+  What changed has to be what the correction speaks of; a name both share is not enough.
+- `function storyFixPrompt(base,correction){`
+  The sentences a correction may concern, numbered, in a request of their own: a small model skips the task when it is one line in the long summary request (seen live), and with numbers it does not have to copy a sentence exactly (1.10.102).
+- `const blocks=input.split("'''");`
+  Only a single fenced result, never select between competing packets.
+- `const CITE_MARK=/[ \t]*\[\d{1,3}\s*턴?(?:\s*[,，~–-]\s*\d{1,3}\s*턴?)*\]/`
+  "[3]", "[1, 2]" or "[12턴]" are turn labels of one request; inside saved text they point at nothing.
+- `if(/[,:;/·|()\[\]{}"'“”‘’!?~\-–—]/.test(title)||/^\d+\s*(?:일|월|년|회|차|화`
+  Compound titles, dates or part numbers, and sentences are not something a player would type.
+- `function loreCorrectionExtras(allTurns,windowTurns,limit=3,skip=null){`
+  Correcting turns the summary window does not hold: newer ones (the window is the oldest unsummarized turns, so a fresh correction would otherwise wait) and OOC ones inside or right before it (the window leaves OOC turns out).
+- `const TIME_WORD=/^(?:오늘|내일|모레|어제|새벽|아침|점심|저녁|오전|오후|정오|자정|시간|하나|다섯|여섯|일`
+  Times and days are shared by unrelated plans, so they never make two texts the same secret.
+- `const SECRET_CUE=/비밀(?:로|이|인|야|예요|입니다)|말하지\s*(?:마|말)|(?:한테|에게)만\s*(?:말`
+  What the player asked to keep quiet: the sentence that says so and the ones right next to it.
+- `const nameList=[...names],guardedNotes=visibleCards(room).filter(c=>no`
+  The same secret under another title counts too. Words the card already had are not new.
+- `function restoreLoreSnapshot(room,snapshot){`
+  Puts back what applyLoreUpdates changed, except cards edited since.
+- `function evidenceDiversity(){`
+  One selection pass, independent of the wire format and network transport.
+- `function turnLayers(input,refs,blocked=new Set()){`
+  Virtual middle summaries are rebuilt from verified turn ranges, never written over their sources.
+- `const lines=latest.text.split(/(?<=[.!?。])\s+|\n+/u).map(t=>t.trim()).`
+  If the latest block is too long, retain complete corrections before older plans.
+- `const keep=[];`
+  Legacy rooms may have no segment history. Never cut a sentence in half.
+- `function unchangedStory(room,n){`
+  Edits only (no turn deleted, no branch): the stretches whose turns are unchanged are still true, so they stay in.
+- `const storyWord=w=>w.replace(/(?<=[가-힣]{2})(?:이다|이었\S*|이라\S*|이며|이고|이지만`
+  Sentences of the story that tell a secret are left out while someone who does not know it is speaking: three shared words, or a word of its title together with one that only its text has (naming the thing alone is no secret).
+- `const loreTier=reason=>String(reason).startsWith("연결 · ")?2:reason==="`
+  Lorebook order for the new presets: called by this message, then still held, then linked.
+- `const v2=policy.preset!=="legacy",items=policy.items,alwaysCap=Math.fl`
+  Every non-legacy preset: item switches, flexible lorebook share, strict Korean matching, chaining.
+- `const edits=(room.pendingEdits||[]).filter(p=>p.old.length).map(p=>edi`
+  Until the AI has judged an edit, story sentences about the rewritten lines are left out.
+- `const asides=new Map(),fullText=c=>knowledgeText(c)+(asides.get(c.id)|`
+  New presets only: who knows the fact on a lorebook card, and a later correction by the player.
+- `for(const {text,later} of recentCorrections(room,blockedRefs)){`
+  A correction by the player rides along with older automatic cards about the same thing until they are updated.
+- `const lightRows=active.filter(c=>!noteKind(c)).map(c=>{const result=lo`
+  New presets rank by lock, importance, then keyword hits; never by being newer.
+- `if(brief&&!custom)allowed=Math.min(allowed,Math.max(1500,used+350));`
+  Always-on items retain their original budget; only automatic recall is reduced.
+- `const direct=picked.filter(p=>!["narrative","fixed","state","pinned"].`
+  Seeds: queued cards plus those taken directly; kept open threads do not pull more in.
+- `if(!noteKind(t)){const result=loreActivation(t,q,context,retained[t.id`
+  A linked lorebook entry still obeys its own excluded/required keywords and waiting time.
+- `const free=Math.max(0,allowed-used),weights={recent:3,related:4,lore:n`
+  Soft allocations protect each active category; give all unused capacity back in pass two.
+- `const tier=v2&&k==="lore"?loreTier(item.reason):0;`
+  Once a lorebook card has to wait for the second pass, cards of a lower tier wait behind it.
+- `const lore=overflow.filter(x=>x.k==="lore").sort((a,b)=>loreTier(a.ite`
+  Keep each category's place in the importance order, but hand the lorebook places out by tier.
+- `const left=v2?skipped.filter(x=>!x.id||!selectedIds.has(x.id)):skipped`
+  A card can fail its own keywords and still come in through a link: list it only as included.
+- `function syncCardEditorMode(card){`
+  The open editor follows the switch, so saving it later does not undo the change.
+- `let libraryInjectCache=null;`
+  "Recent injections" line on lorebook rows. Cards render first; the counts fill in once the history is read.
+- `async function paintLoreUndo(room){`
+  One line above the lorebook, only while the last automatic update still has something to undo.
+- `let storyPage="summary";`
+  The narrative page shows one of three inner pages; the choice stays while the panel is used.
+- `const carrierTasks = new Map();`
+  Independent Zeta implementation, with explicit per-room consent and local recovery.
+- `const plot=entity.plot&&typeof entity.plot==="object"?entity.plot:enti`
+  Only registered plot profiles. Never read message speakers, participants, or user profiles.
+- `function tidyProfile(text){`
+  Labels left empty in the player's template ("성별:") are dropped so nobody fills them in.
+- `if(!plot){const r=await ask("/v1"+here);if(!r.ok)return null;const v=a`
+  The chat screen does not always carry the plot id; the room itself does.
+- `async function roomPlotTitle(room,id){`
+  The plot name shown at the top of ZeroBook; empty when it is not known.
+- `if(Array.isArray(value?.contents)&&value.contents.some(keptAsset)){`
+  Asset cuts are decoration the user accepts losing: drop them wherever they sit and compare only the text. verifyCarrierPart logs a lost or changed cut.
+- `if(journal.infoBox){`
+  The status window must stay exactly as saved; then compare text without it.
+- `return Object.keys(p).some(k=>!["type","position","speakerName","text"`
+  Empty lists carry no attachment. Never discard populated or unknown scalar data.
+- `const names=v=>v&&typeof v==="object"&&!Array.isArray(v)?Object.keys(v`
+  Record what the first non-text item is so an unknown bubble can be supported later.
+- `function sameBubbleText(actual,expected){`
+  The edit endpoint parses "@name: text" and drops spaces at the start of each bubble, newlines included (diagnostics: leading-space, expected N / actual N-2). Accept only that.
+- `if(p.length>1&&typeof part.text==="string"&&typeof old.text==="string"`
+  A server-normalized bubble can lose leading blank lines or part of its indentation.
+- `function carrierTextDiff(value,j,text){`
+  Locate the first differing character of a text mismatch without logging any text: only the bubble number, offset, lengths and a coarse kind.
+- `if(j.assets&&!sameSnapshot((trailingAssets(value)||[]).filter(keptAsse`
+  The user accepts a lost cut; keep injecting and only record it.
+- `const mismatch=!sameCarrierPart(v,j,text);`
+  A PUT response can be partial. Only a fresh history record can confirm persistence.
+- `for(const delay of [250,750,1500]){`
+  Retry only a stale, unchanged original, never overwrite or accept altered content.
+- `const memoryDiagKey=id=>"zetaMemory.v2.diagnostic."+id;`
+  Bounded, content-free diagnostics. No chat text, prompts, keys, URLs or server error bodies.
+- `if(/API 키가 올바르지|API_KEY_INVALID|API key (?:not valid|expired)/i.test(m`
+  Text only (no error object): a wrong key is a key problem even when the provider answered HTTP 400.
+- `const startEvent=failed&&(failed.requestId?events.find(x=>x.event==="s`
+  Part, model and retries come only from the events of the failed request itself (same request id), so later work or the copies of one event kept in several lists cannot change them.
+- `const body={reportType:"zerobook",diagnosticVersion:2,description:diag`
+  Never use authenticated requests, never send on startup or on errors automatically.
+- `if(block===true||block==="verification-failed"){`
+  Older flags did not record the failed target. Keep this answer untouched.
+- `limit=Math.min(5000,Math.floor((desired.length+original.length)/2));`
+  The editor limit is a conservative retry budget, not a server limit.
+- `const last=rows.at(-1);`
+  Cross at most four complete pairs. Stop at the first memory block.
+- `const targetBoxes=j?null:trailingInfoBoxes(projected);`
+  The box is resent as a ```InfoBox block; skip boxes it cannot reproduce exactly and rooms paused after a failed block readback (key infoBoxBlockPaused).
+- `let difference="unknown";try{difference=carrierDifference(target,j,j.o`
+  Name which part differs (a fixed list, never text) so a report shows why the saved block no longer matches the answer.
+- `let light=false,cycleTurn=0;`
+  Injection cycle: a full block every N turns; in between only lorebook entries triggered now.
+- `const box=source.infoBox?infoBoxMarkdown(source.infoBox).length+1:0;`
+  The rebuilt status window travels in the same edit text; leave room for it.
+- `const idle=options.every>1&&j.injected===j.original;`
+  With an injection cycle a reply without a block is the normal case, not a failure.
+- `if(await restoreCarrier(transport,j)==="detached")throw Error(CARRIER_`
+  Restore only the currently selected target, never a displaced older reply.
+- `if(!["ZETA_LOCAL_MEMORY_END -->","ZETA_LOCAL_MEMORY_V1"].includes(end)`
+  Some generated copies close with a second opening tag name, without the comment delimiter.
+- `const canonical=v=>v.replace(/\s+/g," ").trim();`
+  Accept a cut-off copy only when every non-layout character matches our own packet.
+- `const end=copy.indexOf("] "),body=end>0?copy.slice(end+2):"";`
+  When injection was paused, compare a truncated imitation with this room's last verified report.
+- `async function moveCarrier(roomId,reply,sent,canEdit){`
+  Never add memory on completion. A newly written imitation may have no source this turn.
+- `const latest=persistInjectionOutput(id,false,next,usage,report);`
+  Enqueue both writes before yielding, so a subsequent clear stays last.
+- `const skip=["shape","blocked","infoBox","infoBoxPaused","pluginPaused"`
+  Protective skips (unsupported shape, multi-reply guard, status window) stay in the panel footer and history; only real failures raise the shared error toast.
+- `const pendingEcho=new Map();`
+  Publish the newest guard synchronously. Slow GM writes do not hold the next turn.
+- `const marker="data:text/plain,zerobook-ios-probe-"+token+"-"+(++probeS`
+  A later script may wrap fetch without removing this hook. Test the real call chain.
+- `window.__zerobookIOSPageRelay=true;`
+  Non-privileged marker only; the isolated runtime has its own installation flag.
+- `return nativeFetch(input,init);`
+  Auxiliary carrier requests use ordinary browser fetch, not privileged GM requests.
+- `})().catch(e=>{`
+  Selection updates the archive only. The next send resolves the active candidate.
+- `function maskOocChunks(chunks){`
+  Local display only. Preserve the actual user message and never edit the server copy.
+- `const REPORT_PREVIEW='[role="dialog"][aria-label="신고 및 오류제보"] li butto`
+  The host report picker is outside the chat log. Each preview is a separate message.
+- `return el===document.body||el===document.documentElement?[...el.queryS`
+  Never treat an unrelated application, dialog or extension panel as a single chat.
+- `const pendingClip="data-zlm-pending-tail";`
+  Clip only a confirmed unfinished memory tail; the renderer owns its live text.
+- `if(t-exposureState.since>=4000&&exposureState.reported!==count&&exposu`
+  Same count on two checks 4+ seconds apart: not a streaming tail that is about to be hidden.
+- `if(!roomChangeTimer&&!inChatFrame&&roomIdFromUrl()!==lastRoom)roomChan`
+  Handle a new room within 120 ms; the debounce alone waited ~1.8 s.
+- `let launcherParent=null;`
+  A self-contained header launcher. Only the parent owns the memory editor.
+- `const iconCss="https://cdn-uicons.flaticon.com/4.0.0/uicons-solid-roun`
+  Original Flaticon Uicons artwork; no locally drawn substitute.
+- `if(!document.getElementById("zlm-uicons-font")){`
+  Load font faces at document scope too (some browsers ignore shadow-scoped @font-face).
+- `const fail=()=>{if(button.dataset.iconState==="ready")return;fallback.`
+  Preserve the 30px header slot while loading; never flash a text substitute.
+- `const placement=model?"header":"hidden";`
+  Wait for a real header; never flash the old bottom-right launcher during hydration.
+- `if(e.isComposing||e.keyCode===229||e.key!=="Escape"&&!(e.key==="Enter"`
+  Enter and Esc also finish or drop a half-typed Korean syllable: those are not answers.
+- `if(prior?.error&&(!error||prior.message.includes(text)))return;`
+  An explicit action/summary failure may already contain more context than its old toast.
+- `zbNoticeState.recent=zbNoticeState.recent.filter(x=>t-x<60000);`
+  At most 6 new notices a minute and 3 on screen; drop the oldest non-critical first.
+- `if(!inChatFrame) panelSheets.push('${Zh} h1{line-height:1.3}${Zt}nav .`
+  Shared visual rhythm. Keep spacing rules together, after legacy component styles.
+- `if(!inChatFrame) panelSheets.push('#zlm-overlay{--zlm-space-1:4px;--zl`
+  Nordic slate / white palette, independent of memory and injection logic.
+- `if(!inChatFrame) panelSheets.push('#zlm-overlay .zlm-svg{display:block`
+  Minimal, uniform line icons; retain text for workflow and irreversible actions.
+- `if(!inChatFrame) panelSheets.push('#zlm-button:is(:focus,:focus-visibl`
+  Keep normal control borders, remove focus rings and tap outlines.
+- `const events=active.filter(c=>["event","milestone","spine","episode","`
+  An open thread is listed once, above; everything else that happened is one list in story order.
+- `const placed=[...coords.values()].map(p=>({x:p.x,y:p.y,w:102,h:28}));`
+  Lines that cross share a middle, so a label slides along its own line until it has room.
+- `function renderPeopleManagement(room){`
+  Everyone at a glance, or one person's sheet. The hidden select still holds the chosen name.
+- `function manualSaveLabel(ready){const b=document.querySelector('[data-`
+  The second press saves: iOS may silently refuse a confirm() after the long check.
+- `for(const panel of content.querySelectorAll(":scope > .zlm-tab-page"))`
+  A single introduction row on every tab, including the shared memory/lorebook page.
+- `function pickerLabel(value,model=false){`
+  Mobile controls are visual proxies; the real select remains the sole source of truth for form values, option groups, and existing listeners.
+- `const INJECT_OFTEN_MIN_TURNS=5;`
+  A keyword card that fires on at least this share of at least this many real injections gets a neutral hint.
+- `function display(label,draw,clear=[]){`
+  Run independent readers immediately. Never print exception text (may contain a credential).
+- `await patchCarrierRoom(id,prior=>({[field]:value,...(field==="enabled"`
+  Never had injection: the mixed preset. Ever on or off, or a saved policy: kept.
+- `function firefoxReadOnly(roomId){`
+  Keep collection available when the page bridge fails. Never replace page fetch here.
+- `function importedTurns(raw,format,userName=""){`
+  Imported stories use their own evidence namespace. Never fabricate live Zeta message IDs.
+- `const text=safe.join("");`
+  A partial block may span several bubbles, but never cross a message boundary.
+- `const refTurn=r=>r.slice(0,r.lastIndexOf(":"));`
+  The turn a source ref names, whatever version of its text it was made from.
+- `function turnEdits(room,priorRows,rows){`
+  Turns that kept their place and messages. map: old ref -> new ref; edits: the changed sentences.
+- `if(old.length+now.length&&(messages.some(id=>(oldRow.get(id)?.candidat`
+  Another candidate, a secret or a request to keep quiet: spacing and punctuation only.
+- `function rebindRoom(room,map){`
+  Every place in a room that names a source turn, including saved revisions and unfinished work.
+- `const key=list=>(list||[]).map(x=>({...x,id:"segment-"+(x.level===2?2:`
+  A stretch is keyed by its refs, so summarizing it again must replace it rather than add a copy.
+- `function editRequest(room,manual=true){`
+  One short request: the changed sentences, the notes resting on those turns and the story sentences of the same stretch, numbered.
+- `const rows=alignSpeakerHashes(ledgerRows(await readExportPages(id,"mes`
+  The head page just fetched is the first page of the full read; do not request it twice.
+- `if(!rechecking){`
+  Never merge snapshots across a reroll. Re-read once after the selection settles.
+- `const ARCHIVE_FULL_RECHECK_MS=6*3600*1000;`
+  Entering a room re-reads the whole chat only if the last complete scan is older than this.
+- `const SUMMARY_SOURCE_REUSE_MS=10*60*1000;`
+  A receipt is valid only in this page session, after a completed full server scan.
+- `if(!fullReadReceipt||fullReadReceipt.id!==id)return reconcileArchive(i`
+  Reuse only a verified source for an unfinished build. Still compare the newest page.
+- `function segmentPrefix(segments,turns){`
+  The longest story from the first turn on that saved stretches still tell word for word.
+- `c.source=refs.map((_,i)=>i+1);c.evidenceScope="chunk";`
+  Record the complete input as provenance, never invent a precise evidence turn.
+- `const LORE_TYPE_ALIASES=Object.fromEntries(Object.entries({lore:"place`
+  Map plain synonyms ("place", "npc") to a lorebook type; others still fail.
+- `const LORE_TYPE_NAMES={...LORE_TYPE_ALIASES,장소:"lore",설정:"lore",세계관:"l`
+  Same names in Korean, for models that answer in the language of the chat.
+- `if(c.op==="add"&&known){if(known.type===c.type&&(c.type==="state"||not`
+  "add" next to a stored id: the same record means a change, another title means a new record.
+- `if(c.op==="add"&&c.id)c.op="change";`
+  The title matched exactly one stored record above, so this is that record's change.
+- `if(c.life!==undefined&&!["active","planned","pending","resolved","canc`
+  An unknown value is left out, so a stored record keeps its status instead of being reopened.
+- `function settleFailedReviews(room,refs,covered,before,importId=""){`
+  Once these turns are summarized, the answers that failed for them have nothing left to offer.
+- `const summaryModelBlocks=new Map();`
+  An unusable model is a property of provider+model, not of the turns waiting to be summarized.
+- `async function refusedSummaryKey(room){`
+  Count completed story turns only. Keep the oldest pending batch intact on retry.
+- `if(done&&(done.kind==="saved"||done.kind==="review"))summaryModelBlock`
+  Only a real answer lifts the pause; busy / paused / idle results sent nothing to the model.
+- `async function autoLoreAfterSummary(id,windowTurns,cfg,keys,task){`
+  Best effort: a failure here never fails the summary that was just saved.
+- `function initialStructuredRecoveryPrompt(turns,context,guide){return M`
+  Plain text summary import; section headings are optional.
+- `function initialChunkChoice(choice,custom){return choice==="auto"?0:ch`
+  First full summary: size choice in the engine form and the estimate shown before anything is sent.
+- `const subset={...local,rooms:local.rooms[id]?{[id]:local.rooms[id]}:{}`
+  Honor local deletion/queue decisions. A one-room file cannot supply global decisions.
+- `if(!inChatFrame) panelSheets.push('${Zc}options-line{display:contents}`
+  Mobile picker, scoped to ZeroBook; no native popup or global theme changes.
+- `function startBookUI(){`
+  Hook the transport early, but leave document construction to the host and other loaders.
+
+### 1.11.20
+
+- `calledName` · `NAME_END`: a name counts only when a particle, a form of address or no Korean letter follows, so 김수 is not found in 김수현. The first syllable of what follows is enough to decide.
+- `splitSecrets` · `voices`: when exactly one person answers in that turn, "X에게 이건 비밀이야" and "X에게 말하지 말라고" were said to X. In any other case X is still shut out, because "엄마한테 이건 비밀이야" means the opposite.
+- `turnEdits` · `leak`: words that give a secret away are strict for every note on the stretch, also when the turn shares no word with it.
+- `applyEditVerdicts` · `again`: a new sentence is dropped when at least two and at least half of its content words are in a story sentence corrected by the same answer.

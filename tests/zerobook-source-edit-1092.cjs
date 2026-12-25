@@ -315,6 +315,21 @@ later.push(["every new sentence needs an answer, several can be added, a skipped
   o = mk(); const text = o.r.narrative.text; assert.equal(o.go([{ n: 1, verdict: "skip" }]).skipped, 1); assert.equal(o.r.narrative.text, text);
   const stale = mk().r; stale.narrative.stale = true; assert.equal(ctx.editRequest(stale).fresh.length, 0, "an outdated story takes no new line");
 }]);
+later.push(["1.11.20: a secret given away without a name is strict, also in a turn that does not mention it", async () => {
+  const rows = (a, b) => [["이건 비밀인데, 나 가을에 물결시로 이사 가기로 했어. 다온결한테는 말하지 마.", "알았어."], ["안녕.", a], ["안녕.", b]].flatMap(([u, x], i) => [{ id: "u" + i, role: "user", text: u, hash: "h" + u.length + u.slice(-3) }, { id: "a" + i, role: "assistant", text: x, hash: "h" + x.length + x.slice(-3) }]);
+  const light = (a, b, a2, b2) => { const was = rows(a, b), refs = ctx.archiveTurns(was).map(t => t.ref); return ctx.turnEdits({ participantNames: ["가람솔", "나루빛", "다온결"], cards: [card({ id: "s", type: "knowledge", title: "가람솔의 비밀", body: "가을에 물결시로 이사 가기로 했다.", people: ["가람솔", "나루빛"], knows: ["가람솔", "나루빛"], notKnows: ["다온결"], sourceRefs: refs, evidenceScope: "chunk" })] }, was, rows(a2, b2)).edits.length > 0; };
+  const rest = " 골목 끝 가게에는 불이 켜져 있었고 고양이 한 마리가 담장 위에서 하품을 했다. 멀리서 기차 소리가 들려왔다가 천천히 사라졌다.", talk = "가을 이사 준비는 잘 돼?" + rest + " ", cafe = "문을 열자 종이 울렸다." + rest + " ";
+  for (const to of ["사실 모두에게 다 말해 버렸어.", "이제 둘 다 다 알아.", "사실 그 애도 이미 알아.", "결국 그걸 폭로해 버렸다."]) assert.equal(light(talk + "조용히 걷자.", "좋아.", talk + to, "좋아."), false, to);
+  assert.equal(light(talk, cafe + "커피 마시자.", talk, cafe + "방금 모두에게 다 말해 버렸어."), false, "a turn without a word of the secret");
+  assert.equal(light(talk + "조용히 걷자.", "좋아.", talk + "우산을 쓰고 걷자.", "좋아."), true, "unrelated, same turn"); assert.equal(light(talk, cafe + "커피 마시자.", talk, cafe + "홍차를 마시자."), true);
+}]);
+later.push(["1.11.20: a corrected sentence is not told twice, and one round takes whole turns", async () => {
+  const LINE = "나루는 이젤을 새로 샀다.", go = (text, more) => { const { r } = dream(), j = ctx.editRequest(r), n = nth(j, /의사/); j.fresh.push({ text: LINE, ref: j.fresh[0].ref }); ctx.applyEditVerdicts(r, j, answer(j, {}, { story: [{ n, change: [["의사가", "화가가"]] }], new: [{ n: 1, verdict: "add", text, after: n }, { n: 2, verdict: "add", text: LINE, after: n }], ...more }), 900); return r.narrative.text; };
+  let t = go("나루는 커서 화가가 되겠다고 선언했다."); assert.doesNotMatch(t, /선언/); assert.match(t, /이젤/); assert.match(go("나루는 화가 모임에 들어갔다."), /모임에 들어갔다/, "another event stays");
+  assert.doesNotMatch(go("나루는 화가 모임에 들어갔다.", { add: { after: 1, text: "나루는 새 이젤을 구입했다." } }), /구입/, "the old form only when the new one adds nothing");
+  const { r } = dream(), p = r.pendingEdits[0], many = n => Array.from({ length: n }, (_, i) => "새 문장 번호 " + i + "번이다."); r.pendingEdits = [12, 6, 6, 1].map((n, i) => ({ ...p, turnId: "x" + i, ref: "x" + i + ":h", now: many(n) }));
+  let j = ctx.editRequest(r); assert.equal(j.edits.length, 2); assert.equal(j.fresh.length, 18); r.pendingEdits = [{ ...p, now: many(25) }]; j = ctx.editRequest(r); assert.equal(j.edits.length, 1); assert.equal(j.fresh.length, 20);
+}]);
 (async () => {
 for (const [name, fn] of later) { try { await fn(); } catch (e) { failures.push(name + ": " + e.message.split("\n").slice(0, 6).join(" ")); } }
 for (const f of failures) console.log("FAIL " + f);
