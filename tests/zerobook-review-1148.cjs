@@ -37,7 +37,7 @@ ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(src, ctx); const A 
   const ep = { collection: "memory", type: "episode", body: "1" }, job = { kind: "story", baseCards: [ep] };
   assert.equal(match(job, { cards: [ep, { collection: "memory", type: "item", body: "새 물건" }] }), true); assert.equal(match(job, { cards: [{ ...ep, body: "2" }] }), false);
   // 6. Saving a card keeps its history and links, and reads the memory again after the question.
-  assert.match(fn("saveCard"), /\["hiding","mistaken","suspects","relationTrace","links"\]/); assert.match(fn("saveCard"), /await saveCard\(true\);return;/);
+  assert.match(fn("saveCard"), /\["hiding","mistaken","suspects","relationTrace","links"\]/); assert.match(fn("saveCard"), /await saveCard\(cardMark\(edited\)\);return;/);
   // 7. Moving back to the script manager compares again under the archive lock before the mode changes.
   const move = fn("switchArchiveStorage"), at = move.indexOf('migrateAddonStorage("idb","gm")'), lock = move.indexOf('serializedMutation("archive-state"', at), cmp = move.indexOf('equalData(state,await vaultRead("state"))', lock), mode = move.indexOf('set(VAULT_MODE,"gm")', cmp);
   assert.ok(at > 0 && lock > at && cmp > lock && mode > cmp);

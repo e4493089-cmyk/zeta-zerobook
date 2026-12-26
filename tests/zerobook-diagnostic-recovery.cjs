@@ -42,8 +42,11 @@ for(const name of ['saveState','requestMayHaveBeenGenerated','apiTransportError'
  let reads=[],puts=0;
  Object.assign(c,{crypto:{randomUUID:()=>1},encoder:new TextEncoder(),carrierWire:(_,x)=>x,mixedWrite:()=>({}),carrierFetch:()=>{puts++;return 'ok'},candidateFromResponse:()=> 'new',sameCarrierPart:(a,j,b)=>a===b,readCarrier:()=>reads.shift(),verifyCarrierPart:(v,j,text)=>assert.equal(v,text)});
  const j={roomId:'r',original:'old',injected:'new'};
- reads=['old','old','new'];await c.putCarrier({},j,'new');assert.equal(puts,1);assert.equal(reads.length,0);
- reads=['edited','new'];await assert.rejects(c.putCarrier({},j,'new'));assert.equal(reads.length,1);
+ // The first read is the check right before the write.
+ reads=['old','old','old','new'];await c.putCarrier({},j,'new');assert.equal(puts,1);assert.equal(reads.length,0);
+ reads=['old','edited','new'];await assert.rejects(c.putCarrier({},j,'new'));assert.equal(reads.length,1);
+ // Edited before the write: nothing is sent.
+ reads=['edited','new'];await assert.rejects(c.putCarrier({},j,'new'),e=>e.zlmUntouched===true);assert.equal(puts,2);assert.equal(reads.length,1);
  reads=['new','old'];await c.putCarrier({},j,'old');assert.equal(puts,3);
  console.log('diagnostic regression checks passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
