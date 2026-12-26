@@ -875,3 +875,5 @@
   A retry as a kept app can end on an error page that never comes back. Pressing the button again after a minute registers anew instead of opening the same address for ten.
 - `githubFile`
   raw.githubusercontent.com limits requests per address and answers 429 for a while. A phone network shares one address between many people, so a reader can be refused without having asked for much. Three tries in about six seconds, then a message with the HTTP number. No other host is used: the catalog stays on the one allowed address and every file is still checked against its hash.
+- `installIsolatedRelay` · message source
+  Tampermonkey can run the script with a wrapped `window`. Messages posted by the page then have the real window as `e.source`, which is never equal to the wrapper, and every signal was dropped on Firefox. `document.defaultView` is the real window in that case. The origin and the one-time token are still checked.
