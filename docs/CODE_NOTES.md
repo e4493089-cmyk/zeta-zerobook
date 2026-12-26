@@ -956,3 +956,7 @@
 
 - Focus ring: no button carries one, by the user's decision (1.11.3 dialogs, 1.11.62 everywhere). Text fields keep it. Keyboard focus shades a button instead.
 - ZeroLab ring uses `:where(#zlm-zerolab-host)` so app rules keep their inner offset, and the rule cannot reach the site's own buttons.
+
+## 1.11.63
+
+- ZeroLab window keys: one capture listener on `window` picks the front window (question, sheet, then settings). A visible app viewer is skipped because Arcana closes itself on Esc and closing a viewer cancels a generation. With text typed in a field the first Esc only leaves the field, so a pasted module is not lost by one key. An open `dialog` (confirm, release notes) keeps its own keys.

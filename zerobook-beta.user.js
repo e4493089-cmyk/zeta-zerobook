@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.11.62
+// @version      1.11.63
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -124,7 +124,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.62"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.63"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -6853,7 +6853,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["버튼 외곽선","버튼을 누르거나 키보드로 옮길 때 뜨던 테두리를 없앴어요."],["고른 버튼","고른 버튼의 진한 선도 없앴어요. 연한 배경과 굵은 글자로 알아볼 수 있어요."]];
+    const changes=[["제로랩 설정 창","Esc를 누르면 창이 닫혀요. 글을 적던 중이면 한 번 더 눌러야 닫혀서 적은 내용이 바로 사라지지 않아요."],["키보드로 쓸 때","Tab을 눌러도 뒤쪽 제타 화면으로 넘어가지 않고 제로랩 창 안에서만 움직여요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -10562,7 +10562,7 @@ if(!inChatFrame) panelSheets.push(`#zlm-overlay #zlm-addon-engine{display:grid;g
 .zl-pbtn,.zl-sbtn,.zl-sbtn.sm,.zl-cta,.zl-detail-t,.zae-btn.sm,.zae-utilbar .zae-btn.sm{min-height:40px;height:auto}.zl-sbtn,.zl-pbtn,.zl-cta,.zae-btn{border-radius:var(--zl-r-md);font-weight:650;background:var(--zl-subtle);color:var(--zl-ink);border:1px solid var(--zl-border)}.zl-cta{padding:0 14px}
 .zl-sbtn.primary,.zl-sbtn.primary:hover,.zl-cta.get,.zl-cta.get:hover,.zl-cta.upd,.zl-cta.upd:hover,.zae-btn.primary{background:var(--zl-accent);color:var(--zl-accent-ink);border:0;min-height:40px}.zl-sbtn.danger,.zl-sbtn.danger:hover{background:var(--zl-danger);color:var(--zl-accent-ink);border:0;min-height:40px}.zl-sbtn.danger-t{color:var(--zl-danger)}
 .zl-search input{min-height:42px;font-size:13.5px}.zl-search-x{width:34px;height:34px;right:4px}.zl-mrow{min-height:52px}.zl-cards .zae-item-cat,.zae-card,.zl-sum,.zae-mgr .zae-item{border-radius:var(--zl-r-lg);background:var(--zl-surface);border:1px solid var(--zl-border)}.zl-sum-v{font-size:16px}
-#zlm-zerolab-host[data-theme=light] .zae-ico-box[data-icon=community]{background:#E6EEF5}#zlm-zerolab-host[data-theme=light] .zae-ico-box[data-icon=tarot]{background:#F4EDE2}#zlm-zerolab-host[data-theme=light] .zae-ico-box[data-icon=loveit]{background:#F6E9EC}.zae-mgr-bg{background:rgba(38,52,61,.38)}.zae-btn.primary,.zl-sbtn.primary,.zl-sbtn.primary:hover{border-color:var(--zl-accent)}#zlm-zerolab-bar .zlb-btn{color:var(--zl-accent-deep)}#zlm-zerolab-bar .zlb-main,.zae-mgr-ibox,.zae-mgr .zae-ico-box{color:var(--zl-accent-deep);background:var(--zl-accent-soft)}.zae-mgr .zae-tag,.zl-pbtn.soft,.zl-cta.get,.zl-note{color:var(--zl-accent-deep);background:var(--zl-tint)}.zae-mgr .zae-tag.upd,.zl-pbtn.soft:hover,.zl-tagbar .zae-chip:hover,.zl-cta.get:hover,.zl-cta.open:hover{background:var(--zl-accent-soft)}.zae-mgr .zae-fav.on{color:var(--zl-star)}.zae-mgr .zae-switch::before{background:var(--zl-border)}.zl-pbtn,.zl-sbtn{background:var(--zl-surface)}.zl-cta{border:0}.zl-cta.upd:hover{background:var(--zl-accent-hover)}.zl-sbtn.danger{border-color:var(--zl-danger)}.zl-sum{background:var(--zl-subtle)}.zl-sub-bg{background:rgba(20,27,34,.46)}#zlm-zerolab-host :is(.zae-mgr-body,.zae-sheet-body,.zl-sub-list){scrollbar-width:thin;scrollbar-color:var(--zl-border-strong) transparent}:where(#zlm-zerolab-host) :is(input,select,textarea):focus-visible{outline:2px solid var(--zl-accent);outline-offset:2px}:where(#zlm-zerolab-host) :is(button,a,summary,[role=button],[role=tab]):focus-visible{outline:none;filter:brightness(.96)}:where(#zlm-zerolab-host) :is(button,input,select,textarea):focus:not(:focus-visible){outline:none}@media(pointer:coarse){#zlm-zerolab-host .zl-search input{font-size:16px}}`);
+#zlm-zerolab-host[data-theme=light] .zae-ico-box[data-icon=community]{background:#E6EEF5}#zlm-zerolab-host[data-theme=light] .zae-ico-box[data-icon=tarot]{background:#F4EDE2}#zlm-zerolab-host[data-theme=light] .zae-ico-box[data-icon=loveit]{background:#F6E9EC}.zae-mgr-bg{background:rgba(38,52,61,.38)}.zae-btn.primary,.zl-sbtn.primary,.zl-sbtn.primary:hover{border-color:var(--zl-accent)}#zlm-zerolab-bar .zlb-btn{color:var(--zl-accent-deep)}#zlm-zerolab-bar .zlb-main,.zae-mgr-ibox,.zae-mgr .zae-ico-box{color:var(--zl-accent-deep);background:var(--zl-accent-soft)}.zae-mgr .zae-tag,.zl-pbtn.soft,.zl-cta.get,.zl-note{color:var(--zl-accent-deep);background:var(--zl-tint)}.zae-mgr .zae-tag.upd,.zl-pbtn.soft:hover,.zl-tagbar .zae-chip:hover,.zl-cta.get:hover,.zl-cta.open:hover{background:var(--zl-accent-soft)}.zae-mgr .zae-fav.on{color:var(--zl-star)}.zae-mgr .zae-switch::before{background:var(--zl-border)}.zl-pbtn,.zl-sbtn{background:var(--zl-surface)}.zl-cta{border:0}.zl-cta.upd:hover{background:var(--zl-accent-hover)}.zl-sbtn.danger{border-color:var(--zl-danger)}.zl-sum{background:var(--zl-subtle)}.zl-sub-bg{background:rgba(20,27,34,.46)}#zlm-zerolab-host :is(.zae-mgr-body,.zae-sheet-body,.zl-sub-list){scrollbar-width:thin;scrollbar-color:var(--zl-border-strong) transparent}:where(#zlm-zerolab-host) :is(input,select,textarea):focus-visible{outline:2px solid var(--zl-accent);outline-offset:2px}:where(#zlm-zerolab-host) :is(button,a,summary,[role=button],[role=tab]):focus-visible{outline:none;filter:brightness(.96)}:where(#zlm-zerolab-host) .zae-mgr:focus{outline:none}:where(#zlm-zerolab-host) :is(button,input,select,textarea):focus:not(:focus-visible){outline:none}@media(pointer:coarse){#zlm-zerolab-host .zl-search input{font-size:16px}}`);
 if(!inChatFrame) panelSheets.push(`
 .zla-host .zta-main{overscroll-behavior:contain;overflow-wrap:anywhere}
 .zla-host .zcb-app-body{overscroll-behavior:contain}
@@ -10645,7 +10645,9 @@ ui.onOsTheme=()=>{if(zlTheme==="auto")applyZlTheme("auto");};zlMq?.addEventListe
 const mgrModal=_ar(_at(_el("div","zae-mgr"),"role","dialog"),"제로랩 설정"),mgrHead=_el("header","zae-mgr-head"),mgrBrand=_el("div","zae-mgr-brand"),mgrBrandBox=_el("div","zae-mgr-ibox");
 mgrBrandBox.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+ZL_FLASK+'</svg>';
 mgrBrand.append(mgrBrandBox,_el("strong","","제로랩 설정"));
-const closeMgr=()=>{ui.mgrOpen=false;mgrBg.hidden=true;void renderFloatingToolbar();};
+_at(mgrModal,"aria-modal","true");mgrModal.tabIndex=-1;
+let mgrFrom=null;
+const closeMgr=()=>{ui.mgrOpen=false;mgrBg.hidden=true;void renderFloatingToolbar();const back=mgrFrom;mgrFrom=null;if(back?.isConnected)back.focus?.({preventScroll:true});};
 const mgrActs=_el("div","zae-mgr-acts"),themeBtn=_ico("zae-vico","화면 테마",ZL_THEME_SVG.light,()=>{const n=zlThemes[(zlThemes.indexOf(zlTheme)+1)%3];void setZlTheme(n);paintThemeBtn();zlToast("화면 테마: "+zlThemeName[n]);});
 const paintThemeBtn=()=>{themeBtn.innerHTML=ZL_THEME_SVG[zlTheme];const t="화면 테마: "+zlThemeName[zlTheme];_ar(themeBtn,t);themeBtn.title=t;};paintThemeBtn();
 const openZlHelp=()=>{const w=_el("ol","zl-steps");let n=0;for(const [t,d] of [["API 사용량","제로북에 연결한 API를 함께 써요. 만들거나 다시 만들 때마다 요금이나 무료 한도가 들어요. 빠진 내용이 있으면 한 번 더 요청할 수 있어요."],["화면","모듈은 HTML과 CSS로만 그려요. 모듈에 든 스크립트는 실행하지 않아요."],["본편 기억","만든 내용은 제로랩에만 저장돼요. 아직 본편 기억에는 반영되지 않아요."]]){const p=_el("li"),b=_el("div");b.append(_el("strong","",t),_el("p","",d));p.append(_el("span","",String(++n)),b);w.append(p);}openSheet("제로랩 안내",w,[_bt("zae-btn","닫기",closeSheet)]);const s=w.closest(".zae-sheet");s.classList.add("zl-help");};
@@ -10797,7 +10799,8 @@ root.append(titleWrap,swWrap,_el("p","zlb-desc","대화를 기반으로 다양�
 await renderFloatingToolbar();
 }
 async function openZeroLabModal(){
-ui.mgrOpen=true;floatBar.hidden=true;mgrBg.hidden=false;
+if(mgrBg.hidden)mgrFrom=document.activeElement;
+ui.mgrOpen=true;floatBar.hidden=true;mgrBg.hidden=false;mgrModal.focus?.({preventScroll:true});
 paintThemeBtn();await renderZeroLabModal(false);triggerBackgroundCatalogSync(false);syncUserStore();
 }
 // (+)
@@ -10811,7 +10814,22 @@ const settleSub=v=>{const f=subAnswer;subAnswer=null;f?.(v);};
 const closeSub=()=>{subBg.hidden=true;subBg.replaceChildren();settleSub(false);};
 const openSub=card=>{settleSub(false);subBg.replaceChildren(card);subBg.hidden=false;};
 // (+)
-window.addEventListener("keydown",e=>{if(e.key!=="Escape"||subBg.hidden||!subAnswer)return;e.preventDefault();e.stopImmediatePropagation();closeSub();},true);
+// Esc closes the front window and Tab stays inside it. An open app handles its own keys. (+)
+window.addEventListener("keydown",e=>{
+if(e.key!=="Escape"&&e.key!=="Tab"||e.isComposing||e.keyCode===229||!host.isConnected||!mgrBg.isConnected||document.querySelector("dialog[open]"))return;
+const front=!subBg.hidden?subBg:!sheetBg.hidden?sheetBg:!viewer.hidden?null:!mgrBg.hidden?mgrBg:null;if(!front)return;
+const at=document.activeElement,inside=front.contains(at);
+if(e.key==="Escape"){
+e.preventDefault();e.stopImmediatePropagation();
+if(inside&&!subAnswer&&at.matches("textarea,input:not([type=checkbox]):not([type=radio])")&&at.value)return at.blur();
+return front===subBg?closeSub():front===sheetBg?closeSheet():closeMgr();
+}
+const all=[...front.querySelectorAll("button,a[href],input,select,textarea,summary,[tabindex]")].filter(x=>!x.disabled&&x.tabIndex>=0&&x.getClientRects().length);
+if(!all.length)return e.preventDefault();
+const i=all.indexOf(at),end=e.shiftKey?i===0:i===all.length-1;
+if(i<0&&inside&&!e.shiftKey&&at!==front.firstElementChild)return;
+if(i<0||end){e.preventDefault();e.stopImmediatePropagation();all[e.shiftKey?all.length-1:0].focus();}
+},true);
 const zlConfirm=({title,desc,ok="삭제",danger=true,onOk})=>new Promise(done=>{
 const card=_at(_at(_el("div","zl-sub-modal"),"role","alertdialog"),"aria-modal","true"),h=_el("div","zl-sub-h"),b=_el("div","zl-sub-b"),f=_el("div","zl-sub-f"),no=_bt("zl-sbtn","취소",closeSub);
 _ar(card,title);h.append(_el("div","zl-sub-t",title));b.append(...(Array.isArray(desc)?desc:[desc]));
