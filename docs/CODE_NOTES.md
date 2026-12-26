@@ -924,3 +924,39 @@
   The operator approves every version; here the list signature, the file hash and the module rules are checked again. "New" lasts three days from the first time a module was published, not from its last update. A first install is counted once, by module only. A module taken down keeps its records but makes nothing new. A pasted file with a store-form id is installed as a copy, so it cannot take the place of a store module.
 - `// MY: the maker key is never part of the backup file.`
   The key signs uploads and shows who made a module. It stays in the add-on storage and is only written out when the person saves it. `shown` keeps the icon, name and description last sent to the store, so the next version starts from them even if the module here is called something else.
+
+## 1.11.59
+
+- `draftMode`: the AI tidy-up draft lost who may know a fact and whether a card was switched off, and every new card came in as "auto". The request now asks for the ids each card was written from. A card from a guarded or switched-off origin starts switched off; so does one without a usable origin, or one that shares three facts with such a card, when the room has any.
+- `sceneKnowledgeGuard(strict)`: new presets only. An "always" note that names the speaker under "does not know" is held back. Locked cards, fixed facts and the state note stay as they were: a lock is the user's explicit word, and the state note is needed as a whole.
+- `memoryWithCards`: while a secret is held back, sentences that tell it are also taken out of other automatic notes (events, items, relations). A note whose "knows" list covers every speaker the secret is kept from is left alone, and so are notes the user wrote or locked.
+- `modeAt` / `keepSwitch` / `mergeCards`: the list switch does not move `updatedAt`, because that is the version of the text and running summaries compare it. The time of the switch is kept separately; it decides the mode in a merge of two copies and when an automatic lorebook update is undone.
+- `putCarrier`: a plain reply was written without reading it again, so an edit made in another tab between the history read and the PUT was replaced by the older text plus the memory block. Now every write is preceded by a read. The API has no conditional write, so an edit within that last round trip cannot be ruled out. `zlmUntouched` marks a failure before the PUT; the backup made for it is removed so that the next send starts from the current text.
+- `readCarrier`: a cut-off answer and a reply beyond the last ten messages both counted as "deleted", and the backup was set aside. Message numbers grow with time, so a list that shows an older message without the reply proves that it is gone. Older pages are read until then (ten pages at most); anything else is an error and the backup stays.
+- `detachCarrier`: `older` holds up to 19 earlier backups under the same key, newest first.
+- `mergePendingEdits`: with the same verification time both copies had the same edits queued, so one that is missing was dealt with.
+- `checkLauncher`: the icon check ran once, twenty seconds after the page opened. It now runs every five seconds in the parent page while the tab is visible, which also covers headers that appear through a class or style change.
+
+## 1.11.60
+
+- `backupGaps` / `exportZeroLabData`: the list of records in the settings can name records whose text is not on this device. Such a file used to restore as if it were complete and replaced good lists. Import refuses it until the user says so.
+- `regAppKey`: app data is written first and its name is listed after. If the listing fails the data is there but no backup or size count sees it, so the failure is shown with a retry, and tarot lists existing data again when it opens.
+- `keep` (tarot): the answer costs an API call, so a failed save keeps it on screen and retries the save only. The retry is refused when the stored data changed after the viewer was closed.
+- `ownMem` / `otherIds` (love it): memories carry the partner they belong to. Older ones that cannot be told apart are kept rather than deleted.
+- `sameRoomRows`: every message names its room. One foreign row stops the read; the ledger must never be replaced from a mixed answer.
+- Empty chat answer: an empty first page with earlier rows on file is read again in full, and a fully empty result once more after a pause, before it is believed.
+- Dark module frame: a module that writes its own colours was made for them. Turning only the page behind it dark could leave dark words on a dark page, so those modules keep their look; the rest follow the theme through the `--zl-*` names.
+- `settingsChanges`: settings have no date, so the newer side cannot be found by itself. The user chooses; "keep" still brings in settings of rooms this device does not know.
+- `invalidateArchive`: an automatic summary draft is released again under the same conditions as a manual one: same turns in the same order, same story version, same notes.
+- `storePatchMaker`: an upload can outlast a key change in another tab. Notes about the upload are added to the stored key only if it is still the same key.
+- `cloudPages`: the servers cut the list at 1000 items. They now answer in pages, continued from the last item rather than from a count, so a backup made in between cannot shift the rest. A server without pages is recognised by the missing `paged` mark.
+- Module number before sending: the server answers a repeat of the same file with "already waiting", but only if the number is the same. It is stored first, so a lost answer leads to the same number.
+
+## 1.11.61
+
+- Focus ring: no button carries one, by the user's decision (1.11.3 dialogs, 1.11.62 everywhere). Text fields keep it. Keyboard focus shades a button instead.
+- ZeroLab ring uses `:where(#zlm-zerolab-host)` so app rules keep their inner offset, and the rule cannot reach the site's own buttons.
+
+## 1.11.63
+
+- ZeroLab window keys: one capture listener on `window` picks the front window (question, sheet, then settings). A visible app viewer is skipped because Arcana closes itself on Esc and closing a viewer cancels a generation. With text typed in a field the first Esc only leaves the field, so a pasted module is not lost by one key. An open `dialog` (confirm, release notes) keeps its own keys.

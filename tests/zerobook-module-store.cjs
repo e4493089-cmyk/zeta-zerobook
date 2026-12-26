@@ -26,6 +26,13 @@ const root=path.resolve(__dirname,".."),at=f=>pathToFileURL(path.join(root,f)).h
       const keys=await Promise.all([1,2,3].map(async()=>(await (await get(env,"/")).json()).catalogKey));assert.equal(new Set(keys).size,1);
       const again={...env,DB:{prepare:env.DB.prepare,batch:env.DB.batch}};assert.equal((await (await get(again,"/")).json()).catalogKey,keys[0],"a restarted server keeps its key");
     }
+    {// a long history never hides what is still shared or waiting
+      const {env,up,links,act,st,post}=await world(),A=await L.makeMaker();
+      await up(A);await act(links().a,"approve");await up(A,{version:"1.1.0"});
+      const add=env.DB.db.prepare("INSERT INTO versions (id,version,maker,nick,sha,raw,state,created,base) VALUES (?,?,?,'가상이','x','{}','old',1,'x')");for(let i=0;i<70;i++)add.run("user."+A.id+".other","0."+i+".0",A.id);
+      const all=await st(A);assert.ok(all.includes("1.0.0 published")&&all.includes("1.1.0 pending"));assert.equal(all.length,52);assert.equal(all[0],"0.69.0 old");
+      assert.equal((await post(await L.makeMaker(),"/status",{})).j.versions.length,0);
+    }
     {// submit, look, approve, update, take down
       const {call,post,up,links,act,cat,st}=await world(),A=await L.makeMaker(),B=await L.makeMaker();
       assert.equal((await up(A)).j.state,"pending");assert.equal(mails.length,1);

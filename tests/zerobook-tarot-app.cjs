@@ -127,7 +127,7 @@ assert.ok(betaSrc.includes(String`class=\\"brand-name\\">ARCANA</span>`), "zerob
   assert.ok(!/const rDex=|dex:rDex|dexSuit|dexSrch|dexLim/.test(core), "encyclopedia code removed from the runtime");
   assert.ok(core.includes(".card-front img,.bonus-card-art img{width:100%;height:100%;display:block;object-fit:contain}") && core.includes(".card-front img{position:absolute;inset:0}") && core.includes("void loadCard(card.id).then") && core.includes("if(url)image.src=url;else box.textContent=card.ko"), "deck image is bounded by the card face with a text fallback");
   assert.ok(!core.includes("favCards.includes"), "card favorites only existed for the encyclopedia");
-  assert.ok(core.includes("await addonRawWrite(key,{...old,...data})"), "saved data keeps the old field");
+  assert.ok(core.includes("const v={...old,...data};try{await addonRawWrite(key,v);}"), "saved data keeps the old field");
 }
 
 console.log("PASS zerobook-tarot-app");

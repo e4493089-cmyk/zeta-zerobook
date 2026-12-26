@@ -32,7 +32,7 @@ async function check(s,i){
   const style=new Function("document","const inChatFrame=false;"+cut("  const panelSheets=[]","  const archiveFontFaces")+"panelSheets.push('a','b');return ensurePanelStyle")(document);
   assert(!appended.length,"deferred styles");style();style();
   assert(appended.length===1&&appended[0].textContent==="a\nb","combined styles");
-  const refresh=new Function("code","const MAX_SOURCE=2097152,MIN_COMPAT_CORE='1.8.101',loadRemote=async()=>code,nativeSet=async()=>{},CACHE='test';"+cut("  function sourceVersion(","  function requestCompat(",i)+cut("  async function refreshCache(","  function execute(",i)+"return refreshCache(null)");
+  const refresh=new Function("code","const MAX_SOURCE=2097152,MIN_COMPAT_CORE='1.8.101',loadRemote=async()=>code,kept=new Map(),nativeSet=async(k,v)=>{kept.set(k,v)},nativeGet=async k=>kept.get(k)??null,CACHE='test';"+cut("  function sourceVersion(","  function requestCompat(",i)+cut("  async function refreshCache(","  function execute(",i)+"return refreshCache(null)");
   assert((await refresh(s)).version===version,"fresh cache");
   assert(await refresh(s.replace(version,"1.8.100")).then(()=>false,()=>true),"stale remote rejected");
   return "coexistence passed";

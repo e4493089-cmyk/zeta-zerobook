@@ -103,7 +103,7 @@ async function backupChecks(){
     'getState=async()=>env.state;getCloudSettings=async()=>({provider:"r2",endpoint:"https://sample.test.workers.dev/",token:"x".repeat(40),password:"y".repeat(20),auto:env.auto});'+
     'cloudSlot=async id=>id;encryptCloudBackup=async data=>{if(env.encrypt)await env.encrypt.promise;return data};'+
     'cloudRequest=async (cfg,action,body)=>{env.uploads.push(body);return body};'+
-    'env.api={emptyState,normalizeRoom,localBackupPayload,cloudRoomPayload,backupRestorePlan,restoredSettings,mergeRoomBackup,mergeStates,saveState,saveRoomCheckpoint,drain:()=>cloudQueue};',
+    'env.api={emptyState,normalizeRoom,localBackupPayload,cloudRoomPayload,backupRestorePlan,restoredSettings,settingsChanges,mergeRoomBackup,mergeStates,saveState,saveRoomCheckpoint,drain:()=>cloudQueue};',
     {env,prompt:()=>env.choice});
   const api=env.api,local=env.state=api.emptyState('device');
   local.rooms.a=api.normalizeRoom({turns:[{turnId:'a1',timestamp:1,user:'a',ai:'hello'}]},'a');
@@ -126,6 +126,14 @@ async function backupChecks(){
   const settings=api.restoredSettings({...env.settings,carrierRooms:{b:env.settings.carrierRooms.b}},contaminated.settings,'a');
   assert.equal(settings.carrierRooms.a.enabled,false);assert.equal(settings.carrierRooms.a.userNote,'new');
   assert.equal(settings.carrierRooms.b.userNote,'private-b');assert(!('summaryGuide' in settings||'semanticRooms' in settings));
+  // One room filed under another stops the restore, whatever the file covers; local-only fields and a kept setting stay.
+  {
+    const wrong=copy(full);wrong.state.rooms.a.roomId='b';await assert.rejects(()=>api.backupRestorePlan(wrong),/방 번호/);await assert.rejects(()=>api.backupRestorePlan(wrong.state),/방 번호/);
+    const now={...env.settings,carrierRooms:{a:{enabled:true,userNote:'지금',every:3}}},old={summaryGuide:'예전',carrierRooms:{a:{userNote:'예전'},c:{userNote:'새 방'}}};
+    assert.deepEqual({...api.restoredSettings(now,old,null).carrierRooms.a},{enabled:true,userNote:'예전',every:3,multiCarrier:false});
+    const kept=api.restoredSettings(now,old,null,true);assert.equal(kept.carrierRooms.a.userNote,'지금');assert.equal(kept.carrierRooms.c.userNote,'새 방');assert(!('summaryGuide' in kept));
+    const diff=api.settingsChanges(now,old,null);assert.equal(diff.rooms,1);assert.equal(diff.what.join(),'유저노트');assert.equal(diff.shared,1);assert.equal(api.settingsChanges(now,{carrierRooms:{a:{userNote:'지금'}}},'a'),null);
+  }
   // Restoring an older backup must not roll the summary back; a newer one is taken; turns from both sides survive.
   {
     const room=(at,text,turn)=>({narrative:{text,refs:[turn],updatedAt:at},turns:[{turnId:turn,timestamp:at,updatedAt:at,user:'u'+turn,ai:'a'+turn}]});
