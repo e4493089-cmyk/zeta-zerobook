@@ -63,7 +63,7 @@
 - `const LORE_FIX_TRIES=2,loreFixKey=id=>"zetaMemory.v2.loreFix."+id;`
   A correction is settled once a card change cites it, or after it was sent twice without one. Editing the message gives it a new ref, so an edited correction is sent again.
 - `function parseLoreJson(raw){`
-  Same strict parser as everywhere. Only when the first parse fails: raw line breaks and tabs inside a quoted value are escaped, and a comma before a closing } or ] outside quotes is dropped. Words before and after the one object are left out; a second object or any other bracket there means the answer is refused. Nothing is added, closed or guessed.
+  Same strict parser as everywhere. Only when the first parse fails: raw line breaks and tabs inside a quoted value are escaped, and a comma before a closing } or ] outside quotes is dropped. Words before and after the one object are left out; a second object or any other bracket there means the answer is refused. Nothing is added, closed or guessed. A bare list is repaired the same way, but only when nothing stands before or after it (1.11.49).
 - `function loreUpdateRisk(old,next,correction=false){`
   Held back when over half of the text is gone, unless it cites a correcting turn. Any other shrink is applied, reported and covered by the undo snapshot.
 - `const guardedNote=c=>["notKnows","hiding","uncertain","suspects","mist`
@@ -892,3 +892,5 @@
   Also with comments kept. Removing comments first hid url() from the check when the comment marks stood inside strings; the page would have loaded it. Both forms are checked, and </style is refused (1.11.48).
 - `async function dropUnusedResources(tx){`
   Pictures and data no installed module uses any more. They stayed after a module was removed or updated until the 10 MiB limit refused new modules. Templates stay: old records are drawn with them (1.11.48).
+- `const boardOut=(k,r)=>{`
+  Some models send the bare list, or one item, without its wrapper. Seen live with Gemini Flash-Lite through OpenRouter: the posts were fine, but `[…]` came instead of `{"posts":[…]}`. The board saw no posts, asked again (billed twice) and gave up. The list, a single post and a wrapped list are all accepted now, for posts and for comments (1.11.49).

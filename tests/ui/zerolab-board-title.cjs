@@ -62,6 +62,23 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     t = await twice([old], [old]); assert.deepEqual([t.titles, t.asked, t.ready], [[old], 2, "생성하기"]); assert.match(t.said, /이미 있는 글만 나왔어요/);
     t = await twice([], []); assert.equal(t.asked, 2); assert.match(t.said, /새 글을 쓰지 않았어요/);
     t = await twice([fresh]); assert.equal(t.asked, 1, "no extra request when a post came");
+    // 1.11.49, seen live: a model sends the bare list, without {"posts":…}. Its posts were thrown away and asked for again.
+    const raw = async (...answers) => p.evaluate(async ({ answers, old, KEY }) => {
+      const w = ms => new Promise(r => setTimeout(r, ms));
+      await H.close?.(); document.getElementById("zlm-notify")?.replaceChildren(); await addonRawWrite(KEY, { posts: [{ id: "o1", title: old, body: "가상 본문", comments: [] }] });
+      ANSWERS["official.community-reaction"] = answers; H.nextPreset = "official.community-reaction"; const before = H.asked || 0;
+      await H.open("official.community-reaction"); await w(300); document.querySelector(".zcb-btn-write-top").click(); await w(900);
+      const posts = (await addonRawRead(KEY)).posts; return { titles: posts.map(x => x.title), comments: posts[0].comments.length, body: posts[0].body, asked: H.asked - before, said: document.getElementById("zlm-notify")?.textContent || "" };
+    }, { answers, old, KEY });
+    const post = { title: fresh, body: "가상 본문", comments: [{ anonNum: 1, parentIndex: -1, text: "가상 댓글" }] }, second = { title: "등대 불빛 다시 켜진 거 봤냐", body: "가상 본문", comments: [] };
+    for (const [shape, titles] of [[[post, second], [fresh, second.title]], [[post], [fresh]], [[{ posts: [post] }], [fresh]], [{ post }, [fresh]], [post, [fresh]]]) {
+      const got = await raw(JSON.stringify(shape)); assert.deepEqual([got.titles, got.comments, got.asked, got.said], [[...titles, old], 1, 1, ""], JSON.stringify(shape).slice(0, 40));
+    }
+    // Small slips are repaired in a bare list too, as they already were in an object: a real line break inside a text, a comma before the end.
+    const slip = await raw(JSON.stringify([{ ...post, body: "첫 줄@둘째 줄" }]).replace("@", "\n").replace(/\]$/, ",]")); assert.deepEqual([slip.titles, slip.body, slip.asked], [[fresh, old], "첫 줄\n둘째 줄", 1]);
+    // An empty list still means nothing came, and a cut answer is still refused.
+    t = await raw("[]", "[]"); assert.equal(t.asked, 2); assert.match(t.said, /새 글을 쓰지 않았어요/);
+    t = await raw(JSON.stringify([post]).slice(0, -30)); assert.deepEqual([t.titles, t.asked], [[old], 1]); assert.match(t.said, /형식이 맞지 않아/);
     console.log("board title ok");
   } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.11.48
+// @version      1.11.49
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.48"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.49"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -3717,7 +3717,7 @@
   // Same strict parser as everywhere. (+)
   function parseLoreJson(raw){
     try{return parseModelJson(raw);}catch(e){
-      const text=stripFence(String(raw||"").replace(/^\uFEFF/,"").trim()),start=Math.max(0,text.indexOf("\u007b")),input=text.slice(start);let out="",quoted=false,depth=0;
+      const text=stripFence(String(raw||"").replace(/^\uFEFF/,"").trim()),start=text[0]==="["?0:Math.max(0,text.indexOf("\u007b")),input=text.slice(start);let out="",quoted=false,depth=0;
       if(/[\[\]\u007d]/.test(text.slice(0,start)))throw e;
       for(let i=0;i<input.length;i++){
         const ch=input[i];
@@ -3730,7 +3730,7 @@
         else if(ch===","&&/^\s*[\u007d\]]/.test(input.slice(i+1,i+200)))continue;
         out+=ch;
         if(ch==="\u007b"||ch==="[")depth++;
-        else if((ch==="\u007d"||ch==="]")&&--depth===0){if(/[{}\[\]]/.test(input.slice(i+1)))throw e;break;}
+        else if((ch==="\u007d"||ch==="]")&&--depth===0){if((input[0]==="["?/\S/:/[{}\[\]]/).test(input.slice(i+1)))throw e;break;}
       }
       try{return JSON.parse(out);}catch(_){throw e;}
     }
@@ -6732,7 +6732,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["비밀이 새던 문제","인물이 모르는 비밀이 '현재 상태'나 다른 방에서 가져온 줄거리로 전해질 수 있었어요. 이제 그 문장만 빼고 보내요."],["요금이 겹칠 수 있던 문제","요약을 받다가 끊기면 다음 턴마다 같은 내용을 다시 보냈어요. 이제 한동안 쉬고, 오래 걸리다 실패한 요청도 자동으로 다시 보내지 않아요."],["기억 카드","주입 방식만 바꿔 저장해도 과거 관계와 연결된 기억이 지워지던 문제를 고쳤어요."],["제로랩","남이 만든 모듈이 제타 화면을 바꾸거나 외부로 접속할 수 있던 틈을 막았어요. 커뮤니티의 '댓글 수' 설정도 이제 적용돼요."],["윈도우 연결 도우미","크롬과 엣지에서 연결이 안 되던 문제를 고쳤어요. 도우미도 새로 받아 주세요."]];
+    const changes=[["커뮤니티 글이 안 나오던 문제","AI가 글을 제대로 썼는데도 '새 글을 쓰지 않았어요'라며 버리는 일이 있었어요. 이제 그 글을 살려서 보여 줘요. 다시 요청하느라 요금이 두 번 나가던 것도 줄어요."],["러브잇","문답에서도 AI 답의 바깥 틀이 빠졌을 때 문답을 살려요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -12280,7 +12280,15 @@ return {...b,...r,cfg:{...b.cfg,...r.cfg},posts:ps};
 let bd=normB(await addonRawRead(pk("board")));if(seq!==ui.viewerSeq)return;
 bd.workTitle=room?.roomTitle||bd.workTitle;
 const G=()=>bd.cfg,sv=async()=>{const k=pk("board");await addonRawWrite(k,bd);await regAppKey(k);},sr=async()=>{await sv();render();},S=(o,k)=>x=>{o[k]=x;void sv();},lkT=o=>async()=>{o.liked=!o.liked;o.likes+=o.liked?1:-1;await sr();};
-const ai=(k,ins={},lbl="독자 반응 생성 중…",retry)=>withCancel(runAi(k,{workTitle:bd.workTitle,...G(),tone:G().tone?.trim()||U.vibes?.find(x=>x[0]===G().vibe)?.[1]||"자연스러운 반말",allowDebate:G().allowDebate?"허용":"자제",allowReplies:G().allowReplies?"생성":"생략",...ins},{...(officialBoard&&Object.hasOwn(boardPrompts,k)?{boardPrompt:boardPrompts[k],boardSystem}:{}),u:"{{user}}",c:people[0]||"{{char}}",tg:"",scope:G().refScope,cut:0,strip:1,lbl,retry}));
+// Some models send the bare list, or one item, without its wrapper. (+)
+const boardOut=(k,r)=>{
+const list=k==="genBatch"?"posts":"comments";
+if(isA(r)&&r.length===1&&r[0]&&!r[0].title&&!r[0].text)r=r[0];
+if(k==="regenPost"){const p=isA(r)?r[0]:isA(r.posts)?r.posts[0]:null;return p?{post:p}:r;}
+if(isA(r))return {[list]:r};
+const one=r.post||r;return k==="genBatch"&&!isA(r.posts)&&one.title&&one.body?{posts:[one]}:r;
+};
+const ai=async(k,ins={},lbl="독자 반응 생성 중…",retry)=>boardOut(k,await withCancel(runAi(k,{workTitle:bd.workTitle,...G(),tone:G().tone?.trim()||U.vibes?.find(x=>x[0]===G().vibe)?.[1]||"자연스러운 반말",allowDebate:G().allowDebate?"허용":"자제",allowReplies:G().allowReplies?"생성":"생략",...ins},{...(officialBoard&&Object.hasOwn(boardPrompts,k)?{boardPrompt:boardPrompts[k],boardSystem}:{}),u:"{{user}}",c:people[0]||"{{char}}",tg:"",scope:G().refScope,cut:0,strip:1,lbl,retry})));
 // (+)
 const withCancel=async p=>{renderHeader();try{return await p;}finally{renderHeader();}};
 const startGen=async()=>{if(v.gen||ui.abortCtrl)return;v.gen=true;v.stop=false;try{await genReactions();}catch(_){if(v.stop)to("생성을 취소했어");}finally{v.gen=false;renderHeader();}};
@@ -12546,7 +12554,7 @@ const exQ=()=>d.qa.slice(0,40).map(q=>q.question).join(" / ");
 const pickImg=(px,cb)=>{const f=el("input");f.type="file";f.accept="image/*";f.onchange=()=>{const fl=f.files?.[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,px/Math.max(im.width,im.height)),cv=el("canvas");cv.width=Math.max(1,im.width*sc|0);cv.height=Math.max(1,im.height*sc|0);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);const w=cv.toDataURL("image/webp",.8);cb(w.startsWith("data:image/webp")?w:cv.toDataURL("image/jpeg",.8));};im.src=r.result;};r.readAsDataURL(fl);};f.click();};
 // The partner writes here: what they do not know stays out of every reference, whatever range is chosen. (+)
 preset={...preset,references:[{id:"known",source:"cards",types:["knowledge"],perspective:"target",maxChars:800},...preset.references.map(r=>r.source==="cards"?{...r,types:r.types.filter(t=>t!=="knowledge"),maxChars:3400}:r)],prompt:{...preset.prompt,user:preset.prompt.user.replace("[최근 대화]","[{{char}}의 비밀·인지]\n{{ref.known}}\n[최근 대화]")}};
-const ai=(k,ins={},lbl,x)=>runAi(k,{relation:P.relation,length:G.length,extraGuide:G.extraGuide,date:day(),keepTone:G.keepTone?"예":"자유",...ins},{u:P.userName||"나",c:P.charName||partner,tg:P.charName||partner,tgs:[...new Set(partners.includes(P.charName)?[P.charName,partner]:[partner,P.charName])].filter(Boolean),scope:G.refScope,lbl,...x});
+const ai=(k,ins={},lbl,x)=>runAi(k,{relation:P.relation,length:G.length,extraGuide:G.extraGuide,date:day(),keepTone:G.keepTone?"예":"자유",...ins},{u:P.userName||"나",c:P.charName||partner,tg:P.charName||partner,tgs:[...new Set(partners.includes(P.charName)?[P.charName,partner]:[partner,P.charName])].filter(Boolean),scope:G.refScope,lbl,...x}).then(r=>isA(r)?r[0]?.question?{qa:r}:r[0]||{}:r);
 const LOVE_MEMO_PROMPT="{{char}}가 {{user}}의 글을 읽고 그 아래에 직접 남기는 짧은 메모 1개를 쓴다.\n쓰는 사람: {{char}} (메모 속 '나'는 언제나 {{char}}) / 읽는 사람: {{user}} (메모 속 '너'는 언제나 {{user}})\n관계: {{input.relation}} / 날짜: {{input.date}}\n\n[앞 내용]\n{{input.context}}\n\n[{{user}}가 쓴 글 · {{char}}의 말이 아니다]\n{{input.comment}}\n\n[규칙]\n1. {{char}}의 입장과 말투로만 쓴다. {{user}}를 대신해 말하거나 {{user}}의 대사, 생각, 계획을 {{char}}의 것처럼 쓰지 않는다. 글에서 {{user}}가 하겠다고 한 일은 {{user}}가 할 일이고, {{char}}는 그 말을 들은 쪽이다.\n2. {{user}}의 글이나 앞 내용에 나온 {{char}}의 답을 그대로 또는 말끝만 바꿔 되풀이하지 않는다. 글을 읽고 나서 드는 새 반응(대꾸, 놀림, 속마음, 되묻기 등)을 쓴다.\n3. {{user}}의 글이 감탄사나 짧은 한마디여도 그 기분에 반응한다.\n4. 서로 부르는 호칭을 바꾸지 않는다. 이름표(\"이름:\"), 따옴표, 지문 없이 메모 내용만 1~3문장으로 쓴다.\n5. 대화에 없는 약속이나 사건을 지어내지 않는다.\n말투 유지: {{input.keepTone}} / 길이: {{input.length}} / 추가 지침: {{input.extraGuide}}{{input.again}}\n\nJSON만 출력한다. writer에는 메모를 쓴 사람의 이름을 적는다. {\"writer\":\"{{char}}\",\"reply\":\"메모\"}";
 // (+)
 const memoKey=x=>String(x||"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");

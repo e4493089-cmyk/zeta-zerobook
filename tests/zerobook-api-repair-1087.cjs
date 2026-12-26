@@ -59,7 +59,8 @@ test("words around a broken answer", () => {
   const want = { summary: "첫줄\n둘째줄" }, body = '{"summary": "첫줄\n둘째줄",}';
   for (const x of ["요약입니다.\n" + body, body + "\n이상입니다.", "결과:\n```json\n" + body + "\n```\n끝", "'요약' \"결과\"\n" + body]) assert.deepEqual(plain(ctx.parseLoreJson(x)), want, x);
   assert.deepEqual(plain(ctx.parseLoreJson('안내 {"a":"닫는 } 와 [ 는 글자",} 끝')), { a: "닫는 } 와 [ 는 글자" });
-  for (const x of [body + body, "예시 {} 결과 " + body, "[" + body + "]x", body + " 참고 [1]", "[1] " + body, "설명 " + body.slice(0, -2)]) assert.throws(() => ctx.parseLoreJson(x), undefined, x);
+  assert.deepEqual(plain(ctx.parseLoreJson("[" + body + ",]")), [want], "1.11.49: a bare list");
+  for (const x of [body + body, "예시 {} 결과 " + body, "[" + body + "]x", "설명 [" + body + "]", "[" + body + "][" + body + "]", body + " 참고 [1]", "[1] " + body, "설명 " + body.slice(0, -2)]) assert.throws(() => ctx.parseLoreJson(x), undefined, x);
 });
 test("real problems stay blocked, alone", () => {
   const old = stored(), bad = [

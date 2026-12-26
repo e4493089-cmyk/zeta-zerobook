@@ -20,6 +20,8 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       // apart
       await open(); await press('[data-only="qna"]', [{ qa: [q("새 질문 하나")], charDiary: diary }]); let s = await st();
       assert.deepEqual([s.qa, s.diary, s.asked], [["새 질문 하나", "옛 질문"], ["등대에 간 날"], 1], "questions only: the diary is left alone"); assert.match(s.system, /옛 질문 \(이미 나온 질문이다/);
+      // 1.11.49: the bare list of questions, or the whole answer inside a list
+      for (const shape of [[q("새 질문 하나")], [{ qa: [q("새 질문 하나")] }]]) { await open(); await press('[data-only="qna"]', [shape]); s = await st(); assert.deepEqual([s.qa, s.asked], [["새 질문 하나", "옛 질문"], 1]); }
       await open(); await press('[data-only="diary"]', [{ qa: [q("새 질문 하나")], charDiary: diary }]); s = await st();
       assert.deepEqual([s.qa, s.diary, s.asked], [["옛 질문"], ["언덕에 간 날", "등대에 간 날"], 1], "diary only: no question is added");
       assert.ok(s.system.includes("등대에 간 날"), "earlier diaries are sent so that they are not repeated"); assert.match(s.system, /아직 쓰지 않은 순간/);
