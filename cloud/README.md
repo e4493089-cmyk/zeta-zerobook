@@ -27,7 +27,7 @@ v1.7.36 이상. **기본값은 꺼짐**이며 IndexedDB/GM만 사용해도 기�
 2. [r2-worker.js](r2-worker.js) 코드를 Worker에 배포합니다.
 3. Worker의 R2 바인딩 이름을 `BACKUPS`로 설정하고, Worker Secret `BACKUP_TOKEN`에 32자 이상의 무작위 토큰을 입력합니다.
 4. `https://<worker>.<account>.workers.dev/` 주소를 복사합니다.
-5. 제로북 설정에서 Cloudflare R2를 선택해 주소, 접근 토큰, 백업 암호를 입력합니다. 연결 확인 및 테스트 방 백업·복원을 먼저 진행합니다.
+5. 지금 제로북 설정에서는 Google Drive만 새로 연결할 수 있습니다. R2는 예전에 이미 연결해 둔 경우에만 같은 주소로 계속 쓸 수 있습니다.
 
 ## 새 기기에서 복원
 

@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { load, src } = require("./lib/policy-harness.cjs");
 const plain = v => JSON.parse(JSON.stringify(v));
 const failures = [], tests = [], test = (name, fn) => tests.push([name, fn]);
-const { ctx } = load({ MEMORY_LANGUAGE: "", uid: p => p + "-new", now: () => 50 }, ["prepareApiNarrative", "applyNoteUpdates", "normalizeCards", "parseNoteUpdates", "assembleTurnResponse", "parseLoreJson", "parseManualJsonResult"]);
+const { ctx } = load({ MEMORY_LANGUAGE: "", uid: p => p + "-new", now: () => 50 }, ["prepareApiNarrative", "applyNoteUpdates", "normalizeCards", "parseNoteUpdates", "assembleTurnResponse", "parseLoreJson"]);
 const refs = ["r1", "r2"], turns = [{ ref: "r1", user: "서점으로 간다", ai: "비가 온다" }, { ref: "r2", user: "문을 연다", ai: "나루가 웃는다" }];
 const base = { id: "", type: "event", title: "서점 방문", body: "가람이 서점에 갔다.", date: "", keywords: "서점", source: [1] };
 const stored = (x = {}) => ctx.normalizeCards([{ id: "m1", type: "thread", title: "우산 약속", body: "가람은 우산을 돌려주기로 했다.", mode: "auto", source: "memory-ai", collection: "memory", sourceRefs: ["r0"], ...x }])[0];
@@ -59,7 +59,10 @@ test("words around a broken answer", () => {
   const want = { summary: "첫줄\n둘째줄" }, body = '{"summary": "첫줄\n둘째줄",}';
   for (const x of ["요약입니다.\n" + body, body + "\n이상입니다.", "결과:\n```json\n" + body + "\n```\n끝", "'요약' \"결과\"\n" + body]) assert.deepEqual(plain(ctx.parseLoreJson(x)), want, x);
   assert.deepEqual(plain(ctx.parseLoreJson('안내 {"a":"닫는 } 와 [ 는 글자",} 끝')), { a: "닫는 } 와 [ 는 글자" });
-  for (const x of [body + body, "예시 {} 결과 " + body, "[" + body + "]x", body + " 참고 [1]", "[1] " + body, "설명 " + body.slice(0, -2)]) assert.throws(() => ctx.parseLoreJson(x), undefined, x);
+  assert.deepEqual(plain(ctx.parseLoreJson("[" + body + ",]")), [want], "1.11.49: a bare list");
+  assert.deepEqual(plain(ctx.parseLoreJson('{"a":[{"n":1,text":"말, body\\": 도 글자",\n likes":2},{ok":true}]}')), { a: [{ n: 1, text: '말, body": 도 글자', likes: 2 }, { ok: true }] }, "1.11.50: a field name without its first quote");
+  for (const x of ['{"a":1,b:2}', '{"a":1,b c":2}', '{"a":"x"b":2}', '{"a":1,text":"끝']) assert.throws(() => ctx.parseLoreJson(x), undefined, x);
+  for (const x of [body + body, "예시 {} 결과 " + body, "[" + body + "]x", "설명 [" + body + "]", "[" + body + "][" + body + "]", body + " 참고 [1]", "[1] " + body, "설명 " + body.slice(0, -2)]) assert.throws(() => ctx.parseLoreJson(x), undefined, x);
 });
 test("real problems stay blocked, alone", () => {
   const old = stored(), bad = [

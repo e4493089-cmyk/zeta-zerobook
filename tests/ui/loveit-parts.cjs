@@ -20,6 +20,8 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       // apart
       await open(); await press('[data-only="qna"]', [{ qa: [q("새 질문 하나")], charDiary: diary }]); let s = await st();
       assert.deepEqual([s.qa, s.diary, s.asked], [["새 질문 하나", "옛 질문"], ["등대에 간 날"], 1], "questions only: the diary is left alone"); assert.match(s.system, /옛 질문 \(이미 나온 질문이다/);
+      // 1.11.49: the bare list of questions, or the whole answer inside a list
+      for (const shape of [[q("새 질문 하나")], [{ qa: [q("새 질문 하나")] }]]) { await open(); await press('[data-only="qna"]', [shape]); s = await st(); assert.deepEqual([s.qa, s.asked], [["새 질문 하나", "옛 질문"], 1]); }
       await open(); await press('[data-only="diary"]', [{ qa: [q("새 질문 하나")], charDiary: diary }]); s = await st();
       assert.deepEqual([s.qa, s.diary, s.asked], [["옛 질문"], ["언덕에 간 날", "등대에 간 날"], 1], "diary only: no question is added");
       assert.ok(s.system.includes("등대에 간 날"), "earlier diaries are sent so that they are not repeated"); assert.match(s.system, /아직 쓰지 않은 순간/);
@@ -61,6 +63,12 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       assert.deepEqual(s.qa, ["우리가 같이 살면 가장 먼저 하고 싶은 일은?", "우리가 같이 여행 가면 가장 먼저 하고 싶은 일은?", "옛 질문"]);
       // 1.11.34: small slips in the JSON (a comma too many, a real line break) no longer lose the answer
       await open(); await press('[data-only="diary"]', ['{"qa":[],"charDiary":{"title":"줄바꿈","body":"첫 줄\n둘째 줄",},}']); s = await st(); assert.deepEqual([s.diary[0], s.asked], ["첫 줄\n둘째 줄", 1]);
+      // 1.11.52: with both answers written by the AI, each is told whose it is, and one text under both names is not taken
+      const both = async replies => { await p.evaluate(async ([key, qa, diary]) => { await addonRawWrite(key, { v: 1, profile: { userName: "가상 나", charName: "가상 A" }, gen: { answerMode: "ai" }, qa, diary }); await H.open("official.love-it"); }, [key, old, oldDiary]); await p.waitForTimeout(350); await press('[data-only="qna"]', replies); return st(); };
+      const same = q("서로의 첫인상은?", { charAnswer: "네가 먼저 웃어 줘서 마음이 놓였어.", userAnswer: "네가 먼저 웃어 줘서 마음이 놓였어!" }), apart = q("서로에게 고마웠던 날은?", { charAnswer: "네가 우산을 들고 온 날.", userAnswer: "네가 말없이 기다려 준 날." });
+      s = await both([{ qa: [same, apart] }]); assert.deepEqual([s.qa, s.asked], [["서로에게 고마웠던 날은?", "옛 질문"], 1]);
+      assert.match(s.system, /charAnswer는 가상 A가 쓴 답이다\. '나'는 가상 A, '너'는 가상 나/); assert.match(s.system, /userAnswer는 가상 나가 쓴 답이라 '나'는 가상 나, '너'는 가상 A/); assert.match(s.system, /한 사람이 상대에게 묻는 말/); assert.match(s.system, /짧고 편한 반말/);
+      s = await both([{ qa: [same] }, { qa: [apart] }]); assert.deepEqual([s.qa, s.asked], [["서로에게 고마웠던 날은?", "옛 질문"], 2], "asked once more when nothing is left");
       // reply under the memo
       await open(); await p.evaluate(() => document.querySelector(".loveit-shell>div").shadowRoot.querySelector('[data-go-tab="qna"]').click()); await p.waitForTimeout(200);
       s = await st(); assert.deepEqual(s.notes, ["가상 A의 메모 첫 메모"]);

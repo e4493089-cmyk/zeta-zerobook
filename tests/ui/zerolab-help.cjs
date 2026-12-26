@@ -17,6 +17,8 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
         await p.click('.zae-mgr-acts [aria-label="제로랩 도움말"]');
         const s = await p.evaluate(() => { const x = document.querySelector(".zae-sheet"), r = x.getBoundingClientRect(), bd = x.querySelector(".zae-sheet-body"); return { text: x.innerText, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, wide: bd.scrollWidth > bd.clientWidth + 1, top: x.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }; });
         assert.ok(s.inside && !s.wide && s.top, JSON.stringify([width, theme, s])); for (const w of ["제로랩 안내", "요금이나 무료 한도", "한 번 더 요청", "스크립트는 실행하지 않아요", "아직 본편 기억에는 반영되지 않아요"]) assert.ok(s.text.includes(w), w);
+        // 1.11.50: a small window on wide screens, small text everywhere
+        const size = await p.evaluate(() => { const x = document.querySelector(".zae-sheet"); return [x.getBoundingClientRect().width, parseFloat(getComputedStyle(x.querySelector(".zae-sheet-body strong")).fontSize)]; }); assert.equal(size[1], 12.5); assert.equal(size[0], width >= 640 ? 380 : width); assert.equal(await p.evaluate(() => [...document.querySelectorAll(".zl-steps li")].filter(x => getComputedStyle(x).borderRadius === "9px").length), 3);
         await p.screenshot({ path: path.join(__dirname, "out", `help-${width}-${theme}.png`) });
         await p.evaluate(() => [...document.querySelectorAll(".zae-sheet button")].at(-1).click());
         assert.equal(await p.evaluate(() => !!document.querySelector(".zae-sheet") || !document.querySelector(".zae-mgr").checkVisibility()), false, "closing the help leaves the settings open");

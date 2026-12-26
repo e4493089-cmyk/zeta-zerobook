@@ -16,6 +16,8 @@ assert.match(betaSrc, /^\/\/ @namespace\s+https:\/\/zeta-ai\.io\/zerobook-beta\s
 assert.match(betaSrc, /^\/\/ @version\s+\d+\.\d+\.\d+\s*$/m);
 assert.ok(!/^\/\/ @version\s+.*-beta/m.test(betaSrc), "beta @version must not carry a -beta suffix");
 assert.match(betaSrc, /^\/\/ @connect\s+raw\.githubusercontent\.com\s*$/m);
+// The store address is named in full: script managers do not all read "*.workers.dev".
+for (const f of ["zerobook.user.js", "zerobook-ios-loader.user.js"]) assert.ok(require("node:fs").readFileSync(require("node:path").join(__dirname, "..", f), "utf8").includes("// @connect      " + new URL(/ZL_STORE="([^"]+)"/.exec(betaSrc)[1]).hostname), f);
 assert.match(betaSrc, /^\/\/ @updateURL\s+.*\/beta\/zerobook-beta\.user\.js\s*$/m);
 assert.match(betaSrc, /^\/\/ @downloadURL\s+.*\/beta\/zerobook-beta\.user\.js\s*$/m);
 assert.ok(betaSrc.includes("// zerobook-ios-bridge-v1"), "beta core must preserve iOS bridge marker");

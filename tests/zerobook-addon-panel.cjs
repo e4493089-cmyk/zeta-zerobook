@@ -661,8 +661,8 @@ const flush = () => new Promise(r => setTimeout(r, 20));
     process.on("unhandledRejection", onRej);
     await inst.openModal();
     await flush();
-    // 1.10.61 design: the visible tabs are 내 모듈 / 스토어 / 데이터 관리; the memory screen stays reachable internally.
-    assert.deepEqual(inst.host.querySelectorAll('[role="tab"]').map(b => b.textContent), ["내 모듈", "스토어", "데이터 관리"]);
+    // 1.10.61 design: the visible tabs are 내 모듈 / 스토어 / 관리 / 설정; the memory screen stays reachable internally.
+    assert.deepEqual(inst.host.querySelectorAll('[role="tab"]').map(b => b.textContent), ["내 모듈", "스토어", "관리", "설정"]);
     await inst.showMemory();
     await flush();
     await flush();

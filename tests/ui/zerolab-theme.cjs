@@ -44,7 +44,7 @@ const APPS = { "official.love-it": ".loveit-shell", "official.couple-tarot": ".a
       ok(await theme(label) === mode, "theme button gives " + mode);
       for (const [w, h] of [[1280, 800], [480, 900], [390, 844]]) {
         await p.setViewportSize({ width: w, height: h });
-        for (const [i, tab] of ["installed", "catalog", "data"].entries()) { await p.evaluate(async i => { await H.close?.(); await addonEngineInst.openModal(); document.querySelectorAll(".zae-mgr-tabs button")[i].click(); await __w(200); }, i); await check(`shell-${tab} ${w} ${mode}`, ".zae-mgr", STEPS); }
+        for (const [i, tab] of ["installed", "catalog", "mine", "data"].entries()) { await p.evaluate(async i => { await H.close?.(); await addonEngineInst.openModal(); document.querySelectorAll(".zae-mgr-tabs button")[i].click(); await __w(200); }, i); await check(`shell-${tab} ${w} ${mode}`, ".zae-mgr", STEPS); }
         await p.evaluate(() => document.querySelector(".zae-mgr-acts button:last-child").click());
         for (const [id, sel] of Object.entries(APPS)) {
           const name = id.slice(9); await p.evaluate(async id => { await H.open(id); await __w(350); }, id);

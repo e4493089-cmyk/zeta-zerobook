@@ -525,12 +525,13 @@ console.log("asset carrier passed");
 // v1.9.26: two reports (fictional data only).
 (async () => {
   // Only identical pending story turns are held after a refusal.
+  const src1148 = k => src.slice(src.indexOf(k), src.indexOf("\n", src.indexOf(k))) + "\n";
   const code = block("  const summaryBackoff=new Map();", "async function maybeGenerateArchiveDraft(");
   let calls = 0, refuse = true, now = 1_000_000;
   const rows = [{role:"user",id:"u1",text:"첫 질문",hash:"a"},{role:"ai",id:"a1",text:"답변",hash:"b"}];
   const room = { archiveLedger: { verifiedAt: 1, rows } };
   const make = Function("getState", "hostRoomId", "generateVerifiedSummary", "diagReason", "requestBookLock", "Date",
-    extract("function archiveTurns(") + extract("function hashText(") + extract("function isOoc(") + "const getSettings=async()=>({});" + code + ";return maybeGenerateArchiveDraft");
+    extract("function archiveTurns(") + extract("function hashText(") + extract("function isOoc(") + extract("function requestMayHaveBeenGenerated(") + src1148("const storyTurnCount=") + src1148("const archiveInterval=") + "const getSettings=async()=>({});" + code + ";return maybeGenerateArchiveDraft");
   const fakeDate = { now: () => now };
   const draft = make(async () => ({ rooms: { r1: room } }), () => "r1",
     async () => { calls++; if (refuse) throw Object.assign(Error("Gemini 안전 정책으로 응답 거부 (PROHIBITED_CONTENT)"), { zlmReason: "content-blocked" }); return { kind: "draft" }; },

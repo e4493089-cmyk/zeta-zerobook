@@ -90,6 +90,7 @@ async function flow(steps, opts = {}) {
   await check("깨진 JSON 뒤 정상", [{ kind: "ok", content: "{broken" }, okStep], { sent: 2, outcome: /^ok$/ });
   // worst case for one part: 503 twice then a broken answer, then 503 three times in the format re-ask
   await check("최악: 503 두 번, 정상이지만 JSON 깨짐, 형식 재요청에서 503 세 번", [{ kind: "status", status: 503 }, { kind: "status", status: 503 }, { kind: "ok", content: "{bad" }, { kind: "status", status: 503 }, { kind: "status", status: 503 }, { kind: "status", status: 503 }], { sent: 6, outcome: /fail/ });
+  // 1.11.57: a 408/502/503 that arrives after a long wait without saying why may hide a finished answer, so it is not sent again.
   // Time x behaviour matrix: how long the request waited before it ended, and how it ended.
   const matrix = [];
   const secs = [20, 60, 145, 300, 599, 600, 900, 1800];
@@ -97,8 +98,8 @@ async function flow(steps, opts = {}) {
     const ms = s * 1000;
     const none = await check(s + "초 후 연결 끊김(응답 없음)", [{ kind: "network", takes: ms }], { sent: 1, outcome: /fail/ });
     const timeout = await check(s + "초 후 시간 초과", [{ kind: "timeout", takes: ms }], { sent: 1, outcome: /fail/ });
-    const http = await check(s + "초 후 HTTP 503", [{ kind: "status", status: 503, takes: ms }], { sent: 3, outcome: /fail/ }, { extra: ",retryTransient:true" });
-    const bad408 = await check(s + "초 후 HTTP 408", [{ kind: "status", status: 408, takes: ms }], { sent: 2, outcome: /fail/ });
+    const http = await check(s + "초 후 HTTP 503", [{ kind: "status", status: 503, takes: ms }], { sent: 1, outcome: /fail/ }, { extra: ",retryTransient:true" });
+    const bad408 = await check(s + "초 후 HTTP 408", [{ kind: "status", status: 408, takes: ms }], { sent: 1, outcome: /fail/ });
     const partial = await check(s + "초 후 일부만 온 응답(JSON 잘림)", [{ kind: "ok", content: "{\"summary\":\"앞부분만", takes: ms }], { sent: 2, outcome: /fail/ });
     const normal = await check(s + "초 후 정상 응답", [{ kind: "ok", content: good(1200), takes: ms }], { sent: 1, outcome: /^ok$/ });
     matrix.push({ 대기: s + "초", 끊김: none.sent, "시간 초과": timeout.sent, 503: http.sent, 408: bad408.sent, "일부 응답": partial.sent, 정상: normal.sent });

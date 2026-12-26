@@ -3,3 +3,6 @@
 tests/ui/out/
 
 node_modules/
+
+# Built store server (tools/make-store-bundle.cjs)
+store/dist/

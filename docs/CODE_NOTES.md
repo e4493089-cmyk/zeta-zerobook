@@ -32,8 +32,8 @@
   ChatGPT subscription sign-in: OAuth with PKCE as a local agent. The sign-in page sends the browser to a local address nothing listens on; the user pastes that address back. Tokens live in the secrets store.
 - `const used=/^(?:insufficient_quota|enforced_spend_limit_reached)$/.tes`
   Which kind of refusal it was, as one of the fixed codes the report already knows, never the provider's words. Claude answers a spent balance or a reached spend limit with 400 invalid_request_error, so the type alone cannot tell them apart.
-- `function requestMayHaveBeenGenerated(error){return !error?.zlmHttp&&Nu`
-  One rule for every automatic resend. A request that was sent and then ended with no HTTP answer after the first seconds may be running (and billed) on the server: it is never sent again on its own. Only a connection that failed within seconds, before anything could have been processed, may be retried once.
+- `function requestMayHaveBeenGenerated(error){return (!error?.zlmHttp||[`
+  One rule for every automatic resend. A request that was sent and then ended with no HTTP answer after the first seconds may be running (and billed) on the server: it is never sent again on its own. Only a connection that failed within seconds, before anything could have been processed, may be retried once. HTTP 504 and 524 are written by a gateway that stopped waiting, so after 20 seconds they count the same; a quick 504 and every 408 or 503 are still retried (1.11.48).
 - `function promptOverWindow(prompt,model,job){`
   The finished prompt (instructions, earlier summary, people/relations/world context, evidence, schema and the conversation itself) plus the room kept for the answer must fit the model window. Characters count as tokens.
 - `function withLoreNote(message,note,lore){`
@@ -63,7 +63,7 @@
 - `const LORE_FIX_TRIES=2,loreFixKey=id=>"zetaMemory.v2.loreFix."+id;`
   A correction is settled once a card change cites it, or after it was sent twice without one. Editing the message gives it a new ref, so an edited correction is sent again.
 - `function parseLoreJson(raw){`
-  Same strict parser as everywhere. Only when the first parse fails: raw line breaks and tabs inside a quoted value are escaped, and a comma before a closing } or ] outside quotes is dropped. Words before and after the one object are left out; a second object or any other bracket there means the answer is refused. Nothing is added, closed or guessed.
+  Same strict parser as everywhere. Only when the first parse fails: raw line breaks and tabs inside a quoted value are escaped, and a comma before a closing } or ] outside quotes is dropped. Words before and after the one object are left out; a second object or any other bracket there means the answer is refused. Nothing is added, closed or guessed. A bare list is repaired the same way, but only when nothing stands before or after it (1.11.49). The one thing added is the missing first quote of a field name (`,text":` seen live from Gemini Flash-Lite), where no other reading is possible (1.11.50).
 - `function loreUpdateRisk(old,next,correction=false){`
   Held back when over half of the text is gone, unless it cites a correcting turn. Any other shrink is applied, reported and covered by the undo snapshot.
 - `const guardedNote=c=>["notKnows","hiding","uncertain","suspects","mist`
@@ -213,8 +213,6 @@
   A large model may plan a long room as one part, so the automatic start has its own limit on what it may send.
 - `const firstStartAskedKey="zetaMemory.v2.firstStartAsked";`
   Asked once, after the first build the user started by hand. Closing the window counts as "keep doing it myself".
-- `async function collectFullHistoryNow(roomId,run){`
-  A slow part may be halved up to three times per run: every halving pays for the input again, so there is a limit.
 - `if(run.auto&&job.parts.length>1)return pausedBuildResult(job);`
   An automatic start covers one part only: stop here instead of turning into several paid requests.
 - `const KO_PERSON_SUFFIX=/^(?:언니|오빠|누나|형|동생|선배|후배|선생님|선생|교수님|대장|단장|팀장|사장`
@@ -880,3 +878,49 @@
 - `installIsolatedRelay` · rebuilt response
   Hand each chunk on as received. A copy made in the script's world is hidden from the read result (`value` is missing).
   In Firefox's isolated script world, passing an underlying source to `new ReadableStream` throws "Permission denied to access property autoAllocateChunkSize". The page had already received its answer, but the copy for Zerobook was lost and the injection was recorded as failed. A `TransformStream` created without arguments is allowed. When the reader gives up, `writer.closed` rejects and the page is told to stop.
+- `for(let i=active.length-1;i>=0;i--){`
+  The state note and a carried-over story tell it too. A current-state note is always on by default and a story carried from another room becomes an always-on world note, so neither is stopped by the speaker rule. New presets leave out only the sentences that tell a secret the present speaker does not know (1.11.48). Locked, fixed and hand-written notes stay whole, and the legacy preset is unchanged.
+- `if(requestMayHaveBeenGenerated(e)){const n=Math.max(10,archiveInterva`
+  The answer may exist and be billed. The message says nothing was sent again, but the next turn used to send the same part once more, every turn. Automatic summaries of this room now rest for one interval (at least ten turns); pressing the summary button starts at once and lifts the rest (1.11.48).
+- `await serializedMutation("addon",async()=>{await migrateAddonStorage("`
+  Another tab may have saved since the copy. Moving the add-on data takes time; the copy is compared once more under the archive lock right before the mode changes, so a memory saved meanwhile is never left behind (1.11.48).
+- `const state=await getState(),room=state.rooms[id];`
+  Summaries go on while the dialog is open. The state read before the dialog was refused as an old revision, so read it again and stop only when this room's story really changed (1.11.48).
+- `const storyBase=cards=>normalizeCards(`
+  Only the records it rewrites count. An independent-record analysis changes spine and episode notes only; an unrelated card used to throw away the finished, paid parts (1.11.48).
+- `const decode=x=>x.replace(`
+  Also with comments kept. Removing comments first hid url() from the check when the comment marks stood inside strings; the page would have loaded it. Both forms are checked, and </style is refused (1.11.48).
+- `async function dropUnusedResources(tx){`
+  Pictures and data no installed module uses any more. They stayed after a module was removed or updated until the 10 MiB limit refused new modules. Templates stay: old records are drawn with them (1.11.48).
+- `const boardOut=(k,r)=>{`
+  Some models send the bare list, or one item, without its wrapper. Seen live with Gemini Flash-Lite through OpenRouter: the posts were fine, but `[…]` came instead of `{"posts":[…]}`. The board saw no posts, asked again (billed twice) and gave up. The list, a single post and a wrapped list are all accepted now, for posts and for comments (1.11.49).
+- `const old=await get(GPT_PENDING,null),own=(await getSecrets()).chatgpt`
+  Reuse a sign-in started in the last 10 minutes; a retry as a kept app only for one.
+- `if(e.zlmHttp===400&&(await get(GPT_PENDING,null))?.state===p.state)awa`
+  Refused mostly for an account whose plan has no access: start over, so another account can be chosen.
+- `return gptRefreshing||=serializedMutation("gpt-refresh",async()=>{`
+  One refresh at a time across tabs; a tab that lost the race never removes the winner's sign-in.
+- `const NAME_END="(?=[^가-힣]|$|[이가은는을를의와과랑도만야아여한에께씨님군양네선형오누언라로으처보까부마조하밖였일`
+  What may follow a name: a particle or a form of address, not the rest of a longer name (김수 / 김수현).
+- `const voices=[...new Set([...t.ai.matchAll(/^(?:\[([^\]\n]{1,40})\]|@(`
+  The only one who answers was spoken to, so "X에게 이건 비밀이야" and "X에게 말하지 말라고" name the listener.
+- `function sameTurnRefs(room,baseRefs,turns){`
+  The next message gives the last answer a new reference. Same words are the same source; other words are not.
+- `function hiddenEcho(tail,report){`
+  Zeta never shows a closed comment, so a changed copy may go. An open one stays in the page: every line must be ours.
+- `if(![window,document.defaultView].includes(e.source)||e.origin!==origi`
+  Tampermonkey hands the script a wrapped window, so the page's own messages come from another object.
+- `function reopenGrownTurn(room){`
+  The last turn told in the story went on: read it again next time instead of setting the story aside.
+- `for(const [k,old] of job.rows.entries()){`
+  Nothing was taken out: a sentence left out twice, or dropped, stays as it is.
+- `function keepTurnOrder(turns){for(let i=turns.length-2;i>=0;i--)turns[`
+  Turns are sorted by time later on: an older turn read late must not end up as the newest.
+- `const heard=new Map((Array.isArray(value.new)?value.new:[]).map(v=>[Nu`
+  Every new sentence needs an answer, except on the last try.
+- `try{await saveState(state,"서사 요약 초안 생성");break;}catch(e){if(attempt>1|`
+  Another tab saved in between: read again instead of losing a paid answer.
+- `// ZEROLAB_USER_STORE_BEGIN Modules by other users.`
+  The operator approves every version; here the list signature, the file hash and the module rules are checked again. "New" lasts three days from the first time a module was published, not from its last update. A first install is counted once, by module only. A module taken down keeps its records but makes nothing new. A pasted file with a store-form id is installed as a copy, so it cannot take the place of a store module.
+- `// MY: the maker key is never part of the backup file.`
+  The key signs uploads and shows who made a module. It stays in the add-on storage and is only written out when the person saves it. `shown` keeps the icon, name and description last sent to the store, so the next version starts from them even if the module here is called something else.

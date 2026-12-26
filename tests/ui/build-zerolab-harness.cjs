@@ -122,7 +122,7 @@ const deleteValue=async k=>{store.delete(k);};
 const vaultRead=async()=>null,vaultWrite=async()=>{},vaultDelete=async()=>{};
 const serializedMutation=async(_d,fn)=>fn();
 const runtimeDiag=(ev,d)=>H.log.push("diag "+ev+" "+JSON.stringify(d||{}));
-const request=async o=>{H.requests++;const rel=Object.keys(FILES).find(f=>o.url.endsWith("/"+f));await new Promise(r=>setTimeout(r,30));return rel?{status:200,responseText:FILES[rel]}:{status:404,responseText:""};};
+const request=async o=>{H.requests++;if(H.net&&o.url.includes("workers.dev"))return H.net({url:o.url,method:o.method,data:o.data});const rel=Object.keys(FILES).find(f=>o.url.endsWith("/"+f));await new Promise(r=>setTimeout(r,30));return rel?{status:200,responseText:FILES[rel]}:{status:404,responseText:""};};
 ${extract("function parseModelJson(")}
 ${extract("function parseLoreJson(")}
 ${extract("function spokenNames(")}

@@ -3,7 +3,7 @@
 const fs = require("fs"), path = require("path"), assert = require("node:assert/strict"), { chromium } = require("playwright");
 const src = fs.readFileSync(process.env.SRC || path.resolve(__dirname, "../../zerobook.user.js"), "utf8");
 const HOOK = '  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startBookUI';
-const code = src.replace(HOOK, () => "  window.tb={getState,saveState,switchArchiveStorage,storageBackend,openPanel,vaultRead,openVault,resetToLegacyStorage,storageLoss,storageMark,STORAGE_MARK,getSettings,mergeRoomBackup};" + HOOK.trimStart());
+const code = src.replace(HOOK, () => "  window.tb={getState,saveState,switchArchiveStorage,storageBackend,openPanel,vaultRead,openVault,resetToLegacyStorage,storageLoss,storageMark,STORAGE_MARK,getSettings,mergeRoomBackup,addonRawRead,addonRawWrite};" + HOOK.trimStart());
 (async () => {
   const b = await chromium.launch(); try {
     const scenario = async fn => {
@@ -83,6 +83,17 @@ const code = src.replace(HOOK, () => "  window.tb={getState,saveState,switchArch
         await t.run(() => tb.switchArchiveStorage("gm")); assert.equal((await t.look()).out.warn, ""); await t.write("계속"); assert.deepEqual((await t.look()).out, { text: "계속", backend: "gm", warn: "" });
         // Leaving IndexedDB on purpose is kept as well.
         await t.toIdb([true, false, true]); await t.write("넷"); await t.run(() => tb.switchArchiveStorage("gm")); assert.deepEqual((await t.look()).out, { text: "넷", backend: "gm", warn: "" });
+      }),
+      // 1.11.57: the switch notices a memory saved while the add-ons are being moved, and what is in GM goes only after the switch is saved.
+      scenario(async t => {
+        const at = () => ({ backend: (window.__gm.get("zetaMemory.v2.storageBackend") || '"gm"'), maker: window.__gm.has("zetaMemory.v2.addon.maker") });
+        await t.write("하나"); await t.run(() => tb.addonRawWrite("maker", { id: "가상 키" }));
+        let r = await t.run(async () => { const g = window.__gm, real = g.get.bind(g); let once = true; g.get = k => { if (once && k.endsWith("addon.maker")) { once = false; const s = JSON.parse(real("zetaMemory.v2.state")); s.revision++; s.rooms["room-a"].narrative.text = "그사이 저장"; g.set("zetaMemory.v2.state", JSON.stringify(s)); } return real(k); }; try { await tb.switchArchiveStorage("idb"); return "ok"; } catch (e) { return e.message; } });
+        assert.match(r.out, /바뀌어 멈췄어요/); assert.deepEqual((await t.run(at)).out, { backend: '"gm"', maker: true }); assert.equal((await t.look()).out.text, "그사이 저장");
+        r = await t.run(async () => { const g = window.__gm, real = g.set.bind(g); g.set = (k, v) => k.endsWith("storageBackend") ? g : real(k, v); try { await tb.switchArchiveStorage("idb"); return "ok"; } catch (e) { return e.message; } });
+        assert.match(r.out, /저장소를 바꾸지 못했어요/); assert.deepEqual((await t.run(at)).out, { backend: '"gm"', maker: true });
+        // the maker key alone, with no module and no record, is taken along
+        assert.equal((await t.toIdb()).out, "ok"); r = await t.run(async () => ({ backend: await tb.storageBackend(), maker: (await tb.addonRawRead("maker"))?.id, left: window.__gm.has("zetaMemory.v2.addon.maker") })); assert.deepEqual(r.out, { backend: "idb", maker: "가상 키", left: false });
       }),
       // Another tab saved between the two reads: not a loss. Putting back an older room backup: not a loss either.
       scenario(async t => {

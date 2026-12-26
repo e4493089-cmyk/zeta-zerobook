@@ -101,6 +101,7 @@ const validUserPreset = {
 
 // 1. Preset validation tests
 assert.equal(ctx.validateAddonPreset(validUserPreset, false).ok, true, "valid user preset must pass");
+for (const output of [{ mode: "json", fields: { text: { type: "text" } } }, { mode: "json", schema: {} }]) assert.match(ctx.validateAddonPreset({ ...validUserPreset, output }, false).errors.join(), /output\.schema/, "a preset that can only render blanks must be rejected");
 {
   const bad = JSON.parse(JSON.stringify(validUserPreset));
   bad.unknownField = 123;
@@ -287,7 +288,7 @@ assert.equal(ctx.validateAddonPreset(validUserPreset, false).ok, true, "valid us
     await tx.stageWrite("room.roomA", { records: [{ id: "rec1", presetId: "user.sample-test", bytes: 40 }] });
     tx.manifest.rooms.roomA = { bytes: 80 };
   });
-  await ctx.migrateAddonStorage("gm", "idb");
+  await (await ctx.migrateAddonStorage("gm", "idb"))();
   assert.ok(idbStore.has("zetaMemory.v2.addon.engine"), "IDB vault must hold migrated manifest");
   assert.ok(idbStore.has("zetaMemory.v2.addon.record.roomA.user.sample-test.rec1"), "IDB vault must hold migrated record");
   assert.equal(gmStore.has("zetaMemory.v2.addon.record.roomA.user.sample-test.rec1"), false, "GM plaintext addon key must be deleted after verified IDB migration");
@@ -298,7 +299,7 @@ assert.equal(ctx.validateAddonPreset(validUserPreset, false).ok, true, "valid us
   put(gmStore, "engine", { ...JSON.parse(JSON.stringify(m2)), rooms: { roomA: { bytes: 1 } } }); put(gmStore, "room.roomA", { records: [], appKeys: [taKey] }); put(gmStore, taKey, { archive: [1] }); put(gmStore, "room.roomB", { records: [], appKeys: [loveKey] }); put(gmStore, loveKey, { qa: [1] });
   const before = new Map(gmStore);
   assert.deepEqual([...await ctx.addonRooms(await ctx.readAddonManifest())].sort(), ["roomA", "roomB"]);
-  await ctx.migrateAddonStorage("gm", "idb"); for (const k of [taKey, loveKey, "room.roomB"]) { assert.ok(idbStore.has(A + k), k); assert.ok(!gmStore.has(A + k), "no plaintext copy: " + k); }
+  await (await ctx.migrateAddonStorage("gm", "idb"))(); for (const k of [taKey, loveKey, "room.roomB"]) { assert.ok(idbStore.has(A + k), k); assert.ok(!gmStore.has(A + k), "no plaintext copy: " + k); }
   // Someone who switched on an older version: the records are still in GM and are found there.
   gmStore.clear(); for (const [k, v] of before) gmStore.set(k, v); for (const k of [taKey, loveKey, "room.roomB"]) idbStore.delete(A + k); backendMode = "idb";
   assert.deepEqual(JSON.parse(JSON.stringify(await ctx.addonRawRead(loveKey))), { qa: [1] }); assert.equal((await ctx.addonRawRead("room.roomB")).appKeys[0], loveKey);
@@ -309,14 +310,14 @@ assert.equal(ctx.validateAddonPreset(validUserPreset, false).ok, true, "valid us
   // 1.11.25: there and back again. What was deleted on GM stays deleted, what never came along is not lost.
   const reset = () => { gmStore.clear(); idbStore.clear(); for (const [k, v] of before) idbStore.set(k, v); }, kept = m => [...m].filter(([k]) => k.startsWith(A + "before.")).map(([k, v]) => [k.replace(/^.*?before\.\d+\./, ""), v]);
   reset(); await ctx.migrateAddonStorage("idb", "gm"); backendMode = "gm"; assert.ok(gmStore.has(A + loveKey));
-  await ctx.addonRawDelete(loveKey); put(gmStore, taKey, { archive: [1, 2] }); await ctx.migrateAddonStorage("gm", "idb"); backendMode = "idb";
+  await ctx.addonRawDelete(loveKey); put(gmStore, taKey, { archive: [1, 2] }); await (await ctx.migrateAddonStorage("gm", "idb"))(); backendMode = "idb";
   assert.equal(await ctx.addonRawRead(loveKey), null, "deleted on GM, not back on IndexedDB"); assert.equal((await ctx.addonRawRead(taKey)).archive.length, 2); assert.deepEqual(kept(idbStore), []); assert.ok(!idbStore.has(A + "moved"));
   // 1.11.26: a switch that stopped half way is tried again, and the deleted record still stays away.
-  { reset(); backendMode = "idb"; await ctx.migrateAddonStorage("idb", "gm"); backendMode = "gm"; await ctx.addonRawDelete(loveKey); const w = idbStore.set.bind(idbStore); idbStore.set = () => { throw Error("busy"); }; await assert.rejects(ctx.migrateAddonStorage("gm", "idb")); idbStore.set = w; assert.ok(idbStore.has(A + "moved")); await ctx.migrateAddonStorage("gm", "idb"); backendMode = "idb"; assert.equal(await ctx.addonRawRead(loveKey), null); assert.deepEqual(kept(idbStore), []); assert.ok(!idbStore.has(A + "moved")); }
+  { reset(); backendMode = "idb"; await ctx.migrateAddonStorage("idb", "gm"); backendMode = "gm"; await ctx.addonRawDelete(loveKey); const w = idbStore.set.bind(idbStore); idbStore.set = () => { throw Error("busy"); }; await assert.rejects(ctx.migrateAddonStorage("gm", "idb")); idbStore.set = w; assert.ok(idbStore.has(A + "moved")); await (await ctx.migrateAddonStorage("gm", "idb"))(); backendMode = "idb"; assert.equal(await ctx.addonRawRead(loveKey), null); assert.deepEqual(kept(idbStore), []); assert.ok(!idbStore.has(A + "moved")); }
   // Left behind by an older version: a different record under the same key is put aside, not overwritten.
-  reset(); for (const [k, v] of before) gmStore.set(k, v); put(gmStore, loveKey, { qa: ["새 기록"] }); await ctx.migrateAddonStorage("gm", "idb"); assert.deepEqual((await ctx.addonRawRead(loveKey)).qa, ["새 기록"]); assert.deepEqual(JSON.parse(JSON.stringify(kept(idbStore))), [[loveKey, { qa: [1] }]]);
+  reset(); for (const [k, v] of before) gmStore.set(k, v); put(gmStore, loveKey, { qa: ["새 기록"] }); await (await ctx.migrateAddonStorage("gm", "idb"))(); assert.deepEqual((await ctx.addonRawRead(loveKey)).qa, ["새 기록"]); assert.deepEqual(JSON.parse(JSON.stringify(kept(idbStore))), [[loveKey, { qa: [1] }]]);
   // The script manager went back to older data meanwhile: a missing record is not a deleted one.
-  reset(); await ctx.migrateAddonStorage("idb", "gm"); gmStore.delete(A + loveKey); put(gmStore, "engine", { ...gmStore.get(A + "engine"), revision: 1 }); idbStore.get(A + "moved").rev = 9; await ctx.migrateAddonStorage("gm", "idb"); assert.deepEqual(JSON.parse(JSON.stringify(await ctx.addonRawRead(loveKey))), { qa: [1] });
+  reset(); await ctx.migrateAddonStorage("idb", "gm"); gmStore.delete(A + loveKey); put(gmStore, "engine", { ...gmStore.get(A + "engine"), revision: 1 }); idbStore.get(A + "moved").rev = 9; await (await ctx.migrateAddonStorage("gm", "idb"))(); assert.deepEqual(JSON.parse(JSON.stringify(await ctx.addonRawRead(loveKey))), { qa: [1] });
   // Two tabs: the older GM copy goes first, so nobody can read it once the vault is empty.
   { reset(); put(gmStore, loveKey, { qa: ["old"] }); const del = idbStore.delete.bind(idbStore); let left = null; idbStore.delete = k => { left = gmStore.has(k); return del(k); }; await ctx.addonRawDelete(loveKey); idbStore.delete = del; assert.equal(left, false); }
   // A failed change puts a record that was only in GM back into GM, even when the vault no longer takes anything.
