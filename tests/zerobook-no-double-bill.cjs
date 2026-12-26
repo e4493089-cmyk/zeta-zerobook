@@ -28,6 +28,9 @@ const rows = [
   ["사용자 취소", make("abort", {}, 20), 0, false],
   ["504 100초 뒤", Object.assign(new Error("x"), { zlmRetry: true, zlmHttp: 504, zlmWaitMs: 100000 }), 0, false],
   ["524 100초 뒤", Object.assign(new Error("x"), { zlmRetry: true, zlmHttp: 524, zlmWaitMs: 100000 }), 0, false],
+  ...[408, 502, 503].map(h => [h + " 120초 뒤, 이유 없음", Object.assign(new Error("x"), { zlmRetry: true, zlmHttp: h, zlmProviderStatus: "unknown", zlmWaitMs: 120000 }), 0, false]),
+  ["503 120초 뒤, 공급자가 과부하로 거절", Object.assign(new Error("x"), { zlmRetry: true, zlmHttp: 503, zlmProviderStatus: "UNAVAILABLE", zlmWaitMs: 120000 }), 2, false],
+  ["503 바로 실패, 이유 없음", Object.assign(new Error("x"), { zlmRetry: true, zlmHttp: 503, zlmProviderStatus: "unknown", zlmWaitMs: 3000 }), 2, false],
   ["504 바로 실패", Object.assign(new Error("x"), { zlmRetry: true, zlmHttp: 504, zlmWaitMs: 3000 }), 1, false],
   ["401 인증", Object.assign(new Error("x"), { zlmHttp: 401, zlmWaitMs: 1000 }), 0, false],
 ];
@@ -38,7 +41,7 @@ for (const [name, e, retries, split] of rows) {
 }
 assert.match(make("timeout", {}, 15).message, /이미 답을 만들었을 수 있어요/, "중복 과금 가능성을 쉬운 문장으로 안내");
 assert.doesNotMatch(make("network", {}, 19 / 60).message, /이미 답을 만들었을 수 있어요/, "처리 전 실패에는 안내하지 않음");
-// An HTTP error answered after a long time was not silently generated: normal rules apply.
+// A provider that says it refused did not generate: normal rules apply.
 assert.equal(ctx.requestMayHaveBeenGenerated({ zlmHttp: 503, zlmWaitMs: 20 * MIN }), false);
 
 // Static: no time-based split exists any more; the loops can only split on an explicit input-limit error
