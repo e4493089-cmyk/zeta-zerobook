@@ -60,6 +60,8 @@ test("words around a broken answer", () => {
   for (const x of ["요약입니다.\n" + body, body + "\n이상입니다.", "결과:\n```json\n" + body + "\n```\n끝", "'요약' \"결과\"\n" + body]) assert.deepEqual(plain(ctx.parseLoreJson(x)), want, x);
   assert.deepEqual(plain(ctx.parseLoreJson('안내 {"a":"닫는 } 와 [ 는 글자",} 끝')), { a: "닫는 } 와 [ 는 글자" });
   assert.deepEqual(plain(ctx.parseLoreJson("[" + body + ",]")), [want], "1.11.49: a bare list");
+  assert.deepEqual(plain(ctx.parseLoreJson('{"a":[{"n":1,text":"말, body\\": 도 글자",\n likes":2},{ok":true}]}')), { a: [{ n: 1, text: '말, body": 도 글자', likes: 2 }, { ok: true }] }, "1.11.50: a field name without its first quote");
+  for (const x of ['{"a":1,b:2}', '{"a":1,b c":2}', '{"a":"x"b":2}', '{"a":1,text":"끝']) assert.throws(() => ctx.parseLoreJson(x), undefined, x);
   for (const x of [body + body, "예시 {} 결과 " + body, "[" + body + "]x", "설명 [" + body + "]", "[" + body + "][" + body + "]", body + " 참고 [1]", "[1] " + body, "설명 " + body.slice(0, -2)]) assert.throws(() => ctx.parseLoreJson(x), undefined, x);
 });
 test("real problems stay blocked, alone", () => {
