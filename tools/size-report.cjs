@@ -37,6 +37,8 @@ function measure(text) {
   const loveEndMark = engine.indexOf("viewer.append(phone);await mountLove()", pos.love);
   const loveEnd = nl(nl(loveEndMark));   // that line and the closing brace of the function
   const ranges = { "공통 CSS(설정창·툴바·스토어)": [pos.css, nl(pos.css)], "공통 UI(설정창·툴바·스토어)": [pos.uiStart, pos.viewerStart], "타로": [pos.tarot, pos.board], "웹소 커뮤니티": [pos.board, boardEnd], "러브잇": [pos.love, loveEnd] };
+  const sb = engine.indexOf("// ZEROLAB_USER_STORE_BEGIN"), se = engine.indexOf("// ZEROLAB_USER_STORE_END");
+  if (sb >= 0 && se > sb) ranges["사용자 스토어"] = [sb, nl(se)];
   const names = Object.keys(ranges);
   for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
     const [a0, a1] = ranges[names[i]], [b0, b1] = ranges[names[j]];

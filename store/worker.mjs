@@ -26,6 +26,7 @@ const SCHEMA=[
   "CREATE UNIQUE INDEX IF NOT EXISTS one_pending ON versions (id) WHERE state = 'pending'",
   "CREATE UNIQUE INDEX IF NOT EXISTS one_published ON versions (id) WHERE state = 'published'",
   "CREATE TABLE IF NOT EXISTS counters (k TEXT PRIMARY KEY, day INTEGER NOT NULL, n INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS gets (id TEXT PRIMARY KEY, n INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v INTEGER NOT NULL)",
   "INSERT OR IGNORE INTO meta (k, v) VALUES ('deploy', 1)",
   "CREATE TABLE IF NOT EXISTS secrets (k TEXT PRIMARY KEY, v TEXT NOT NULL)"
@@ -247,10 +248,12 @@ async function decide(env,row,action,reason){
   else throw new Refuse(400,"bad_request");
 }
 async function catalog(env){
-  const rows=(await env.DB.prepare("SELECT id,version,nick,sha,raw,decided FROM versions WHERE state='published' ORDER BY decided DESC").all()).results;
+  const rows=(await env.DB.prepare("SELECT id,version,nick,sha,raw,decided,(SELECT MIN(o.decided) FROM versions o WHERE o.id=v.id AND o.state IN ('published','old')) AS first FROM versions v WHERE state='published' ORDER BY decided DESC").all()).results;
+  // The three most received modules. Only which ones they are leaves the server, never the numbers.
+  const hot=new Set((await env.DB.prepare("SELECT g.id FROM gets g JOIN versions v ON v.id=g.id AND v.state='published' ORDER BY g.n DESC, v.n LIMIT 3").all()).results.map(r=>r.id));
   const gone=(await env.DB.prepare("SELECT id,version,reason FROM versions WHERE state='revoked' AND id NOT IN (SELECT id FROM versions WHERE state='published') ORDER BY n").all()).results;
   const deploy=(await env.DB.prepare("SELECT v FROM meta WHERE k='deploy'").first()).v;
-  const body=JSON.stringify({storeVersion:1,deploy,modules:rows.map(r=>{const p=JSON.parse(r.raw);return {id:r.id,version:r.version,minEngine:p.minEngine,name:p.name,icon:p.icon,description:p.description,genres:p.genres,author:r.nick,sha256:r.sha,updated:r.decided};}),revoked:gone});
+  const body=JSON.stringify({storeVersion:1,deploy,modules:rows.map(r=>{const p=JSON.parse(r.raw);return {id:r.id,version:r.version,minEngine:p.minEngine,name:p.name,icon:p.icon,description:p.description,genres:p.genres,author:r.nick,sha256:r.sha,first:r.first,updated:r.decided,hot:hot.has(r.id)};}),revoked:gone});
   const key=await crypto.subtle.importKey("jwk",env.CATALOG_KEY,{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
   return json({body,sig:b64(await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},key,enc.encode(body)))},200,{"Cache-Control":"public, max-age=60"});
 }
@@ -285,7 +288,9 @@ async function route(request,env){
   if(m==="GET"&&path==="/")return json({service:"zerolab-store",ready:true,catalogKey:env.CATALOG_PUB});
   if(m==="GET"&&path==="/catalog")return catalog(env);
   if(m==="GET"&&(x=/^\/m\/([0-9a-f]{64})\.json$/.exec(path))){
-    const row=await env.DB.prepare("SELECT raw FROM versions WHERE sha=? AND state='published'").bind(x[1]).first();
+    const row=await env.DB.prepare("SELECT id,raw FROM versions WHERE sha=? AND state='published'").bind(x[1]).first();
+    // A first install is counted by module alone; who asked is not kept. A failed count never stops the download.
+    if(row&&url.searchParams.get("get")==="1")try{await env.DB.prepare("INSERT INTO gets (id,n) VALUES (?,1) ON CONFLICT(id) DO UPDATE SET n=n+1").bind(row.id).run();}catch{}
     return row?new Response(row.raw,{headers:{...HEAD,"Content-Type":"application/json; charset=utf-8"}}):json({error:"not_found"},404);
   }
   if(m==="GET"&&(x=/^\/review\/([^/]+)$/.exec(path))){const row=await rowFromLink(env,"r",x[1]);return row&&["pending","published"].includes(row.state)?text(await reviewText(env,row)):text("볼 수 없는 주소예요. 이미 처리됐거나 새 버전으로 바뀌었어요.",404);}

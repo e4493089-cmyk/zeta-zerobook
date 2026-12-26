@@ -15,7 +15,7 @@ console.log(`core: ${m.core} B ${R.pct(m.core, R.V1917)} vs v1.9.17 (limit +28%)
 assert.ok(corePct < 28, `Core size bloat (Zero Lab excluded): ${corePct.toFixed(2)}% (${m.core - R.V1917} bytes over v1.9.17)`);
 
 // Zero Lab limits: about +30% over what each part measured at 1.10.62, so the smartphone UI work has room but growth stays visible.
-const LIMITS = { engine: 520000, parts: { "공통 CSS(설정창·툴바·스토어)": 36000, "공통 UI(설정창·툴바·스토어)": 46000, "타로": 160000, "웹소 커뮤니티": 40000, "러브잇": 135000, "엔진·뷰어(검증·저장·설치·실행·공통 뷰어)": 120000 } };
+const LIMITS = { engine: 520000, parts: { "공통 CSS(설정창·툴바·스토어)": 36000, "공통 UI(설정창·툴바·스토어)": 46000, "사용자 스토어": 15000, "타로": 160000, "웹소 커뮤니티": 40000, "러브잇": 135000, "엔진·뷰어(검증·저장·설치·실행·공통 뷰어)": 120000 } };
 assert.ok(m.engine <= LIMITS.engine, `Zero Lab engine ${m.engine} B is over its limit ${LIMITS.engine} B`);
 for (const [k, lim] of Object.entries(LIMITS.parts)) { assert.ok(k in m.parts, "missing section " + k); assert.ok(m.parts[k] <= lim, `Zero Lab section "${k}" ${m.parts[k]} B is over its limit ${lim} B`); }
 assert.deepEqual(Object.keys(m.parts).sort(), Object.keys(LIMITS.parts).sort(), "every Zero Lab section has a limit");

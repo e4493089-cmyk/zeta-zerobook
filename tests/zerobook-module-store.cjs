@@ -100,6 +100,19 @@ const root=path.resolve(__dirname,".."),at=f=>pathToFileURL(path.join(root,f)).h
       const {up,links,call}=await world(),A=await L.makeMaker();await up(A,{name:"<b>굵게</b>\r\nBcc: x"});
       assert.ok(!/[\r\n]/.test(mails[0].subject));const pg=(await call(links().a));assert.ok(!pg.t.includes("<b>")&&pg.r.headers.get("content-security-policy").includes("default-src 'none'"));
     }
+    {// "new" counts from the first publication; the three most received are marked, without numbers
+      const {env,call,up,links,act,cat}=await world(),A=await L.makeMaker(),B=await L.makeMaker(),ids=[];
+      for(const [m,slug] of [[A,"aa"],[A,"bb"],[A,"cc"],[B,"dd"]]){const id="user."+m.id+"."+slug;ids.push(id);assert.equal((await up(m,{id},m===A?"가상이":"나상이")).status,200);await act(links().a,"approve");}
+      assert.ok((await cat()).modules.every(x=>x.hot===false),"nothing is popular before anyone received it");
+      const sha=async id=>(await cat()).modules.find(x=>x.id===id).sha256,get=async(id,n,q="?get=1")=>{const s=await sha(id);for(let i=0;i<n;i++)assert.equal((await call("/m/"+s+".json"+q)).status,200);};
+      await get(ids[0],9,"");await get(ids[1],2);await get(ids[2],3);await get(ids[3],4);await get(ids[0],1);
+      const c=await cat();assert.deepEqual(c.modules.filter(x=>x.hot).map(x=>x.id).sort(),[ids[1],ids[2],ids[3]].sort(),"only three, and an uncounted download does not count");
+      assert.ok(c.modules.every(x=>Object.keys(x).sort().join()==="author,description,first,genres,hot,icon,id,minEngine,name,sha256,updated,version"),"no numbers in the list");
+      env.DB.db.exec("UPDATE versions SET decided=decided-5*86400000");const was=(await cat()).modules.find(x=>x.id===ids[3]).first;
+      await up(B,{id:ids[3],version:"1.1.0"},"나상이");await act(links().a,"approve");const now=(await cat()).modules.find(x=>x.id===ids[3]);
+      assert.equal(now.version,"1.1.0");assert.equal(now.first,was,"an update is not new again");assert.ok(now.updated>was&&now.hot,"and keeps its count");
+      env.DB.db.exec("DROP TABLE gets");assert.equal((await call("/m/"+now.sha256+".json?get=1")).status,200,"a failed count does not stop a download");
+    }
     console.log("module store ok");
   }finally{globalThis.fetch=real;console.error=err;}
 })().catch(e=>{console.error(e);process.exitCode=1;});
