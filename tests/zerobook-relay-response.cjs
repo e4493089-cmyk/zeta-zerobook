@@ -26,7 +26,10 @@ const start = async () => {
   // A chunk made in the page's world is not an instance of this world's Uint8Array.
   r = await start(); r.give({ type: "response", status: 200, hasBody: true }); const other = await r.result;
   const foreign = require("node:vm").runInNewContext("new Uint8Array([104,105])"); assert.equal(foreign instanceof Uint8Array, false);
-  r.give({ type: "chunk", value: foreign }); r.give({ type: "end" }); assert.equal(await other.text(), "hi");
+  // It is handed on as it came: Firefox hides a copy made here from whoever reads the stream.
+  const twin = other.clone(); r.give({ type: "chunk", value: foreign }); r.give({ type: "end" }); assert.equal(await other.text(), "hi"); await twin.body.cancel();
+  r = await start(); r.give({ type: "response", status: 200, hasBody: true }); const same = await r.result; r.give({ type: "chunk", value: foreign });
+  assert.equal((await same.body.getReader().read()).value, foreign);
   r = await start(); r.give({ type: "response", status: 200, hasBody: true }); const odd = await r.result, refused = assert.rejects(odd.text()); r.give({ type: "chunk", value: "text" }); await refused;
   r = await start(); r.give({ type: "response", status: 204, hasBody: false }); assert.equal((await r.result).body, null);
   r = await start(); r.give({ type: "response", status: 200, hasBody: true }); const cut = await r.result;

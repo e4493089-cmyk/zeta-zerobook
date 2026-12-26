@@ -878,4 +878,5 @@
 - `installIsolatedRelay` · message source
   Tampermonkey can run the script with a wrapped `window`. Messages posted by the page then have the real window as `e.source`, which is never equal to the wrapper, and every signal was dropped on Firefox. `document.defaultView` is the real window in that case. The origin and the one-time token are still checked.
 - `installIsolatedRelay` · rebuilt response
+  Hand each chunk on as received. A copy made in the script's world is hidden from the read result (`value` is missing).
   In Firefox's isolated script world, passing an underlying source to `new ReadableStream` throws "Permission denied to access property autoAllocateChunkSize". The page had already received its answer, but the copy for Zerobook was lost and the injection was recorded as failed. A `TransformStream` created without arguments is allowed. When the reader gives up, `writer.closed` rejects and the page is told to stop.
