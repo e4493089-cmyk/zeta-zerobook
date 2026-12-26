@@ -920,3 +920,7 @@
   Every new sentence needs an answer, except on the last try.
 - `try{await saveState(state,"서사 요약 초안 생성");break;}catch(e){if(attempt>1|`
   Another tab saved in between: read again instead of losing a paid answer.
+- `// ZEROLAB_USER_STORE_BEGIN Modules by other users.`
+  The operator approves every version; here the list signature, the file hash and the module rules are checked again. "New" lasts three days from the first time a module was published, not from its last update. A first install is counted once, by module only. A module taken down keeps its records but makes nothing new. A pasted file with a store-form id is installed as a copy, so it cannot take the place of a store module.
+- `// MY: the maker key is never part of the backup file.`
+  The key signs uploads and shows who made a module. It stays in the add-on storage and is only written out when the person saves it. `shown` keeps the icon, name and description last sent to the store, so the next version starts from them even if the module here is called something else.

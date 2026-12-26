@@ -226,7 +226,7 @@ async function submit(request,env,base){
 }
 async function status(request,env){
   const {maker}=await signedBody(request,"/status");
-  const rows=(await env.DB.prepare("SELECT id,version,state,reason,created,decided FROM versions WHERE maker=? AND state<>'replaced' ORDER BY n DESC LIMIT 50").bind(maker).all()).results;
+  const rows=(await env.DB.prepare("SELECT id,version,json_extract(raw,'$.name') AS name,json_extract(raw,'$.icon') AS icon,state,reason,created,decided FROM versions WHERE maker=? AND state<>'replaced' ORDER BY n DESC LIMIT 50").bind(maker).all()).results;
   return json({ok:true,maker,versions:rows});
 }
 const bump=(env,n,state)=>env.DB.prepare("UPDATE meta SET v=v+1 WHERE k='deploy' AND EXISTS (SELECT 1 FROM versions WHERE n=? AND state=?)").bind(n,state);
