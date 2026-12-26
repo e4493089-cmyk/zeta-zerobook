@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.11.67
+// @version      1.11.68
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -124,7 +124,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.67"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.68"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -6005,7 +6005,7 @@
         let difference="unknown";try{difference=carrierDifference(target,j,j.original)||"unknown";}catch(_){}
         const notice="말풍선 수가 달라 같은 답변을 덮어쓰지 않아요. 새 답변을 받은 뒤 주입 기록을 확인하세요.";
         if(difference==="parts"&&capture)capture.shapeDetail=notice;
-        if(difference==="parts")throw Object.assign(Error(notice),{carrierDifference:difference});
+        if(difference==="parts")throw Object.assign(Error(notice),{carrierDifference:difference,zlmReason:"source-changed-or-mismatch"});
         throw Object.assign(Error("답변이 변경되었습니다. 자동 덮어쓰기 중단"),{carrierDifference:difference});
       }
       if(!reference&&j.layout===6&&!probe){
@@ -6931,7 +6931,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["원문 복원","플러그인 목록이 그대로일 때도 끝 줄바꿈 하나가 사라진 원문을 확인해요. 이때는 이번 전송의 주입을 쉬고 이유를 알려요."],["로어북","잘못된 카드 앞에 빈 값이 있어도 해당 위치를 찾아요."]];
+    const changes=[["TXT 저장","로어북이나 기억 노트에 잘못된 카드가 있으면 그 카드를 고치라고 안내해요. 로어북 카드는 입력칸에서 바로 선택해 줘요."],["주입 기록","말풍선 수가 달라져 멈춘 이유가 ‘other’로 보이던 문제를 고쳤어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -7709,7 +7709,8 @@ ${Zo}edit #zlm-ooc-reply{min-height:180px}
   const HTTP_ERROR_TEXT={400:["요청 오류","서버가 요청을 거절했어요. 모델과 요청 설정을 확인하세요. 뒤에 성공 기록이 있다면 다시 실행할 필요가 없어요."],401:["인증 실패","API 키를 확인하세요."],402:["결제·잔액 제한","API 잔액과 사용 한도를 확인하세요."],403:["접근 권한 오류","API 계정 또는 사이트 접근 권한을 확인하세요."],404:["요청 대상 없음","모델 ID 또는 연결 주소를 확인하세요."],408:["요청 시간 초과","연결을 확인한 뒤 다시 시도하세요."],413:["요청 크기 초과","입력 크기와 모델 허용량을 확인하세요."],422:["요청 형식 오류","모델이 지원하는 요청 형식을 확인하세요."],429:["요청 한도 초과","사용량·할당량을 확인한 뒤 다시 시도하세요."],500:["서버 내부 오류","서비스 상태를 확인하세요."],502:["상위 서버 연결 오류","API 제공자 상태를 확인하세요."],503:["서비스 일시 불가","서비스 복구 후 다시 시도하세요."],504:["서버 응답 시간 초과","제공자 상태를 확인하세요."],524:["서버 응답 시간 초과","제공자 상태를 확인하세요."],529:["서버 과부하","서비스 상태를 확인하거나 다른 모델을 사용하세요."]};
   function errorDetails(message,error=null,stage=""){
     const raw=String(message||error?.message||"작업에 실패했습니다.").trim(),code=diagReason(error||raw),http=code.match(/^http-(\d{3})$/);
-    if(error?.zlmValidation?.validationScope==="cards"&&error.zlmValidation.validationField==="type"&&/검증 및 저장/.test(stage))return {message:raw,reason:"로어북 종류 확인",help:"입력한 결과에서 해당 카드의 type을 고친 뒤 다시 검증 및 저장을 누르세요.",stage:String(stage),code};
+    const bad=error?.zlmValidation;
+    if(["cards","updates"].includes(bad?.validationScope)&&bad.cardIndex>0&&/검증 및 저장/.test(stage))return {message:raw,reason:bad.validationField!=="type"?"카드 내용 확인":bad.validationScope==="cards"?"로어북 종류 확인":"기억 노트 종류 확인",help:"입력한 결과에서 해당 카드"+(bad.validationField==="type"?"의 type을":"를")+" 고친 뒤 다시 검증 및 저장을 누르세요.",stage:String(stage),code};
     if(/저장 API HTTP (400|413)\b/.test(raw))return {message:raw,reason:"제타 답변 저장 거절",help:"답변 형식과 주입 분량을 확인하세요.",stage:String(stage||""),code};
     if(error?.zlmCode==="invalid_grant"||raw.includes("이번 로그인 코드를 받아"))return {message:raw,reason:"ChatGPT가 로그인 코드를 거절함",help:"구독 중인 계정으로 다시 로그인하고, 승인한 뒤 열린 주소를 바로 붙여 넣으세요. 주소는 공유하지 마세요.",stage:String(stage||""),code};
     const [reason,help]=(http?HTTP_ERROR_TEXT[Number(http[1])]||["HTTP "+http[1]+" 오류","연결 서비스의 응답 상태를 확인하세요."]:ERROR_REASON_TEXT[code])||["상세 원인 확인 필요","반복되면 오류 제보를 이용하세요."];
@@ -16951,7 +16952,7 @@ Return JSON only, with all three lists: {"memories":[{"n":1,"verdict":"keep"},{"
         try{await queueInRoom(()=>savePastedBuild(id,raw));}
         catch(e){
           const v=e?.zlmValidation;
-          if(v?.validationScope==="cards"&&v.validationField==="type"&&input.isConnected&&input.value===raw&&input.dataset.room===id){
+          if(v?.validationScope==="cards"&&input.isConnected&&input.value===raw&&input.dataset.room===id){
             const range=manualCardRange(raw,v.cardIndex);
             if(range){input.focus();input.setSelectionRange(...range);}
           }
