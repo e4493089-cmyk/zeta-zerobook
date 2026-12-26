@@ -77,7 +77,7 @@ if (require.main === module) {
   const m = measure(text), base = loadBaseline(), stable = stableRef();
   console.log(`제로북 크기 보고 (${rev || "작업 폴더"})`);
   console.log(`- 전체 userscript   ${m.total.toLocaleString()} B (${kb(m.total)})  v1.9.17 대비 ${pct(m.total, V1917)}  (참고: 예전 28% 기준은 이 수치였음)`);
-  console.log(`- 제로북 본체       ${m.core.toLocaleString()} B (${kb(m.core)})  v1.9.17 대비 ${pct(m.core, V1917)}  ← 28% 한도 대상`);
+  console.log(`- 제로북 본체       ${m.core.toLocaleString()} B (${kb(m.core)})  v1.9.17 대비 ${pct(m.core, V1917)}  ← 60% 한도 대상`);
   console.log(`- 제로랩 엔진 구간  ${m.engine.toLocaleString()} B (${kb(m.engine)})`);
   if (m.parts) for (const [k, v] of Object.entries(m.parts)) console.log(`    · ${k.padEnd(34)} ${String(v).padStart(8)} B  ${kb(v).padStart(9)}  ${(v / m.engine * 100).toFixed(1)}%`);
   else console.log("  (구성 측정 불가: " + m.note + ")");
