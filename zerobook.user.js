@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         제로북
 // @namespace    https://zeta-ai.io/
-// @version      1.11.54
+// @version      1.11.55
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -124,7 +124,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.54"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.55"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -6740,7 +6740,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["러브잇 질문이 편한 말투로 나와요","새로 만드는 문답의 질문이 설문지처럼 딱딱하지 않고 편한 반말로 나와요. 이미 있는 질문은 그대로예요."]];
+    const changes=[["제로랩 탭 이름이 바뀌었어요","내 모듈, 스토어, 관리, 설정이에요. 예전 'MY'는 '관리', '데이터 관리'는 '설정'이고 안에 있는 기능은 그대로예요."],["결과가 빈칸으로 나오는 모듈을 막아요","결과 항목이 빠진 모듈은 가져오거나 올릴 때 이유를 알려 줘요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -9513,6 +9513,7 @@ if(!allowedVars.test(v)||v.split(".").some(p=>ADDON_DANGEROUS_KEYS.has(p)))error
 }
 }
 if(!raw.output||!["json","html"].includes(raw.output.mode))errors.push("output.mode는 json 또는 html이어야 해요.");
+else if(raw.output.mode==="json"&&!(raw.output.schema&&typeof raw.output.schema==="object"&&!Array.isArray(raw.output.schema)&&Object.keys(raw.output.schema).length))errors.push("output.schema에 결과 항목이 없어요. 이대로면 결과가 빈칸으로 나와요.");
 if(!raw.template||typeof raw.template.main!=="string")errors.push("template.main 필요");
 else{
 if(addonByteLen(raw.template)>ADDON_LIMITS.templateBytes)errors.push("template 크기 64KiB 초과");
@@ -10265,7 +10266,7 @@ await storeSaveMaker(k);d.ui.mine=null;d.toast("키를 불러왔어요.");d.rend
 }
 async function openStoreUpload(d,target){
 const m=await readAddonManifest(),list=(await Promise.all(Object.keys(m.presets||{}).map(id=>addonRawRead("preset."+id)))).filter(p=>p&&!p._meta?.official&&!p._meta?.source?.sha256&&!p.app),k=await addonRawRead("maker");
-if(!list.length)throw Error("만든 모듈을 '모듈' 탭에 먼저 가져와 주세요.");
+if(!list.length)throw Error("만든 모듈을 '내 모듈' 탭에 먼저 가져와 주세요.");
 const {el,bt}=d,wrap=el("div","zl-form"),sel=el("select"),nick=el("input"),name=el("input"),desc=el("input"),icon=el("input"),pic=el("img"),grid=el("div","zae-icon-grid"),lab=el("label","zl-agree"),ok=el("input"),irow=el("div","zl-icon-row"),field=(t,e)=>{const l=el("label","",t);l.append(e);return l;};
 nick.maxLength=20;name.maxLength=40;desc.maxLength=200;icon.maxLength=12;pic.alt="";grid.hidden=true;nick.value=k?.nick||"";ok.type="checkbox";
 for(const p of list){const o=el("option","",p.name);o.value=p.id;sel.append(o);if(target&&k?.links[p.id]===target.id)sel.value=p.id;}
@@ -10450,7 +10451,7 @@ const paintThemeBtn=()=>{themeBtn.innerHTML=ZL_THEME_SVG[zlTheme];const t="화�
 const openZlHelp=()=>{const w=_el("ol","zl-steps");let n=0;for(const [t,d] of [["API 사용량","제로북에 연결한 API를 함께 써요. 만들거나 다시 만들 때마다 요금이나 무료 한도가 들어요. 빠진 내용이 있으면 한 번 더 요청할 수 있어요."],["화면","모듈은 HTML과 CSS로만 그려요. 모듈에 든 스크립트는 실행하지 않아요."],["본편 기억","만든 내용은 제로랩에만 저장돼요. 아직 본편 기억에는 반영되지 않아요."]]){const p=_el("li"),b=_el("div");b.append(_el("strong","",t),_el("p","",d));p.append(_el("span","",String(++n)),b);w.append(p);}openSheet("제로랩 안내",w,[_bt("zae-btn","닫기",closeSheet)]);const s=w.closest(".zae-sheet");s.classList.add("zl-help");};
 mgrActs.append(themeBtn,_ico("zae-vico","제로랩 도움말",ZAE_SVG.help,openZlHelp),_ico("zae-vico","닫기",ZAE_SVG.close,closeMgr));mgrHead.append(mgrBrand,mgrActs);
 const mgrTabs=_at(_el("div","zae-mgr-tabs"),"role","tablist"),tabBtns={};
-for(const [k,label] of [["installed","모듈"],["catalog","스토어"],["mine","MY"],["data","데이터 관리"]]){
+for(const [k,label] of [["installed","내 모듈"],["catalog","스토어"],["mine","관리"],["data","설정"]]){
 const b=_at(_bt("",label,()=>{if(ui.tab!==k){ui.tab=k;void renderZeroLabModal(false);}}),"role","tab");b.dataset.tab=k;
 tabBtns[k]=b;mgrTabs.append(b);
 }

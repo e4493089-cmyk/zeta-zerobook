@@ -101,6 +101,7 @@ const validUserPreset = {
 
 // 1. Preset validation tests
 assert.equal(ctx.validateAddonPreset(validUserPreset, false).ok, true, "valid user preset must pass");
+for (const output of [{ mode: "json", fields: { text: { type: "text" } } }, { mode: "json", schema: {} }]) assert.match(ctx.validateAddonPreset({ ...validUserPreset, output }, false).errors.join(), /output\.schema/, "a preset that can only render blanks must be rejected");
 {
   const bad = JSON.parse(JSON.stringify(validUserPreset));
   bad.unknownField = 123;

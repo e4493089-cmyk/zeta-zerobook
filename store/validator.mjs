@@ -67,6 +67,7 @@ if(!allowedVars.test(v)||v.split(".").some(p=>ADDON_DANGEROUS_KEYS.has(p)))error
 }
 }
 if(!raw.output||!["json","html"].includes(raw.output.mode))errors.push("output.mode는 json 또는 html이어야 해요.");
+else if(raw.output.mode==="json"&&!(raw.output.schema&&typeof raw.output.schema==="object"&&!Array.isArray(raw.output.schema)&&Object.keys(raw.output.schema).length))errors.push("output.schema에 결과 항목이 없어요. 이대로면 결과가 빈칸으로 나와요.");
 if(!raw.template||typeof raw.template.main!=="string")errors.push("template.main 필요");
 else{
 if(addonByteLen(raw.template)>ADDON_LIMITS.templateBytes)errors.push("template 크기 64KiB 초과");

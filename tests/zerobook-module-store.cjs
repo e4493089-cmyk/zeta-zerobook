@@ -81,7 +81,7 @@ const root=path.resolve(__dirname,".."),at=f=>pathToFileURL(path.join(root,f)).h
     }
     {// rules
       const {up}=await world(),A=await L.makeMaker(),svg=x=>({resources:{pic:{type:"svg",inline:x}}}),ns='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1">';
-      for(const bad of [{id:"user.other.x"},{id:"official.x"},{app:{kind:"tarot-app"}},{name:"제로북 편지"},{author:"다른 사람"},{description:"문의 a@b.co"},{description:"010-1234-5678"},{description:"www.x.y"},{template:{main:"<script>1</script>"}},{styles:{css:"a{background:url(x)}"}},{resources:{pic:{type:"svg",src:"a.svg"}}},{resources:{pic:{type:"svg",sha256:"a"}}},svg(ns+'<image href="http://x.y"/></svg>'),{description:"보이지\u202e않음"},{prompt:{system:"sk-abcdefghijklmnopqrstu",user:"x"}},{version:"1"},{references:[null]}]){const r=await up(A,bad);assert.equal(r.status,422,JSON.stringify(bad));assert.ok(r.j.messages.length);}
+      for(const bad of [{output:{mode:"json",fields:{text:{type:"text"}}}},{output:{mode:"json",schema:{}}},{id:"user.other.x"},{id:"official.x"},{app:{kind:"tarot-app"}},{name:"제로북 편지"},{author:"다른 사람"},{description:"문의 a@b.co"},{description:"010-1234-5678"},{description:"www.x.y"},{template:{main:"<script>1</script>"}},{styles:{css:"a{background:url(x)}"}},{resources:{pic:{type:"svg",src:"a.svg"}}},{resources:{pic:{type:"svg",sha256:"a"}}},svg(ns+'<image href="http://x.y"/></svg>'),{description:"보이지\u202e않음"},{prompt:{system:"sk-abcdefghijklmnopqrstu",user:"x"}},{version:"1"},{references:[null]}]){const r=await up(A,bad);assert.equal(r.status,422,JSON.stringify(bad));assert.ok(r.j.messages.length);}
       assert.equal(mails.length,0,"no mail for a refused file");
       assert.equal((await up(A,svg(ns+"<path d='M0 0'/></svg>"))).status,200);
     }

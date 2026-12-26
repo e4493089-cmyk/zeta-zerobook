@@ -462,7 +462,7 @@ const flush = () => new Promise(r => setTimeout(r, 20));
   assert.equal(modalHost.querySelectorAll(".zae-item").length, 3, "둘러보기 must immediately render all 3 official presets (community reaction, couple tarot, love-it) from built-in summary");
   // Wait for background request to settle and ensure no crash / modal stays interactive
   await new Promise(r => setTimeout(r, 100));
-  const myTabBtn = modalHost.querySelectorAll('[role="tab"]').find(b => b.textContent === "모듈");
+  const myTabBtn = modalHost.querySelectorAll('[role="tab"]').find(b => b.textContent === "내 모듈");
   await myTabBtn.click();
   await flush();
   assert.equal(modalHost.querySelectorAll(".zae-item").length, 1, "switching back to 내 콘텐츠 after failed catalog sync must remain responsive");
@@ -661,8 +661,8 @@ const flush = () => new Promise(r => setTimeout(r, 20));
     process.on("unhandledRejection", onRej);
     await inst.openModal();
     await flush();
-    // 1.10.61 design: the visible tabs are 내 모듈 / 스토어 / 데이터 관리; the memory screen stays reachable internally.
-    assert.deepEqual(inst.host.querySelectorAll('[role="tab"]').map(b => b.textContent), ["모듈", "스토어", "MY", "데이터 관리"]);
+    // 1.10.61 design: the visible tabs are 내 모듈 / 스토어 / 관리 / 설정; the memory screen stays reachable internally.
+    assert.deepEqual(inst.host.querySelectorAll('[role="tab"]').map(b => b.textContent), ["내 모듈", "스토어", "관리", "설정"]);
     await inst.showMemory();
     await flush();
     await flush();
