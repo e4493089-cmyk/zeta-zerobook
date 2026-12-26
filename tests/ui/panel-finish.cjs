@@ -1,5 +1,5 @@
 // Finish of the ZeroBook panel as rendered: one border grey, three corner sizes, no text under 11.5px,
-// a slate ring on keyboard focus only, and 16px fields on touch screens. Needs Playwright + Chromium.
+// no outline on buttons (the user's choice, also with the keyboard), no dark line around the selected one, and 16px fields on touch screens. Needs Playwright + Chromium.
 const fs=require('fs'),pw=require('playwright'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),file=['zerobook-beta.user.js','zerobook.user.js'].map(x=>path.join(root,x)).find(x=>fs.existsSync(x));
 (async()=>{const b=await pw.chromium.launch(),s=fs.readFileSync(file,'utf8');try{
@@ -25,11 +25,13 @@ for(const touch of [true,false]){
   }return [...out];},touch);
  assert.deepEqual(bad,[],(touch?'touch':'mouse')+': '+bad.slice(0,8).join(' | '));
  if(!touch){
-  const ring=()=>p.evaluate(()=>{const e=document.activeElement,c=getComputedStyle(e);return {tag:e.tagName,inside:!!e.closest('#zlm-overlay'),style:c.outlineStyle,color:c.outlineColor}});
+  const ring=()=>p.evaluate(()=>{const e=document.activeElement,c=getComputedStyle(e);return {tag:e.tagName,inside:!!e.closest('#zlm-overlay'),style:c.outlineStyle,filter:c.filter}});
   await p.click('#zlm-overlay [data-archive-tab="engine"]');const mouse=await ring();
   assert.equal(mouse.inside,true,'the clicked tab must hold focus');assert.equal(mouse.style,'none','a mouse click must not draw a ring');
   await p.keyboard.press('Tab');const key=await ring();
-  assert.equal(key.inside,true);assert.equal(key.style,'solid','keyboard focus must be visible');assert.equal(key.color,'rgb(74, 98, 116)');
+  assert.equal(key.inside,true);assert.equal(key.style,'none','buttons carry no outline, by the user\'s choice');assert.match(key.filter,/brightness/,'keyboard focus still shades the button');
+  const field=await p.evaluate(()=>{window.testBook.selectArchiveTab('usernote');const e=document.querySelector('#zlm-user-note');e.focus();return getComputedStyle(e).outlineStyle});assert.equal(field,'solid','a text field still shows where typing goes');
+  const dark=await p.evaluate(()=>[...document.querySelectorAll('#zlm-overlay :is(.zlm-lore-tab[aria-selected=true],.zlm-kf-chip.active,.zlm-cs-chip[aria-pressed=true])')].map(e=>[e.textContent,getComputedStyle(e).borderTopColor]).filter(x=>x[1]!=='rgba(0, 0, 0, 0)'));assert.deepEqual(dark,[],'selected buttons have no dark line');
  }
  assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('#site')).outlineStyle),site,'the site itself must keep its own look');
  await cx.close();

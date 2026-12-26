@@ -954,5 +954,5 @@
 
 ## 1.11.61
 
-- Focus ring: confirm, release-notes and first-start dialogs stay without one by the user's decision (1.11.3). Everywhere else the ring is drawn on `:focus-visible` only.
+- Focus ring: no button carries one, by the user's decision (1.11.3 dialogs, 1.11.62 everywhere). Text fields keep it. Keyboard focus shades a button instead.
 - ZeroLab ring uses `:where(#zlm-zerolab-host)` so app rules keep their inner offset, and the rule cannot reach the site's own buttons.
