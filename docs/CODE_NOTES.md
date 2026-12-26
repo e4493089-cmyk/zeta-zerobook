@@ -936,3 +936,18 @@
 - `detachCarrier`: `older` holds up to 19 earlier backups under the same key, newest first.
 - `mergePendingEdits`: with the same verification time both copies had the same edits queued, so one that is missing was dealt with.
 - `checkLauncher`: the icon check ran once, twenty seconds after the page opened. It now runs every five seconds in the parent page while the tab is visible, which also covers headers that appear through a class or style change.
+
+## 1.11.60
+
+- `backupGaps` / `exportZeroLabData`: the list of records in the settings can name records whose text is not on this device. Such a file used to restore as if it were complete and replaced good lists. Import refuses it until the user says so.
+- `regAppKey`: app data is written first and its name is listed after. If the listing fails the data is there but no backup or size count sees it, so the failure is shown with a retry, and tarot lists existing data again when it opens.
+- `keep` (tarot): the answer costs an API call, so a failed save keeps it on screen and retries the save only. The retry is refused when the stored data changed after the viewer was closed.
+- `ownMem` / `otherIds` (love it): memories carry the partner they belong to. Older ones that cannot be told apart are kept rather than deleted.
+- `sameRoomRows`: every message names its room. One foreign row stops the read; the ledger must never be replaced from a mixed answer.
+- Empty chat answer: an empty first page with earlier rows on file is read again in full, and a fully empty result once more after a pause, before it is believed.
+- Dark module frame: a module that writes its own colours was made for them. Turning only the page behind it dark could leave dark words on a dark page, so those modules keep their look; the rest follow the theme through the `--zl-*` names.
+- `settingsChanges`: settings have no date, so the newer side cannot be found by itself. The user chooses; "keep" still brings in settings of rooms this device does not know.
+- `invalidateArchive`: an automatic summary draft is released again under the same conditions as a manual one: same turns in the same order, same story version, same notes.
+- `storePatchMaker`: an upload can outlast a key change in another tab. Notes about the upload are added to the stored key only if it is still the same key.
+- `cloudPages`: the servers cut the list at 1000 items. They now answer in pages, continued from the last item rather than from a count, so a backup made in between cannot shift the rest. A server without pages is recognised by the missing `paged` mark.
+- Module number before sending: the server answers a repeat of the same file with "already waiting", but only if the number is the same. It is stored first, so a lost answer leads to the same number.

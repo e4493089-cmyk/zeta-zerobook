@@ -44,8 +44,8 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     for (const x of await cards()) assert.equal(x.wide, false, "no overflow at 320"); 
     assert.equal(await p.evaluate(() => /[0-9]+\s*회/.test(document.querySelector(".zae-mgr").innerText)), false, "no download numbers on screen");
     assert.ok((await mine()).nameW >= 70, "the name stays readable"); await p.evaluate(() => document.querySelector(".zl-user-h").scrollIntoView()); await shot("user-store-320.png");
-    // tags: words centred in the tag, the tag centred on the name
-    const tagOff = await p.evaluate(() => { const g = document.createRange(), box = n => { g.selectNodeContents(n); return g.getBoundingClientRect(); }, mx = r => (r.left + r.right) / 2, my = r => (r.top + r.bottom) / 2; return [...document.querySelectorAll(".zae-item-cat .zae-tag")].map(t => { const r = t.getBoundingClientRect(), w = box(t), h = box(t.parentNode.querySelector("h4")); return [t.textContent, Math.abs(mx(r) - mx(w)), Math.abs(my(r) - my(w)), r.top < h.bottom && r.bottom > h.top ? Math.abs(my(r) - my(h)) : 0]; }); });
+    // tags: words centred in the tag, the tags on a row of their own under the name
+    const tagOff = await p.evaluate(() => { const g = document.createRange(), box = n => { g.selectNodeContents(n); return g.getBoundingClientRect(); }, mx = r => (r.left + r.right) / 2, my = r => (r.top + r.bottom) / 2; return [...document.querySelectorAll(".zae-item-cat .zae-tag")].map(t => { const r = t.getBoundingClientRect(), w = box(t), row = t.parentNode, h = box(row.closest(".zae-item").querySelector("h4")); return [t.textContent, Math.abs(mx(r) - mx(w)), Math.abs(my(r) - my(w)), row.className === "zl-tags" ? Math.max(0, h.bottom - r.top - 2) : Math.abs(my(r) - my(h))]; }); });
     assert.equal(tagOff.length, 3); for (const [n, ...v] of tagOff) assert.ok(v.every(x => x <= 1), "tag off centre: " + n + " " + v);
     // an update waits for the button, asks when it reads more, and keeps the chosen icon
     await p.evaluate(async i => mutateAddon(null, async tx => { const s = await addonRawRead("preset." + i); s._meta.iconKey = "letter"; await tx.stageWrite("preset." + i, s); }), id);
@@ -86,15 +86,15 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     await q.close();
 
     // MY: from the first upload to approval, a new version, a refusal and taking it down
-    const u = await b.newPage({ viewport: { width: 320, height: 740 }, acceptDownloads: true }), bad = []; u.on("pageerror", e => bad.push(String(e)));
-    await u.exposeFunction("storeNet", async o => { env.DB.db.exec("DELETE FROM counters"); const r = await call(base + new URL(o.url).pathname, { method: o.method, body: o.data }); return { status: r.status, responseText: await r.text() }; });
+    let cutAnswer = false; const u = await b.newPage({ viewport: { width: 320, height: 740 }, acceptDownloads: true }), bad = []; u.on("pageerror", e => bad.push(String(e)));
+    await u.exposeFunction("storeNet", async o => { env.DB.db.exec("DELETE FROM counters"); const r = await call(base + new URL(o.url).pathname, { method: o.method, body: o.data }); if (cutAnswer && o.url.endsWith("/submit")) { cutAnswer = false; throw Error("끊김"); } return { status: r.status, responseText: await r.text() }; });
     await u.goto(pathToFileURL(file).href); await u.evaluate(async () => { H.net = window.storeNet; await H.boot(); await H.installAll(); });
     const own = L.sample("0".repeat(12), "아무개", { id: "user.my-note", name: "내가 만든 쪽지", description: "가상 설명", icon: "🌙" });
     const uw = ms => u.waitForTimeout(ms), tab = async t => { await u.evaluate(async t => { await addonEngineInst.openModal(); [...document.querySelectorAll('[role="tab"]')].find(x => x.textContent === t).click(); }, t); await uw(350); };
     const press = async (box, t) => { await u.evaluate(([box, t]) => [...document.querySelectorAll(box + " button")].find(x => x.textContent === t).click(), [box, t]); await uw(450); };
     const text = c => u.evaluate(c => document.querySelector(c)?.innerText || "", c), sheet = ".zae-sheet", body = ".zae-mgr-body";
-    const fields = () => u.evaluate(() => [...document.querySelectorAll(".zl-form label:not(.zl-agree)")].map(l => l.querySelector("input,select").value));
-    const type = (label, v) => u.evaluate(([label, v]) => { const i = [...document.querySelectorAll(".zl-form label")].find(l => l.firstChild.textContent.startsWith(label)).querySelector("input"); i.value = v; i.oninput?.(); }, [label, v]), agree = () => u.evaluate(() => { document.querySelector(".zl-agree input").checked = true; });
+    const fields = () => u.evaluate(() => [...document.querySelectorAll(".zl-form :is(label:not(.zl-agree),.zl-icon-field)")].map(l => l.querySelector("input,select,textarea").value));
+    const type = (label, v) => u.evaluate(([label, v]) => { const i = [...document.querySelectorAll(".zl-form :is(label,.zl-icon-field)")].find(l => l.firstChild.textContent.startsWith(label)).querySelector("input,textarea"); i.value = v; i.oninput?.(); }, [label, v]), agree = () => u.evaluate(() => { document.querySelector(".zl-agree input").checked = true; });
     await tab("관리"); assert.deepEqual(await u.evaluate(() => [...document.querySelectorAll('[role="tab"]')].map(x => x.textContent)), ["내 모듈", "스토어", "관리", "설정"]);
     assert.ok(await u.evaluate(() => [...document.querySelectorAll(".zl-mine .zae-item")].every(x => x.querySelector(".zl-cta"))), "nothing of one's own yet"); assert.equal(await u.evaluate(() => addonRawRead("maker")), null, "no key before the first upload");
     await press(body, "모듈 공유하기"); assert.equal(await u.evaluate(() => !!document.querySelector(".zl-form")), false, "nothing of one's own to upload");
@@ -112,6 +112,13 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     await press(".zl-mine", "더 보기"); assert.ok((await text(".zl-sub-modal")).includes("모듈 삭제")); await press(".zl-sub-modal", "닫기"); assert.equal(await u.evaluate(() => addonRawRead("maker")), null, "no key for a module kept to oneself");
     await press(body, "모듈 공유하기");
     assert.deepEqual(await fields(), ["user.my-note", "🌙", "내가 만든 쪽지", "가상 설명", ""]); assert.ok((await text(sheet)).includes("승인까지 최대 하루 걸려요") && !(await text(sheet)).includes("수동"));
+    // the server took it but the answer was lost: pressing again does not make a second module
+    { const db = env.DB.db, list = () => db.prepare("SELECT id FROM versions WHERE id LIKE '%my-note%'").all().map(x => x.id); await type("만든 사람", "나상 제작자"); await agree(); cutAnswer = true;
+      await press(sheet, "올리기"); const once = list(); await press(sheet, "올리기"); assert.equal(cutAnswer, false); assert.equal(once.length, 1); assert.equal(new Set(list()).size, 1, "one module after a retry"); await press(".zl-sub-modal", "취소");
+      const kept = await u.evaluate(() => addonRawRead("maker")); assert.equal(kept.links["user.my-note"], once[0]);
+      // another key is loaded while an upload is on its way: the loaded key stays
+      const other = await u.evaluate(async () => { const a = await addonRawRead("maker"), pair = await crypto.subtle.generateKey(STORE_ALG, true, ["sign", "verify"]), b = await storeMakerOf({ jwk: await crypto.subtle.exportKey("jwk", pair.privateKey) }); await addonRawWrite("maker", b); return { b: b.id, r: await storePatchMaker(a.id, k => { k.nick = "덮어씀"; }), now: await addonRawRead("maker") }; }); assert.equal(other.r, null); assert.equal(other.now.id, other.b); assert.equal(other.now.nick, "");
+      db.exec("DELETE FROM versions WHERE id LIKE '%my-note%'"); db.exec("DELETE FROM makers WHERE id='" + kept.id + "'"); db.exec("DELETE FROM counters WHERE k NOT LIKE 'report%'"); await u.evaluate(() => addonRawDelete("maker")); await tab("내 모듈"); await tab("관리"); await press(body, "모듈 공유하기"); }
     const before = mails.length; await type("만든 사람", "나상 제작자"); await press(sheet, "올리기"); assert.equal(mails.length, before, "nothing leaves without consent");
     await press(sheet, "그림 고르기"); await u.evaluate(() => [...document.querySelectorAll(".zae-icon-opt")].find(x => x.textContent === "편지 봉투").click()); await u.screenshot({ path: path.join(out, "my-upload-320.png") }); assert.equal(await u.evaluate(() => { const x = document.querySelector(".zae-sheet-body"); return x.scrollWidth > x.clientWidth; }), false);
     await type("이름", "스토어용 쪽지"); await agree(); await press(sheet, "올리기"); assert.equal(mails.length, before + 1); assert.ok(mails.at(-1).subject.includes("스토어용 쪽지"));

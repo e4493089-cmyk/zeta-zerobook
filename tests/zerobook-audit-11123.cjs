@@ -15,7 +15,7 @@ const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert(
   // ---- the report counts fixed and state notes ----
   assert.match(src, /noteKind\(c\)&&c\.type==="fixed"/); assert.match(src, /noteKind\(c\)&&c\.type==="state"/); assert.doesNotMatch(src, /noteKind\(c\)===/); assert.doesNotMatch(src, /\.auxJob\b/);
   // ---- an app registers its room once, together with other changes to it ----
-  { let cfg = { records: [{ id: "a" }], appKeys: ["app.r.x"] }, n = 0; const c = { rid: "r", mutateRoomCfg: async (rid, f) => { n++; f(cfg); } }; vm.runInNewContext(src.slice(src.indexOf("const regDone="), src.indexOf("\n", src.indexOf("const regDone="))) + ";this.g=regAppKey;", c);
+  { let cfg = { records: [{ id: "a" }], appKeys: ["app.r.x"] }, n = 0; const c = { rid: "r", loadRoomCfg: async () => cfg, mutateRoomCfg: async (rid, f) => { n++; f(cfg); } }; vm.runInNewContext(src.slice(src.indexOf("const regDone="), src.indexOf("\n", src.indexOf("const regDone="))) + ";this.g=regAppKey;", c);
     await c.g("app.r.y"); await c.g("app.r.y"); assert.equal(n, 1); assert.deepEqual([...cfg.appKeys], ["app.r.x", "app.r.y"]); assert.equal(cfg.records.length, 1); }
   console.log("full review 1.11.23 ok");
 })().catch(e => { console.error(e); process.exit(1); });

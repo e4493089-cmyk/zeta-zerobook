@@ -180,6 +180,7 @@ const fakeDocument = {
 
 const ctx = vm.createContext({
   console,
+  getComputedStyle: () => ({ getPropertyValue: () => "#111" }),
   setTimeout,
   clearTimeout,
   TextEncoder,

@@ -7,6 +7,9 @@ function equal_(a,b){a=String(a||"");b=String(b||"");var n=Math.max(a.length,b.l
 function validSlot_(v){return typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);}
 function validVersion_(v){return typeof v==="string"&&/^v-[0-9]{13}-[a-f0-9]{32}$/.test(v);}
 function records_(folder,slot){var rows=[],it=folder.getFiles();while(it.hasNext()){var f=it.next(),m=/^zeta-([a-f0-9]{64})-(v-[0-9]{13}-[a-f0-9]{32})\.json$/.exec(f.getName());if(!m||(slot&&m[1]!==slot))continue;rows.push({slot:m[1],version:m[2],at:f.getDateCreated().getTime(),size:f.getSize(),file:f});}return rows.sort(function(a,b){return b.at-a.at||b.version.localeCompare(a.version);});}
+// Newest first, 1000 at a time. "after" is the last item the caller already has.
+function order_(a,b){return b.at-a.at||(a.version<b.version?1:a.version>b.version?-1:a.slot<b.slot?1:a.slot>b.slot?-1:0);}
+function page_(rows,after){rows=rows.sort(order_);if(after&&typeof after==="object")rows=rows.filter(function(r){return order_(after,r)<0;});return {ok:true,items:rows.slice(0,1000),more:rows.length>1000,paged:true};}
 // Preserve an existing destination, even if renamed. Never adopt an unrelated same-name folder.
 function backupFolder_(props){
   var id=props.getProperty("FOLDER_ID");
@@ -36,7 +39,7 @@ function doPost(e){
     if(["ping","list","get","put"].indexOf(req.action)<0)return json_({ok:false,error:"bad-request"});
     var folder=backupFolder_(p);
     if(req.action==="ping")return json_({ok:true,protocol:1,provider:"drive"});
-    if(req.action==="list")return json_({ok:true,items:records_(folder,null).slice(0,1000).map(function(r){return {slot:r.slot,version:r.version,at:r.at,size:r.size};})});
+    if(req.action==="list")return json_(page_(records_(folder,null).map(function(r){return {slot:r.slot,version:r.version,at:r.at,size:r.size};}),req.after));
     if(!validSlot_(req.slot)||!validVersion_(req.version))return json_({ok:false,error:"bad-key"});
     var name="zeta-"+req.slot+"-"+req.version+".json";
     if(req.action==="get"){var it=folder.getFilesByName(name);if(!it.hasNext())return json_({ok:false,error:"not-found"});var file=it.next();if(file.getSize()>12582912)return json_({ok:false,error:"size"});return json_({ok:true,envelope:JSON.parse(file.getBlob().getDataAsString())});}

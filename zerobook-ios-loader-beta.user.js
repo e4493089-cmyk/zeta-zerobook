@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta · iOS 로더
 // @namespace    https://zeta-ai.io/zerobook-ios-loader-beta
-// @version      1.2.5
+// @version      1.2.6
 // @description  제로북 iOS 호환 로더 (Userscripts 격리 영역 릴레이 / Stay 직접 접근).
 // @match        https://zeta-ai.io/*
 // @match        https://frame.pingpong.ai/v*/index.html
@@ -428,7 +428,8 @@
     // Compile before replacing the cache; never run unrecognized or truncated source.
     if(code!==old?.code)new Function(code);
     const entry={code,version,checkedAt:Date.now(),foregroundCheck:1};
-    try{await nativeSet(CACHE,entry);}catch(_){notice("원본 캐시 저장 실패 · 이번 화면에는 내려받은 버전을 사용합니다.");entry.unsaved=true;}
+    // A manager may report success and keep nothing: only what can be read back counts as saved.
+    try{await nativeSet(CACHE,entry);if((await nativeGet(CACHE,null))?.code!==code)throw Error("cache not kept");}catch(_){notice("원본 캐시 저장 실패 · 이번 화면에는 내려받은 버전을 사용합니다.");entry.unsaved=true;}
     return entry;
   }
   function needsCoreUpdate(cached,latest){
@@ -444,7 +445,7 @@
     updating=true;
     try{
       const entry=await refreshCache({code:currentCode});
-      if(entry.unsaved)return;
+      if(entry.unsaved){notice("새 버전을 저장하지 못해 새로고침하지 않았어요. 스크립트 앱의 저장 공간을 확인해 주세요.");return;}
       if(compareVersions(entry.version,expected)<0){notice("새 버전이 아직 배포 중이에요. 잠시 후 다시 시도해 주세요.");return;}
       location.reload();
     }catch(e){notice(e?.message||"업데이트 실패");}

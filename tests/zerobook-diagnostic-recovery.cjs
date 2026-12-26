@@ -39,6 +39,8 @@ for(const name of ['saveState','requestMayHaveBeenGenerated','apiTransportError'
  const room={archiveLedger:{rows:[]},archiveDraft:{format:'narrative-manual',refs:['a','b'],baseVersion:1,memoryVersion:3,stale:true},cards:[],archiveCoverage:[],narrative:{updatedAt:1}};
  c.invalidateArchive(room,{rows:[{ref:'b'},{ref:'a'}]});assert(room.archiveDraft.stale);
  c.invalidateArchive(room,{rows:[{ref:'a'},{ref:'b'}]});assert(!room.archiveDraft.stale);
+ room.archiveDraft.format='narrative-api';c.invalidateArchive(room,{rows:[{ref:'b'},{ref:'a'}]});assert(room.archiveDraft.stale);c.invalidateArchive(room,{rows:[{ref:'a'},{ref:'b'}]});assert(!room.archiveDraft.stale,'a finished summary comes back when the source is back');
+ room.narrative.updatedAt=2;room.archiveDraft.stale=true;c.invalidateArchive(room,{rows:[{ref:'a'},{ref:'b'}]});assert(room.archiveDraft.stale,'but not over a newer summary');
  let reads=[],puts=0;
  Object.assign(c,{crypto:{randomUUID:()=>1},encoder:new TextEncoder(),carrierWire:(_,x)=>x,mixedWrite:()=>({}),carrierFetch:()=>{puts++;return 'ok'},candidateFromResponse:()=> 'new',sameCarrierPart:(a,j,b)=>a===b,readCarrier:()=>reads.shift(),verifyCarrierPart:(v,j,text)=>assert.equal(v,text)});
  const j={roomId:'r',original:'old',injected:'new'};

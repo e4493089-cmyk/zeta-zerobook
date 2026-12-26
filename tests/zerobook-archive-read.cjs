@@ -65,7 +65,7 @@ function setup(totalRows, pageSize = 50, { headChanges = false } = {}) {
     ledgerRows: msgs => msgs.map(m => ({ id: m.id, hash: m.h })).reverse(),
     alignSpeakerHashes: rows => rows, apiMessageId: v => String(v)
   });
-  vm.runInContext(extract("async function readExportPages(") + extract("async function fetchArchiveLedger("), ctx);
+  vm.runInContext(extract("function sameRoomRows(") + extract("async function readExportPages(") + extract("async function fetchArchiveLedger("), ctx);
   return { ctx, requests, all, state };
 }
 (async () => {
@@ -100,6 +100,17 @@ function setup(totalRows, pageSize = 50, { headChanges = false } = {}) {
   assert.deepEqual([...t.requests], ["head"]);
   assert.equal(ledger.fullAt, 9);
 
+  // 1.11.60: a room that had messages and suddenly answers with none is read again before it is believed; one glitch changes nothing.
+  for (const [glitches, rows, reads] of [[1, 30, 3], [2, 30, 5], [99, 0, 5]]) {
+    t = setup(30); t.state.rooms.r1 = { archiveLedger: { verifiedAt: 1, fullAt: 9, rows: (await setup(30).ctx.fetchArchiveLedger("r1", true)).rows } };
+    const real = t.ctx.requestRoomApi; let n = 0; t.ctx.requestRoomApi = async (...a) => ++n <= glitches ? (t.requests.push("empty"), { messages: [], nextCursor: "" }) : real(...a);
+    ledger = await t.ctx.fetchArchiveLedger("r1", false); assert.equal(ledger.rows.length, rows, glitches + " empty answers"); assert.equal(t.requests.length, reads, JSON.stringify(t.requests));
+  }
+  // A message of another room stops the read at the first page, a later page and the closing check.
+  for (const at of [1, 2, 6]) {
+    t = setup(230); const real = t.ctx.requestRoomApi; let n = 0; t.ctx.requestRoomApi = async (...a) => { const v = await real(...a), other = ++n === at; v.messages.forEach((m, i) => m.roomId = other && i === 3 ? "r2" : "r1"); return v; };
+    await assert.rejects(t.ctx.fetchArchiveLedger("r1", true), /다른 대화방/);
+  }
   // ---- wiring and boundaries ----
   assert.ok(src.includes("scheduleArchiveRefresh(roomId,archiveEntryNeedsFull(entry.rooms[roomId]))"), "room entry uses the decision");
   assert.ok(src.includes("page=0&&first?first:await requestRoomApi(id,resource,cursor)".replace("page=0", "page===0")), "first page reuse");

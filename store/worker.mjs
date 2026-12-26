@@ -224,9 +224,10 @@ async function submit(request,env,base){
   await tryMail(env,await env.DB.prepare("SELECT * FROM versions WHERE id=? AND state='pending'").bind(p.id).first());
   return json({ok:true,state:"pending",id:p.id,version:p.version});
 }
+// What is shared or waiting is always listed; only the older history is cut.
 async function status(request,env){
   const {maker}=await signedBody(request,"/status");
-  const rows=(await env.DB.prepare("SELECT id,version,json_extract(raw,'$.name') AS name,json_extract(raw,'$.icon') AS icon,state,reason,created,decided FROM versions WHERE maker=? AND state<>'replaced' ORDER BY n DESC LIMIT 50").bind(maker).all()).results;
+  const rows=(await env.DB.prepare("SELECT id,version,json_extract(raw,'$.name') AS name,json_extract(raw,'$.icon') AS icon,state,reason,created,decided FROM versions WHERE maker=?1 AND (state IN ('published','pending') OR n IN (SELECT n FROM versions WHERE maker=?1 AND state NOT IN ('published','pending','replaced') ORDER BY n DESC LIMIT 50)) ORDER BY n DESC").bind(maker).all()).results;
   return json({ok:true,maker,versions:rows});
 }
 const bump=(env,n,state)=>env.DB.prepare("UPDATE meta SET v=v+1 WHERE k='deploy' AND EXISTS (SELECT 1 FROM versions WHERE n=? AND state=?)").bind(n,state);
