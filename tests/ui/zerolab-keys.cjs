@@ -1,4 +1,4 @@
-// Keys in the ZeroLab settings window: Esc closes the front window one at a time, Tab stays inside, focus goes back.
+// Keys and scrolling in the ZeroLab settings window: Esc closes the front window one at a time, Tab stays inside, focus goes back.
 // Needs Playwright + Chromium. Fictional data only.
 const path = require("node:path"), assert = require("node:assert/strict"), { execFileSync } = require("node:child_process"), { pathToFileURL } = require("node:url");
 const pw = require("playwright"), out = path.join(__dirname, "out");
@@ -21,6 +21,12 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
     await key("Escape"); s = await st(); assert.deepEqual([s.sheet, s.mgr], [false, true]);
     await p.fill(".zae-mgr input", "가상 검색"); await p.focus(".zae-mgr input"); await key("Escape"); s = await st(); assert.equal(s.mgr, true, "the first Esc only leaves the field"); assert.equal(await p.inputValue(".zae-mgr input"), "가상 검색");
     await key("Escape"); assert.equal((await st()).mgr, false);
+    // Another tab starts at its top; drawing the same tab again keeps the place.
+    await p.setViewportSize({ width: 1000, height: 340 }); await open();
+    const tab = t => p.evaluate(async t => { [...document.querySelectorAll('.zae-mgr-tabs [role="tab"]')].find(x => x.textContent === t).click(); await new Promise(r => setTimeout(r, 300)); return document.querySelector(".zae-mgr-body").scrollTop; }, t), down = () => p.evaluate(() => { const e = document.querySelector(".zae-mgr-body"); e.scrollTop = 40; return e.scrollTop; });
+    await tab("내 모듈"); for (const t of ["스토어", "설정", "내 모듈"]) { assert.equal(await down(), 40, "there must be something to scroll before " + t); assert.equal(await tab(t), 0, t + " starts at the top"); }
+    await tab("스토어"); assert.equal(await down(), 40); await p.evaluate(async () => { document.querySelector(".zl-detail-t").click(); await new Promise(r => setTimeout(r, 300)); }); assert.equal(await p.evaluate(() => document.querySelector(".zae-mgr-body").scrollTop), 40, "the same tab keeps its place");
+    await key("Escape");
     // Keys of an open app stay with the app.
     await open(); await p.evaluate(() => H.open("official.love-it")); await p.waitForTimeout(300); s = await st(); assert.ok(s.viewer && s.mgr, JSON.stringify(s));
     await key("Escape"); assert.equal((await st()).mgr, true, "the settings window behind an app is not closed");
