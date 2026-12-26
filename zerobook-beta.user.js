@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.11.41
+// @version      1.11.42
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.41"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.42"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -1702,6 +1702,17 @@
         });
       } catch(error) {fail("network",error);}
     });
+  }
+  // GitHub refuses an address for a while after too many requests; phones share one address with many others. (+)
+  async function githubFile(url,what,timeout=20000){
+    let status;
+    for(const wait of [1500,4500,0]){
+      const res=await request({method:"GET",url,anonymous:true,timeout});status=res.status;
+      if(status>=200&&status<300)return res;
+      if(!wait||status!==429&&status!==403&&status<500)break;
+      await new Promise(r=>setTimeout(r,wait));
+    }
+    throw Object.assign(Error(what+" 실패 (HTTP "+status+")"+(status===429||status===403?". 같은 인터넷 주소에서 요청이 몰려 GitHub가 잠시 막았어요. 몇 분 뒤 다시 누르거나 Wi-Fi와 데이터를 바꿔 보세요.":status>=500?". GitHub가 잠시 불안정해요. 몇 분 뒤 다시 눌러 주세요.":"")),{zlmHttp:status,zlmReason:"http-"+status});
   }
   function openRouterError(status,responseText,label="OpenRouter"){
     const labels={400:"요청 또는 모델 설정 확인",401:"API 키 확인",402:"잔액 또는 키 사용 한도 확인",403:"모델·계정 접근 권한 확인",404:"모델 ID 및 제공 여부 확인",408:"요청 시간 초과",413:"요약 입력 크기 초과",422:"요청 형식 확인",429:"요청 한도 초과",500:"서버 오류",502:"모델 제공자 연결 실패",503:"서비스 일시 불가",504:"게이트웨이 시간 초과",524:"서버 응답 시간 초과",529:"모델 제공자 과부하"};
@@ -6709,7 +6720,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["ChatGPT 로그인 안내가 정확해졌어요","로그인이 거절되면 구독 중인 계정을 골랐는지부터 알려 주고, 다시 누르면 처음부터 시작해요."],["로그인하면 쓸 수 있는 모델을 골라 줘요","전에 고른 모델을 이 계정에서 못 쓰면 쓸 수 있는 모델로 바꿔 둬요."]];
+    const changes=[["제로랩 받기가 덜 실패해요","커뮤니티 반응이나 러브잇을 받다가 잠깐 막히면 조금 기다렸다 알아서 다시 받아요."],["실패하면 이유를 알려 줘요","계속 안 되면 왜 안 되는지와 어떻게 하면 되는지 보여 줘요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -10040,8 +10051,7 @@ let addonCatalogInFlight=null;
 async function fetchAddonCatalog(force=false){
 if(!force&&addonCatalogInFlight)return addonCatalogInFlight;
 const p=(async()=>{
-const res=await request({method:"GET",url:`${ADDON_CATALOG_REPO}/${EDITION.catalogBranch}/addons/catalog.json`,anonymous:true,timeout:12000});
-if(res.status<200||res.status>=300)throw Error("카탈로그 불러오기 실패 (HTTP "+res.status+")");
+const res=await githubFile(`${ADDON_CATALOG_REPO}/${EDITION.catalogBranch}/addons/catalog.json`,"카탈로그 불러오기",12000);
 const cat=JSON.parse(res.responseText);
 if(cat?.catalogVersion!==1||!Number.isInteger(cat.deploy)||!/^[a-f0-9]{40}$/i.test(String(cat.commit||""))||!Array.isArray(cat.presets))throw Error("카탈로그 형식 오류");
 const m=await readAddonManifest();
@@ -10064,8 +10074,7 @@ return p;
 // (+)
 let addonConfirm=null;
 async function installOfficialPreset(cat,entry){
-const base=`${ADDON_CATALOG_REPO}/${cat.commit}/`,pRes=await request({method:"GET",url:base+entry.file,anonymous:true,timeout:20000});
-if(pRes.status<200||pRes.status>=300)throw Error("프리셋 다운로드 실패");
+const base=`${ADDON_CATALOG_REPO}/${cat.commit}/`,pRes=await githubFile(base+entry.file,"프리셋 다운로드");
 const pHash=await addonSha256(pRes.responseText);
 if(pHash!==entry.sha256)throw Error("프리셋 SHA-256 해시 불일치");
 const preset=JSON.parse(pRes.responseText),v=validateAddonPreset(preset,true);
@@ -10076,8 +10085,7 @@ const resMap={};
 for(const [rk,rv] of Object.entries(entry.resources||{})){
 const def=preset.resources?.[rk];
 if(def?.lazy===true){preset.resources[rk]={...def,sha256:rv.sha256,file:rv.file,commit:cat.commit,lazy:true};continue;}
-const rRes=await request({method:"GET",url:base+rv.file,anonymous:true,timeout:20000});
-if(rRes.status<200||rRes.status>=300)throw Error("리소스 다운로드 실패: "+rk);
+const rRes=await githubFile(base+rv.file,"리소스 다운로드");
 const rHash=await addonSha256(rRes.responseText);
 if(rHash!==rv.sha256)throw Error("리소스 해시 불일치: "+rk);
 if(def?.type==="svg"){const se=validateAddonSvg(rRes.responseText);if(se)throw Error(se);}
@@ -10113,8 +10121,7 @@ if(!/^[a-f0-9]{40}$/i.test(String(rv.commit)))return null;
 const rel=String(rv.file||rv.src).replace(/^\/+/,"");
 if(rel.includes("..")||/^https?:/i.test(rel))return null;
 try{
-const rRes=await request({method:"GET",url:`${ADDON_CATALOG_REPO}/${rv.commit}/${rel}`,anonymous:true,timeout:15000});
-if(rRes.status<200||rRes.status>=300)return null;
+const rRes=await githubFile(`${ADDON_CATALOG_REPO}/${rv.commit}/${rel}`,"",15000);
 if(await addonSha256(rRes.responseText)!==rv.sha256)return null;
 if(rv.type==="svg"&&validateAddonSvg(rRes.responseText))return null;
 const entry={type:rv.type||"data",value:rv.type==="svg"?rRes.responseText:JSON.parse(rRes.responseText)};

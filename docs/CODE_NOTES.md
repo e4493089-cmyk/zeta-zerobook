@@ -873,3 +873,5 @@
   A code works once. After the exchange the pending record keeps only the app and which sign-in is being checked, so a failed check never offers the used address again. `gptStore` saves a first sign-in only while that record is still its own: signing out or starting over in any tab drops the late result, whose session is then ended on the server.
 - `old.clientId&&!own?60000:600000` (`gptLoginUrl`)
   A retry as a kept app can end on an error page that never comes back. Pressing the button again after a minute registers anew instead of opening the same address for ten.
+- `githubFile`
+  raw.githubusercontent.com limits requests per address and answers 429 for a while. A phone network shares one address between many people, so a reader can be refused without having asked for much. Three tries in about six seconds, then a message with the HTTP number. No other host is used: the catalog stays on the one allowed address and every file is still checked against its hash.
