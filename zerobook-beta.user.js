@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.11.39
+// @version      1.11.45
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.39"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.45"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -1703,6 +1703,17 @@
       } catch(error) {fail("network",error);}
     });
   }
+  // GitHub refuses an address for a while after too many requests; phones share one address with many others. (+)
+  async function githubFile(url,what,timeout=20000){
+    let status;
+    for(const wait of [1500,4500,0]){
+      const res=await request({method:"GET",url,anonymous:true,timeout});status=res.status;
+      if(status>=200&&status<300)return res;
+      if(!wait||status!==429&&status!==403&&status<500)break;
+      await new Promise(r=>setTimeout(r,wait));
+    }
+    throw Object.assign(Error(what+" 실패 (HTTP "+status+")"+(status===429||status===403?". 같은 인터넷 주소에서 요청이 몰려 GitHub가 잠시 막았어요. 몇 분 뒤 다시 누르거나 Wi-Fi와 데이터를 바꿔 보세요.":status>=500?". GitHub가 잠시 불안정해요. 몇 분 뒤 다시 눌러 주세요.":"")),{zlmHttp:status,zlmReason:"http-"+status});
+  }
   function openRouterError(status,responseText,label="OpenRouter"){
     const labels={400:"요청 또는 모델 설정 확인",401:"API 키 확인",402:"잔액 또는 키 사용 한도 확인",403:"모델·계정 접근 권한 확인",404:"모델 ID 및 제공 여부 확인",408:"요청 시간 초과",413:"요약 입력 크기 초과",422:"요청 형식 확인",429:"요청 한도 초과",500:"서버 오류",502:"모델 제공자 연결 실패",503:"서비스 일시 불가",504:"게이트웨이 시간 초과",524:"서버 응답 시간 초과",529:"모델 제공자 과부하"};
     let code="",why="";try{const err=JSON.parse(responseText)?.error,v=err?.code;if(typeof v==="number"||typeof v==="string"&&/^[a-zA-Z0-9_-]{1,50}$/.test(v))code=String(v);
@@ -1783,11 +1794,12 @@
   const unb64u=x=>Uint8Array.from(atob(String(x).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
   DIAG_EVENTS.add("chatgpt-login");
   DIAG_ENUMS.loginStage=["address","exchange","identity","permission","save","models","refresh"];
-  DIAG_ENUMS.loginFailure=["expired","client","denied","request","network","timeout","other"];
-  function loginDiag(stage,error){
+  DIAG_ENUMS.loginTry=["new","again"];
+  DIAG_ENUMS.loginFailure=["refused","expired","client","denied","request","network","timeout","other"];
+  function loginDiag(stage,error,p){
     const code=error?.zlmCode;
-    const loginFailure=code==="invalid_grant"||code==="invalid_refresh_token"?"expired":code==="invalid_client"?"client":code==="access_denied"?"denied":code==="invalid_request"?"request":["network","timeout"].includes(error?.zlmReason)?error.zlmReason:"other";
-    runtimeDiag("chatgpt-login",{api:"chatgpt",loginStage:stage,ok:!error,...(error?{loginFailure,status:error.zlmHttp||0}:{})});
+    const loginFailure=code==="invalid_grant"&&stage!=="refresh"?"refused":code==="invalid_grant"||code==="invalid_refresh_token"?"expired":code==="invalid_client"?"client":code==="access_denied"?"denied":code==="invalid_request"?"request":["network","timeout"].includes(error?.zlmReason)?error.zlmReason:"other";
+    runtimeDiag("chatgpt-login",{api:"chatgpt",loginStage:stage,ok:!error,...(p?.at?{loginTry:p.clientId?"again":"new",elapsedMs:now()-p.at}:{}),...(error?{loginFailure,status:error.zlmHttp||0}:{})});
   }
   async function gptForm(url,fields){
     const res=await request({method:"POST",url,api:"chatgpt",headers:{"Content-Type":"application/x-www-form-urlencoded",Accept:"application/json"},data:new URLSearchParams(fields).toString(),anonymous:true,timeout:30000});
@@ -1798,16 +1810,18 @@
     if(fields.grant_type==="refresh_token")loginDiag("refresh",error);
     throw error;
   }
+  const gptDropped=()=>Error("그사이 로그아웃했거나 로그인을 새로 시작해서 이 로그인은 저장하지 않았어요.");
+  const gptRevoke=(token,client_id)=>gptForm(GPT_AUTH+"/api/accounts/oauth/revoke",{token,token_type_hint:"refresh_token",client_id}).then(()=>true,()=>false);
   async function gptStore(t,base){
-    await serializedMutation("settings",async()=>{const s=await get(STORE.secrets,{});if(base?.refresh&&s.chatgptAuth?.refresh!==base.refresh)return;const next={...s};
+    await serializedMutation("settings",async()=>{const s=await get(STORE.secrets,{});if(base?.run&&(await get(GPT_PENDING,null))?.run!==base.run)throw gptDropped();if(base?.refresh&&s.chatgptAuth?.refresh!==base.refresh)return;const next={...s};
       if(t)next.chatgptAuth={clientId:base.clientId,email:base.email||"",access:t.access_token,refresh:t.refresh_token||base.refresh,scope:t.scope||base.scope||"",exp:now()+(Number(t.expires_in)||3600)*1000};else delete next.chatgptAuth;
       await set(STORE.secrets,next);});
   }
   async function gptLoginUrl(){
-    // Reuse a sign-in started in the last 10 minutes. (+)
-    const old=await get(GPT_PENDING,null);if(old?.url&&now()-Number(old.at||0)<600000)return old.url;
+    // Reuse a sign-in started in the last 10 minutes; a retry as a kept app only for one. (+)
+    const old=await get(GPT_PENDING,null),own=(await getSecrets()).chatgptAuth?.clientId;if(old?.url&&now()-Number(old.at||0)<(old.clientId&&!own?60000:600000))return old.url;
     let host=await get(GPT_HOST,"");if(!host){host="urn:uuid:"+crypto.randomUUID();await set(GPT_HOST,host);}
-    const rnd=()=>b64u(crypto.getRandomValues(new Uint8Array(32))),verifier=rnd(),state=rnd(),nonce=rnd(),clientId=(await getSecrets()).chatgptAuth?.clientId||!old?.url&&old?.clientId||"";
+    const rnd=()=>b64u(crypto.getRandomValues(new Uint8Array(32))),verifier=rnd(),state=rnd(),nonce=rnd(),clientId=own||!old?.url&&old?.clientId||"";
     const q=new URLSearchParams({client_id:clientId||"dynamic_agent_client",ext_agent_host_id:host,response_type:"code",redirect_uri:GPT_REDIRECT,scope:"openid profile email offline_access resource.invoke "+GPT_USE,resource:GPT_API,state,nonce,code_challenge_method:"S256",code_challenge:b64u(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)))});
     if(!clientId)q.set("agent_name_hint",EDITION.title);
     const url=GPT_AUTH+"/api/accounts/authorize?"+q;
@@ -1825,9 +1839,9 @@
     return c;
   }
   async function gptLoginFinish(pasted){
-    let stage="address";
+    let stage="address",p,t,used;
     try{
-    const p=await get(GPT_PENDING,null);if(!p?.state)throw Error("ChatGPT 로그인 버튼을 먼저 눌러 주세요.");
+    p=await get(GPT_PENDING,null);if(!p?.state)throw Error("ChatGPT 로그인 버튼을 먼저 눌러 주세요.");
     const text=String(pasted||"").trim(),raw=text.replace(/^[\s\S]*(127\.0\.0\.1:1455\/auth\/callback\?\S+)[\s\S]*$/,"http://$1");if(!raw)throw Error("붙여 넣은 주소가 없어요. 승인한 뒤 열린 화면의 주소를 복사해 주세요.");
     // Another page's address is no reason to start over. (+)
     let q;try{if(!raw.startsWith(GPT_REDIRECT))throw 0;q=new URL(raw).searchParams;}catch(_){throw Error("로그인 완료 주소가 아니에요. 승인 버튼을 누른 뒤 ‘연결할 수 없음’ 화면이 뜨면, 그 화면의 http://127.0.0.1로 시작하는 주소를 통째로 복사해 주세요.");}
@@ -1836,27 +1850,28 @@
     const given=q.get("client_id"),clientId=p.clientId||given,code=q.get("code");
     if(p.clientId&&given&&given!==p.clientId)throw Error("다른 앱의 로그인 주소예요. 로그인 버튼부터 다시 해 주세요.");
     if(!clientId||!code)throw Error("주소에 로그인 정보가 없어요. 주소를 통째로 붙여 넣어 주세요.");
-    stage="exchange";
-    let t;try{t=await gptForm(GPT_AUTH+"/api/accounts/oauth/token",{grant_type:"authorization_code",client_id:clientId,code,code_verifier:p.verifier,redirect_uri:GPT_REDIRECT,resource:GPT_API});}
+    stage="exchange";used=clientId;
+    try{t=await gptForm(GPT_AUTH+"/api/accounts/oauth/token",{grant_type:"authorization_code",client_id:clientId,code,code_verifier:p.verifier,redirect_uri:GPT_REDIRECT,resource:GPT_API});}
     catch(e){
-      // A refused code is retried once as the same registered app, then from the start. (+)
-      const again=e.zlmCode==="invalid_grant"&&!p.clientId;
-      if(e.zlmHttp===400&&(await get(GPT_PENDING,null))?.state===p.state)await set(GPT_PENDING,again?{clientId}:null);
-      if(e.zlmCode==="invalid_grant")e.message="ChatGPT가 이번 로그인 코드를 받아 주지 않았어요. "+(again?"‘ChatGPT 로그인’을 다시 누르면 방금 승인한 연결로 이어서 시도해요. 새로 열린 주소를 붙여 넣어 주세요.":"‘ChatGPT 로그인’을 다시 눌러 처음부터 해 주세요. 계속 안 되면 다른 API 연결을 써 주세요.");
+      // Refused mostly for an account whose plan has no access: start over, so another account can be chosen. (+)
+      if(e.zlmHttp===400&&(await get(GPT_PENDING,null))?.state===p.state)await set(GPT_PENDING,null);
+      if(e.zlmCode==="invalid_grant")e.message="ChatGPT가 이번 로그인 코드를 받아 주지 않았어요. 고른 계정이 ChatGPT Plus나 Pro인지 먼저 확인해 주세요. 계정이나 워크스페이스가 여러 개면 구독 중인 쪽을 골라야 해요. ‘ChatGPT 로그인’을 다시 누르면 처음부터 시작해요.";
       throw e;
     }
+    // The code is spent: the next sign-in starts fresh as this app. (+)
+    if((await get(GPT_PENDING,null))?.state!==p.state)throw gptDropped();
+    await set(GPT_PENDING,{clientId,run:p.state});
     stage="identity";
     const who=await gptVerifyId(t.id_token,clientId,p.nonce),scope=t.scope||q.get("scope")||"";
     stage="permission";
-    if(!scope.split(/\s+/).includes(GPT_USE))throw Error("구독 사용 권한이 승인되지 않았어요. 연결 화면에서 승인해 주세요.");
+    if(!scope.split(/\s+/).includes(GPT_USE)){await set(GPT_PENDING,null);throw Error("구독 사용 권한이 승인되지 않았어요. 로그인을 다시 눌러 승인해 주세요.");}
     stage="save";
-    await gptStore({...t,scope},{clientId,email:String(who.email||"").slice(0,120)});await set(GPT_PENDING,null);
+    await gptStore({...t,scope},{clientId,run:p.state,email:String(who.email||"").slice(0,120)});await set(GPT_PENDING,null);
     clearSummaryModelBlocks("chatgpt");
-    loginDiag(stage);
+    loginDiag(stage,null,p);
     await gptLoadModels().catch(e=>loginDiag("models",e));
     return String(who.email||"").slice(0,120);
-    }catch(e){loginDiag(stage,e);throw e;}
-
+    }catch(e){if(t?.refresh_token&&(await getSecrets()).chatgptAuth?.refresh!==t.refresh_token)void gptRevoke(t.refresh_token,used);loginDiag(stage,e,p);throw e;}
   }
   let gptRefreshing=null;
   async function gptToken(stale=""){
@@ -1866,7 +1881,7 @@
     return gptRefreshing||=serializedMutation("gpt-refresh",async()=>{
       let b;try{b=(await getSecrets()).chatgptAuth;if(!b)throw need();if(ok(b))return b.access;
         const t=await gptForm(GPT_AUTH+"/api/accounts/oauth/token",{grant_type:"refresh_token",client_id:b.clientId,refresh_token:b.refresh,resource:GPT_API});await gptStore(t,b);return t.access_token;}
-      catch(e){if(/^(?:invalid_grant|invalid_refresh_token|token_expired|refresh_token_\w+)$/.test(e.zlmCode||"")){if(webLocksUnusable)await new Promise(r=>setTimeout(r,400));const n=(await getSecrets()).chatgptAuth;if(n?.refresh!==b.refresh&&ok(n))return n.access;await gptStore(null,b);throw Object.assign(Error("ChatGPT 로그인이 끝났어요. 설정에서 다시 로그인해 주세요."),{zlmReason:"api-auth-or-key"});}throw e;}
+      catch(e){if(/^(?:invalid_grant|invalid_refresh_token|token_expired|refresh_token_\w+)$/.test(e.zlmCode||"")){if(webLocksUnusable)await new Promise(r=>setTimeout(r,400));const n=(await getSecrets()).chatgptAuth;if(n?.refresh!==b.refresh&&ok(n))return n.access;await gptStore(null,b);if(n?.refresh===b.refresh&&!(await get(GPT_PENDING,null))?.url)await set(GPT_PENDING,{clientId:b.clientId});throw Object.assign(Error("ChatGPT 로그인이 끝났어요. 설정에서 다시 로그인해 주세요."),{zlmReason:"api-auth-or-key"});}throw e;}
       finally{gptRefreshing=null;}
     });
   }
@@ -1879,9 +1894,10 @@
     return list;
   }
   async function gptLogout(){
-    const a=(await getSecrets()).chatgptAuth;
-    if(a?.refresh)await gptForm(GPT_AUTH+"/api/accounts/oauth/revoke",{token:a.refresh,token_type_hint:"refresh_token",client_id:a.clientId}).catch(()=>{});
-    await gptStore(null);await set(GPT_PENDING,null);
+    // First, so a sign-in still being checked cannot save itself afterwards. (+)
+    await set(GPT_PENDING,null);
+    const a=(await getSecrets()).chatgptAuth,ok=!a?.refresh||await gptRevoke(a.refresh,a.clientId);
+    await gptStore(null);return ok;
   }
   function gptError(status,code){
     if(code==="model_not_found")return Object.assign(Error("ChatGPT에서 선택한 모델을 사용할 수 없어요. API 설정에서 다른 ChatGPT 모델을 고른 뒤 다시 시도해 주세요."),{zlmReason:"model-not-found"});
@@ -5451,7 +5467,7 @@
       const key=[label,x.model,x.reason,x.detailCode,x.at.slice(0,19),x.attemptNo].join("/");
       if(seen.has(key))continue;
       seen.add(key);
-      const fields=[x.at.slice(11,19),label,x.kind,x.taskStage,x.api,x.model,x.summaryChars!=null&&x.summaryFloor!=null&&("요약 "+x.summaryChars+"자 / 최소 "+x.summaryFloor+"자"),x.providerStatus,x.finishReason,x.blockReason,x.validationScope,x.validationField,x.cardIndex!=null&&"cardIndex="+x.cardIndex,x.part!=null&&"구간 "+x.part,x.blocker&&x.blocker!=="none"&&x.blocker,x.attemptNo&&x.attemptNo+"차",x.status&&"HTTP "+x.status,why[x.detailCode]||(reason[x.reason]||x.reason),x.ok===false&&why[x.detailCode]&&["parts","speaker","position","text","metadata","type","order","count","content"].includes(x.detailCode)&&"불일치",x.diffPart&&x.diffPart+"번 말풍선",x.firstDiff&&x.firstDiff+"번째",x.diffKind&&({"trailing-space":"끝 공백","leading-space":"앞 공백",newline:"공백·줄바꿈","line-ending":"줄바꿈 형식",truncated:"뒤 잘림",extended:"뒤 추가",other:"글자 변경"})[x.diffKind],x.expectedLen!=null&&x.actualLen!=null&&"기대 "+x.expectedLen+"자/실제 "+x.actualLen+"자",x.actualRows!=null&&x.actualRows+"/"+x.expectedRows+"건",x.parts&&x.parts+"개 말풍선",x.originalChars&&"원문 "+x.originalChars+"자",x.memoryChars&&"기억 "+x.memoryChars+"자",x.limit&&"한도 "+x.limit,x.wireBytes&&x.wireBytes+"B",x.elapsedMs!=null&&x.elapsedMs+"ms"].filter(Boolean);
+      const fields=[x.at.slice(11,19),label,x.loginStage,x.loginFailure,x.loginTry,x.kind,x.taskStage,x.api,x.model,x.summaryChars!=null&&x.summaryFloor!=null&&("요약 "+x.summaryChars+"자 / 최소 "+x.summaryFloor+"자"),x.providerStatus,x.finishReason,x.blockReason,x.validationScope,x.validationField,x.cardIndex!=null&&"cardIndex="+x.cardIndex,x.part!=null&&"구간 "+x.part,x.blocker&&x.blocker!=="none"&&x.blocker,x.attemptNo&&x.attemptNo+"차",x.status&&"HTTP "+x.status,why[x.detailCode]||(reason[x.reason]||x.reason),x.ok===false&&why[x.detailCode]&&["parts","speaker","position","text","metadata","type","order","count","content"].includes(x.detailCode)&&"불일치",x.diffPart&&x.diffPart+"번 말풍선",x.firstDiff&&x.firstDiff+"번째",x.diffKind&&({"trailing-space":"끝 공백","leading-space":"앞 공백",newline:"공백·줄바꿈","line-ending":"줄바꿈 형식",truncated:"뒤 잘림",extended:"뒤 추가",other:"글자 변경"})[x.diffKind],x.expectedLen!=null&&x.actualLen!=null&&"기대 "+x.expectedLen+"자/실제 "+x.actualLen+"자",x.actualRows!=null&&x.actualRows+"/"+x.expectedRows+"건",x.parts&&x.parts+"개 말풍선",x.originalChars&&"원문 "+x.originalChars+"자",x.memoryChars&&"기억 "+x.memoryChars+"자",x.limit&&"한도 "+x.limit,x.wireBytes&&x.wireBytes+"B",x.elapsedMs!=null&&x.elapsedMs+"ms"].filter(Boolean);
       lines.push({line:fields.join(" "),priority:!!x.checkPoint});
     }
     const recent=lines.slice(0,60);
@@ -6393,7 +6409,8 @@
     };
     function handle(e){
       const m=e.data;
-      if(e.source!==window||e.origin!==origin||m?.protocol!==protocol||m.token!==token)return;
+      // Tampermonkey hands the script a wrapped window, so the page's own messages come from another object. (+)
+      if(![window,document.defaultView].includes(e.source)||e.origin!==origin||m?.protocol!==protocol||m.token!==token)return;
       if(m.type==="installed"&&m.ok===true){installed=true;resolveReady(true);
         if(parkedFetch&&!healthFailed&&!active){relayPage.fetch=parkedFetch;parkedFetch=null;relay.activate();}
         return;}
@@ -6430,14 +6447,20 @@
               const status=Number(v.status);
               if(!Number.isInteger(status)||status<200||status>599)throw Error("응답 상태 확인 실패");
               const hasBody=v.hasBody===true&&![204,205,304].includes(status);
-              const body=hasBody?new ReadableStream({start(c){controller=c;},cancel(){try{port.postMessage({type:"stop"});}catch(_){}close();}}):null;
+              // Firefox forbids new ReadableStream({...}) in an isolated script; an empty TransformStream is allowed. (+)
+              let body=null;
+              if(hasBody){
+                const pipe=new TransformStream(),w=pipe.writable.getWriter(),quiet=()=>{};body=pipe.readable;
+                controller={enqueue:x=>{w.write(x).catch(quiet);},close:()=>{w.close().catch(quiet);},error:e=>{w.abort(e).catch(quiet);}};
+                w.closed.catch(()=>{try{port.postMessage({type:"stop"});}catch(_){}close();});
+              }
               const response=new Response(body,{status,statusText:String(v.statusText||"").slice(0,120)});
               settled=true;resolve(response);
               if(hasBody)armStream();else close();
             }catch(_){fail();}
           }else if(v?.type==="chunk"&&controller){
             const part=v.value;
-            if(!(part instanceof Uint8Array)){fail();return;}
+            if(!ArrayBuffer.isView(part)){fail();return;}
             bytes+=part.byteLength;if(bytes>32*1024*1024){fail();return;}
             try{controller.enqueue(part);armStream();}catch(_){fail();}
           }else if(v?.type==="end"&&settled){try{controller?.close();}catch(_){}close();}
@@ -6704,7 +6727,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["ChatGPT 로그인을 이어서 다시 시도해요","ChatGPT가 로그인 코드를 거절하면, 다시 누를 때 방금 승인한 연결로 이어서 시도해요."],["로그인 안내를 고쳤어요","거절된 이유를 '만료'라고 잘못 단정하지 않고, 다음에 할 일을 알려 줘요."]];
+    const changes=[["파이어폭스에서 기억이 안 들어가던 문제","파이어폭스에서도 기억이 자동으로 들어가고, 새 대화도 바로 저장돼요."],["제로랩 받기가 덜 실패해요","받다가 잠깐 막히면 알아서 다시 받고, 그래도 안 되면 이유를 알려 줘요."],["ChatGPT 로그인","로그인이 거절되면 왜 안 되는지와 다음에 할 일을 더 정확히 알려 줘요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -7458,7 +7481,7 @@ ${Zo}edit #zlm-ooc-reply{min-height:180px}
   function errorDetails(message,error=null,stage=""){
     const raw=String(message||error?.message||"작업에 실패했습니다.").trim(),code=diagReason(error||raw),http=code.match(/^http-(\d{3})$/);
     if(/저장 API HTTP (400|413)\b/.test(raw))return {message:raw,reason:"제타 답변 저장 거절",help:"답변 형식과 주입 분량을 확인하세요.",stage:String(stage||""),code};
-    if(error?.zlmCode==="invalid_grant"||raw.includes("이번 로그인 코드를 받아"))return {message:raw,reason:"ChatGPT가 로그인 코드를 거절함",help:"‘ChatGPT 로그인’을 다시 누르고 새로 열린 주소를 붙여 넣으세요. 주소는 공유하지 마세요.",stage:String(stage||""),code};
+    if(error?.zlmCode==="invalid_grant"||raw.includes("이번 로그인 코드를 받아"))return {message:raw,reason:"ChatGPT가 로그인 코드를 거절함",help:"구독 중인 계정으로 다시 로그인하고, 승인한 뒤 열린 주소를 바로 붙여 넣으세요. 주소는 공유하지 마세요.",stage:String(stage||""),code};
     const [reason,help]=(http?HTTP_ERROR_TEXT[Number(http[1])]||["HTTP "+http[1]+" 오류","연결 서비스의 응답 상태를 확인하세요."]:ERROR_REASON_TEXT[code])||["상세 원인 확인 필요","반복되면 오류 제보를 이용하세요."];
     return {message:raw,reason,help,stage:String(stage||""),code};
   }
@@ -10035,8 +10058,7 @@ let addonCatalogInFlight=null;
 async function fetchAddonCatalog(force=false){
 if(!force&&addonCatalogInFlight)return addonCatalogInFlight;
 const p=(async()=>{
-const res=await request({method:"GET",url:`${ADDON_CATALOG_REPO}/${EDITION.catalogBranch}/addons/catalog.json`,anonymous:true,timeout:12000});
-if(res.status<200||res.status>=300)throw Error("카탈로그 불러오기 실패 (HTTP "+res.status+")");
+const res=await githubFile(`${ADDON_CATALOG_REPO}/${EDITION.catalogBranch}/addons/catalog.json`,"카탈로그 불러오기",12000);
 const cat=JSON.parse(res.responseText);
 if(cat?.catalogVersion!==1||!Number.isInteger(cat.deploy)||!/^[a-f0-9]{40}$/i.test(String(cat.commit||""))||!Array.isArray(cat.presets))throw Error("카탈로그 형식 오류");
 const m=await readAddonManifest();
@@ -10059,8 +10081,7 @@ return p;
 // (+)
 let addonConfirm=null;
 async function installOfficialPreset(cat,entry){
-const base=`${ADDON_CATALOG_REPO}/${cat.commit}/`,pRes=await request({method:"GET",url:base+entry.file,anonymous:true,timeout:20000});
-if(pRes.status<200||pRes.status>=300)throw Error("프리셋 다운로드 실패");
+const base=`${ADDON_CATALOG_REPO}/${cat.commit}/`,pRes=await githubFile(base+entry.file,"프리셋 다운로드");
 const pHash=await addonSha256(pRes.responseText);
 if(pHash!==entry.sha256)throw Error("프리셋 SHA-256 해시 불일치");
 const preset=JSON.parse(pRes.responseText),v=validateAddonPreset(preset,true);
@@ -10071,8 +10092,7 @@ const resMap={};
 for(const [rk,rv] of Object.entries(entry.resources||{})){
 const def=preset.resources?.[rk];
 if(def?.lazy===true){preset.resources[rk]={...def,sha256:rv.sha256,file:rv.file,commit:cat.commit,lazy:true};continue;}
-const rRes=await request({method:"GET",url:base+rv.file,anonymous:true,timeout:20000});
-if(rRes.status<200||rRes.status>=300)throw Error("리소스 다운로드 실패: "+rk);
+const rRes=await githubFile(base+rv.file,"리소스 다운로드");
 const rHash=await addonSha256(rRes.responseText);
 if(rHash!==rv.sha256)throw Error("리소스 해시 불일치: "+rk);
 if(def?.type==="svg"){const se=validateAddonSvg(rRes.responseText);if(se)throw Error(se);}
@@ -10108,8 +10128,7 @@ if(!/^[a-f0-9]{40}$/i.test(String(rv.commit)))return null;
 const rel=String(rv.file||rv.src).replace(/^\/+/,"");
 if(rel.includes("..")||/^https?:/i.test(rel))return null;
 try{
-const rRes=await request({method:"GET",url:`${ADDON_CATALOG_REPO}/${rv.commit}/${rel}`,anonymous:true,timeout:15000});
-if(rRes.status<200||rRes.status>=300)return null;
+const rRes=await githubFile(`${ADDON_CATALOG_REPO}/${rv.commit}/${rel}`,"",15000);
 if(await addonSha256(rRes.responseText)!==rv.sha256)return null;
 if(rv.type==="svg"&&validateAddonSvg(rRes.responseText))return null;
 const entry={type:rv.type||"data",value:rv.type==="svg"?rRes.responseText:JSON.parse(rRes.responseText)};
@@ -16358,8 +16377,8 @@ Return JSON only, with all three lists: {"memories":[{"n":1,"verdict":"keep"},{"
       else if (action === "delete-room") { if(await get(carrierKey(checkedRoom()),null))throw Error("먼저 답변 기억 원문을 복원하세요."); checkedRoom(); if (await deleteRoom()) status("방 데이터를 삭제했습니다."); }
       else if (action === "save-main") { await saveMainForm(); clearSummaryModelBlocks(); status("API 모델 및 연결 설정 저장 완료"); }
       else if (action === "gpt-login") { const url=await prepareLogin();try{window.open(url,"_blank","noopener");}catch(_){} status("ChatGPT 로그인 화면을 열었어요. 창이 안 열리면 '로그인 화면 열기'를 누르세요."); }
-      else if (action === "gpt-finish") { const input=document.getElementById("zlm-gpt-paste"),who=await gptLoginFinish(input.value).catch(e=>{if(e.zlmCode==="invalid_grant"){input.value="";input.dispatchEvent(new Event("input"));document.getElementById("zlm-gpt-paste-row").hidden=true;}throw e;});input.value="";input.dispatchEvent(new Event("input"));document.getElementById("zlm-gpt-paste-row").hidden=true;apiFormCache.keys.chatgpt=who||"login";updateProviderFields(document); status("ChatGPT 연결 완료 · 모델을 고르고 설정 저장을 누르세요."); }
-      else if (action === "gpt-logout") { await gptLogout();apiFormCache.keys.chatgpt="";updateProviderFields(document); status("ChatGPT 로그아웃 완료"); }
+      else if (action === "gpt-finish") { const input=document.getElementById("zlm-gpt-paste"),who=await gptLoginFinish(input.value).catch(e=>{if(e.zlmCode==="invalid_grant"){input.value="";input.dispatchEvent(new Event("input"));document.getElementById("zlm-gpt-paste-row").hidden=true;}throw e;});input.value="";input.dispatchEvent(new Event("input"));document.getElementById("zlm-gpt-paste-row").hidden=true;apiFormCache.keys.chatgpt=who||"login";cacheApiForm();if(!apiPresets.chatgpt.some(([id])=>id===apiFormCache.models.chatgpt))apiFormCache.models.chatgpt=(apiPresets.chatgpt.find(([id])=>id===DEFAULT_SETTINGS.apiModels.chatgpt)||apiPresets.chatgpt[0])[0];updateProviderFields(document,true); status("ChatGPT 연결 완료 · 모델을 고르고 설정 저장을 누르세요."); }
+      else if (action === "gpt-logout") { const ok=await gptLogout();apiFormCache.keys.chatgpt="";updateProviderFields(document); status(ok?"ChatGPT 로그아웃 완료":"이 기기에서는 로그아웃했어요. ChatGPT 쪽 연결은 끊지 못했으니 ChatGPT 설정에서 끊어 주세요."); }
       else if (action === "test-ai") { if(!await runApiTest(button))return; }
       else if (action === "new-card") {resetCardEditor();if(archiveTab==="ooc"){document.getElementById("zlm-card-type").value="ooc";document.getElementById("zlm-card-mode").value="off";document.getElementById("zlm-card-editor-label").textContent="OOC 추가";updateOocEditorMode();}document.getElementById("zlm-card-editor").open=true;document.getElementById("zlm-card-editor").scrollIntoView({block:"nearest"});return;}
       else if(action==="edit-card"){const room=(await getState()).rooms[checkedRoom()];const c=room&&visibleCards(room).find(x=>x.id===button.dataset.cardId);if(!c)throw Error("자료 없음");fillCardEditor(c);return;}

@@ -867,5 +867,16 @@
   A request that outlives its room is listed until its result is saved. Deleting the room or that module's records there aborts it, so a late answer or a "try again" cannot bring deleted records back. Only this tab is covered. A module that was removed is refused inside `saveAddonRecord`.
 - `await serializedMutation("addon",async()=>{await migrateAddonStorage(` (`switchArchiveStorage`)
   The copy and the switch happen under the add-on lock: a result saved in between used to go to the old place after it had been copied.
-- `const again=e.zlmCode==="invalid_grant"&&!p.clientId;` (`gptLoginFinish`)
-  OpenAI's guide: after `invalid_grant` start a fresh authorization with the issued client ID of that attempt. Registering a new app each time was the old behaviour. The server gives the same answer for an expired code, a used one, a wrong verifier and an unknown client, so the message names no cause. The kept record has no address and no state: it only lends its client ID to the next sign-in, once.
+- `// Refused mostly for an account whose plan has no access` (`gptLoginFinish`)
+  OpenAI's guide says to sign in again with the issued client ID after `invalid_grant`, and 1.11.39 did. In a real test an account without plan access got a code that was then refused; signing in again as that app ended on "this workspace and plan cannot continue", because an app stays tied to the account that registered it. A new registration with a subscribed account worked at once, so a refusal now starts over. The server gives the same answer for an expired, used or wrong code, so the message says what to check, not what happened.
+- `await set(GPT_PENDING,{clientId,run:p.state});` (`gptLoginFinish`)
+  A code works once. After the exchange the pending record keeps only the app and which sign-in is being checked, so a failed check never offers the used address again. `gptStore` saves a first sign-in only while that record is still its own: signing out or starting over in any tab drops the late result, whose session is then ended on the server.
+- `old.clientId&&!own?60000:600000` (`gptLoginUrl`)
+  A retry as a kept app can end on an error page that never comes back. Pressing the button again after a minute registers anew instead of opening the same address for ten.
+- `githubFile`
+  raw.githubusercontent.com limits requests per address and answers 429 for a while. A phone network shares one address between many people, so a reader can be refused without having asked for much. Three tries in about six seconds, then a message with the HTTP number. No other host is used: the catalog stays on the one allowed address and every file is still checked against its hash.
+- `installIsolatedRelay` · message source
+  Tampermonkey can run the script with a wrapped `window`. Messages posted by the page then have the real window as `e.source`, which is never equal to the wrapper, and every signal was dropped on Firefox. `document.defaultView` is the real window in that case. The origin and the one-time token are still checked.
+- `installIsolatedRelay` · rebuilt response
+  Hand each chunk on as received. A copy made in the script's world is hidden from the read result (`value` is missing).
+  In Firefox's isolated script world, passing an underlying source to `new ReadableStream` throws "Permission denied to access property autoAllocateChunkSize". The page had already received its answer, but the copy for Zerobook was lost and the injection was recorded as failed. A `TransformStream` created without arguments is allowed. When the reader gives up, `writer.closed` rejects and the page is told to stop.
