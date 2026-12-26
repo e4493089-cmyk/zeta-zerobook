@@ -4,9 +4,10 @@
 const assert = require("node:assert/strict");
 const { load } = require("./lib/policy-harness.cjs");
 const plain = v => JSON.parse(JSON.stringify(v));
-let answers = [], prompts = [], kept = [];
+let answers = [], prompts = [], kept = [], toasts = [];
 const ctx = load({
   now: () => 50, uid: p => p + "-1", hostRoomId: () => "r", status() {}, traceDiag() {}, memoryDiag() {}, legacyCards: () => [], ledgerParticipantNames: () => [],
+  showToast: m => { toasts.push(m); },
   askAI: async p => { prompts.push(p); const a = answers[Math.min(prompts.length, answers.length) - 1]; if (a instanceof Error) throw a; return a; },
   retainFailedApiResponse: async (id, raw, refs, e) => { kept.push(e.message); }
 }, ["validatedNarrativeRequest", "turnPrompt", "storyFixPrompt", "correctStory", "applyStoryFixes", "assembleTurnResponse", "turnAppendBudget", "settleFailedReviews"]).ctx;
@@ -18,7 +19,7 @@ const fixTurn = { ref: "t60", user: "나루야, 정정할게요. 달빛 사진�
 const segment = "가람이 사진관의 쉬는 날을 바로잡자 나루가 고개를 끄덕였고, 두 사람은 항구를 향해 천천히 걸어가며 저녁에 볼 배를 이야기했다. 바람이 차가워 가람은 목도리를 고쳐 맸다.";
 const reply = (x = {}) => JSON.stringify({ segment, cards: [], updates: [], ...x });
 const ask = async (turns, list) => {
-  answers = list; prompts = []; kept = [];
+  answers = list; prompts = []; kept = []; toasts = [];
   const refs = turns.map(t => t.ref), prompt = ctx.turnPrompt(base, turns, 6000, false, [], "");
   return ctx.validatedNarrativeRequest("r", prompt, refs, 6000, false, { priorNarrative: base, qualityBaseChars: base.length, qualityBaseRefs: 59, stage: "regular" }, () => {}, { cards: [], context: [], turns, allTurns: turns });
 };
@@ -35,7 +36,9 @@ const ask = async (turns, list) => {
   assert.equal(r.parsed.summary, done); assert.equal(prompts.length, 2); assert.equal(kept.length, 0);
   assert.equal((await ask([turn], [reply()])).parsed.summary, kept0); assert.equal(prompts.length, 1, "no correction, no second request");
   // Nothing wrong in the old sentences; unknown numbers and unreadable answers change nothing; one more try is made, never a third.
-  for (const [a, count] of [[say(), 2], ["{}", 2], [say({ n: 99, new: right }), 2], ["읽을 수 없는 답", 3], [say({ n, new: "화요일." }), 3], [Error("연결 실패"), 3]]) { assert.equal((await ask([fixTurn], [reply(), a])).parsed.summary, kept0); assert.equal(prompts.length, count); }
+  for (const [a, count] of [[say(), 2], ["{}", 2], [say({ n: 99, new: right }), 2], ["읽을 수 없는 답", 3], [say({ n, new: "화요일." }), 3], [Error("연결 실패"), 2]]) { assert.equal((await ask([fixTurn], [reply(), a])).parsed.summary, kept0); assert.equal(prompts.length, count); }
+  // 1.11.58: a request that failed is not sent again here (askAI repeats what is safe), and the player is told the old text stays.
+  await ask([fixTurn], [reply(), Error("시간 초과"), good]); assert.equal(prompts.length, 2); assert.equal(toasts.length, 1); await ask([fixTurn], [reply(), say()]); assert.equal(toasts.length, 0);
   assert.equal((await ask([fixTurn], [reply(), "읽을 수 없는 답", good])).parsed.summary, done, "the second try counts");
   await assert.rejects(ask([fixTurn], [reply(), Object.assign(Error("멈춤"), { zlmPaused: true })]), /멈춤/);
   // A bad summary answer is asked again first; the correction is asked for only once.

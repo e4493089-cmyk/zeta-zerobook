@@ -59,6 +59,9 @@ const SECRET = "나루빛에게 가을에 물결시로 이사 간다는 비밀�
   for (const say of ["나루빛에게 다온결한테는 절대 말하지 마, ", "이건 비밀인데 다온결 모르게 ", "다온결에게는 숨기기로 했다. 이건 비밀이야. ", "이건 비밀이야. 다온결한테 말하지 말라고 나루빛에게 부탁했다. "]) assert.deepEqual(who(say + plan), ["다온결"], say);
   const keep = "이건 비밀인데, " + plan + " 다온결한테는 말하지 마.";
   for (const line of ["다온결에게 털어놓을 뻔했지만 참았다.", "다온결이 알아차릴 뻔했다.", "다온결이 알게 될까 봐 걱정했다.", "다온결에게 들켰을까?"]) assert.deepEqual(who(keep, line), ["다온결"], line);
+  // 1.11.58: a confession of love, being the one who tells, or finding out something else is not learning this secret.
+  for (const line of ["다온결이 나루빛에게 사랑을 고백했다.", "나루빛이 다온결에게 고백했다.", "나루빛이 다온결에게 사랑을 고백했다.", "다온결이 나루빛에게 어릴 적 꿈을 털어놓았다.", "다온결이 나루빛의 마음을 알게 됐다.", "나루빛이 다온결에게 좋아하는 노래를 털어놓았다."]) assert.deepEqual(who(keep, line), ["다온결"], line);
+  for (const line of ["나루빛이 다온결에게 이사 계획을 고백했다.", "다온결이 이사 소식을 알게 됐다.", "다온결이 그 비밀을 알아차렸다.", "다온결에게 모든 걸 털어놓았다."]) assert.deepEqual(who(keep, line), [], line);
   for (const line of ["결국 다온결이 알게 됐다.", "다온결이 알게 되니까 마음이 놓였다."]) assert.deepEqual(who(keep, line), [], line);
 }
 { // 1.11.20: a name is not the beginning of a longer one.

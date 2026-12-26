@@ -96,5 +96,32 @@ function boot(names, over = "", props = {}) {
     const a = plain(api.adaptBuildPlan({ ...job, parts: [["t0", "t1"], ["t2", "t3"]], next: 0 }, [turn("t0", 2500), turn("t1", 2500), turn("t2", 60000), turn("t3", 10)], 5000));
     assert.deepEqual(a.parts, [["t0"], ["t1"], ["t2"], ["t3"]]);
   }
+  // 12. Merging two cards keeps links and past relations of both, and cards that pointed at the merged one follow.
+  {
+    const { api } = boot("mergeMemoryPair,mergeExactDuplicates,normalizeCards");
+    const rel = (id, trace, links, at) => ({ id, collection: "memory", source: "memory-ai", type: "relation", title: "가람과 나루", body: "친구", mode: "auto", createdAt: at, updatedAt: at, relationTrace: trace, links, sourceRefs: ["t" + at] });
+    const cards = [rel("A", ["이웃"], ["X"], 1), rel("B", ["동료"], ["Y", "A"], 2), { ...rel("C", [], ["B"], 3), title: "다솜", body: "손님" }];
+    for (const out of [api.mergeMemoryPair(cards, "A", "B", "친구", 9), api.mergeExactDuplicates(cards, 9).cards]) {
+      const at = id => plain(out.find(c => c.id === id)); assert.deepEqual([at("A").relationTrace, at("A").links, at("B").deleted, at("C").links], [["이웃", "동료"], ["X", "Y"], true, ["A"]]);
+    }
+    const many = [rel("A", [], ["1", "2", "3", "4", "5"], 1), rel("B", [], ["6", "7", "8", "9"], 2)]; assert.equal(api.mergeExactDuplicates(many, 9).removed, 0); assert.throws(() => api.mergeMemoryPair(many, "A", "B", "친구", 9), /8개/);
+  }
+  // 13. One lore card switched off and rewritten in one answer goes back to how it was at first. Undo records saved earlier work too.
+  {
+    const { api } = boot("applyLoreUpdates,restoreLoreSnapshot,emptyState,normalizeRoom");
+    const room = () => api.normalizeRoom({ cards: [{ id: "L", collection: "lore", source: "lore-ai", type: "item", title: "구리 나침반", body: "항구 상점에서 산 낡은 나침반이다.", keywords: "나침반", mode: "auto", createdAt: 1, updatedAt: 1, sourceRefs: ["t0"] }] }, "a");
+    const r = room(), first = plain(r.cards[0]), res = api.applyLoreUpdates(r, [{ op: "disable", id: "L", sourceRefs: [] }, { op: "update", id: "L", type: "item", title: "구리 나침반", keywords: "", body: "항구 상점에서 산 낡은 나침반이며 바늘이 부러졌다.", sourceRefs: [1] }], ["t1"], 9);
+    assert.equal(r.cards[0].mode, "off"); assert.match(r.cards[0].body, /부러졌다/); assert.equal(res.snapshot.length, 1);
+    api.restoreLoreSnapshot(r, [...res.snapshot, { id: "L", stamp: 9, before: { ...first, mode: "off" } }]); assert.deepEqual([r.cards[0].mode, r.cards[0].body], ["auto", first.body]);
+  }
+  // 14. A part summary as long as was asked for is kept. One very large restore record does not push out the small ones.
+  {
+    const { api } = boot("prepareApiNarrative,parseNarrativeResult,normalizeMemoryHistory,turnAppendBudget");
+    assert.equal(api.turnAppendBudget("가".repeat(3000), 100, 20000), 2200);
+    const p = n => api.prepareApiNarrative(JSON.stringify({ summary: "서사", segment: "나".repeat(n), cards: [], updates: [] }), ["t1"], 6000, false, null).parsed;
+    assert.deepEqual([p(2050).segment.length, p(2050).reviews.length, p(6001).segment.length, p(6001).reviews.length], [2050, 0, 0, 1]);
+    const row = (id, at, n) => ({ id, at, reason: "가상", narrative: { text: "다".repeat(n), refs: ["t0"], updatedAt: at }, cards: [], segments: Array.from({ length: Math.ceil(n / 20000) }, (_, i) => ({ id: id + i, text: "라".repeat(20000), refs: ["t0"] })) });
+    assert.deepEqual(plain(api.normalizeMemoryHistory([row("큰 것", 9, 4200000), row("b", 5, 10), row("a", 1, 10)]).map(x => x.id)), ["b", "a"]);
+  }
   console.log("review 1155 ok");
 })().catch(e => { console.error(e); process.exit(1); });
