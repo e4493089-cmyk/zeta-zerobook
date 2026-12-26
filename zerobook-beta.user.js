@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.11.46
+// @version      1.11.47
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -122,7 +122,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.46"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.47"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -1710,7 +1710,7 @@
       const res=await request({method:"GET",url,anonymous:true,timeout});status=res.status;
       if(status>=200&&status<300)return res;
       if(!wait||status!==429&&status!==403&&status<500)break;
-      await new Promise(r=>setTimeout(r,wait));
+      await new Promise(r=>setTimeout(r,wait*(1+Math.random())));
     }
     throw Object.assign(Error(what+" 실패 (HTTP "+status+")"+(status===429||status===403?". 같은 인터넷 주소에서 요청이 몰려 GitHub가 잠시 막았어요. 몇 분 뒤 다시 누르거나 Wi-Fi와 데이터를 바꿔 보세요.":status>=500?". GitHub가 잠시 불안정해요. 몇 분 뒤 다시 눌러 주세요.":"")),{zlmHttp:status,zlmReason:"http-"+status});
   }
@@ -5936,11 +5936,12 @@
   const echoBackupKey=id=>"zetaMemory.v2.echoBackup."+id;
   // Zeta never shows a closed comment, so a changed copy may go. An open one stays in the page: every line must be ours. (+)
   function hiddenEcho(tail,report){
-    if(tail.length>55000||!hasPartialCarrier(tail)||/`{3}|~~~|(?:^|\n)\s*(?:OOC|본문|대사|장면 계속)\s*[:：]/i.test(tail))return false;
-    const rest=tail.replace(/<!--\s*ZETA_LOCAL_MEMORY_V1\s[\s\S]*?(?:-->|\nZETA_LOCAL_MEMORY_(?:V1|END)\s*$)/g,"").trim();
-    return !rest||/^<!--\s*ZETA_LOCAL_MEMORY_V1\s/.test(rest)&&rest.split("\n").slice(1).every(x=>{
-      const line=x.trim();return !line||/^(?:#|[-•]\s|\[(?:참고 전용|Fixed settings|현재 상태|인물|사건 로그|장기기억|로어북))/.test(line)||report.includes(line);
-    });
+    if(tail.length>55000||!hasPartialCarrier(tail)||/`{3}|~~~|(?:^|\n)[^\S\n]*(?:OOC|본문|대사|장면 계속)[^\S\n]*[:：]/i.test(tail))return false;
+    const rest=tail.replace(/<!--\s*ZETA_LOCAL_MEMORY_V1\s[\s\S]*?-->/g,"").trim();if(!rest)return true;
+    const body=rest.replace(/^<!--\s*ZETA_LOCAL_MEMORY_V1\s+\[[^\]\n]*\]/,"");if(body===rest)return false;
+    const split=v=>v.split("\n").map(x=>x.trim()).filter(Boolean),own=split(carrierEscapeComment(report)),lines=split(body);
+    return lines.every((x,i)=>/^(?:ZETA_LOCAL_MEMORY_(?:V1|END)|(?:# )?(?:고정 설정|현재 상태|서사 요약|지난 사건|상시 기억|로어북|관련 기억|관련 기록|장기기억|부가기능 기록))$/.test(x)||
+      own.some(o=>o===x&&(x.length>11||x[0]==="[")||i===lines.length-1&&x.length>11&&o.startsWith(x)));
   }
   function echoPlan(reply,source,reportText=""){
     if(!reply||!safeCarrierId(reply.roomId)||!safeCarrierId(reply.id)||!safeCarrierId(reply.candidateId)||
@@ -6720,7 +6721,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["기억이 계속 안 들어가던 문제","AI가 답변 끝에 기억 문구를 따라 쓰면 주입이 계속 멈추던 문제를 줄였어요. 문구가 조금 달라도 그 부분만 지워요."]];
+    const changes=[["이야기를 더 안전하게 지켜요","답변 끝에 붙은 기억 문구를 지울 때, 이어서 쓴 이야기까지 지울 수 있던 경우를 막았어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");

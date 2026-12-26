@@ -575,7 +575,7 @@
 - `if(await restoreCarrier(transport,j)==="detached")throw Error(CARRIER_`
   Restore only the currently selected target, never a displaced older reply.
 - `function hiddenEcho(tail,report){`
-  Zeta drops a closed HTML comment from the page, so nothing a reader saw is lost when a changed copy is removed. An open comment stays in the page and the model may have gone on with the story in it, so each line must be a heading, a list item, a card label or a line of the last injected text. Some generated copies close with a second opening tag name instead of the delimiter; that counts as closed.
+  Zeta drops a closed HTML comment from the page, so nothing a reader saw is lost when a changed copy is removed. An open comment stays in the page and the model may have gone on with the story in it, so each line after the header must be one of our section titles or equal a whole line of the last injected text (12 characters or more unless it is a card title; only the very last line may be cut off). An end mark without the comment delimiter does not close the comment.
 - `const canonical=v=>v.replace(/\s+/g," ").trim();`
   Accept a cut-off copy only when every non-layout character matches our own packet.
 - `const end=copy.indexOf("] "),body=end>0?copy.slice(end+2):"";`

@@ -35,19 +35,26 @@ async function check(s){
   assert(plan({...reply,plugins:["status"]})&&plan({...reply,plugins:[{}]}),"plugin marker only");
   for(const [i,v] of [make("story"),make(suffix),make("quote"+suffix),make("quote "+suffix.replace("xxx","yyy")),make("story\n"+suffix+"more"),{...reply,id:"old"},{...reply,candidateId:"a"},{...reply,roomId:"elsewhere"},{...reply,voice:true},{...reply,sender:{type:"USER"}},{...reply,sender:undefined},{...reply,plugins:[{data:"card"}]},{...reply,pluginResult:{image:"x"}}].entries())assert(!plan(v),"unsafe edit "+i);
   // 1.11.46: a hidden comment at the very end goes even when the model changed it, cut it off, or injection was paused (no source).
-  // Checked in Zeta: a closed comment is not in the page at all, an open one is. An open copy goes only when every line is ours.
-  const known="상자는 다락에 있다.\n두 사람은 화해했다.",free=(v,report=known)=>api.echoPlan(make(v),null,report),start=api.CARRIER_START+head+"\n",own="### [인물 카드] 가상 인물\n- 파란 우산을 좋아한다."+("\n상자는 다락에 있다.");
-  for(const [name,v] of Object.entries({changed:suffix.replace("xxx","yyy"),free:start+own+api.CARRIER_END,cut:start+own,oddEnd:start+own+"\nZETA_LOCAL_MEMORY_V1",twice:start+own+api.CARRIER_END+"\n\n"+start+own})){
+  // Checked in Zeta: a closed comment is not in the page at all, an open one is. An open copy goes only when every line is one we sent.
+  const start=api.CARRIER_START+head+"\n",own="관련 기억\n[인물 카드] 가상\n- 파란 우산을 좋아하고 매일 닦는다.\n상자는 다락방 맨 안쪽에 놓여 있다.",
+    free=(v,report=own+"\n두 사람은 오래된 오해를 풀고 화해했다.\n응.\n가을")=>api.echoPlan(make(v),null,report);
+  const closed=start+"[인물 카드] 다른 이름\n- 바뀐 내용\n> 메모\n@: 메모\n그가 적어 둔 글"+api.CARRIER_END;
+  for(const [name,v] of Object.entries({changed:suffix.replace("xxx","yyy"),closed,cut:start+own,midLine:start+own+"\n두 사람은 오래된 오해를",oddEnd:start+own+"\nZETA_LOCAL_MEMORY_V1",openEnd:start+own+"\nZETA_LOCAL_MEMORY_END",twice:closed+"\n\n"+start+own})){
     const got=free("story\n\n"+v);assert(got&&got.j.original==="story"&&got.rewritten,"hidden "+name);
   }
   assert(plan(make("story\n"+suffix.replace("xxx","yyy"))).j.original==="story","changed copy with a source");
   // Anything a reader could see, or that may be story, keeps the whole reply.
-  for(const [name,v] of Object.entries({openStory:start+own+"\n그가 돌아봤다.",openAction:start+own+"\n*문을 닫는다.*",openTalk:start+own+'\n"잘 자."',openStatus:start+own+"\n[시간 21:00 | 장소 집]",openSpeaker:start+own+"\n@가상: 안녕",after:start+own+api.CARRIER_END+"\n그가 돌아봤다.",between:start+own+api.CARRIER_END+"\n그가 돌아봤다.\n"+start+own,status:start+own+"\n```InfoBox\nHP 3\n```",tilde:start+own+"\n~~~\nHP\n~~~",ooc:start+own+"\nOOC: 다음 장면",scene:start+own+"\n본문: 그가 돌아봤다.",line:start+own+"\n대사: 안녕",other:"<!-- 다른 주석 -->",foreign:"<!-- ZETA_LOCAL_MEMORY_V1 다른 글 -->",long:start+"가".repeat(56000)}))
-    assert(!free("story\n\n"+v),"must keep "+name);
-  assert(!free("story\n\n"+start+own,""),"an open copy with a line we never sent is kept");
-  assert(free("story\n\n"+start+own+api.CARRIER_END,""),"a closed copy does not need the report");
-  assert(!free("같은 줄 "+start+own),"same line is not touched");
-  assert(!free(start+own),"a reply that is only a copy is not emptied");
+  const kept={firstLine:start.trimEnd()+" 그녀가 문을 열었다.",endMark:start+"그녀가 문을 열었다.\nZETA_LOCAL_MEMORY_END",endMarkV1:start+own+"\n그녀가 문을 열었다.\nZETA_LOCAL_MEMORY_V1",partWord:start+"가",shortLine:start+own+"\n응.",
+    hash:start+own+"\n#그녀가 돌아왔다",heading:start+own+"\n# 2장. 돌아온 사람",bullet:start+own+"\n- 그녀가 돌아왔다",card:start+own+"\n[인물 카드] 그녀가 문을 열었다.",middlePart:start+"상자는 다락방 맨 안쪽에\n"+own,noHeader:"<!-- ZETA_LOCAL_MEMORY_V1\n"+own+"\n"+head,
+    openStory:start+own+"\n그가 돌아봤다.",openAction:start+own+"\n*문을 닫는다.*",openTalk:start+own+'\n"잘 자."',openStatus:start+own+"\n[시간 21:00 | 장소 집]",openSpeaker:start+own+"\n@가상: 안녕",
+    after:closed+"\n그가 돌아봤다.",between:closed+"\n그가 돌아봤다.\n"+closed,status:start+own+"\n```InfoBox\nHP 3\n```",tilde:start+own+"\n~~~\nHP\n~~~",ooc:start+own+"\nOOC: 다음 장면",scene:start+own+"\n본문: 그가 돌아봤다.",line:start+own+"\n  대사 : 안녕",
+    other:"<!-- 다른 주석 -->",foreign:"<!-- ZETA_LOCAL_MEMORY_V1 다른 글 -->",long:start+"가".repeat(56000)};
+  for(const [name,v] of Object.entries(kept))assert(!free("story\n\n"+v),"must keep "+name);
+  assert(!free("story\n\n"+start+own,""),"an open copy with lines we never sent is kept");
+  assert(free("story\n\n"+closed,""),"a closed copy does not need the report");
+  assert(!free("같은 줄 "+closed),"same line is not touched");
+  assert(!free(closed),"a reply that is only a copy is not emptied");
+  for(const fill of ["\n ","\r\n","\t"," <!--","\nOOC "]){const t=performance.now();free("story\n\n"+start+fill.repeat(Math.floor(54000/fill.length))+"X");assert(performance.now()-t<250,"slow on "+JSON.stringify(fill));}
   if(head!==header)continue;
   const run=(epoch=3)=>api.removeVerifiedEcho("room",reply,src,epoch);
   env.latest=make("manual edit");await run();
