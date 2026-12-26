@@ -32,6 +32,18 @@ for(const name of ['carrierEscapeComment','sameBubbleText','sameSpeaker','sameMu
    assert(!ctx.sameCarrierPart(v,j,expected));
   }
  }
+ {
+  const parts=['one','\n\ntwo\n'].map(text=>({type:'TEXT',position:'LEFT',speakerName:'A',text}));
+  const original=parts.map(p=>p.text).join('\n'),j={original,layout:6,parts};
+  const block=ctx.CARRIER_START+'memory'+ctx.CARRIER_END,expected=original+'\n\n'+block;
+  const v={contents:structuredClone(parts)};
+  for(const prefix of ['two\n','two\n\n','\n\ntwo\n']){
+   v.contents[1].text=prefix+block;assert(ctx.sameCarrierPart(v,j,expected));
+  }
+  for(const prefix of ['two','tw o\n','two!\n','two\n\n\n\n']){
+   v.contents[1].text=prefix+block;assert(!ctx.sameCarrierPart(v,j,expected));
+  }
+ }
  for(const count of [2,3,5]){
   const parts=Array.from({length:count},(_,i)=>({type:'TEXT',position:'LEFT',speakerName:'name'+i,text:'private'+i}));
   const original=parts.map(p=>'@'+p.speakerName+': '+p.text).join('\n'),j={original,layout:6,parts};
