@@ -574,8 +574,8 @@
   With an injection cycle a reply without a block is the normal case, not a failure.
 - `if(await restoreCarrier(transport,j)==="detached")throw Error(CARRIER_`
   Restore only the currently selected target, never a displaced older reply.
-- `if(!["ZETA_LOCAL_MEMORY_END -->","ZETA_LOCAL_MEMORY_V1"].includes(end)`
-  Some generated copies close with a second opening tag name, without the comment delimiter.
+- `function hiddenEcho(tail,report){`
+  Zeta drops a closed HTML comment from the page, so nothing a reader saw is lost when a changed copy is removed. An open comment stays in the page and the model may have gone on with the story in it, so each line must be a heading, a list item, a card label or a line of the last injected text. Some generated copies close with a second opening tag name instead of the delimiter; that counts as closed.
 - `const canonical=v=>v.replace(/\s+/g," ").trim();`
   Accept a cut-off copy only when every non-layout character matches our own packet.
 - `const end=copy.indexOf("] "),body=end>0?copy.slice(end+2):"";`
