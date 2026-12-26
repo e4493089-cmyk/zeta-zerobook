@@ -112,7 +112,11 @@ function extract(start) {
   // Verify savePastedBuild tags zlmReason
   assert.ok(src.includes('{zlmReason:"manual-mode-mismatch"}'), "savePastedBuild must tag manual-mode-mismatch");
   assert.ok(src.includes('{zlmReason:"manual-draft-missing"}'), "savePastedBuild must tag manual-draft-missing");
-  assert.ok(src.includes('{zlmReason:draft?.stale?"stale-summary":"manual-draft-missing"}'), "savePastedBuild must distinguish stale-summary vs manual-draft-missing");
+  const checkDraft = Function("draft",src.slice(src.indexOf("    if(!draft)throw Object.assign",src.indexOf("async function savePastedBuild(")),src.indexOf("\n",src.indexOf('    if(draft.format!=="narrative-manual")',src.indexOf("async function savePastedBuild(")))));
+  assert.throws(()=>checkDraft(null),e=>e.zlmReason==="manual-draft-missing"&&e.message.includes("기다리는"));
+  assert.throws(()=>checkDraft({stale:true}),e=>e.zlmReason==="stale-summary");
+  assert.throws(()=>checkDraft({format:"other"}),e=>e.zlmReason==="manual-draft-missing"&&e.message.includes("다른 방식"));
+  assert.doesNotThrow(()=>checkDraft({format:"narrative-manual"}));
 
   console.log("PASS zerobook-firefox-hook-and-manual-diag");
 })().catch(e => { console.error(e); process.exit(1); });
