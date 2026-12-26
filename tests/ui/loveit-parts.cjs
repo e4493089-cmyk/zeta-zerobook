@@ -67,7 +67,7 @@ if (!process.env.ZL_BUILT) execFileSync(process.execPath, [path.join(__dirname, 
       const both = async replies => { await p.evaluate(async ([key, qa, diary]) => { await addonRawWrite(key, { v: 1, profile: { userName: "가상 나", charName: "가상 A" }, gen: { answerMode: "ai" }, qa, diary }); await H.open("official.love-it"); }, [key, old, oldDiary]); await p.waitForTimeout(350); await press('[data-only="qna"]', replies); return st(); };
       const same = q("서로의 첫인상은?", { charAnswer: "네가 먼저 웃어 줘서 마음이 놓였어.", userAnswer: "네가 먼저 웃어 줘서 마음이 놓였어!" }), apart = q("서로에게 고마웠던 날은?", { charAnswer: "네가 우산을 들고 온 날.", userAnswer: "네가 말없이 기다려 준 날." });
       s = await both([{ qa: [same, apart] }]); assert.deepEqual([s.qa, s.asked], [["서로에게 고마웠던 날은?", "옛 질문"], 1]);
-      assert.match(s.system, /charAnswer는 가상 A가 쓴 답이다\. '나'는 가상 A, '너'는 가상 나/); assert.match(s.system, /userAnswer는 가상 나가 쓴 답이라 '나'는 가상 나, '너'는 가상 A/); assert.match(s.system, /한 사람이 상대에게 묻는 말/);
+      assert.match(s.system, /charAnswer는 가상 A가 쓴 답이다\. '나'는 가상 A, '너'는 가상 나/); assert.match(s.system, /userAnswer는 가상 나가 쓴 답이라 '나'는 가상 나, '너'는 가상 A/); assert.match(s.system, /한 사람이 상대에게 묻는 말/); assert.match(s.system, /짧고 편한 반말/);
       s = await both([{ qa: [same] }, { qa: [apart] }]); assert.deepEqual([s.qa, s.asked], [["서로에게 고마웠던 날은?", "옛 질문"], 2], "asked once more when nothing is left");
       // reply under the memo
       await open(); await p.evaluate(() => document.querySelector(".loveit-shell>div").shadowRoot.querySelector('[data-go-tab="qna"]').click()); await p.waitForTimeout(200);
