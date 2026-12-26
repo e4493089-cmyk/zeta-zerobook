@@ -26,6 +26,9 @@ const rows = [
   ["20초 네트워크 끊김", make("network", {}, 20 / 60), 0, false],
   ["19초 네트워크 끊김(처리 전 실패)", make("network", {}, 19 / 60), 1, false],
   ["사용자 취소", make("abort", {}, 20), 0, false],
+  ["504 100초 뒤", Object.assign(new Error("x"), { zlmRetry: true, zlmHttp: 504, zlmWaitMs: 100000 }), 0, false],
+  ["524 100초 뒤", Object.assign(new Error("x"), { zlmRetry: true, zlmHttp: 524, zlmWaitMs: 100000 }), 0, false],
+  ["504 바로 실패", Object.assign(new Error("x"), { zlmRetry: true, zlmHttp: 504, zlmWaitMs: 3000 }), 1, false],
   ["401 인증", Object.assign(new Error("x"), { zlmHttp: 401, zlmWaitMs: 1000 }), 0, false],
 ];
 for (const [name, e, retries, split] of rows) {

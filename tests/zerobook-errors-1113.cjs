@@ -4,7 +4,7 @@
 const assert = require("node:assert/strict"), vm = require("node:vm");
 const { load, src } = require("./lib/policy-harness.cjs");
 const text = src.replace(/\r\n/g, "\n");
-const { ctx } = load({}, ["annotateProviderError", "openRouterError", "diagReason", "parseNarrativeManual", "parseManualJsonResult", "jsonProblem", "askClaude"]);
+const { ctx } = load({}, ["annotateProviderError", "openRouterError", "diagReason", "parseNarrativeManual", "jsonProblem", "askClaude"]);
 const fail = f => { try { f(); } catch (e) { return e; } assert.fail("expected an error"); };
 
 const known = JSON.parse(text.match(/DIAG_ENUMS\.providerStatus=(\[[^\]]*\])/)[1]); assert.equal(known.length, 10);

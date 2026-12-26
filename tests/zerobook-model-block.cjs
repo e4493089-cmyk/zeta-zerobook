@@ -14,7 +14,7 @@ function extract(start) {
   return src.slice(i, j + 1);
 }
 const names = ["refusedSummaryKey", "maybeGenerateArchiveDraft"];
-if (src.includes("function summaryModelKey(")) names.unshift("summaryModelKey", "clearSummaryModelBlocks", "summaryPauseMessage", "noticeSummaryPause");
+if (src.includes("function summaryModelKey(")) names.unshift("requestMayHaveBeenGenerated", "summaryModelKey", "clearSummaryModelBlocks", "summaryPauseMessage", "noticeSummaryPause");
 const env = { toasts: [], calls: 0, behavior: "model", settings: { apiProvider: "chatgpt", apiModels: { chatgpt: "gpt-x" }, summaryInterval: 15 }, turns: 20, narrativeRefs: 0 };
 const ctx = {
   env, isOoc: () => false, hostRoomId: () => "r", now: () => Date.now(),
@@ -29,6 +29,7 @@ const ctx = {
     if (env.behavior === "balance") throw Object.assign(Error("balance"), { zlmReason: "http-402" });
     if (env.behavior === "key") throw Object.assign(Error("key"), { zlmReason: "api-auth-or-key" });
     if (env.behavior === "denied") throw Object.assign(Error("moderated"), { zlmReason: "http-403" });
+    if (env.behavior === "lost") throw Object.assign(Error("lost"), { zlmReason: "timeout", zlmWaitMs: 900000 });
     if (env.behavior === "busy") return { kind: "busy" };
     if (env.behavior === "idle") return { kind: "idle" };
     return { kind: "saved" };
@@ -36,7 +37,7 @@ const ctx = {
   summaryBackoff: new Map(), summaryModelBlocks: new Map(), endSummaryTask() {}, requestBookLock: null, navigator: undefined, showToast: m => env.toasts.push(m), setLauncherAlert() {}
 };
 vm.createContext(ctx);
-vm.runInContext(names.map(n => extract((n === "maybeGenerateArchiveDraft" ? "async function " : n === "refusedSummaryKey" ? "async function " : "function ") + n + "(")).join("\n") +
+vm.runInContext(names.map(n => extract((n === "maybeGenerateArchiveDraft" ? "async function " : n === "refusedSummaryKey" ? "async function " : "function ") + n + "(")).join("\n") + "\n" + src.match(/const storyTurnCount=.*/)[0] + "\n" + src.match(/const archiveInterval=.*/)[0] +
   "\nthis.run=(force)=>maybeGenerateArchiveDraft('r',{archiveLedger:{verifiedAt:1}},!!force);this.notice=noticeSummaryPause;this.clear=typeof clearSummaryModelBlocks==='function'?clearSummaryModelBlocks:null;", ctx);
 
 const attempt = async (force = false) => { const before = env.calls; let r; try { r = await ctx.run(force); } catch (e) { r = { error: e.message }; } return { sent: env.calls - before, r }; };
@@ -65,6 +66,13 @@ const attempt = async (force = false) => { const before = env.calls; let r; try 
   env.behavior = "idle"; await attempt(true);
   env.behavior = "ok"; x = await attempt(); assert.equal(x.sent, 0, "busy / idle results do not release the model pause");
   x = await attempt(true); assert.equal(x.sent, 1); x = await attempt(); assert.equal(x.sent, 1, "a saved result releases it");
+  // a request that waited long and got no answer may be billed: the next turns do not send the same part again, but a
+  // later interval or the button does (it used to go out once more on every turn)
+  env.settings.summaryInterval = 1; env.behavior = "lost"; x = await attempt(); assert.equal(x.sent, 1);
+  for (let i = 0; i < 9; i++) { env.turns++; x = await attempt(); assert.equal(x.sent, 0, "turn " + (i + 1) + " after a lost answer"); }
+  assert.match(x.r.message, /직접 요약/); assert.ok(x.r.told?.has, "the pause is announced once");
+  env.turns++; x = await attempt(); assert.equal(x.sent, 1, "tried again after the rest");
+  env.behavior = "ok"; x = await attempt(true); assert.equal(x.sent, 1, "the button works at once"); x = await attempt(); assert.equal(x.sent, 1, "and lifts the rest");
   // a block by the safety policy keeps its own rule: same turns stay paused, new turns try again
   ctx.summaryBackoff.clear(); env.behavior = "blocked"; x = await attempt(); assert.equal(x.sent, 1);
   x = await attempt(); assert.equal(x.sent, 0, "same conversation: still paused");

@@ -15,7 +15,7 @@ function protect(data,decode){
 export const vault={id:"zerobook-dpapi-v1",isAvailable:()=>process.platform==="win32",encrypt:text=>protect(text,false),decrypt:bytes=>protect(bytes,true).toString("utf8")};
 
 export async function bridge(client,port=47931){
-  const secret=randomBytes(24),key=await webcrypto.subtle.importKey("raw",secret,"AES-GCM",false,["encrypt","decrypt"]);
+  const secret=randomBytes(32),key=await webcrypto.subtle.importKey("raw",secret,"AES-GCM",false,["encrypt","decrypt"]);
   const seen=new Map(),models=new Set(),replayWindow=60000;
   const forget=()=>{const t=Date.now();for(const [k,until] of seen)if(until<=t)seen.delete(k)};
   let busy=false;

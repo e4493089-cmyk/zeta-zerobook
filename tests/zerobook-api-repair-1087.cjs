@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { load, src } = require("./lib/policy-harness.cjs");
 const plain = v => JSON.parse(JSON.stringify(v));
 const failures = [], tests = [], test = (name, fn) => tests.push([name, fn]);
-const { ctx } = load({ MEMORY_LANGUAGE: "", uid: p => p + "-new", now: () => 50 }, ["prepareApiNarrative", "applyNoteUpdates", "normalizeCards", "parseNoteUpdates", "assembleTurnResponse", "parseLoreJson", "parseManualJsonResult"]);
+const { ctx } = load({ MEMORY_LANGUAGE: "", uid: p => p + "-new", now: () => 50 }, ["prepareApiNarrative", "applyNoteUpdates", "normalizeCards", "parseNoteUpdates", "assembleTurnResponse", "parseLoreJson"]);
 const refs = ["r1", "r2"], turns = [{ ref: "r1", user: "서점으로 간다", ai: "비가 온다" }, { ref: "r2", user: "문을 연다", ai: "나루가 웃는다" }];
 const base = { id: "", type: "event", title: "서점 방문", body: "가람이 서점에 갔다.", date: "", keywords: "서점", source: [1] };
 const stored = (x = {}) => ctx.normalizeCards([{ id: "m1", type: "thread", title: "우산 약속", body: "가람은 우산을 돌려주기로 했다.", mode: "auto", source: "memory-ai", collection: "memory", sourceRefs: ["r0"], ...x }])[0];
