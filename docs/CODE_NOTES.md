@@ -951,3 +951,8 @@
 - `storePatchMaker`: an upload can outlast a key change in another tab. Notes about the upload are added to the stored key only if it is still the same key.
 - `cloudPages`: the servers cut the list at 1000 items. They now answer in pages, continued from the last item rather than from a count, so a backup made in between cannot shift the rest. A server without pages is recognised by the missing `paged` mark.
 - Module number before sending: the server answers a repeat of the same file with "already waiting", but only if the number is the same. It is stored first, so a lost answer leads to the same number.
+
+## 1.11.61
+
+- Focus ring: confirm, release-notes and first-start dialogs stay without one by the user's decision (1.11.3). Everywhere else the ring is drawn on `:focus-visible` only.
+- ZeroLab ring uses `:where(#zlm-zerolab-host)` so app rules keep their inner offset, and the rule cannot reach the site's own buttons.
