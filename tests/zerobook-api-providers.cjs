@@ -233,21 +233,19 @@ const fail = async (p, re) => { let e; try { await p; } catch (x) { e = x; } ass
   clock += 11 * 60000;
   const u3 = await ctx.gptLoginUrl();
   assert.notEqual(u3, u2); assert.notEqual(store.get(P).state, second.state, "pending older than 10 minutes is replaced");
-  // 1.11.39: a refused code. The next sign-in goes on as the app that was just registered, without a new registration; a second refusal starts over.
+  // 1.11.41, deliberate change: a refused code starts over. A real sign-in showed the refusal comes from an account without plan access, and the app registered for it stays tied to that account.
   {
     const T = "https://auth.openai.com/api/accounts/oauth/token", cb = (s, more = "") => `http://127.0.0.1:1455/auth/callback?code=c3&state=${s}${more}`, id = u => new URL(u).searchParams;
     await ctx.gptLogout(); await ctx.gptLoginUrl();
     routes[T] = ok({ error: "invalid_grant" }, 400);
-    e = await fail(ctx.gptLoginFinish(cb(store.get(P).state, "&client_id=app_new")), /방금 승인한 연결로/);
+    e = await fail(ctx.gptLoginFinish(cb(store.get(P).state, "&client_id=app_new")), /Plus나 Pro인지[^]*처음부터/); assert.equal(store.get(P), null);
     await fail(ctx.gptLoginFinish(cb("any")), /버튼을 먼저/);
-    const r = await ctx.gptLoginUrl(); assert.equal(id(r).get("client_id"), "app_new"); assert.equal(id(r).get("agent_name_hint"), null);
-    e = await fail(ctx.gptLoginFinish(cb(store.get(P).state)), /처음부터/);
-    assert.equal(id(await ctx.gptLoginUrl()).get("client_id"), "dynamic_agent_client", "registers again");
+    const r = await ctx.gptLoginUrl(); assert.equal(id(r).get("client_id"), "dynamic_agent_client", "registers again"); assert.ok(id(r).get("agent_name_hint"));
     // Refused for another reason: nothing is kept.
     routes[T] = ok({ error: "invalid_client" }, 400); await fail(ctx.gptLoginFinish(cb(store.get(P).state, "&client_id=app_bad")), /HTTP 400/);
     assert.equal(id(await ctx.gptLoginUrl()).get("client_id"), "dynamic_agent_client");
-    // The retry works when the callback leaves out the client id, and an address pasted behind an older one is the one used.
-    routes[T] = ok({ error: "invalid_grant" }, 400); await fail(ctx.gptLoginFinish(cb(store.get(P).state, "&client_id=app_1")), /방금 승인한/);
+    // A sign-in as a kept app works when the callback leaves out the client id, and an address pasted behind an older one is the one used.
+    store.set(P, { clientId: "app_1" });
     await ctx.gptLoginUrl(); const now3 = store.get(P); tokenBody.id_token = await idToken({ ...claims, nonce: now3.nonce, exp: clock / 1000 + 3600 });
     routes[T] = o => { const f = new URLSearchParams(o.data); assert.deepEqual([f.get("client_id"), f.get("code"), f.get("code_verifier")], ["app_1", "c3", now3.verifier]); return ok({ ...tokenBody, scope: "chatgpt.tokens.use.direct" }); };
     assert.equal(await ctx.gptLoginFinish("http://127.0.0.1:1455/auth/callback?code=old&state=old&client_id=app_old" + cb(now3.state)), "tester@example.test");

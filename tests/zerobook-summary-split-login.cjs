@@ -49,3 +49,18 @@ async function run(review,slow,fail=false){
  ui.room.narrative.stale=true;ui.room.initialBuild={};ui.paintApiAvailability(true);
  assert.equal(nodes["zlm-resume-summary"].hidden,true);
 }
+
+// 1.11.41: after signing in, a remembered model this account cannot use gives way to one from its own list; a usable one stays.
+(async()=>{
+ const at=src.indexOf('else if (action === "gpt-finish") {')+'else if (action === "gpt-finish") '.length,body=src.slice(at,src.indexOf("\n",at));
+ const finish=async(remembered,list)=>{
+  const form={models:{chatgpt:"stale"},keys:{}};let painted=null;
+  const el=()=>({value:"address",dispatchEvent(){},hidden:false});
+  const c={document:{getElementById:el},Event:class{},gptLoginFinish:async()=>"tester@example.test",apiFormCache:form,cacheApiForm:()=>{form.models.chatgpt=remembered;},apiPresets:{chatgpt:list.map(x=>[x,x])},DEFAULT_SETTINGS:{apiModels:{chatgpt:"m-default"}},updateProviderFields:(_,loaded)=>painted=loaded,status(){}};
+  vm.createContext(c);await vm.runInContext("(async()=>"+body+")()",c);
+  assert.equal(painted,true,"the form is not read back over the choice");return form.models.chatgpt;
+ };
+ assert.equal(await finish("m-old",["m-new","m-default"]),"m-default");
+ assert.equal(await finish("m-old",["m-new","m-other"]),"m-new");
+ assert.equal(await finish("m-other",["m-new","m-other","m-default"]),"m-other");
+})().catch(e=>{console.error(e);process.exitCode=1});

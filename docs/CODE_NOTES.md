@@ -867,8 +867,8 @@
   A request that outlives its room is listed until its result is saved. Deleting the room or that module's records there aborts it, so a late answer or a "try again" cannot bring deleted records back. Only this tab is covered. A module that was removed is refused inside `saveAddonRecord`.
 - `await serializedMutation("addon",async()=>{await migrateAddonStorage(` (`switchArchiveStorage`)
   The copy and the switch happen under the add-on lock: a result saved in between used to go to the old place after it had been copied.
-- `const again=e.zlmCode==="invalid_grant"&&!p.clientId;` (`gptLoginFinish`)
-  OpenAI's guide: after `invalid_grant` start a fresh authorization with the issued client ID of that attempt. Registering a new app each time was the old behaviour. The server gives the same answer for an expired code, a used one, a wrong verifier and an unknown client, so the message names no cause. The kept record has no address and no state: it only lends its client ID to the next sign-in, once.
+- `// Refused mostly for an account whose plan has no access` (`gptLoginFinish`)
+  OpenAI's guide says to sign in again with the issued client ID after `invalid_grant`, and 1.11.39 did. In a real test an account without plan access got a code that was then refused; signing in again as that app ended on "this workspace and plan cannot continue", because an app stays tied to the account that registered it. A new registration with a subscribed account worked at once, so a refusal now starts over. The server gives the same answer for an expired, used or wrong code, so the message says what to check, not what happened.
 - `await set(GPT_PENDING,{clientId,run:p.state});` (`gptLoginFinish`)
   A code works once. After the exchange the pending record keeps only the app and which sign-in is being checked, so a failed check never offers the used address again. `gptStore` saves a first sign-in only while that record is still its own: signing out or starting over in any tab drops the late result, whose session is then ended on the server.
 - `old.clientId&&!own?60000:600000` (`gptLoginUrl`)
