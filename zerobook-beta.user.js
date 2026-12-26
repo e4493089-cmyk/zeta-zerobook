@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         zerobook-beta
 // @namespace    https://zeta-ai.io/zerobook-beta
-// @version      1.11.64
+// @version      1.11.65
 // @description  로컬 장기기억 관리, 텍스트 구축 및 관련 기억 선택 주입.
 // @author       local
 // @match        https://zeta-ai.io/*
@@ -124,7 +124,7 @@
   let frameCollectionBusy=false,parentCollectionBusy=false,parentActionBusy=false;
 
   // ZEROBOOK_REPORT_SCHEMA_BEGIN
-  const ZEROBOOK_VERSION="1.11.64"+EDITION.versionSuffix;
+  const ZEROBOOK_VERSION="1.11.65"+EDITION.versionSuffix;
   const ADDON_ENGINE_VERSION=1;
   const DIAG_EVENTS=new Set(["lock-fallback","panel-section-error","ooc-error","echo-stream","echo-complete","echo-cleaned","echo-skipped","echo-error","api-request","boot","bridge-installed","bridge-room","bridge-timeout","carrier-context","carrier-error","carrier-parked","carrier-detached","carrier-reused","carrier-skipped","carrier-verified","classified-updated","cloud-backup-error","completion-error","diag-clear","diagnosis-readback","dom-start","fetch-error","fetch-hook","fetch-observed","frame-collect-error","frame-collect-ok","frame-collect-start","frame-completion-error","frame-completion-ok","frame-report-error","generation-response","generation-start","gm-error","import-analysis-error","import-analysis-start","import-complete","import-error","ledger-or-summary-error","ledger-verified","lifecycle-resume","memory-selection","menu-ready","migration-error","migration-ok","migration-start","multi-carrier-target","multi-verification-failed","multi-write-error","mutation-response","ooc","ooc-mask-start","own-script-error","own-script-rejection","prepare-error","reply-without-new-user","report-probe-error","reroll-stream","reroll-stream-error","room-api","room-api-error","room-entered","room-load-error","semantic-fallback","semantic-recall","snapshot-write-error","state-read","state-write","stream-complete","stream-incomplete","style-ready","summary-api-error","summary-api-start","summary-api-success","summary-draft-start","summary-draft-validated","turn-number-error","turn-number-verified","ui-error","ui-ready","edition-conflict","addon-init","addon-render","addon-error","addon-catalog-fetch","addon-memory-inject"]);
   const DIAG_NUMERIC=new Set(["elapsedMs","status","limit","originalChars","memoryChars","narrativeChars","loreChars","fixedChars","stateChars","classifiedChars","picked","skipped","wireChars","wireBytes","queryChars","count","chars","promptChars","parts","rows","turns","changed","added","number","bytes","events","errors","part","baseChars","maxChars","attempts","requestChars","responseChars","rooms","revision","cachedTurns","pendingBatches","pendingTurns","coverageCount","segmentCount","revisionCount","classifiedCount","loreCount","staleClassified","staleLore","manualCount","lockedCount","oocCount","fixedCount","stateCount","summaryRefs","summaryChars","completedRpTurns","completedTurns","ledgerRows","summaryInterval","configuredOocChars","statusChars","importedArchives","lastInjectionChars","verifiedLedgerAgeSec","carrierAgeSec","cloudAgeSec","summaryMax","summaryTarget","initialPart","initialParts","importPart","importParts","frameCount","visibleFrameCount","readyFrameCount","domRows","viewportWidth","viewportHeight","gmReadCount","gmReadErrors","gmReadMaxMs","gmWriteCount","gmWriteErrors","gmWriteMaxMs","observedFetches","generationFetches","mutationFetches","stateReadCount","stateReadErrors","stateReadMaxMs","stateWriteCount","stateWriteErrors","stateWriteMaxMs","apiCount","apiErrors","apiMaxMs","lastAckAgeSec","runtimeCount","roomLogCount","sourceRefCount","activeThreadCount"]);
@@ -146,7 +146,7 @@
   DIAG_ENUMS.reason.push("model-not-found","summary-too-short","backup-missing","initial-build-active","no-source-turns","script-range-error");
   DIAG_EVENTS.add("carrier-shape");DIAG_EVENTS.add("summary-quality");
   DIAG_EVENTS.add("summary-merged");DIAG_EVENTS.add("gm-slow");
-  DIAG_ENUMS.reason.push("request-aborted","cloud-format","cloud-decrypt","storage-unverified","collection-busy");
+  DIAG_ENUMS.reason.push("request-aborted","cloud-format","cloud-decrypt","storage-unverified","storage-memory","collection-busy");
   DIAG_ENUMS.probe=["state","settings","journal","room-log","injection","storage","keys","cloud","cloud-status","frames"];
   DIAG_EVENTS.add("summary-validation-error");
   DIAG_EVENTS.add("summary-validation-end");
@@ -340,7 +340,7 @@
   async function verifyGMWrite(kind,key,value,snapshot){
     // Compare a canonical form (sorted keys, JSON round trip). (+)
     const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,n)=>(o[n]=x[n],o),{}):x);
-    const wanted=snapshot===undefined?canon(value):canon(JSON.parse(snapshot));
+    const wanted=kind==="state"?null:snapshot===undefined?canon(value):canon(JSON.parse(snapshot));
     for(let attempt=0;attempt<2;attempt++){
       let saved;try{saved=await readValue(key,null);}catch(_){if(attempt)return;await new Promise(resolve=>setTimeout(resolve,150));continue;}
       if(kind==="state"?Number(saved?.revision||0)>=Number(value?.revision||0):canon(saved)===wanted)return;
@@ -348,6 +348,7 @@
     }
     throw Error("저장 버전 확인 실패 · 이 브라우저의 Tampermonkey가 값을 유지하지 못했어요. 설정에서 저장소를 IndexedDB로 바꾸고 전체 백업을 받아 두세요.");
   }
+  let diagPauseUntil=0;
   async function diagnosticGM(operation,key,value){
     const start=Date.now(),read=operation==="read";
     try{
@@ -358,7 +359,12 @@
         const elapsedMs=diagnosticPerf(read?"gmRead":"gmWrite",start,true);
         if(elapsedMs>=3000)runtimeDiag("gm-slow",{operation,key:diagnosticKey(key),elapsedMs,ok:true});
       }catch(_){} return result;
-    }catch(e){try{runtimeDiag("gm-error",{operation,key:diagnosticKey(key),elapsedMs:diagnosticPerf(read?"gmRead":"gmWrite",start,false),reason:typeof (read?readValue:writeValue)==="undefined"?"gm-unavailable":diagReason(e)});}catch(_){}throw e;}
+    }catch(e){
+      if(!read&&/out of memory/i.test(String(e?.message||e))){
+        diagPauseUntil=Date.now()+60000;
+        e=Object.assign(Error("저장 중 메모리가 부족해요. 다른 탭을 닫고 최근 기억을 확인한 뒤 백업하세요. 반복되면 설정에서 암호화 IndexedDB 전환을 확인하세요."),{zlmReason:"storage-memory"});
+      }
+      try{runtimeDiag("gm-error",{operation,key:diagnosticKey(key),elapsedMs:diagnosticPerf(read?"gmRead":"gmWrite",start,false),reason:typeof (read?readValue:writeValue)==="undefined"?"gm-unavailable":diagReason(e)});}catch(_){}throw e;}
   }
   async function diagnosticFrames(){
     if(inChatFrame)return [];
@@ -1136,7 +1142,7 @@
       const record=await vaultRecord("state");return record&&(mark||Number(record.revision)>revision)?"idb":"";
     }catch(_){return "";}
   }
-  const STORAGE_LOSS={idb:"저장소 설정이 풀려서 예전 기억이 보이고 있어요. 더 저장하기 전에 설정의 저장소 · 복구에서 [암호화 IndexedDB 전환]을 눌러 남아 있는 기억을 확인해 주세요. 지금 기억을 계속 쓰려면 [GM 저장소 전환]을 누르세요.",gm:"스크립트 관리자의 저장 내용이 마지막 저장보다 예전으로 돌아갔어요. 백업 파일이 있으면 복원한 뒤, 설정의 저장소 · 복구에서 [암호화 IndexedDB 전환]을 눌러 두면 다시 되돌아가는 것을 막을 수 있어요."};
+  const STORAGE_LOSS={idb:"저장소 설정이 풀려서 예전 기억이 보이고 있어요. 더 저장하기 전에 설정의 저장소 · 복구에서 [암호화 IndexedDB 전환]을 눌러 남아 있는 기억을 확인해 주세요. 지금 기억을 계속 쓰려면 [GM 저장소 전환]을 누르세요.",gm:"스크립트 관리자의 저장 내용이 마지막 저장보다 예전으로 돌아갔어요. 저장을 멈췄어요. 다른 탭을 닫고 새로고침하세요. 계속 뜨면 백업을 복원하거나, 지금 보이는 기억으로 계속할 때만 설정 → 저장소 · 복구 → GM 저장소 전환을 누르세요."};
   async function vaultRecord(name){
     const db=await openVault();
     return new Promise((resolve,reject)=>{
@@ -1177,11 +1183,21 @@
     }
     return get(STORE.state,null);
   }
-  async function writeArchiveState(state,expectedRevision){
+  async function writeArchiveState(state,expectedRevision,restoring=false){
     return serializedMutation("archive-state",async()=>{
       if(await storageBackend()==="idb"){await vaultWrite("state",state,expectedRevision);storageMark("idb",state.revision);return;}
       const current=await get(STORE.state,null);
       if(Number(current?.revision||0)!==Number(expectedRevision||0))throw Error("다른 작업에서 기억을 갱신했습니다. 기존 기록을 보존했어요. 새로고침 후 재시도하세요.");
+      if(!inChatFrame){
+        const mark=storageMark();
+        if(mark?.b==="gm"&&mark.r>Number(expectedRevision||0)){
+          if(await storageLoss(current)!=="gm")throw Error("다른 탭에서 기억을 갱신했습니다. 다시 시도하세요.");
+          if(!restoring)throw Object.assign(Error(STORAGE_LOSS.gm),{zlmReason:"storage-unverified"});
+          const fresh=await get(STORE.state,null);
+          if(Number(fresh?.revision||0)!==Number(expectedRevision||0))throw Error("다른 탭에서 기억을 갱신했습니다. 다시 시도하세요.");
+          state.revision=Math.max(mark.r,Number(storageMark()?.r)||0)+1;
+        }
+      }
       const started=now();
       await set(STORE.state,state);
       if(now()-started>=3000){
@@ -1614,7 +1630,7 @@
     state.schema = SCHEMA;
     state.revision = Number(state.revision || 0) + 1;
     state.updatedAt = now();
-    const diagStarted=Date.now();try{await writeArchiveState(state,expectedRevision);runtimeDiag("state-write",{ok:true,elapsedMs:diagnosticPerf("stateWrite",diagStarted,true),revision:state.revision,rooms:Object.keys(state.rooms||{}).length});}catch(e){if(diagReason(e)==="storage-conflict"){state.revision=previousRevision;state.updatedAt=previousTimestamp;}runtimeDiag("state-write",{ok:false,elapsedMs:diagnosticPerf("stateWrite",diagStarted,false),reason:diagReason(e),detailCode:diagDetail(e)});throw e;}
+    const diagStarted=Date.now();try{await writeArchiveState(state,expectedRevision,reason==="백업 복원"||reason==="클라우드 복원");runtimeDiag("state-write",{ok:true,elapsedMs:diagnosticPerf("stateWrite",diagStarted,true),revision:state.revision,rooms:Object.keys(state.rooms||{}).length});}catch(e){if(diagReason(e)==="storage-conflict"){state.revision=previousRevision;state.updatedAt=previousTimestamp;}runtimeDiag("state-write",{ok:false,elapsedMs:diagnosticPerf("stateWrite",diagStarted,false),reason:diagReason(e),detailCode:diagDetail(e)});throw e;}
     try{await saveSnapshot(state);}catch(e){runtimeDiag("snapshot-write-error",{reason:diagReason(e),detailCode:diagDetail(e)});console.warn("[제로북] 스냅샷 저장 실패",e); }
   }
 
@@ -5124,6 +5140,15 @@
           const removed=before.length+suffix.length-after.length;
           return removed>0&&removed<before.length&&before.slice(removed).trim()&&/^[ \t\n\u00a0]+$/.test(before.slice(0,removed))&&before.slice(removed)+suffix===after;
         };
+        if(tail.startsWith("\n\n"+CARRIER_START)&&tail.endsWith(CARRIER_END)){
+          const block=tail.slice(2).replace(/\r\n/g,"\n");
+          if(after.endsWith(block)){
+            const body=after.slice(0,-block.length);
+            const clean=before.replace(/\n+$/,"");
+            if(clean.trim()&&/\n$/.test(body)&&sameBubbleText(body.replace(/\n+$/,""),clean)&&
+               body.match(/\n+$/)[0].length<=before.length-clean.length+2)return true;
+          }
+        }
         if(leadingLoss(tail)||tail.startsWith("\n\n"+CARRIER_START)&&tail.endsWith(CARRIER_END)&&leadingLoss(tail.slice(1)))return true;
       }
       // Accept a collapsed separator only at the boundary of a complete memory block.
@@ -5428,6 +5453,7 @@
     if(/API 구축 이어하기/.test(m))return "manual-mode-mismatch";
     if(/요약할.*없|완료된 RP 턴.*없|대상 턴.*없/.test(m))return "no-source-turns";
     if(error?.zlmValidation||/형식 재요청 1회 후에도 실패|(?:로어북|기억 노트|기억 카드) \d+번째 카드|카드 내용 또는 원문 근거 번호 오류|분류형 기억 변경 대상 불일치|동일 기억은 기존 ID/.test(m))return "response-format";
+    if(/out of memory|저장 중 메모리가 부족/i.test(m))return "storage-memory";
     if(error?.name==="QuotaExceededError")return "storage-quota";
     if(error?.name==="SecurityError"||error?.name==="NotAllowedError")return "storage-security";
     if(error?.name==="ReferenceError"&&/GM_|GM\./.test(m))return "gm-unavailable";
@@ -5461,11 +5487,12 @@
     if(!entry.event)return;
     if(!runtimeAlready&&(inChatFrame||!safeCarrierId(id)))runtimeDiag(event,data);
     if(!safeCarrierId(id))return;
+    if(Date.now()<diagPauseUntil)return;
     const batch=pendingDiag.get(id);
     if(batch){batch.push(entry);if(batch.length>REPORT_ROOM_LIMIT)batch.shift();return;}
     const entries=[entry];pendingDiag.set(id,entries);
     const previous=diagWrites.get(id)||Promise.resolve();
-    const next=previous.catch(()=>{}).then(async()=>{let old;try{old=await get(memoryDiagKey(id),[]);}finally{pendingDiag.delete(id);}const keep=REPORT_ROOM_LIMIT-entries.length;await set(memoryDiagKey(id),[...(keep?diagnosticEntries(old,keep):[]),...entries]);}).catch(()=>{});
+    const next=previous.catch(()=>{}).then(async()=>{let old;try{await new Promise(resolve=>setTimeout(resolve,200));if(Date.now()<diagPauseUntil)return;old=await get(memoryDiagKey(id),[]);if(Date.now()<diagPauseUntil)return;}finally{pendingDiag.delete(id);}const keep=REPORT_ROOM_LIMIT-entries.length;await set(memoryDiagKey(id),[...(keep?diagnosticEntries(old,keep):[]),...entries]);}).catch(()=>{});
     diagWrites.set(id,next);next.finally(()=>{if(diagWrites.get(id)===next)diagWrites.delete(id);});
   }
   function parseRoomResponse(raw,key="messages"){
@@ -6853,7 +6880,7 @@
     const add=(tag,txt,css)=>{const el=document.createElement(tag);el.style.cssText=css;el.textContent=txt;dialog.appendChild(el);return el;};
     add("div","제로북  ·  v"+ZEROBOOK_VERSION,"color:#606772;font-size:12px;font-weight:700");
     add("h2","이번에 달라진 점","color:#191b24;font-size:21px;line-height:1.35;font-weight:750;margin:5px 0 12px").id="zlm-release-heading";
-    const changes=[["제로랩 설정 창","탭을 바꾸면 중간이 아니라 맨 위부터 보여요."]];
+    const changes=[["기억 주입","답변 앞과 기억 표시 앞의 빈 줄이 함께 줄어도 본문과 기억이 그대로면 저장을 확인해요."],["기억 저장","저장 내용이 이전으로 돌아가면 자동 덮어쓰기를 멈춰요. 메모리가 부족하면 진단 기록 저장을 잠시 쉬어요."]];
     for(const [title,detail] of changes){
       add("div",title,"border-top:1px solid #dce0e6;padding-top:11px;margin:11px 0 2px;font-weight:700;color:#20212a");
       add("div",detail,"color:#454b55;font-size:14px;line-height:1.6");
@@ -7608,11 +7635,12 @@ ${Zo}edit #zlm-ooc-reply{min-height:180px}
     "scene-request-unavailable":["제타 대화 조회 연결 실패","대화방 새로고침 및 제타 웹 접근 권한을 확인하세요."],
     "frame-unreachable":["채팅 프레임 연결 실패","제타 웹과 frame.pingpong.ai의 스크립트 실행 권한을 확인하세요."],
     "timeout":["응답 시간 초과","연결 상태를 확인하고 완료되지 않은 작업만 다시 실행하세요."],
-    "network":["네트워크 연결 오류","인터넷 및 스크립트 관리자의 외부 연결 권한을 확인하세요."],
+    "network":["네트워크 연결 오류","응답이 도착하지 않았어요. 중복 요청을 피하려면 완료된 구간부터 확인하세요. 반복되면 연결 상태와 외부 연결 권한을 확인하세요."],
     "request-aborted":["요청 중단","요청이 취소됐어요. 저장된 구간을 확인하고 필요한 작업만 이어서 진행하세요."],
     "cloud-decrypt":["Drive 백업 열기 실패","백업을 만들 때 쓴 암호를 저장하고 다시 시도하세요. 암호가 맞으면 다른 날짜의 백업을 선택하세요."],
     "cloud-format":["Drive 백업 읽기 실패","백업 파일 형식과 압축 지원 여부를 확인하거나 다른 날짜의 백업을 선택하세요."],
     "api-auth-or-key":["API 인증 또는 권한 오류","설정에서 API 연결·키·모델을 확인하세요."],
+    "storage-memory":["저장 중 메모리 부족","다른 탭을 닫고 최근 기억을 확인한 뒤 백업하세요. 진단 로그 저장은 1분간 쉬어요."],
     "storage-quota":["저장 공간 부족","먼저 백업한 뒤 브라우저 저장 공간을 확인하세요."],
     "storage-security":["저장소 접근 권한 오류","브라우저와 스크립트 관리자 권한을 확인하세요."],
     "storage-unavailable":["저장소 접근 실패","기존 기억을 삭제하지 말고 저장소 설정을 확인하세요."],
@@ -7627,7 +7655,7 @@ ${Zo}edit #zlm-ooc-reply{min-height:180px}
     "review-edit":["검토 항목 수정 필요","검토 JSON에서 안내된 항목을 고친 뒤 다시 저장하세요. 다시 실행할 필요는 없어요."],
     "content-blocked":["AI 안전 정책으로 응답 거부","같은 내용으로 다시 시도해도 거부될 수 있어요. 저장된 기억은 그대로예요. 설정에서 요약 모델을 바꾸거나 홈에서 ① TXT 자료 받기를 눌러 직접 요약을 가져오세요."]
   };
-  const HTTP_ERROR_TEXT={400:["요청 오류","모델 ID와 요청 형식을 확인하세요."],401:["인증 실패","API 키를 확인하세요."],402:["결제·잔액 제한","API 잔액과 사용 한도를 확인하세요."],403:["접근 권한 오류","API 계정 또는 사이트 접근 권한을 확인하세요."],404:["요청 대상 없음","모델 ID 또는 연결 주소를 확인하세요."],408:["요청 시간 초과","연결을 확인한 뒤 다시 시도하세요."],413:["요청 크기 초과","입력 크기와 모델 허용량을 확인하세요."],422:["요청 형식 오류","모델이 지원하는 요청 형식을 확인하세요."],429:["요청 한도 초과","사용량·할당량을 확인한 뒤 다시 시도하세요."],500:["서버 내부 오류","서비스 상태를 확인하세요."],502:["상위 서버 연결 오류","API 제공자 상태를 확인하세요."],503:["서비스 일시 불가","서비스 복구 후 다시 시도하세요."],504:["서버 응답 시간 초과","제공자 상태를 확인하세요."],524:["서버 응답 시간 초과","제공자 상태를 확인하세요."],529:["서버 과부하","서비스 상태를 확인하거나 다른 모델을 사용하세요."]};
+  const HTTP_ERROR_TEXT={400:["요청 오류","서버가 요청을 거절했어요. 모델과 요청 설정을 확인하세요. 뒤에 성공 기록이 있다면 다시 실행할 필요가 없어요."],401:["인증 실패","API 키를 확인하세요."],402:["결제·잔액 제한","API 잔액과 사용 한도를 확인하세요."],403:["접근 권한 오류","API 계정 또는 사이트 접근 권한을 확인하세요."],404:["요청 대상 없음","모델 ID 또는 연결 주소를 확인하세요."],408:["요청 시간 초과","연결을 확인한 뒤 다시 시도하세요."],413:["요청 크기 초과","입력 크기와 모델 허용량을 확인하세요."],422:["요청 형식 오류","모델이 지원하는 요청 형식을 확인하세요."],429:["요청 한도 초과","사용량·할당량을 확인한 뒤 다시 시도하세요."],500:["서버 내부 오류","서비스 상태를 확인하세요."],502:["상위 서버 연결 오류","API 제공자 상태를 확인하세요."],503:["서비스 일시 불가","서비스 복구 후 다시 시도하세요."],504:["서버 응답 시간 초과","제공자 상태를 확인하세요."],524:["서버 응답 시간 초과","제공자 상태를 확인하세요."],529:["서버 과부하","서비스 상태를 확인하거나 다른 모델을 사용하세요."]};
   function errorDetails(message,error=null,stage=""){
     const raw=String(message||error?.message||"작업에 실패했습니다.").trim(),code=diagReason(error||raw),http=code.match(/^http-(\d{3})$/);
     if(/저장 API HTTP (400|413)\b/.test(raw))return {message:raw,reason:"제타 답변 저장 거절",help:"답변 형식과 주입 분량을 확인하세요.",stage:String(stage||""),code};
